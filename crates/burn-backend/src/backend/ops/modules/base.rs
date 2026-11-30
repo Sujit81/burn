@@ -2,13 +2,15 @@ pub use super::attention::AttentionCache;
 use super::{attention, conv, ctc, linear, pool};
 use crate::ops::unfold::{create_unfolding_weight, unfold4d_using_conv2d};
 use crate::tensor::{BoolTensor, Device, FloatTensor, IntTensor};
-use crate::{Backend, Distribution, RandomKey, Scalar, TensorMetadata};
+use crate::{
+    Backend, Distribution, RandomKey, Scalar, TensorMetadata, get_or_init_device_settings,
+};
 #[allow(deprecated)]
 pub use burn_std::ops::{
-    AttentionModuleOptions, AvgPoolOptions, CausalAlignment, ConvOptions, ConvTransposeOptions,
-    CoordinateTransformMode, DeformConvOptions, GridSampleMode, GridSampleOptions,
-    GridSamplePaddingMode, InterpolateMode, InterpolateOptions, MaxPoolOptions, PadMode,
-    PaddedConvOptions, UnfoldOptions,
+    AdamWStepOptions, AttentionModuleOptions, AvgPoolOptions, CausalAlignment, ConvOptions,
+    ConvTransposeOptions, CoordinateTransformMode, DeformConvOptions, GridSampleMode,
+    GridSampleOptions, GridSamplePaddingMode, InterpolateMode, InterpolateOptions, MaxPoolOptions,
+    PadMode, PaddedConvOptions, UnfoldOptions,
 };
 use burn_std::{FloatDType, IndexingUpdateOp, IntDType, Shape};
 
@@ -94,6 +96,84 @@ pub struct MaxPool1dWithIndices<B: Backend> {
 pub struct MaxPool2dBackward<B: Backend> {
     /// Gradient.
     pub x_grad: FloatTensor<B>,
+}
+
+/// Results from [adamw_step](ModuleOps::adamw_step).
+#[derive(new)]
+pub struct AdamWStep<B: Backend> {
+    /// The updated parameter.
+    pub param: FloatTensor<B>,
+
+    /// The updated first moment estimate.
+    pub moment_1: FloatTensor<B>,
+
+    /// The updated second moment estimate.
+    pub moment_2: FloatTensor<B>,
+
+    /// The updated running maximum of the second moment, present when one was given.
+    pub max_moment_2: Option<FloatTensor<B>>,
+}
+
+/// Updates a parameter with AdamW one operation at a time.
+///
+/// This is the default of [adamw_step](ModuleOps::adamw_step), which a backend calls to fall
+/// back for a type its own kernel doesn't handle.
+pub fn adamw_step_decomposed<B: Backend>(
+    param: FloatTensor<B>,
+    grad: FloatTensor<B>,
+    moment_1: FloatTensor<B>,
+    moment_2: FloatTensor<B>,
+    max_moment_2: Option<FloatTensor<B>>,
+    options: AdamWStepOptions,
+) -> AdamWStep<B> {
+    let bool_dtype = get_or_init_device_settings::<B>(&param.device()).bool_dtype;
+
+    let moment_1 = B::float_add(
+        B::float_mul_scalar(moment_1, options.beta_1.into()),
+        B::float_mul_scalar(grad.clone(), (1.0 - options.beta_1).into()),
+    );
+    let moment_2 = B::float_add(
+        B::float_mul_scalar(moment_2, options.beta_2.into()),
+        B::float_mul_scalar(
+            B::float_mul(grad.clone(), grad),
+            (1.0 - options.beta_2).into(),
+        ),
+    );
+    // A NaN second moment replaces the maximum, as `max_pair` does.
+    let max_moment_2 = max_moment_2.map(|max| {
+        let replace = B::bool_or(
+            B::float_lower(max.clone(), moment_2.clone(), bool_dtype),
+            B::float_is_nan(moment_2.clone(), bool_dtype),
+        );
+        B::float_mask_where(max, replace, moment_2.clone())
+    });
+
+    let second = max_moment_2.as_ref().unwrap_or(&moment_2).clone();
+    let first_corrected = B::float_div_scalar(moment_1.clone(), options.bias_correction_1.into());
+    let second_corrected = B::float_div_scalar(second, options.bias_correction_2.into());
+    let delta = B::float_div(
+        first_corrected,
+        B::float_add_scalar(B::float_sqrt(second_corrected), options.epsilon.into()),
+    );
+
+    let decayed = if options.decay_rate == 0.0 {
+        param
+    } else if options.cautious_weight_decay {
+        let param_positive = B::float_greater_equal_elem(param.clone(), 0.0.into(), bool_dtype);
+        let moment_positive = B::float_greater_equal_elem(moment_1.clone(), 0.0.into(), bool_dtype);
+        let opposed = B::bool_not_equal(param_positive, moment_positive);
+        let decay = B::float_mask_fill(
+            B::float_mul_scalar(param.clone(), options.decay_rate.into()),
+            opposed,
+            0.0.into(),
+        );
+        B::float_sub(param, decay)
+    } else {
+        B::float_mul_scalar(param, (1.0 - options.decay_rate).into())
+    };
+    let param = B::float_sub(decayed, B::float_mul_scalar(delta, options.lr.into()));
+
+    AdamWStep::new(param, moment_1, moment_2, max_moment_2)
 }
 
 /// Results from [batch_norm_train](ModuleOps::batch_norm_train).
@@ -1233,6 +1313,48 @@ pub trait ModuleOps<B: Backend> {
             key,
         );
         B::float_mul_scalar(kept, (1.0 / keep_prob).into())
+    }
+
+    /// Updates a parameter with one AdamW step.
+    ///
+    /// With `t` the step, `g` the gradient and `m`, `v` the moments, a step computes
+    ///
+    /// ```text
+    /// m = beta_1 * m + (1 - beta_1) * g
+    /// v = beta_2 * v + (1 - beta_2) * g * g
+    /// v_max = max(v_max, v)                      (only when `max_moment_2` is given)
+    /// delta = (m / bias_correction_1) / (sqrt(v / bias_correction_2) + epsilon)
+    /// param = param * (1 - decay_rate) - lr * delta
+    /// ```
+    ///
+    /// where `v_max` replaces `v` in `delta` when it is given. With
+    /// [cautious_weight_decay](AdamWStepOptions::cautious_weight_decay), `param * decay_rate` is
+    /// subtracted only where `param` and the updated `m` are on the same side of zero.
+    ///
+    /// # Arguments
+    ///
+    /// * `param` - The parameter.
+    /// * `grad` - Gradient of the loss with respect to `param`.
+    /// * `moment_1` - First moment estimate, zero before the first step.
+    /// * `moment_2` - Second moment estimate, zero before the first step.
+    /// * `max_moment_2` - Running maximum of the second moment, for AMSGrad.
+    /// * `options` - Hyper-parameters of the step.
+    ///
+    /// # Returns
+    ///
+    /// The updated parameter and moments. All tensors share one shape and type.
+    ///
+    /// A backend may override this to compute the step in one pass, but must give the values
+    /// the default does, which is the order of operations above rounded in the tensor type.
+    fn adamw_step(
+        param: FloatTensor<B>,
+        grad: FloatTensor<B>,
+        moment_1: FloatTensor<B>,
+        moment_2: FloatTensor<B>,
+        max_moment_2: Option<FloatTensor<B>>,
+        options: AdamWStepOptions,
+    ) -> AdamWStep<B> {
+        adamw_step_decomposed::<B>(param, grad, moment_1, moment_2, max_moment_2, options)
     }
 
     /// Computes the Connectionist Temporal Classification (CTC) loss.

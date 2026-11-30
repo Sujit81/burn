@@ -1,9 +1,10 @@
 use burn_backend::{
     FloatDType, IntDType, RandomKey, Shape,
     ops::{
-        AttentionBackward, AttentionCache, BatchNormTrain, BatchNormTrainBackward,
-        DeformConv2dBackward, MaxPool1dBackward, MaxPool1dWithIndices, MaxPool2dBackward,
-        MaxPool2dWithIndices, MaxPool3dBackward, MaxPool3dWithIndices, ModuleOps,
+        AdamWStep, AdamWStepOptions, AttentionBackward, AttentionCache, BatchNormTrain,
+        BatchNormTrainBackward, DeformConv2dBackward, MaxPool1dBackward, MaxPool1dWithIndices,
+        MaxPool2dBackward, MaxPool2dWithIndices, MaxPool3dBackward, MaxPool3dWithIndices,
+        ModuleOps,
     },
     tensor::{FloatTensor, IntTensor},
 };
@@ -706,6 +707,20 @@ impl ModuleOps<Self> for Dispatch {
     }
 
     #[backend_dispatch(skip)]
+    fn adamw_step(
+        param: FloatTensor<Self>,
+        grad: FloatTensor<Self>,
+        moment_1: FloatTensor<Self>,
+        moment_2: FloatTensor<Self>,
+        max_moment_2: Option<FloatTensor<Self>>,
+        options: AdamWStepOptions,
+    ) -> AdamWStep<Self> {
+        let (param, moment_1, moment_2, max_moment_2) =
+            Self::adamw_step_dispatch(param, grad, moment_1, moment_2, max_moment_2, options);
+        AdamWStep::new(param, moment_1, moment_2, max_moment_2)
+    }
+
+    #[backend_dispatch(skip)]
     fn has_attention_backward() -> bool {
         // Dispatch routes per-tensor at runtime, but autodiff queries this flag statically.
         // Returning `false` makes autodiff differentiate the decomposed attention, which is safe
@@ -833,6 +848,23 @@ impl Dispatch {
             output.mask_grad,
             output.bias_grad,
         )
+    }
+
+    fn adamw_step_dispatch(
+        param: FloatTensor<Self>,
+        grad: FloatTensor<Self>,
+        moment_1: FloatTensor<Self>,
+        moment_2: FloatTensor<Self>,
+        max_moment_2: Option<FloatTensor<Self>>,
+        options: AdamWStepOptions,
+    ) -> (
+        FloatTensor<Self>,
+        FloatTensor<Self>,
+        FloatTensor<Self>,
+        Option<FloatTensor<Self>>,
+    ) {
+        let step = B::adamw_step(param, grad, moment_1, moment_2, max_moment_2, options);
+        (step.param, step.moment_1, step.moment_2, step.max_moment_2)
     }
 
     fn batch_norm_train_dispatch(

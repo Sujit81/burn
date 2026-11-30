@@ -7,10 +7,10 @@ use crate::{Flex, FlexTensor, Layout};
 use burn_backend::{
     DType, Distribution, Element, RandomKey, TensorMetadata,
     ops::{
-        AttentionCache, AttentionModuleOptions, ConvOptions, ConvTransposeOptions,
-        DeformConv2dBackward, DeformConvOptions, FloatTensorOps, IntTensorOps, InterpolateMode,
-        InterpolateOptions, MaxPool2dBackward, MaxPool2dWithIndices, MaxPool3dBackward,
-        MaxPool3dWithIndices, ModuleOps, conv::pad_asymmetric_conv_input,
+        AdamWStep, AdamWStepOptions, AttentionCache, AttentionModuleOptions, ConvOptions,
+        ConvTransposeOptions, DeformConv2dBackward, DeformConvOptions, FloatTensorOps,
+        IntTensorOps, InterpolateMode, InterpolateOptions, MaxPool2dBackward, MaxPool2dWithIndices,
+        MaxPool3dBackward, MaxPool3dWithIndices, ModuleOps, conv::pad_asymmetric_conv_input,
     },
     tensor::{BoolTensor, Device, FloatTensor, IntTensor},
 };
@@ -930,6 +930,17 @@ impl ModuleOps<Flex> for Flex {
                 Flex::float_mul_scalar(kept, (1.0 / keep_prob).into())
             }
         }
+    }
+
+    fn adamw_step(
+        param: FloatTensor<Flex>,
+        grad: FloatTensor<Flex>,
+        moment_1: FloatTensor<Flex>,
+        moment_2: FloatTensor<Flex>,
+        max_moment_2: Option<FloatTensor<Flex>>,
+        options: AdamWStepOptions,
+    ) -> AdamWStep<Flex> {
+        crate::ops::adamw::adamw_step(param, grad, moment_1, moment_2, max_moment_2, options)
     }
 
     fn embedding_backward(

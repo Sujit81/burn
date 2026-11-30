@@ -89,6 +89,7 @@ pub(crate) fn float_storage_as_f32(tensor: &FlexTensor) -> Cow<'_, [f32]> {
 }
 
 pub mod activation;
+mod adamw;
 pub mod attention;
 pub mod binary;
 mod bool;

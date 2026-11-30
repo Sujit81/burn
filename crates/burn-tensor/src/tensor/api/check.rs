@@ -1584,6 +1584,31 @@ impl TensorCheck {
         check
     }
 
+    /// Checks that the tensors of an optimizer step have the parameter's shape, type and device.
+    pub(crate) fn same_as_param<const D: usize>(
+        ops: &str,
+        param: &Tensor<D>,
+        others: &[(&str, &Tensor<D>)],
+    ) -> Self {
+        let mut check = TensorCheck::Ok;
+        let shape = param.shape();
+        for (name, other) in others {
+            check = check
+                .binary_ops_device(ops, &param.device(), &other.device())
+                .binary_ops_dtype(ops, param.dtype(), other.dtype());
+            if other.shape() != shape {
+                check = check.register(
+                    ops,
+                    TensorError::new(format!(
+                        "The {name} shape {} does not match the parameter shape {shape}.",
+                        other.shape()
+                    )),
+                );
+            }
+        }
+        check
+    }
+
     /// Checks that a dropout probability is in the range `[0, 1)`, which a NaN is not.
     pub(crate) fn dropout(ops: &str, prob: f64) -> Self {
         if (0.0..1.0).contains(&prob) {

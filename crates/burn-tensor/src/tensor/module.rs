@@ -1,3 +1,4 @@
+use alloc::vec;
 use burn_backend::Backend;
 use burn_backend::ops::ModuleOps;
 use burn_dispatch::Dispatch;
@@ -9,8 +10,8 @@ use crate::{
     check::TensorCheck,
     kind::Basic,
     ops::{
-        AttentionModuleOptions, AvgPoolOptions, BridgeTensor, ConvOptions, ConvTransposeOptions,
-        DeformConvOptions, MaxPoolOptions, PadMode, UnfoldOptions,
+        AdamWStepOptions, AttentionModuleOptions, AvgPoolOptions, BridgeTensor, ConvOptions,
+        ConvTransposeOptions, DeformConvOptions, MaxPoolOptions, PadMode, UnfoldOptions,
     },
 };
 
@@ -1665,6 +1666,73 @@ pub fn dropout<const D: usize>(input: Tensor<D>, prob: f64) -> Tensor<D> {
         Dispatch::next_random_key(device),
     );
     input * Tensor::new(BridgeTensor::float(mask))
+}
+
+/// The updated parameter and moments from [`adamw_step`].
+pub struct AdamWStepOutput<const D: usize> {
+    /// The updated parameter.
+    pub param: Tensor<D>,
+
+    /// The updated first moment estimate.
+    pub moment_1: Tensor<D>,
+
+    /// The updated second moment estimate.
+    pub moment_2: Tensor<D>,
+
+    /// The updated running maximum of the second moment, present when one was given.
+    pub max_moment_2: Option<Tensor<D>>,
+}
+
+/// Updates a parameter with one [AdamW step](burn_backend::ops::ModuleOps::adamw_step).
+///
+/// A backend can compute the whole step in one pass over the tensors instead of one operation
+/// at a time. This does not track gradients: it's meant for an optimizer, which updates the
+/// inner tensors of a parameter.
+///
+/// # Arguments
+///
+/// * `param` - The parameter.
+/// * `grad` - Gradient of the loss with respect to `param`.
+/// * `moment_1` - First moment estimate, zero before the first step.
+/// * `moment_2` - Second moment estimate, zero before the first step.
+/// * `max_moment_2` - Running maximum of the second moment, for AMSGrad.
+/// * `options` - Hyper-parameters of the step.
+///
+/// # Panics
+///
+/// If the tensors don't share a shape, a type and a device.
+pub fn adamw_step<const D: usize>(
+    param: Tensor<D>,
+    grad: Tensor<D>,
+    moment_1: Tensor<D>,
+    moment_2: Tensor<D>,
+    max_moment_2: Option<Tensor<D>>,
+    options: AdamWStepOptions,
+) -> AdamWStepOutput<D> {
+    let mut others = vec![
+        ("grad", &grad),
+        ("moment_1", &moment_1),
+        ("moment_2", &moment_2),
+    ];
+    others.extend(max_moment_2.as_ref().map(|max| ("max_moment_2", max)));
+    check!(TensorCheck::same_as_param("adamw_step", &param, &others));
+
+    let step = Dispatch::adamw_step(
+        param.primitive.into_float(),
+        grad.primitive.into_float(),
+        moment_1.primitive.into_float(),
+        moment_2.primitive.into_float(),
+        max_moment_2.map(|max| max.primitive.into_float()),
+        options,
+    );
+    AdamWStepOutput {
+        param: Tensor::new(BridgeTensor::float(step.param)),
+        moment_1: Tensor::new(BridgeTensor::float(step.moment_1)),
+        moment_2: Tensor::new(BridgeTensor::float(step.moment_2)),
+        max_moment_2: step
+            .max_moment_2
+            .map(|max| Tensor::new(BridgeTensor::float(max))),
+    }
 }
 
 fn layer_norm_impl(

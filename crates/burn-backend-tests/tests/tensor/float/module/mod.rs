@@ -1,5 +1,6 @@
 use super::*;
 
+mod adamw_step;
 mod adaptive_avgpool1d;
 mod adaptive_avgpool2d;
 mod adaptive_avgpool3d;

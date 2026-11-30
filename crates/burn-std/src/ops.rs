@@ -694,6 +694,33 @@ impl CausalAlignment {
     }
 }
 
+/// Hyper-parameters of one AdamW update, as the backend operation `adamw_step` takes them.
+///
+/// The caller owns the step counter: the bias corrections are the denominators `1 - beta^t` of
+/// the current step `t`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct AdamWStepOptions {
+    /// Learning rate.
+    pub lr: f64,
+    /// Decoupled weight decay of this step, `lr * weight_decay`.
+    pub decay_rate: f64,
+    /// Exponential decay rate of the first moment estimate.
+    pub beta_1: f32,
+    /// Exponential decay rate of the second moment estimate.
+    pub beta_2: f32,
+    /// Term added to the denominator for numerical stability.
+    pub epsilon: f32,
+    /// Bias correction of the first moment, `1 - beta_1^t`.
+    pub bias_correction_1: f32,
+    /// Bias correction of the second moment, `1 - beta_2^t`.
+    pub bias_correction_2: f32,
+    /// Decay a parameter only where its sign agrees with the first moment, so the decay never
+    /// opposes the update.
+    ///
+    /// See: <https://arxiv.org/abs/2510.12402>
+    pub cautious_weight_decay: bool,
+}
+
 /// Computation to be used to update the existing values in indexed assignment operations (scatter/select).
 #[derive(Debug, Clone, Copy, Hash, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum IndexingUpdateOp {

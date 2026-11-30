@@ -1249,6 +1249,13 @@ See [optimizer-step metrics](./building-blocks/metric.md#optimizer-step-metrics)
   standard-library-only learning-rate scheduler module, so fixed learning rates work in `no_std`.
   ([#6475](https://github.com/tracel-ai/burn/issues/6475))
 
+- Update an `AdamW` parameter in one pass on Flex CPU, where it took about fifteen elementwise
+  operations that each read and wrote a full tensor. Add `burn::tensor::module::adamw_step` and the
+  backend method `ModuleOps::adamw_step`. Its default composes the same operations, so other
+  backends keep their behavior, and the Flex kernel returns the same values as that default bit
+  for bit. The optimizer phase of a small GPT step on a 2-core CPU drops from
+  45.7 to 23.9 ms. The optimizer state is unchanged, so existing checkpoints load.
+
 #### Regression metrics
 
 - Add regression evaluation metrics (`MseMetric`, `MaeMetric`, `R2ScoreMetric`) to

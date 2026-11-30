@@ -4,6 +4,8 @@ use crate::RecordState;
 use burn::config::Config;
 use burn::tensor::Device;
 use burn::tensor::Tensor;
+use burn::tensor::module::adamw_step;
+use burn::tensor::ops::AdamWStepOptions;
 
 use super::{AdaptiveMomentumState, Optimizer, module_optimizer::ModuleOptimizer};
 use crate::{LearningRate, grad_clipping::GradientClippingConfig};
@@ -78,32 +80,48 @@ impl Optimizer for AdamW {
         // State of the optimizer.
         state: Option<Self::State<D>>,
     ) -> (Tensor<D>, Option<Self::State<D>>) {
-        let (raw_delta, momentum_state) = self.momentum.transform(grad, state.map(|s| s.momentum));
+        let AdaptiveMomentumState {
+            time,
+            moment_1,
+            moment_2,
+            max_moment_2,
+        } = match state {
+            Some(state) => state.momentum,
+            // The moments start at zero, which the first update scales away exactly.
+            None => AdaptiveMomentumState::new(0, grad.zeros_like(), grad.zeros_like()),
+        };
+        let time = time + 1;
 
-        let decay_rate = lr * (self.weight_decay as f64);
-
-        let decayed_tensor = if decay_rate == 0.0 {
-            tensor.clone()
-        } else if self.cautious_weight_decay {
-            // Cautious weight decay.
-            // See: https://arxiv.org/abs/2510.12402
-            let tensor_pos = tensor.clone().greater_equal_scalar(0.0);
-            let grad_pos = momentum_state.moment_1.clone().greater_equal_scalar(0.0);
-            let differ = tensor_pos.not_equal(grad_pos);
-
-            // Zero out the decay where the decay is counter to the update direction.
-            tensor.clone() - tensor.mul_scalar(decay_rate).mask_fill(differ, 0.0)
+        // AMSGrad's running maximum starts at the second moment. The step takes its maximum with
+        // the updated second moment, which is never negative, so zero is an equivalent start.
+        // Without AMSGrad, a maximum carried by the state stays as it is.
+        let (max_in, max_kept) = if self.momentum.amsgrad {
+            let max_moment_2 = max_moment_2.unwrap_or_else(|| moment_2.zeros_like());
+            (Some(max_moment_2), None)
         } else {
-            tensor.clone().mul_scalar(1.0 - decay_rate)
+            (None, max_moment_2)
         };
 
-        let tensor_updated = decayed_tensor - raw_delta.mul_scalar(lr);
+        let step = adamw_step(
+            tensor,
+            grad,
+            moment_1,
+            moment_2,
+            max_in,
+            self.momentum
+                .options(lr, self.weight_decay, self.cautious_weight_decay, time),
+        );
 
         let state = AdamWState {
-            momentum: momentum_state,
+            momentum: AdaptiveMomentumState {
+                time,
+                moment_1: step.moment_1,
+                moment_2: step.moment_2,
+                max_moment_2: step.max_moment_2.or(max_kept),
+            },
         };
 
-        (tensor_updated, Some(state))
+        (step.param, Some(state))
     }
 
     fn to_device<const D: usize>(mut state: Self::State<D>, device: &Device) -> Self::State<D> {
@@ -155,74 +173,25 @@ struct AdaptiveMomentumW {
 }
 
 impl AdaptiveMomentumW {
-    pub fn transform<const D: usize>(
+    /// The options of the update at step `time`, counted from one.
+    fn options(
         &self,
-        grad: Tensor<D>,
-        state: Option<AdaptiveMomentumState<D>>,
-    ) -> (Tensor<D>, AdaptiveMomentumState<D>) {
-        let factor_1 = 1.0 - self.beta_1;
-        let factor_2 = 1.0 - self.beta_2;
-
-        let state = if let Some(mut state) = state {
-            // Update first moment estimate.
-            state.moment_1 = state
-                .moment_1
-                .mul_scalar(self.beta_1)
-                .add(grad.clone().mul_scalar(factor_1));
-
-            // Update second moment estimate.
-            state.moment_2 = state
-                .moment_2
-                .mul_scalar(self.beta_2)
-                .add(grad.square().mul_scalar(factor_2));
-
-            if self.amsgrad {
-                let max_v = state
-                    .max_moment_2
-                    .take()
-                    .unwrap_or_else(|| state.moment_2.clone());
-                state.max_moment_2 = Some(max_v.max_pair(state.moment_2.clone()));
-            }
-
-            // Update time.
-            state.time += 1;
-
-            state
-        } else {
-            // Initialize first moment estimate.
-            let moment_1 = grad.clone().mul_scalar(factor_1);
-
-            // Initialize second moment estimate.
-            let moment_2 = grad.square().mul_scalar(factor_2);
-            let max_moment_2 = self.amsgrad.then(|| moment_2.clone());
-            AdaptiveMomentumState {
-                time: 1,
-                moment_1,
-                moment_2,
-                max_moment_2,
-            }
-        };
-
-        let time: i32 = state.time as i32;
-
-        // Compute bias-corrected first and second moment estimates.
-        let moment_1_corrected = state
-            .moment_1
-            .clone()
-            .div_scalar(1f32 - self.beta_1.powi(time));
-
-        let v_to_use = if self.amsgrad {
-            state.max_moment_2.as_ref().unwrap_or(&state.moment_2)
-        } else {
-            &state.moment_2
-        };
-
-        let moment_2_corrected = v_to_use.clone().div_scalar(1f32 - self.beta_2.powi(time));
-
-        let update_delta =
-            moment_1_corrected.div(moment_2_corrected.sqrt().add_scalar(self.epsilon));
-
-        (update_delta, state)
+        lr: LearningRate,
+        weight_decay: f32,
+        cautious_weight_decay: bool,
+        time: usize,
+    ) -> AdamWStepOptions {
+        let time = time as i32;
+        AdamWStepOptions {
+            lr,
+            decay_rate: lr * (weight_decay as f64),
+            beta_1: self.beta_1,
+            beta_2: self.beta_2,
+            epsilon: self.epsilon,
+            bias_correction_1: 1f32 - self.beta_1.powi(time),
+            bias_correction_2: 1f32 - self.beta_2.powi(time),
+            cautious_weight_decay,
+        }
     }
 }
 
