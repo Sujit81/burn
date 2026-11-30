@@ -297,6 +297,14 @@ Reports also include the measured cost of a kernel launch.
   ([#6651](https://github.com/tracel-ai/burn/pull/6651))
   [@ThierryCantin-Demers](https://github.com/ThierryCantin-Demers)
 
+#### Flex activations
+
+- Evaluate the f32 `gelu` and its gradient on one `exp` and one division, 2.8x faster per element
+  on one thread. They use the erfc approximation of Abramowitz and Stegun 7.1.26 and form the
+  lower tail directly, so `1 + erf(x / sqrt(2))` no longer cancels. Results are within about
+  3e-7 * max(|x|, 1) of the exact GELU and its derivative, a few ulps, where the previous kernel
+  was within 1 ulp. `erf` itself is unchanged.
+
 #### Flex random generation
 
 - Speed up Flex CPU `Tensor::random` and `random_like`, and with them dropout, by about 2.5x for

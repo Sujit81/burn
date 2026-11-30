@@ -984,22 +984,46 @@ impl LaneOp<f32> for Erf {
     }
 }
 
-/// The exact GELU, `x / 2 * (1 + erf(x / sqrt(2)))`, for f32 lanes.
+/// The GELU, `x * Phi(x)` with `Phi` the standard normal CDF, for f32 lanes.
 #[derive(Clone, Copy)]
 pub struct Gelu;
 
 impl LaneOp<f32> for Gelu {
     #[inline(always)]
     fn apply<S: Simd>(self, x: Vector<S, f32>) -> Vector<S, f32> {
-        x * std_normal_cdf(x)
+        x * std_normal_cdf::<S>(x).0
     }
 }
 
-/// The standard normal CDF, `(1 + erf(x / sqrt(2))) / 2`.
+/// The standard normal CDF `Phi(x)` and the density's factor `e^(-x^2/2)`,
+/// which both the GELU and its derivative need, from one [`exp_f32`] and one
+/// division.
+///
+/// With `u = |x| / sqrt(2)` and `t = 1 / (1 + p u)`, `erfc(u)` is
+/// `t P(t) e^(-u^2)` for a degree-5 `P` (Abramowitz and Stegun 7.1.26), within
+/// 1.5e-7 of erfc everywhere. `Phi(-|x|)` is half of that, so the lower tail
+/// is formed directly instead of as `1 + erf` of a negative argument, which
+/// would cancel. NaN passes through.
+#[allow(clippy::excessive_precision)]
 #[inline(always)]
-fn std_normal_cdf<S: Simd>(x: Vector<S, f32>) -> Vector<S, f32> {
-    let erf = erf_f32::<S>(x * core::f32::consts::FRAC_1_SQRT_2.splat());
-    0.5f32.splat::<S>() * (erf + 1.0f32.splat())
+fn std_normal_cdf<S: Simd>(x: Vector<S, f32>) -> (Vector<S, f32>, Vector<S, f32>) {
+    let one = 1.0f32.splat::<S>();
+    let density = exp_f32::<S>((-0.5f32).splat::<S>() * x * x);
+    let u = x.abs() * core::f32::consts::FRAC_1_SQRT_2.splat();
+    let t = one / u.mul_add(0.3275911f32.splat(), one);
+    let poly = horner(
+        t,
+        [
+            1.061405429f32,
+            -1.453152027,
+            1.421413741,
+            -0.284496736,
+            0.254829592,
+        ],
+    );
+    let lower = 0.5f32.splat::<S>() * (poly * t) * density;
+    let cdf = x.lt(0.0f32.splat()).select(lower, one - lower);
+    (cdf, density)
 }
 
 /// The derivative of [`Gelu`], `Phi(x) + x phi(x)` with `Phi` and `phi` the
@@ -1012,8 +1036,8 @@ impl LaneOp<f32> for GeluGrad {
     fn apply<S: Simd>(self, x: Vector<S, f32>) -> Vector<S, f32> {
         // 1 / sqrt(2 pi)
         const INV_SQRT_2PI: f32 = 0.398_942_3;
-        let pdf = INV_SQRT_2PI.splat::<S>() * exp_f32::<S>((-0.5f32).splat::<S>() * x * x);
-        x.mul_add(pdf, std_normal_cdf(x))
+        let (cdf, density) = std_normal_cdf::<S>(x);
+        x.mul_add(INV_SQRT_2PI.splat::<S>() * density, cdf)
     }
 }
 
@@ -2911,9 +2935,10 @@ mod tests {
         check_odd_saturating_specials(Erf);
     }
 
-    // GELU and its derivative cancel where `1 + erf` nears 0 and where the
-    // derivative crosses 0 near x = -0.75, so they are checked by absolute
-    // error against f64, scaled by |x| for the large-x range.
+    // The derivative crosses 0 near x = -0.75, so GELU and its derivative are
+    // checked by absolute error against f64, scaled by |x| for the large-x
+    // range. The kernel's own error is about 3e-7 on that scale, from the 1.5e-7
+    // of the erfc fit plus f32 rounding.
     #[test]
     fn gelu_f32_matches_f64_reference() {
         let input = odd_grid();
