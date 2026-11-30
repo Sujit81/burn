@@ -8,6 +8,15 @@ they do not change the root `Cargo.lock` and are never built with the Burn works
 | `intelbench` | `burn-flex` matmul (f32, bf16, f16), elementwise ops, bias add, fused vs decomposed softmax and layer norm, and conv2d forward vs the default backward. |
 | `amxproto`   | An AMX-BF16 GEMM written with inline asm on stable Rust. It checks that AMX is reachable and what one core can reach.                                  |
 
+## Documents
+
+- `CPU_TRAINING_PERF_REVIEW.md`: file-by-file review of CPU training performance in `burn-flex`,
+  `burn-autodiff`, `burn-nn`, `burn-optim`, `burn-train` and `burn-core`. Each proposed change has an
+  ID such as `FLEX-B1 (P0, S)`.
+- `cpu_training_perf_tracker.csv`: one row per change ID in the review, with priority, size, wave,
+  files, dependencies, and empty status, owner and measurement columns. The review is the source of
+  truth for what each change means.
+
 ## Run
 
 Seed the lockfile from the repository so dependency versions match Burn, then run from this folder:
