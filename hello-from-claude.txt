@@ -1,0 +1,3 @@
+Hello from Claude!
+
+This small text file was pushed to the fork to confirm that push access works.
