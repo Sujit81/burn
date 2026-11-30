@@ -2660,11 +2660,9 @@ impl<B: Backend, C: CheckpointStrategy> FloatTensorOps<Self> for Autodiff<B, C> 
                 unary::<B, _>(ops.parents, ops.node, grads, |grad| {
                     let shape = ops.state;
                     let val = 1_f64 / shape.num_elements() as f64;
-                    let ones = B::float_ones(shape, &grad.device(), grad.dtype().into());
-                    let val = B::float_mul_scalar(ones, val.into());
+                    let grad = B::float_mul_scalar(grad, val.into());
 
-                    let grad = unsqueeze_like::<B>(grad, val.shape());
-                    B::float_mul(val, grad)
+                    B::float_expand(unsqueeze_like::<B>(grad, shape.clone()), shape)
                 });
             }
         }
@@ -2695,10 +2693,9 @@ impl<B: Backend, C: CheckpointStrategy> FloatTensorOps<Self> for Autodiff<B, C> 
                 _checkpointer: &mut Checkpointer,
             ) {
                 unary::<B, _>(ops.parents, ops.node, grads, |grad| {
-                    let val = B::float_ones(ops.state, &grad.device(), grad.dtype().into());
+                    let shape = ops.state;
 
-                    let grad = unsqueeze_like::<B>(grad, val.shape());
-                    B::float_mul(val, grad)
+                    B::float_expand(unsqueeze_like::<B>(grad, shape.clone()), shape)
                 });
             }
         }
@@ -2728,11 +2725,8 @@ impl<B: Backend, C: CheckpointStrategy> FloatTensorOps<Self> for Autodiff<B, C> 
 
                 unary::<B, _>(ops.parents, ops.node, grads, |grad| {
                     let val = 1_f64 / shape[dim] as f64;
-                    let ones = B::float_ones(shape, &grad.device(), grad.dtype().into());
-                    let val = B::float_mul_scalar(ones, val.into());
 
-                    let grad = B::float_sum_dim(grad, dim);
-                    B::float_mul(val, grad)
+                    B::float_expand(B::float_mul_scalar(grad, val.into()), shape)
                 });
             }
         }
@@ -2755,7 +2749,7 @@ impl<B: Backend, C: CheckpointStrategy> FloatTensorOps<Self> for Autodiff<B, C> 
         struct SumDim;
 
         impl<B: Backend> Backward<B, 1> for SumDim {
-            type State = (Shape, usize);
+            type State = Shape;
 
             fn backward(
                 self,
@@ -2763,13 +2757,10 @@ impl<B: Backend, C: CheckpointStrategy> FloatTensorOps<Self> for Autodiff<B, C> 
                 grads: &mut Gradients,
                 _checkpointer: &mut Checkpointer,
             ) {
-                let (shape, dim) = ops.state;
-
+                // The gradient keeps the reduced axis with size 1: broadcasting it to the input
+                // shape is the whole gradient.
                 unary::<B, _>(ops.parents, ops.node, grads, |grad| {
-                    let ones = B::float_ones(shape, &grad.device(), grad.dtype().into());
-                    let grad = B::float_sum_dim(grad, dim);
-
-                    B::float_mul(ones, grad)
+                    B::float_expand(grad, ops.state)
                 });
             }
         }
@@ -2780,7 +2771,7 @@ impl<B: Backend, C: CheckpointStrategy> FloatTensorOps<Self> for Autodiff<B, C> 
             .stateful()
         {
             OpsKind::Tracked(prep) => prep.finish(
-                (tensor.primitive.shape(), dim),
+                tensor.primitive.shape(),
                 B::float_sum_dim(tensor.primitive, dim),
             ),
             OpsKind::UnTracked(prep) => prep.finish(B::float_sum_dim(tensor.primitive, dim)),

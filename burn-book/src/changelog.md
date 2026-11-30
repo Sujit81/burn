@@ -856,6 +856,12 @@ own a random generator.
 - Return NaN for variance reductions over empty axes instead of panicking or returning zero.
   ([issue #6236](https://github.com/tracel-ai/burn/issues/6236))
 
+- Speed up the backward pass of autodiff `sum`, `sum_dim`, `mean` and `mean_dim` by broadcasting the
+  incoming gradient with `expand` instead of multiplying it by a tensor of ones. On Flex the
+  broadcast is a view, so no full-size tensor is built. Gradients are unchanged. Together with the
+  `matmul` change above, a small GPT training step on a 2-core CPU drops from about 1152 to 1052 ms
+  (median of three interleaved runs; single runs differ by 3% to 9%).
+
 - Fix f16 min/max and top-k operations with indices failing during autotuning on CubeCL backends.
   ([#6428](https://github.com/tracel-ai/burn/pull/6428)) [@laggui](https://github.com/laggui)
 

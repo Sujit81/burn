@@ -156,6 +156,43 @@ fn should_diff_sum_dim_empty_axis() {
 }
 
 #[test]
+fn should_diff_sum_dim_and_mean_dim_over_a_leading_axis() {
+    let device = AutodiffDevice::new();
+    let tensor =
+        TestTensor::<2>::from_data([[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]], &device).require_grad();
+    let weights = TestTensor::<2>::from_data([[1.0, 10.0, 100.0]], &device);
+
+    // Both reductions feed the same tensor: each row receives w from the sum and w / 2 from the
+    // mean, broadcast along the reduced axis.
+    let sum = tensor.clone().sum_dim(0).mul(weights.clone()).sum();
+    let mean = tensor.clone().mean_dim(0).mul(weights).sum();
+    let grads = sum.add(mean).backward();
+
+    let expected = TensorData::from([[1.5, 15.0, 150.0], [1.5, 15.0, 150.0]]);
+    tensor
+        .grad(&grads)
+        .unwrap()
+        .to_data()
+        .assert_approx_eq::<FloatElem>(&expected, Tolerance::default());
+}
+
+#[test]
+fn should_diff_sum_and_mean_of_an_empty_tensor() {
+    let device = AutodiffDevice::new();
+    let tensor = TestTensor::<2>::empty([3, 0], &device).require_grad();
+
+    let loss = tensor
+        .clone()
+        .sum()
+        .add(tensor.clone().mean())
+        .add(tensor.clone().mean_dim(1).sum());
+    let grads = loss.backward();
+
+    let grad = tensor.grad(&grads).unwrap();
+    assert_eq!(grad.shape().dims(), [3, 0]);
+}
+
+#[test]
 fn should_diff_prod_dim_empty_axis() {
     let device = AutodiffDevice::new();
     let tensor = TestTensor::<2>::empty([3, 0], &device).require_grad();
