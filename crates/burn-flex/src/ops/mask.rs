@@ -24,7 +24,7 @@ fn uninit_vec<T: Copy>(len: usize) -> Vec<T> {
 /// mask_fill(tensor, mask, value) -> tensor with elements replaced where mask is true
 pub fn mask_fill<T>(tensor: FlexTensor, mask: FlexTensor, value: T) -> FlexTensor
 where
-    T: Element + bytemuck::Pod + Copy,
+    T: Element + bytemuck::Pod + Copy + Send + Sync,
 {
     let dtype = tensor.dtype();
 
@@ -33,25 +33,15 @@ where
 
     // In-place fast path: if input tensor storage is unique, contiguous, and non-broadcast
     if tensor.is_unique() && tensor.layout().is_dense_unique_storage() {
-        let t_offset = tensor.layout().start_offset();
-        let numel = tensor.layout().num_elements();
-        if mask.layout().is_contiguous() {
-            let m_offset = mask.layout().start_offset();
-            let mask_bytes = &mask.bytes()[m_offset..m_offset + numel];
-            let tensor_slice = &mut tensor.storage_mut::<T>()[t_offset..t_offset + numel];
-            for (t, &m) in tensor_slice.iter_mut().zip(mask_bytes) {
-                if m != 0 {
-                    *t = value;
-                }
-            }
-            return tensor;
-        } else if let Some(nest) = crate::zip::collapse_for_zip(tensor.layout(), mask.layout()) {
+        if let Some(nest) = crate::zip::collapse_for_zip(tensor.layout(), mask.layout()) {
             let mask_bytes = mask.bytes();
             let tensor_data: &mut [T] = tensor.storage_mut();
-            crate::zip::zip_apply_inplace(&nest, tensor_data, mask_bytes, |t, m| {
-                if m != 0 { value } else { t }
-            });
-            return tensor;
+            // Written as a select, not a conditional store, so the loop vectorizes.
+            let op = |t: T, m: u8| if m != 0 { value } else { t };
+            #[cfg(feature = "rayon")]
+            crate::zip::par_zip_apply_inplace(&nest, tensor_data, mask_bytes, op);
+            #[cfg(not(feature = "rayon"))]
+            crate::zip::zip_apply_inplace(&nest, tensor_data, mask_bytes, op);
         } else {
             let t_layout = tensor.layout().clone();
             let m_layout = mask.layout().clone();
@@ -64,8 +54,8 @@ where
                     tensor_data[ti] = value;
                 }
             }
-            return tensor;
         }
+        return tensor;
     }
 
     // Out-of-place path without unconditional to_contiguous()
@@ -674,6 +664,86 @@ mod tests {
         assert_eq!(result.layout().start_offset(), 4);
         let values: Vec<f32> = result.into_data().try_into_vec().unwrap();
         assert_eq!(values, vec![-1.0, 5.0, 6.0, -1.0, 8.0, -1.0, 10.0, 11.0]);
+    }
+
+    /// Attention-sized tensors take the parallel in-place path. Each mask
+    /// broadcasts differently along the dimension the work is split on, and
+    /// varies along every dimension it spans, so a wrong per-task mask
+    /// offset gives different values.
+    #[test]
+    fn test_mask_fill_inplace_large_broadcast_masks() {
+        let shape = [33usize, 8, 64, 64];
+        let numel: usize = shape.iter().product();
+        let data: Vec<f32> = (0..numel).map(|i| (i % 251) as f32).collect();
+
+        for mask_shape in [
+            [33usize, 1, 64, 64], // across heads (causal-mask layout)
+            [33, 8, 64, 1],       // across columns (row mask)
+            [1, 1, 64, 64],       // across batch and heads
+            [33, 8, 64, 64],      // none
+        ] {
+            let mask_numel: usize = mask_shape.iter().product();
+            let mask_data: Vec<bool> = (0..mask_numel).map(|i| (i * 7 + i / 13) % 5 < 2).collect();
+
+            // Reference: every element looks up its own mask element.
+            let mut want = data.clone();
+            for (flat, w) in want.iter_mut().enumerate() {
+                let (mut rem, mut stride, mut m_idx) = (flat, 1, 0);
+                for d in (0..shape.len()).rev() {
+                    if mask_shape[d] != 1 {
+                        m_idx += (rem % shape[d]) * stride;
+                    }
+                    rem /= shape[d];
+                    stride *= mask_shape[d];
+                }
+                if mask_data[m_idx] {
+                    *w = -1.0;
+                }
+            }
+
+            let tensor = FlexTensor::from_data(TensorData::new(data.clone(), shape.to_vec()));
+            let mask = FlexTensor::from_data(TensorData::new(mask_data, mask_shape.to_vec()));
+            let initial_ptr = tensor.bytes().as_ptr();
+            let result = mask_fill_f32(tensor, mask, -1.0);
+
+            assert!(
+                core::ptr::eq(initial_ptr, result.bytes().as_ptr()),
+                "{mask_shape:?}: must fill in place"
+            );
+            let got: Vec<f32> = result.into_data().try_into_vec().unwrap();
+            // `assert!` keeps a failure from printing a million values.
+            assert!(got == want, "{mask_shape:?}: wrong values");
+        }
+    }
+
+    /// A large unique view that starts mid-buffer, so the parallel path has
+    /// a non-zero destination and mask offset.
+    #[test]
+    fn test_mask_fill_inplace_large_offset_view() {
+        let rows = 4;
+        let cols = 300_000;
+        let data: Vec<f32> = (0..rows * cols).map(|i| (i % 97) as f32).collect();
+        let tensor = FlexTensor::from_data(TensorData::new(data.clone(), vec![rows, cols]));
+        let view = tensor.narrow(0, 1, 2);
+        drop(tensor);
+        assert!(view.is_unique());
+        assert_eq!(view.layout().start_offset(), cols);
+
+        let mask_full: Vec<bool> = (0..rows * cols)
+            .map(|i| (i * 5 + i / 11) % 3 == 0)
+            .collect();
+        let mask = FlexTensor::from_data(TensorData::new(mask_full.clone(), vec![rows, cols]))
+            .narrow(0, 1, 2);
+
+        let initial_ptr = view.bytes().as_ptr();
+        let result = mask_fill_f32(view, mask, 7.5);
+
+        assert!(core::ptr::eq(initial_ptr, result.bytes().as_ptr()));
+        let want: Vec<f32> = (cols..3 * cols)
+            .map(|i| if mask_full[i] { 7.5 } else { data[i] })
+            .collect();
+        let got: Vec<f32> = result.into_data().try_into_vec().unwrap();
+        assert!(got == want, "wrong values");
     }
 
     #[test]

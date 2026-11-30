@@ -368,6 +368,11 @@ Reports also include the measured cost of a kernel launch.
   of 8M elements takes 2.5 to 3 times less time, for example `f32` to `bf16` from about 10 ms to
   4 ms; casts below 1M elements are unchanged.
 
+- Fill Flex CPU `mask_fill` masks in place in parallel when the input is uniquely owned, including
+  masks broadcast across batch or heads, as attention masks are. The fill is a select instead of a
+  conditional store, so it vectorizes, and the result is unchanged. Above 512K elements it runs
+  1.4 to 1.8 times faster on a 2-core CPU; smaller tensors take the same path as before.
+
 #### Fusion
 
 - Speed up fused concatenation on CubeCL backends by selecting inputs from precomputed segment

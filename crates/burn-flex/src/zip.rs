@@ -302,6 +302,56 @@ where
     }
 }
 
+/// Elements per task of [`par_zip_apply_inplace`].
+#[cfg(feature = "rayon")]
+const PAR_TASK_ELEMS: usize = 1 << 16;
+
+/// Elements below which [`par_zip_apply_inplace`] stays on the calling thread.
+#[cfg(feature = "rayon")]
+const PAR_MIN_ELEMS: usize = 1 << 19;
+
+/// [`zip_apply_inplace`] with the outermost collapsed dimension split across
+/// rayon tasks of about [`PAR_TASK_ELEMS`] elements.
+///
+/// The destination is dense, so a range of the outermost dimension is a
+/// contiguous slice of it. Each task walks its own sub-nest, with the source
+/// offset moved to the first row of its range, so no two tasks write the same
+/// element. `op` must be elementwise: the result then does not depend on the
+/// split.
+#[cfg(feature = "rayon")]
+pub(crate) fn par_zip_apply_inplace<D, S, F>(nest: &ZipNest, dst: &mut [D], src: &[S], op: F)
+where
+    D: Copy + Send,
+    S: Copy + Sync,
+    F: Fn(D, S) -> D + Sync,
+{
+    use rayon::prelude::*;
+
+    let total: usize = nest.shape[..nest.ndim].iter().product();
+    if nest.ndim == 0 || total < PAR_MIN_ELEMS || nest.shape[0] < 2 {
+        return zip_apply_inplace(nest, dst, src, op);
+    }
+    debug_assert!(
+        nest.lhs_is_dense(),
+        "par_zip_apply_inplace: destination must be dense"
+    );
+
+    let rows = nest.shape[0];
+    let row_elems = total / rows;
+    let rows_per_task = (PAR_TASK_ELEMS / row_elems).max(1);
+    dst[nest.lhs_offset..nest.lhs_offset + total]
+        .par_chunks_mut(rows_per_task * row_elems)
+        .enumerate()
+        .for_each(|(task, chunk)| {
+            let mut sub = *nest;
+            sub.shape[0] = chunk.len() / row_elems;
+            sub.lhs_offset = 0;
+            // Strides are non-negative: `collapse_for_zip` rejects flipped axes.
+            sub.rhs_offset = nest.rhs_offset + task * rows_per_task * nest.rhs_strides[0] as usize;
+            zip_apply_inplace(&sub, chunk, src, &op);
+        });
+}
+
 // ============================================================================
 // 3-way zip support (for mask_where and ternary operations)
 // ============================================================================
@@ -822,6 +872,111 @@ mod tests {
             *w += if i < 6 { 10.0 } else { 20.0 };
         }
         assert_eq!(data, want);
+    }
+
+    /// `par_zip_apply_inplace` must equal the serial walk for every way the
+    /// outer dimension can be split: ragged last chunk, one row per task,
+    /// several rows per task, and each source stride on the split dimension
+    /// (advancing, broadcast, strided), with offsets on both sides.
+    #[cfg(feature = "rayon")]
+    #[test]
+    fn test_par_zip_apply_inplace_matches_serial() {
+        fn words(n: usize, seed: u32) -> Vec<u32> {
+            let mut x = seed;
+            (0..n)
+                .map(|_| {
+                    x = x.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                    x
+                })
+                .collect()
+        }
+        fn contiguous(shape: &[usize]) -> Layout {
+            Layout::contiguous(Shape::from(shape.to_vec()))
+        }
+
+        // (name, destination layout, buffer length, source layout, buffer length)
+        let cases = vec![
+            // One collapsed dimension of prime length: 16 tasks, last one short.
+            (
+                "1d",
+                contiguous(&[1_000_003]),
+                1_000_003,
+                contiguous(&[1_000_003]),
+                1_000_003,
+            ),
+            // Source stride 1 on the split dimension, 0 inside it.
+            (
+                "inner-broadcast",
+                contiguous(&[1000, 700]),
+                700_000,
+                broadcast_layout(&[1000, 1], &[1000, 700]),
+                1000,
+            ),
+            // Source stride 0 on the split dimension.
+            (
+                "outer-broadcast",
+                contiguous(&[1000, 700]),
+                700_000,
+                broadcast_layout(&[1, 700], &[1000, 700]),
+                700,
+            ),
+            // Attention mask: [B, 1, T, T] across heads, two rows per task.
+            (
+                "heads-broadcast",
+                contiguous(&[33, 8, 64, 64]),
+                33 * 8 * 64 * 64,
+                broadcast_layout(&[33, 1, 64, 64], &[33, 8, 64, 64]),
+                33 * 64 * 64,
+            ),
+            // Rows longer than a task: one row per task.
+            (
+                "long-rows",
+                contiguous(&[3, 262_144]),
+                3 * 262_144,
+                broadcast_layout(&[3, 1], &[3, 262_144]),
+                3,
+            ),
+            // Transposed source: stride 1 on the split dimension, 1000 inside.
+            (
+                "transposed-source",
+                contiguous(&[1000, 700]),
+                700_000,
+                contiguous(&[700, 1000]).transpose(0, 1),
+                700_000,
+            ),
+            // Start offsets on both sides, with storage before and after.
+            (
+                "offsets",
+                Layout::new(Shape::from(vec![2, 300_000]), vec![300_000, 1], 17),
+                17 + 600_000 + 9,
+                Layout::new(Shape::from(vec![2, 300_000]), vec![1, 0], 5),
+                5 + 2,
+            ),
+        ];
+
+        for (name, dst_layout, dst_len, src_layout, src_len) in cases {
+            let nest = collapse_for_zip(&dst_layout, &src_layout).unwrap();
+            let total: usize = nest.shape[..nest.ndim].iter().product();
+            assert!(nest.lhs_is_dense(), "{name}");
+            assert!(
+                total >= PAR_MIN_ELEMS && nest.shape[0] >= 2,
+                "{name}: must take the parallel path"
+            );
+
+            let dst = words(dst_len, 1);
+            let src = words(src_len, 2);
+            // Not commutative, so swapped operands or a wrong source are visible.
+            let op = |d: u32, s: u32| d.wrapping_mul(31).wrapping_add(s);
+
+            let mut want = dst.clone();
+            zip_apply_inplace(&nest, &mut want, &src, op);
+            let mut got = dst.clone();
+            par_zip_apply_inplace(&nest, &mut got, &src, op);
+
+            // `assert!` keeps a failure from printing a million words.
+            assert!(got == want, "{name}: parallel result differs from serial");
+            assert!(got != dst, "{name}: nothing was written");
+        }
     }
 
     #[test]
