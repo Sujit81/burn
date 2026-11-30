@@ -98,6 +98,23 @@ The first row of each build is bit-identical to the baseline loss curve. The las
 initial weights of tensors above 65,536 elements, so its loss differs from step 0; the final eval
 loss stays inside the seed spread above.
 
+The host drifts between sessions (the same baseline binary took 1,279 ms earlier and 1,310 ms
+later), so the next changes were measured in one session, three interleaved runs per binary, default
+build only:
+
+| After                                                          | Step     | Optimizer | Eval loss |
+| -------------------------------------------------------------- | -------- | --------- | --------- |
+| Baseline (`020fb6a`)                                           | 1,310 ms | 45.7 ms   | 5.0104    |
+| `perf(flex)` GELU, `perf(tensor)` fused dropout mask           | 1,248 ms | 45.7 ms   | 5.0104    |
+| `perf(optim)` single-pass AdamW, `perf(autodiff)` layer norm   | 1,170 ms | 23.9 ms   | 5.0104    |
+
+The AdamW and layer norm changes were timed together, and every run of the last row (at most
+1,193 ms) is faster than every baseline run (at least 1,268 ms). The optimizer phase is the cleanest
+measure of AdamW alone. The profile puts the nine layer norms at 42 ms before and 21 to 27 ms after,
+less than the step gain, so part of that gain is noise or lower allocation pressure. The fused
+dropout mask gives no measurable step gain: the Bernoulli random stream is most of its cost, and a
+cheaper stream would change every seeded mask. The loss curves differ by at most 1e-6.
+
 ## Limits
 
 - One 2-core machine. Changes that matter on many cores (parallel thresholds, batch scheduling) are
