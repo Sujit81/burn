@@ -17,6 +17,45 @@ use crate::ops::matmul;
 use crate::ops::unary;
 use crate::{Flex, FlexTensor};
 
+/// Casts of at least this many elements run in parallel.
+#[cfg(feature = "rayon")]
+const CAST_PARALLEL_MIN: usize = 1 << 20;
+
+/// Elements per task of a parallel cast.
+#[cfg(feature = "rayon")]
+const CAST_CHUNK: usize = 1 << 16;
+
+/// Returns `convert` of every element of `src`, written once into an
+/// uninitialized buffer, in parallel chunks when `src` is large.
+fn map_cast<Src: Copy + Send + Sync, Dst: Send>(
+    src: &[Src],
+    convert: impl Fn(Src) -> Dst + Sync,
+) -> Vec<Dst> {
+    let mut out: Vec<Dst> = Vec::with_capacity(src.len());
+    let dst = &mut out.spare_capacity_mut()[..src.len()];
+    let fill = |src: &[Src], dst: &mut [core::mem::MaybeUninit<Dst>]| {
+        for (d, &s) in dst.iter_mut().zip(src) {
+            d.write(convert(s));
+        }
+    };
+
+    #[cfg(feature = "rayon")]
+    if src.len() >= CAST_PARALLEL_MIN {
+        use rayon::prelude::*;
+        dst.par_chunks_mut(CAST_CHUNK)
+            .zip(src.par_chunks(CAST_CHUNK))
+            .for_each(|(dst, src)| fill(src, dst));
+        // SAFETY: every chunk of `dst` was filled from the matching chunk of `src`.
+        unsafe { out.set_len(src.len()) };
+        return out;
+    }
+
+    fill(src, dst);
+    // SAFETY: `fill` wrote all `src.len()` elements.
+    unsafe { out.set_len(src.len()) };
+    out
+}
+
 /// Python/PyTorch-style remainder: result has same sign as divisor.
 #[inline]
 fn remainder_float<T: Float>(a: T, b: T) -> T {
@@ -944,33 +983,28 @@ impl FloatTensorOps<Flex> for Flex {
         let tensor = tensor.to_contiguous();
         let shape = tensor.layout().shape().clone();
 
-        fn cast_slice<Src: Element + bytemuck::Pod, Dst: Element + bytemuck::Pod>(
+        fn cast_slice<
+            Src: Element + bytemuck::Pod + Send + Sync,
+            Dst: Element + bytemuck::Pod + Send,
+        >(
             src: &[Src],
         ) -> Vec<Dst> {
             use core::any::TypeId;
+            // `half` rounds an f64 straight to the narrow type; going through f32
+            // would round twice.
             if TypeId::of::<Src>() == TypeId::of::<f64>()
                 && TypeId::of::<Dst>() == TypeId::of::<f16>()
             {
                 let f64_slice: &[f64] = bytemuck::cast_slice(src);
-                let mut out = vec![Dst::default(); src.len()];
-                let f16_slice: &mut [f16] = bytemuck::cast_slice_mut(&mut out);
-                for (dst, &v) in f16_slice.iter_mut().zip(f64_slice.iter()) {
-                    *dst = f16::from_f64(v);
-                }
-                return out;
+                return bytemuck::allocation::cast_vec(map_cast(f64_slice, f16::from_f64));
             }
             if TypeId::of::<Src>() == TypeId::of::<f64>()
                 && TypeId::of::<Dst>() == TypeId::of::<bf16>()
             {
                 let f64_slice: &[f64] = bytemuck::cast_slice(src);
-                let mut out = vec![Dst::default(); src.len()];
-                let bf16_slice: &mut [bf16] = bytemuck::cast_slice_mut(&mut out);
-                for (dst, &v) in bf16_slice.iter_mut().zip(f64_slice.iter()) {
-                    *dst = bf16::from_f64(v);
-                }
-                return out;
+                return bytemuck::allocation::cast_vec(map_cast(f64_slice, bf16::from_f64));
             }
-            src.iter().map(|&v| Dst::from_elem(v)).collect()
+            map_cast(src, Dst::from_elem)
         }
 
         macro_rules! cast_from {
@@ -1359,6 +1393,100 @@ mod tests {
     use burn_backend::TensorData;
 
     use crate::Flex;
+
+    /// Bit patterns from an LCG, so NaN, infinities, subnormals and values
+    /// that overflow the narrow types all occur.
+    fn lcg_bits(n: usize, seed: u64) -> impl Iterator<Item = u64> {
+        let mut s = seed;
+        (0..n).map(move |_| {
+            s = s
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            s
+        })
+    }
+
+    /// `float_cast` of `src` to `dtype` must give the bits of converting each
+    /// element with `convert`.
+    #[cfg(feature = "rayon")]
+    fn check_cast<Src, Dst>(
+        src: alloc::vec::Vec<Src>,
+        dtype: burn_backend::FloatDType,
+        convert: fn(Src) -> Dst,
+    ) where
+        Src: burn_backend::Element + Copy,
+        Dst: burn_backend::Element + bytemuck::Pod,
+    {
+        use burn_backend::ops::FloatTensorOps;
+
+        let want: alloc::vec::Vec<Dst> = src.iter().map(|&v| convert(v)).collect();
+        let tensor = crate::FlexTensor::from_data(TensorData::new(src, [want.len()]));
+        let got: alloc::vec::Vec<Dst> = Flex::float_cast(tensor, dtype)
+            .into_data()
+            .try_to_vec::<Dst>()
+            .unwrap();
+        assert_eq!(got.len(), want.len());
+        let width = core::mem::size_of::<Dst>();
+        let got_bytes: &[u8] = bytemuck::cast_slice(&got);
+        let want_bytes: &[u8] = bytemuck::cast_slice(&want);
+        let bad = got_bytes
+            .chunks_exact(width)
+            .zip(want_bytes.chunks_exact(width))
+            .position(|(g, w)| g != w);
+        assert!(bad.is_none(), "{dtype:?}: first mismatch at {bad:?}");
+    }
+
+    /// Casts past the parallel threshold, with a last chunk that is not full,
+    /// give the same bits as converting one element at a time. The f64 sources
+    /// to f16 and bf16 round once, not through f32.
+    #[cfg(feature = "rayon")]
+    #[test]
+    fn float_cast_parallel_matches_elementwise() {
+        use burn_backend::{ElementConversion, FloatDType};
+        use burn_std::{bf16, f16};
+
+        let n = super::CAST_PARALLEL_MIN + super::CAST_CHUNK / 2 + 3;
+        let f32s = |seed| -> alloc::vec::Vec<f32> {
+            lcg_bits(n, seed)
+                .enumerate()
+                .map(|(i, b)| {
+                    // Alternate raw bit patterns with values near the narrow types' range.
+                    if i % 2 == 0 {
+                        f32::from_bits((b >> 32) as u32)
+                    } else {
+                        ((b >> 40) as f32 / (1u64 << 24) as f32 - 0.5) * 200_000.0
+                    }
+                })
+                .collect()
+        };
+        let f64s = |seed| -> alloc::vec::Vec<f64> {
+            lcg_bits(n, seed)
+                .enumerate()
+                .map(|(i, b)| {
+                    if i % 2 == 0 {
+                        f64::from_bits(b)
+                    } else {
+                        ((b >> 11) as f64 / (1u64 << 53) as f64 - 0.5) * 200_000.0
+                    }
+                })
+                .collect()
+        };
+
+        check_cast(f32s(1), FloatDType::BF16, |v: f32| bf16::from_elem(v));
+        check_cast(f32s(2), FloatDType::F16, |v: f32| f16::from_elem(v));
+        check_cast(f32s(3), FloatDType::F64, |v: f32| f64::from_elem(v));
+        check_cast(f64s(4), FloatDType::F32, |v: f64| f32::from_elem(v));
+        check_cast(f64s(5), FloatDType::BF16, bf16::from_f64);
+        check_cast(f64s(6), FloatDType::F16, f16::from_f64);
+        let bf16s: alloc::vec::Vec<bf16> = lcg_bits(n, 7)
+            .map(|b| bf16::from_bits((b >> 48) as u16))
+            .collect();
+        check_cast(bf16s, FloatDType::F32, |v: bf16| f32::from_elem(v));
+        let f16s: alloc::vec::Vec<f16> = lcg_bits(n, 8)
+            .map(|b| f16::from_bits((b >> 48) as u16))
+            .collect();
+        check_cast(f16s, FloatDType::F64, |v: f16| f64::from_elem(v));
+    }
 
     #[test]
     fn powi_scalar_preserves_f32_subnormal() {

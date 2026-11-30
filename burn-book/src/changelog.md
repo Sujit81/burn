@@ -363,6 +363,11 @@ Reports also include the measured cost of a kernel launch.
   and writes every element, including zeros when the inner dimension is 0, so results are
   unchanged.
 
+- Convert large Flex CPU float tensors between `f32`, `f64`, `f16` and `bf16` in parallel chunks
+  written once into an uninitialized buffer, with the same bits as before. On a 2-core CPU a cast
+  of 8M elements takes 2.5 to 3 times less time, for example `f32` to `bf16` from about 10 ms to
+  4 ms; casts below 1M elements are unchanged.
+
 #### Fusion
 
 - Speed up fused concatenation on CubeCL backends by selecting inputs from precomputed segment
