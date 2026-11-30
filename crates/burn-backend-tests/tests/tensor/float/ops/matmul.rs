@@ -492,6 +492,27 @@ fn float_should_panic_when_inner_dimensions_are_not_equal() {
 }
 
 #[test]
+fn test_float_matmul_with_empty_inner_dimension_is_zero() {
+    let device = Default::default();
+
+    // The outputs are large enough for the allocator to hand back the block of the NaN tensor
+    // that is freed just before, so an output that is not written shows the NaNs.
+    drop(TestTensor::<2>::full([64, 64], f32::NAN, &device));
+    let tensor =
+        TestTensor::<2>::empty([64, 0], &device).matmul(TestTensor::empty([0, 64], &device));
+    tensor
+        .into_data()
+        .assert_eq(&TensorData::zeros::<f32, _>([64, 64]), false);
+
+    drop(TestTensor::<3>::full([2, 32, 32], f32::NAN, &device));
+    let tensor =
+        TestTensor::<3>::empty([2, 32, 0], &device).matmul(TestTensor::empty([2, 0, 32], &device));
+    tensor
+        .into_data()
+        .assert_eq(&TensorData::zeros::<f32, _>([2, 32, 32]), false);
+}
+
+#[test]
 #[should_panic(expected = "Matmul requires tensors with at least 2 dimensions")]
 fn float_should_panic_when_rank_is_less_than_2() {
     let device = Default::default();

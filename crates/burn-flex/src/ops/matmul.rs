@@ -260,9 +260,8 @@ fn matmul_2d_strided<T: GemmScalar>(lhs: FlexTensor, rhs: FlexTensor) -> FlexTen
     let lhs_ptr = unsafe { lhs_data.as_ptr().add(lhs.layout().start_offset()) };
     let rhs_ptr = unsafe { rhs_data.as_ptr().add(rhs.layout().start_offset()) };
 
-    let out_shape = Shape::from(vec![m, n]);
-    let mut output = FlexTensor::empty(out_shape, T::dtype());
-    let out_data: &mut [T] = output.storage_mut();
+    let len = checked_size(m, n);
+    let mut out: Vec<T> = Vec::with_capacity(len);
 
     let parallelism = get_parallelism(m, n, k);
 
@@ -271,7 +270,7 @@ fn matmul_2d_strided<T: GemmScalar>(lhs: FlexTensor, rhs: FlexTensor) -> FlexTen
             m,
             n,
             k,
-            out_data.as_mut_ptr(),
+            out.as_mut_ptr(),
             1,
             n as isize,
             lhs_ptr,
@@ -282,9 +281,16 @@ fn matmul_2d_strided<T: GemmScalar>(lhs: FlexTensor, rhs: FlexTensor) -> FlexTen
             rhs_row_stride,
             parallelism,
         );
+        // SAFETY: `gemm_call` never reads the destination and writes all `m * n` elements,
+        // including zeros when `k == 0`.
+        out.set_len(len);
     }
 
-    output
+    FlexTensor::new(
+        Bytes::from_elems(out),
+        Layout::contiguous(Shape::from(vec![m, n])),
+        T::dtype(),
+    )
 }
 
 /// Strided gemm call for one matrix. Wraps `gemm::gemm` with GemmScalar zero/one.
@@ -364,13 +370,16 @@ fn matmul_batched_gemm<T: GemmScalar>(lhs: FlexTensor, rhs: FlexTensor) -> FlexT
     out_dims.push(n);
     let out_shape = Shape::from(out_dims);
 
-    let mut output = FlexTensor::empty(out_shape, T::dtype());
+    // The output is left uninitialized: gemm never reads it and writes every element of each
+    // matrix, so zeroing it first would only add a pass over the whole result.
+    let out_len = checked_size(batch_size, out_matrix_size);
+    let mut out: Vec<T> = Vec::with_capacity(out_len);
+    let out_ptr = out.as_mut_ptr();
 
     let lhs_data: &[T] = lhs.storage();
     let rhs_data: &[T] = rhs.storage();
     let lhs_start = lhs.layout().start_offset() as isize;
     let rhs_start = rhs.layout().start_offset() as isize;
-    let out_data: &mut [T] = output.storage_mut();
 
     let per_matrix_ops = m.saturating_mul(n).saturating_mul(k);
 
@@ -401,6 +410,9 @@ fn matmul_batched_gemm<T: GemmScalar>(lhs: FlexTensor, rhs: FlexTensor) -> FlexT
     // 1. Large matrices: let gemm parallelize internally
     // 2. Small matrices, large batch: parallelize batch loop
     // 3. Small total work: single-threaded
+    //
+    // SAFETY (all `out_ptr.add(..)` below): `b < batch_size`, so the matrix at
+    // `b * out_matrix_size` lies inside the `out_len` elements allocated above.
     #[cfg(feature = "rayon")]
     {
         let total_ops = batch_size.saturating_mul(per_matrix_ops);
@@ -409,21 +421,35 @@ fn matmul_batched_gemm<T: GemmScalar>(lhs: FlexTensor, rhs: FlexTensor) -> FlexT
         if per_matrix_ops >= PARALLEL_THRESHOLD && !prefer_batch_parallel {
             let parallelism = gemm::Parallelism::Rayon(0);
             for b in 0..batch_size {
-                run_one(out_data[b * out_matrix_size..].as_mut_ptr(), b, parallelism);
+                run_one(unsafe { out_ptr.add(b * out_matrix_size) }, b, parallelism);
             }
         } else if total_ops >= BATCH_PARALLEL_THRESHOLD && batch_size > 1 {
             use rayon::prelude::*;
 
-            out_data
-                .par_chunks_mut(out_matrix_size)
-                .enumerate()
-                .for_each(|(b, out_chunk)| {
-                    run_one(out_chunk.as_mut_ptr(), b, gemm::Parallelism::None);
-                });
+            /// Output base pointer shared by the batch tasks, each of which writes a disjoint
+            /// matrix.
+            struct Output<T>(*mut T);
+            // SAFETY: tasks only write through disjoint, in-bounds matrices.
+            unsafe impl<T> Send for Output<T> {}
+            unsafe impl<T> Sync for Output<T> {}
+            impl<T> Output<T> {
+                fn matrix(&self, b: usize, matrix_size: usize) -> *mut T {
+                    unsafe { self.0.add(b * matrix_size) }
+                }
+            }
+
+            let output = Output(out_ptr);
+            (0..batch_size).into_par_iter().for_each(|b| {
+                run_one(
+                    output.matrix(b, out_matrix_size),
+                    b,
+                    gemm::Parallelism::None,
+                );
+            });
         } else {
             for b in 0..batch_size {
                 run_one(
-                    out_data[b * out_matrix_size..].as_mut_ptr(),
+                    unsafe { out_ptr.add(b * out_matrix_size) },
                     b,
                     gemm::Parallelism::None,
                 );
@@ -436,14 +462,22 @@ fn matmul_batched_gemm<T: GemmScalar>(lhs: FlexTensor, rhs: FlexTensor) -> FlexT
         let _ = per_matrix_ops;
         for b in 0..batch_size {
             run_one(
-                out_data[b * out_matrix_size..].as_mut_ptr(),
+                unsafe { out_ptr.add(b * out_matrix_size) },
                 b,
                 gemm::Parallelism::None,
             );
         }
     }
 
-    output
+    // SAFETY: every matrix was written in full by `gemm_call`, which never reads its output and
+    // writes zeros when `k == 0`.
+    unsafe { out.set_len(out_len) };
+
+    FlexTensor::new(
+        Bytes::from_elems(out),
+        Layout::contiguous(out_shape),
+        T::dtype(),
+    )
 }
 
 // ============================================================================

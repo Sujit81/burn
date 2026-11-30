@@ -354,6 +354,10 @@ Reports also include the measured cost of a kernel launch.
 - Halve peak memory and speed up Flex CPU `zeros` and `repeat_dim` by allocating the output once.
   ([#6384](https://github.com/tracel-ai/burn/pull/6384))
 
+- Skip zero-filling the output of Flex CPU `matmul`. The `gemm` kernel never reads its destination
+  and writes every element, including zeros when the inner dimension is 0, so results are
+  unchanged.
+
 #### Fusion
 
 - Speed up fused concatenation on CubeCL backends by selecting inputs from precomputed segment
