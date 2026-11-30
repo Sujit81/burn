@@ -400,6 +400,16 @@ Reports also include the measured cost of a kernel launch.
 - Flex matrix multiplication now preserves empty batch dimensions when broadcasting against a batch
   of size one.
 
+- Flex now builds the AVX-512 matrix multiplication kernels by default (`x86-v4`). `gemm` selects
+  them at run time only on CPUs that report AVX-512F and uses its AVX2 kernels elsewhere, so one
+  binary runs on both. On a 2-core Sapphire Rapids CPU a small GPT trains about 14% more tokens per
+  second, and an f32 `[2048, 256] x [256, 4096]` product runs 1.8x faster. The kernels add about
+  12 s to a clean build of `gemm` and 1.4% to a binary. **Migration:** to keep them out, disable the
+  default features and list the others:
+  `burn = { default-features = false, features = ["std", "flex", "simd", "rayon"] }`, or
+  `burn-flex = { default-features = false, features = ["std", "simd", "rayon"] }`. The `x86-v4`
+  feature stays and adds nothing when the defaults are on.
+
 - Fix CubeCL matrix multiplication of one matrix by a batch of single columns, `[1, m, k] @
   [b, k, 1]`, writing the batches over each other. The right-hand side's gradient of such a product
   had the same problem. ([#6643](https://github.com/tracel-ai/burn/pull/6643),

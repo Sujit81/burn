@@ -6,10 +6,11 @@ publish = false
 description = "Micro-benchmarks for Burn Flex CPU training paths on Intel hardware"
 
 [features]
-# Enables the AVX-512 kernels in `gemm` and `macerator`.
+# Enables the AVX-512 kernels in `gemm`. `burn-flex` turns them on by default, so the default build
+# below lists its features to stay AVX2-only.
 x86-v4 = ["burn-flex/x86-v4"]
 
 [dependencies]
 burn-backend = { path = "../../../crates/burn-backend" }
-burn-flex = { path = "../../../crates/burn-flex" }
+burn-flex = { path = "../../../crates/burn-flex", default-features = false, features = ["std", "simd", "rayon"] }
 burn-std = { path = "../../../crates/burn-std" }

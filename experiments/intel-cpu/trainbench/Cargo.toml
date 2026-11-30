@@ -6,11 +6,13 @@ publish = false
 description = "Frozen-config TinyStories language-model training benchmark for Burn on CPU"
 
 [features]
-# Enables the AVX-512 kernels in `gemm`.
+# The AVX-512 kernels in `gemm`. `burn-flex` turns them on by default, so the default build here
+# lists the features of `burn` explicitly to stay AVX2-only: that is what the stored `base-default`
+# baseline measured. Build with `--features x86-v4` for the AVX-512 baseline.
 x86-v4 = ["burn/x86-v4"]
 
 [dependencies]
-burn = { path = "../../../crates/burn", features = ["flex"] }
+burn = { path = "../../../crates/burn", default-features = false, features = ["std", "optim", "flex", "simd", "rayon"] }
 rayon = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

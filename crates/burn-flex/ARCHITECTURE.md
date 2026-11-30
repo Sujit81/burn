@@ -60,7 +60,7 @@ production. This includes:
 ## Feature Flags
 
 ```toml
-default = ["std", "simd", "rayon"]
+default = ["std", "simd", "rayon", "x86-v4"]
 ```
 
 | Feature     | Default | Description                                                                 |
@@ -68,7 +68,7 @@ default = ["std", "simd", "rayon"]
 | `std`       | Yes     | Standard library support                                                    |
 | `simd`      | Yes     | Portable SIMD via macerator (enables `macerator`, `aligned-vec`)            |
 | `rayon`     | Yes     | Parallel execution for large tensors (forwards `gemm/rayon`)                |
-| `x86-v4`    | No      | AVX-512 kernels in gemm for x86_64 (Sapphire Rapids, Zen 4/5, etc.)         |
+| `x86-v4`    | Yes     | AVX-512 kernels in gemm for x86_64 (Sapphire Rapids, Zen 4/5, etc.)         |
 | `apple-amx` | No      | Apple Silicon AMX matrix coprocessor in gemm (experimental upstream)        |
 
 The `simd` feature also forwards `gemm/wasm-simd128-enable`, a no-op outside WASM.

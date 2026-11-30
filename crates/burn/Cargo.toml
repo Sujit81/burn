@@ -111,7 +111,8 @@ autotune-checks = ["burn-core/autotune-checks"]
 simd = ["burn-core/simd"]
 rayon = ["burn-core/rayon"]
 
-# Opt-in CPU codegen paths.
+# CPU codegen paths. `x86-v4` is already part of burn-flex's default features; list it to keep it
+# when `default-features` is off.
 x86-v4 = ["burn-core/x86-v4"]
 apple-amx = ["burn-core/apple-amx"]
 

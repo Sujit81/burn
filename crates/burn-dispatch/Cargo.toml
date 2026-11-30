@@ -71,7 +71,7 @@ fusion = [
 simd = ["burn-flex?/simd"]
 rayon = ["burn-flex?/rayon"]
 
-# Opt-in gemm codegen paths (burn-flex).
+# gemm codegen paths (burn-flex). `x86-v4` is on by default there.
 x86-v4 = ["burn-flex?/x86-v4"]
 apple-amx = ["burn-flex?/apple-amx"]
 

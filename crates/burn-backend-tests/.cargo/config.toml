@@ -2,6 +2,8 @@
 test-cpu = "test --release --no-default-features --features cpu,std,fusion"
 test-cuda = "test --release --no-default-features --features cuda,std,fusion"
 test-flex = "test --release --no-default-features --features flex,std"
+# The AVX-512 gemm kernels run only on CPUs that report AVX-512F; elsewhere this tests the fallback.
+test-flex-x86-v4 = "test --release --no-default-features --features flex,std,flex-simd,flex-rayon,flex-x86-v4"
 test-rocm = "test --release --no-default-features --features rocm,std,fusion"
 test-remote = "test --release --no-default-features --features remote,std,fusion"
 test-wgpu = "test --release --no-default-features --features wgpu,std,fusion"

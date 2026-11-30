@@ -15,7 +15,7 @@ version.workspace = true
 workspace = true
 
 [features]
-default = ["std", "simd", "rayon"]
+default = ["std", "simd", "rayon", "x86-v4"]
 doc = ["default", "fft"]
 # Native FFT kernels, enabled by burn-signal.
 fft = []

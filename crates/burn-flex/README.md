@@ -58,16 +58,22 @@ pure-Rust kernels and requires no native libraries. See the
 
 ### Feature Flags
 
-Default: `std`, `simd`, `rayon`.
+Default: `std`, `simd`, `rayon`, `x86-v4`.
 
 | Flag                | Default | Description                                                         |
 | ------------------- | ------- | ------------------------------------------------------------------- |
 | `std`               | Yes     | Standard library support                                            |
 | `simd`              | Yes     | Portable SIMD via macerator; also enables `gemm/wasm-simd128-enable`|
 | `rayon`             | Yes     | Parallel execution for large tensors (forwards `gemm/rayon`)        |
-| `x86-v4`            | No      | AVX-512 kernels in gemm for x86_64 (Sapphire Rapids, Zen 4/5)       |
+| `x86-v4`            | Yes     | AVX-512 kernels in gemm for x86_64 (Sapphire Rapids, Zen 4/5)       |
 | `apple-amx`         | No      | Apple Silicon AMX matrix coprocessor in gemm (experimental)         |
 | `critical-section`  | No      | Support for no_std targets without atomic CAS                       |
+
+`x86-v4` compiles the AVX-512 gemm kernels. gemm picks them at run time only on CPUs that report
+AVX-512F and uses its AVX2 kernels elsewhere, so one binary runs on both. It has no effect on other
+architectures. To leave the kernels out, drop the default features and list the others, for example
+`burn-flex = { version = "0.22", default-features = false, features = ["std", "simd", "rayon"] }`,
+or `burn = { version = "0.22", default-features = false, features = ["std", "flex", "simd", "rayon"] }`.
 
 Enable opt-in paths by passing them to Cargo, either directly on `burn-flex` or through the
 top-level `burn` crate:

@@ -49,7 +49,8 @@ target/release/trainbench compare \
 ```
 
 Use the build that matches the baseline: `base-default-*` for the default build and `base-v4-*` for
-`--features x86-v4`. The two builds differ in the last bits of the loss, so do not compare across
+`--features x86-v4`. `burn-flex` now enables the AVX-512 kernels by default, so this crate lists the
+features of `burn` explicitly to keep its default build AVX2-only, as the baseline was. The two builds differ in the last bits of the loss, so do not compare across
 them.
 
 `trainbench profile` times each layer's forward and backward at the real shapes, and `trainbench
