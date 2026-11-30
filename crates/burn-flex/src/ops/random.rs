@@ -26,14 +26,42 @@ pub(crate) fn random_data<E: Element>(
     distribution: Distribution,
     key: RandomKey,
 ) -> TensorData {
+    draw(shape, key, |block: &mut [E], key| {
+        fill_block(block, distribution, key)
+    })
+}
+
+/// Draws the mask of a dropout layer of `shape`: `1 / keep_prob` where an element is kept and `0`
+/// elsewhere.
+///
+/// This is the Bernoulli draw of [`random_data`] for the same key, times `1 / keep_prob`, with the
+/// scaling done on each block while it is still in the cache.
+pub(crate) fn dropout_mask_data(shape: Shape, keep_prob: f64, key: RandomKey) -> TensorData {
+    let distribution = Distribution::Bernoulli(keep_prob);
+    let scale = (1.0 / keep_prob) as f32;
+    draw(shape, key, |block: &mut [f32], key| {
+        fill_block(block, distribution, key);
+        for value in block {
+            *value *= scale;
+        }
+    })
+}
+
+/// Allocates `shape` and has `fill` write it one block at a time, a block of up to [`BLOCK`]
+/// elements with its own key as described in the module documentation.
+fn draw<E: Element>(
+    shape: Shape,
+    key: RandomKey,
+    fill: impl Fn(&mut [E], RandomKey) + Sync,
+) -> TensorData {
     // Zeroed storage comes straight from the allocator for the common element types.
     let mut values = vec![E::zeroed(); shape.num_elements()];
 
     if values.len() <= BLOCK {
-        fill_block(&mut values, distribution, key);
+        fill(&mut values, key);
     } else {
         let keys: Vec<RandomKey> = key.split().take(values.len().div_ceil(BLOCK)).collect();
-        fill_blocks(&mut values, distribution, &keys);
+        fill_blocks(&mut values, &keys, fill);
     }
     TensorData::new(values, shape)
 }
@@ -44,19 +72,27 @@ fn fill_block<E: Element>(block: &mut [E], distribution: Distribution, key: Rand
 }
 
 #[cfg(feature = "rayon")]
-fn fill_blocks<E: Element>(values: &mut [E], distribution: Distribution, keys: &[RandomKey]) {
+fn fill_blocks<E: Element>(
+    values: &mut [E],
+    keys: &[RandomKey],
+    fill: impl Fn(&mut [E], RandomKey) + Sync,
+) {
     use rayon::prelude::*;
 
     values
         .par_chunks_mut(BLOCK)
         .zip(keys)
-        .for_each(|(block, key)| fill_block(block, distribution, *key));
+        .for_each(|(block, key)| fill(block, *key));
 }
 
 #[cfg(not(feature = "rayon"))]
-fn fill_blocks<E: Element>(values: &mut [E], distribution: Distribution, keys: &[RandomKey]) {
+fn fill_blocks<E: Element>(
+    values: &mut [E],
+    keys: &[RandomKey],
+    fill: impl Fn(&mut [E], RandomKey) + Sync,
+) {
     for (block, key) in values.chunks_mut(BLOCK).zip(keys) {
-        fill_block(block, distribution, *key);
+        fill(block, *key);
     }
 }
 
@@ -99,6 +135,22 @@ mod tests {
             expected.extend(values(&block));
         }
         assert_eq!(values(&drawn), expected);
+    }
+
+    #[test]
+    fn a_dropout_mask_is_the_scaled_bernoulli_draw_for_the_same_key() {
+        let keep_prob = 0.9;
+        let scale = (1.0 / keep_prob) as f32;
+        // One block, then three with a short last one.
+        for len in [BLOCK - 3, 2 * BLOCK + 17] {
+            let shape = Shape::new([len]);
+
+            let mask = dropout_mask_data(shape.clone(), keep_prob, KEY);
+
+            let drawn = random_data::<f32>(shape, Distribution::Bernoulli(keep_prob), KEY);
+            let expected: Vec<f32> = values(&drawn).iter().map(|value| value * scale).collect();
+            assert_eq!(values(&mask), expected, "{len} elements");
+        }
     }
 
     #[cfg(feature = "rayon")]

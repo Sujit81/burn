@@ -2,7 +2,8 @@ use burn_core as burn;
 
 use burn::config::Config;
 use burn::module::{Content, DisplaySettings, Flag, Module, ModuleDisplay, Param};
-use burn::tensor::{Distribution, Tensor};
+use burn::tensor::Tensor;
+use burn::tensor::module::dropout;
 
 /// Configuration to create a [Dropout](Dropout) layer using the [init function](DropoutConfig::init).
 #[derive(Config, Debug)]
@@ -63,11 +64,7 @@ impl Dropout {
             return input;
         }
 
-        let prob_keep = 1.0 - self.prob;
-        let random = input.random_like(Distribution::Bernoulli(prob_keep));
-        let x = input * random;
-
-        x * (1.0 / prob_keep)
+        dropout(input, self.prob)
     }
 }
 

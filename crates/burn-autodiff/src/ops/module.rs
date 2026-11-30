@@ -10,9 +10,10 @@ use burn_backend::TensorMetadata;
 use burn_backend::ops::AttentionCache;
 use burn_backend::ops::attention::{attention_fallback, attention_fallback_over_cache};
 use burn_backend::ops::*;
+use burn_backend::tensor::Device;
 use burn_backend::tensor::{FloatTensor, IntTensor};
-use burn_backend::{Backend, get_or_init_device_settings};
-use burn_std::IntDType;
+use burn_backend::{Backend, RandomKey, get_or_init_device_settings};
+use burn_std::{FloatDType, IntDType, Shape};
 
 use super::OpsKind;
 
@@ -148,6 +149,17 @@ impl<B: Backend, C: CheckpointStrategy> ModuleOps<Autodiff<B, C>> for Autodiff<B
             ),
             OpsKind::UnTracked(prep) => prep.finish(B::embedding(weights.primitive, indices)),
         }
+    }
+
+    fn dropout_mask(
+        shape: Shape,
+        keep_prob: f64,
+        device: &Device<Self>,
+        dtype: FloatDType,
+        key: RandomKey,
+    ) -> FloatTensor<Self> {
+        // A constant of the graph: the inner backend draws it, with its own fused kernel if any.
+        AutodiffTensor::new(B::dropout_mask(shape, keep_prob, device, dtype, key))
     }
 
     fn embedding_backward(

@@ -1,5 +1,5 @@
 use burn_backend::{
-    IntDType,
+    FloatDType, IntDType, RandomKey, Shape,
     ops::{
         AttentionBackward, AttentionCache, BatchNormTrain, BatchNormTrainBackward,
         DeformConv2dBackward, MaxPool1dBackward, MaxPool1dWithIndices, MaxPool2dBackward,
@@ -9,7 +9,7 @@ use burn_backend::{
 };
 use burn_backend_extension::backend_dispatch;
 
-use crate::Dispatch;
+use crate::{Dispatch, DispatchDevice};
 
 #[backend_dispatch]
 impl ModuleOps<Self> for Dispatch {
@@ -693,6 +693,16 @@ impl ModuleOps<Self> for Dispatch {
         epsilon: f64,
     ) -> FloatTensor<Self> {
         B::layer_norm(tensor, gamma, beta, epsilon)
+    }
+
+    fn dropout_mask(
+        shape: Shape,
+        keep_prob: f64,
+        device: &DispatchDevice,
+        dtype: FloatDType,
+        key: RandomKey,
+    ) -> FloatTensor<Self> {
+        B::dropout_mask(shape, keep_prob, device, dtype, key)
     }
 
     #[backend_dispatch(skip)]

@@ -1584,6 +1584,19 @@ impl TensorCheck {
         check
     }
 
+    /// Checks that a dropout probability is in the range `[0, 1)`, which a NaN is not.
+    pub(crate) fn dropout(ops: &str, prob: f64) -> Self {
+        if (0.0..1.0).contains(&prob) {
+            return TensorCheck::Ok;
+        }
+        TensorCheck::Ok.register(
+            ops,
+            TensorError::new(format!(
+                "Dropout probability must be finite and in the range [0, 1), but got {prob}."
+            )),
+        )
+    }
+
     /// Checks if input is compatible with layer norm parameters.
     pub(crate) fn layer_norm<const D: usize, K: BasicOps>(
         ops: &str,
@@ -1980,6 +1993,24 @@ mod tests {
         let weight = Tensor::<2>::ones([4, 8], &device);
         let bias = Tensor::<1>::ones([6], &device);
         check!(TensorCheck::linear("linear", &input, &weight, Some(&bias)));
+    }
+
+    #[test]
+    fn dropout_probability_accepts_zero_and_just_under_one() {
+        check!(TensorCheck::dropout("dropout", 0.0));
+        check!(TensorCheck::dropout("dropout", 0.999));
+    }
+
+    #[test]
+    #[should_panic(expected = "range [0, 1)")]
+    fn dropout_probability_of_one_panics() {
+        check!(TensorCheck::dropout("dropout", 1.0));
+    }
+
+    #[test]
+    #[should_panic(expected = "range [0, 1)")]
+    fn dropout_probability_nan_panics() {
+        check!(TensorCheck::dropout("dropout", f64::NAN));
     }
 
     #[test]

@@ -318,6 +318,12 @@ Reports also include the measured cost of a kernel launch.
   trains another 7% faster per step on 2 cores, with its attention dropout mask 2.3x faster.
   Tensors of up to 65,536 elements keep their values; larger ones, such as embedding tables and
   dropout masks, draw different values for the same seed.
+- Add `burn::tensor::module::dropout` and the backend method `ModuleOps::dropout_mask`, and draw
+  the mask of `nn::Dropout` through them. The mask holds `1 / keep_prob` where an element is kept
+  and 0 elsewhere, so applying it is one multiply instead of a multiply and a scaling. Flex scales
+  each block of the draw while it is in the cache. Outputs, gradients and seeded sequences are
+  bit-identical to before. A backend needs no change: the provided default is the Bernoulli draw
+  times `1 / keep_prob`.
 
 #### Flex SIMD operations
 

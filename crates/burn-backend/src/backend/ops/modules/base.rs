@@ -1,8 +1,8 @@
 pub use super::attention::AttentionCache;
 use super::{attention, conv, ctc, linear, pool};
 use crate::ops::unfold::{create_unfolding_weight, unfold4d_using_conv2d};
-use crate::tensor::{BoolTensor, FloatTensor, IntTensor};
-use crate::{Backend, Scalar, TensorMetadata};
+use crate::tensor::{BoolTensor, Device, FloatTensor, IntTensor};
+use crate::{Backend, Distribution, RandomKey, Scalar, TensorMetadata};
 #[allow(deprecated)]
 pub use burn_std::ops::{
     AttentionModuleOptions, AvgPoolOptions, CausalAlignment, ConvOptions, ConvTransposeOptions,
@@ -10,7 +10,7 @@ pub use burn_std::ops::{
     GridSamplePaddingMode, InterpolateMode, InterpolateOptions, MaxPoolOptions, PadMode,
     PaddedConvOptions, UnfoldOptions,
 };
-use burn_std::{IndexingUpdateOp, IntDType, Shape};
+use burn_std::{FloatDType, IndexingUpdateOp, IntDType, Shape};
 
 /// Gradients computed during the backward pass for each input of
 /// [attention_with_logsumexp](ModuleOps::attention_with_logsumexp).
@@ -1195,6 +1195,44 @@ pub trait ModuleOps<B: Backend> {
             }
             None => scaled,
         }
+    }
+
+    /// Draws the mask of a dropout layer: `1 / keep_prob` where an element is kept, which
+    /// happens with probability `keep_prob`, and `0` where it is dropped.
+    ///
+    /// Multiplying an input by the mask drops elements and scales the rest, so each element
+    /// keeps its expected value.
+    ///
+    /// # Arguments
+    ///
+    /// * `shape` - Shape of the input the mask is for.
+    /// * `keep_prob` - Probability of keeping an element, in `(0, 1]`.
+    /// * `device` - Device of the mask.
+    /// * `dtype` - Floating-point type of the mask.
+    /// * `key` - Random key of the draw, used as for [float_random](crate::ops::FloatTensorOps::float_random).
+    ///
+    /// # Returns
+    ///
+    /// The mask, a tensor of `shape`.
+    ///
+    /// The values are those of a Bernoulli [float_random](crate::ops::FloatTensorOps::float_random) draw with
+    /// the same `key`, times `1 / keep_prob`. A backend may override this to draw and scale in
+    /// one pass, but must give the same values.
+    fn dropout_mask(
+        shape: Shape,
+        keep_prob: f64,
+        device: &Device<B>,
+        dtype: FloatDType,
+        key: RandomKey,
+    ) -> FloatTensor<B> {
+        let kept = B::float_random(
+            shape,
+            Distribution::Bernoulli(keep_prob),
+            device,
+            dtype,
+            key,
+        );
+        B::float_mul_scalar(kept, (1.0 / keep_prob).into())
     }
 
     /// Computes the Connectionist Temporal Classification (CTC) loss.

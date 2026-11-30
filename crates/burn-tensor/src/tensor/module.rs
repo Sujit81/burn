@@ -1,3 +1,4 @@
+use burn_backend::Backend;
 use burn_backend::ops::ModuleOps;
 use burn_dispatch::Dispatch;
 use burn_std::{MatmulTransformAction, MatmulTransformAnalysis, MatmulTransformPolicy};
@@ -1635,6 +1636,35 @@ pub fn layer_norm<const D: usize>(
         beta.map(|b| b.primitive),
         epsilon,
     ))
+}
+
+/// Applies dropout: zeroes each element of `input` with probability `prob` and scales the kept
+/// elements by `1 / (1 - prob)`, so each element keeps its expected value.
+///
+/// The mask is drawn from the next random key of the input's device, as
+/// [`Tensor::random_like`] draws, so a seeded device gives the same mask sequence. A backend can
+/// draw and scale the mask in one pass.
+///
+/// # Panics
+///
+/// If `prob` is not in the range `[0, 1)`.
+///
+/// # Shapes
+///
+/// - input: `[..., any]`
+/// - output: `[..., any]`
+pub fn dropout<const D: usize>(input: Tensor<D>, prob: f64) -> Tensor<D> {
+    check!(TensorCheck::dropout("dropout", prob));
+    let device = input.device();
+    let device = device.as_dispatch();
+    let mask = Dispatch::dropout_mask(
+        input.shape(),
+        1.0 - prob,
+        device,
+        input.dtype().into(),
+        Dispatch::next_random_key(device),
+    );
+    input * Tensor::new(BridgeTensor::float(mask))
 }
 
 fn layer_norm_impl(

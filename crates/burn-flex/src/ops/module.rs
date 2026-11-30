@@ -5,16 +5,16 @@
 use crate::ops::{conv, conv_transpose, deform_conv, interpolate, pool};
 use crate::{Flex, FlexTensor, Layout};
 use burn_backend::{
-    DType, Element, TensorMetadata,
+    DType, Distribution, Element, RandomKey, TensorMetadata,
     ops::{
         AttentionCache, AttentionModuleOptions, ConvOptions, ConvTransposeOptions,
         DeformConv2dBackward, DeformConvOptions, FloatTensorOps, IntTensorOps, InterpolateMode,
         InterpolateOptions, MaxPool2dBackward, MaxPool2dWithIndices, MaxPool3dBackward,
         MaxPool3dWithIndices, ModuleOps, conv::pad_asymmetric_conv_input,
     },
-    tensor::{BoolTensor, FloatTensor, IntTensor},
+    tensor::{BoolTensor, Device, FloatTensor, IntTensor},
 };
-use burn_std::{Bytes, IntDType, Shape};
+use burn_std::{Bytes, FloatDType, IntDType, Shape};
 use bytemuck::Pod;
 
 /// Cast a tensor from half-precision type E to f32.
@@ -906,6 +906,30 @@ impl ModuleOps<Flex> for Flex {
         epsilon: f64,
     ) -> FloatTensor<Flex> {
         crate::ops::activation::layer_norm(tensor, gamma, beta, epsilon)
+    }
+
+    fn dropout_mask(
+        shape: Shape,
+        keep_prob: f64,
+        device: &Device<Flex>,
+        dtype: FloatDType,
+        key: RandomKey,
+    ) -> FloatTensor<Flex> {
+        match dtype {
+            FloatDType::F32 | FloatDType::Flex32 => {
+                FlexTensor::from_data(crate::ops::random::dropout_mask_data(shape, keep_prob, key))
+            }
+            _ => {
+                let kept = Flex::float_random(
+                    shape,
+                    Distribution::Bernoulli(keep_prob),
+                    device,
+                    dtype,
+                    key,
+                );
+                Flex::float_mul_scalar(kept, (1.0 / keep_prob).into())
+            }
+        }
     }
 
     fn embedding_backward(
