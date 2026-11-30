@@ -21,6 +21,11 @@ use crate::{Flex, FlexTensor, Layout};
 
 impl ActivationOps<Flex> for Flex {
     fn relu(tensor: FloatTensor<Flex>) -> FloatTensor<Flex> {
+        #[cfg(feature = "simd")]
+        let tensor = match crate::ops::unary::simd_map::<f32, _>(tensor, crate::simd::Relu) {
+            Ok(out) => return out,
+            Err(tensor) => tensor,
+        };
         // `max` returns the non-NaN operand, which would map NaN to the bound.
         // Testing `is_nan` first lets NaN propagate, as PyTorch does. `!(x <= 0.0)` is
         // equivalent and compiles to the same code, but trips
@@ -33,6 +38,15 @@ impl ActivationOps<Flex> for Flex {
     }
 
     fn relu_backward(output: FloatTensor<Flex>, grad: FloatTensor<Flex>) -> FloatTensor<Flex> {
+        #[cfg(feature = "simd")]
+        let (output, grad) = match crate::ops::binary::simd_zip_map::<f32, _>(
+            output,
+            grad,
+            crate::simd::ReluBackward,
+        ) {
+            Ok(out) => return out,
+            Err(operands) => operands,
+        };
         // Zero the gradient where the output was zero, but keep it for a NaN output:
         // the trait default masks with `float_lower_equal_elem(output, 0)`, which is
         // false for NaN.
@@ -48,6 +62,12 @@ impl ActivationOps<Flex> for Flex {
     fn leaky_relu(tensor: FloatTensor<Flex>, negative_slope: Scalar) -> FloatTensor<Flex> {
         let ns32 = negative_slope.to_f32().unwrap();
         let ns64 = negative_slope.to_f64().unwrap();
+        #[cfg(feature = "simd")]
+        let tensor =
+            match crate::ops::unary::simd_map::<f32, _>(tensor, crate::simd::LeakyRelu(ns32)) {
+                Ok(out) => return out,
+                Err(tensor) => tensor,
+            };
         unary_op(
             tensor,
             move |x: f32| if x >= 0.0 { x } else { ns32 * x },
@@ -130,6 +150,15 @@ impl ActivationOps<Flex> for Flex {
     }
 
     fn sigmoid_backward(output: FloatTensor<Flex>, grad: FloatTensor<Flex>) -> FloatTensor<Flex> {
+        #[cfg(feature = "simd")]
+        let (output, grad) = match crate::ops::binary::simd_zip_map::<f32, _>(
+            output,
+            grad,
+            crate::simd::SigmoidBackward,
+        ) {
+            Ok(out) => return out,
+            Err(operands) => operands,
+        };
         // grad * output * (1 - output)
         binary_op(
             output,
@@ -1208,6 +1237,148 @@ mod tests {
 
     fn flex_half<T: burn_backend::Element>(data: Vec<T>, shape: &[usize]) -> FlexTensor {
         FlexTensor::from_data(TensorData::new(data, shape.to_vec()))
+    }
+
+    // ============================================================================
+    // ReLU, leaky ReLU and their backward passes
+    //
+    // The SIMD kernels take contiguous f32 tensors, in place when the operand is
+    // unique. Views, broadcasts and other dtypes fall back to the scalar path.
+    // Each case checks the result against the scalar formulas on the logical
+    // elements, bit for bit.
+    // ============================================================================
+
+    use burn_backend::Scalar;
+    use burn_backend::ops::{ActivationOps, FloatTensorOps};
+
+    use crate::Flex;
+
+    /// A grid of `rows * cols` values across zero, with NaN, infinities and
+    /// signed zeros at the front. `rows * cols` is odd so a vector tail runs.
+    fn relu_family_data(rows: usize, cols: usize, shift: usize) -> Vec<f32> {
+        let mut data: Vec<f32> = (0..rows * cols)
+            .map(|i| ((i + shift) % 41) as f32 / 8.0 - 2.5)
+            .collect();
+        let specials = [f32::NAN, f32::INFINITY, f32::NEG_INFINITY, 0.0, -0.0];
+        data[..specials.len()].copy_from_slice(&specials);
+        data
+    }
+
+    fn assert_same_bits(name: &str, got: FlexTensor, expected: Vec<f32>) {
+        let got: Vec<f32> = got.into_data().try_to_vec::<f32>().unwrap();
+        assert_eq!(got.len(), expected.len(), "{name}: length");
+        for (i, (g, e)) in got.iter().zip(&expected).enumerate() {
+            assert!(
+                g.to_bits() == e.to_bits() || (g.is_nan() && e.is_nan()),
+                "{name}[{i}]: got {g:e}, expected {e:e}"
+            );
+        }
+    }
+
+    /// Runs the four ops on tensors made by `make_x` and `make_g`, which pick
+    /// the layout and the ownership.
+    fn check_relu_family(make_x: &dyn Fn() -> FlexTensor, make_g: &dyn Fn() -> FlexTensor) {
+        let xs: Vec<f32> = make_x().into_data().try_to_vec::<f32>().unwrap();
+        let gs: Vec<f32> = make_g().into_data().try_to_vec::<f32>().unwrap();
+        let zip = |f: fn(f32, f32) -> f32| -> Vec<f32> {
+            xs.iter().zip(&gs).map(|(&x, &g)| f(x, g)).collect()
+        };
+        assert_same_bits(
+            "relu",
+            Flex::relu(make_x()),
+            xs.iter()
+                .map(|&x| if x.is_nan() || x > 0.0 { x } else { 0.0 })
+                .collect(),
+        );
+        assert_same_bits(
+            "leaky_relu",
+            Flex::leaky_relu(make_x(), Scalar::Float(0.25)),
+            xs.iter()
+                .map(|&x| if x >= 0.0 { x } else { 0.25 * x })
+                .collect(),
+        );
+        assert_same_bits(
+            "relu_backward",
+            Flex::relu_backward(make_x(), make_g()),
+            zip(|o, g| if o.is_nan() || o > 0.0 { g } else { 0.0 }),
+        );
+        assert_same_bits(
+            "sigmoid_backward",
+            Flex::sigmoid_backward(make_x(), make_g()),
+            zip(|s, g| g * s * (1.0 - s)),
+        );
+    }
+
+    #[test]
+    fn test_relu_family_unique_and_shared_operands() {
+        let (x, g) = (relu_family_data(7, 37, 0), relu_family_data(7, 37, 5));
+        // Fresh tensors own their storage, so the kernels write in place.
+        check_relu_family(&|| flex_f32(x.clone(), &[7, 37]), &|| {
+            flex_f32(g.clone(), &[7, 37])
+        });
+        // Clones of a live tensor share it, so the kernels allocate.
+        let (xt, gt) = (flex_f32(x.clone(), &[7, 37]), flex_f32(g.clone(), &[7, 37]));
+        check_relu_family(&|| xt.clone(), &|| gt.clone());
+    }
+
+    #[test]
+    fn test_relu_family_transposed_and_broadcast_operands() {
+        let (x, g) = (relu_family_data(37, 7, 0), relu_family_data(1, 37, 5));
+        check_relu_family(
+            &|| Flex::float_swap_dims(flex_f32(x.clone(), &[37, 7]), 0, 1),
+            &|| Flex::float_expand(flex_f32(g.clone(), &[1, 37]), [7, 37].into()),
+        );
+    }
+
+    #[test]
+    fn test_relu_family_f64_keeps_its_scalar_path() {
+        let data: Vec<f64> = relu_family_data(5, 9, 0)
+            .iter()
+            .map(|&v| v as f64)
+            .collect();
+        let grad: Vec<f64> = relu_family_data(5, 9, 3)
+            .iter()
+            .map(|&v| v as f64)
+            .collect();
+        let relu = Flex::relu(flex_f64(data.clone(), &[5, 9]));
+        let leaky = Flex::leaky_relu(flex_f64(data.clone(), &[5, 9]), Scalar::Float(0.25));
+        let back = Flex::relu_backward(
+            flex_f64(data.clone(), &[5, 9]),
+            flex_f64(grad.clone(), &[5, 9]),
+        );
+        for (name, got, expected) in [
+            (
+                "relu",
+                relu,
+                data.iter()
+                    .map(|&x| if x.is_nan() || x > 0.0 { x } else { 0.0 })
+                    .collect::<Vec<f64>>(),
+            ),
+            (
+                "leaky_relu",
+                leaky,
+                data.iter()
+                    .map(|&x| if x >= 0.0 { x } else { 0.25 * x })
+                    .collect(),
+            ),
+            (
+                "relu_backward",
+                back,
+                data.iter()
+                    .zip(&grad)
+                    .map(|(&o, &g)| if o.is_nan() || o > 0.0 { g } else { 0.0 })
+                    .collect(),
+            ),
+        ] {
+            assert_eq!(got.dtype(), DType::F64, "{name}");
+            let got: Vec<f64> = got.into_data().try_to_vec::<f64>().unwrap();
+            for (i, (g, e)) in got.iter().zip(&expected).enumerate() {
+                assert!(
+                    g.to_bits() == e.to_bits() || (g.is_nan() && e.is_nan()),
+                    "{name}[{i}]: got {g:e}, expected {e:e}"
+                );
+            }
+        }
     }
 
     // ============================================================================

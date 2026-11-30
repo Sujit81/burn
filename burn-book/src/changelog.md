@@ -349,6 +349,11 @@ Reports also include the measured cost of a kernel launch.
   with integer exponents other than 0, ±1 and ±2 with SIMD, matching the scalar results bit for
   bit. ([#6351](https://github.com/tracel-ai/burn/pull/6351)) [@antimora](https://github.com/antimora)
 
+- Speed up Flex CPU f32 `relu`, `leaky_relu`, `relu_backward` and `sigmoid_backward` with SIMD
+  kernels that match the scalar results bit for bit, NaN and signed zeros included. On tensors of
+  8M elements they run about twice as fast on a 2-core CPU; below the 4M-element parallel
+  threshold they are unchanged.
+
 #### Flex tensor allocation
 
 - Halve peak memory and speed up Flex CPU `zeros` and `repeat_dim` by allocating the output once.

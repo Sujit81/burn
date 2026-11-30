@@ -632,6 +632,31 @@ impl LaneOp<f32> for Sigmoid {
     }
 }
 
+/// ReLU for f32 lanes. NaN passes through, as in PyTorch, and `-0.0` maps to `+0.0`.
+#[derive(Clone, Copy)]
+pub struct Relu;
+
+impl LaneOp<f32> for Relu {
+    #[inline(always)]
+    fn apply<S: Simd>(self, x: Vector<S, f32>) -> Vector<S, f32> {
+        let zero = 0.0f32.splat::<S>();
+        // `x > 0` is false for NaN, so the NaN lanes are put back afterwards.
+        let is_nan = !x.le(x);
+        is_nan.select(x, x.gt(zero).select(x, zero))
+    }
+}
+
+/// Leaky ReLU for f32 lanes: `x` for `x >= 0`, `slope * x` otherwise, so NaN stays NaN.
+#[derive(Clone, Copy)]
+pub struct LeakyRelu(pub f32);
+
+impl LaneOp<f32> for LeakyRelu {
+    #[inline(always)]
+    fn apply<S: Simd>(self, x: Vector<S, f32>) -> Vector<S, f32> {
+        x.ge(0.0f32.splat()).select(x, self.0.splat::<S>() * x)
+    }
+}
+
 /// `ln(sigmoid(x))` for f32 lanes, as `-ln(1 + e^-x)` for `x >= 0` and
 /// `x - ln(1 + e^x)` below, so the exponential never overflows.
 #[derive(Clone, Copy)]
@@ -1389,6 +1414,33 @@ impl LaneOp2<f32> for LogSigmoidBackward {
     #[inline(always)]
     fn apply<S: Simd>(self, x: Vector<S, f32>, grad: Vector<S, f32>) -> Vector<S, f32> {
         LogSigmoidGrad.apply(x) * grad
+    }
+}
+
+/// The ReLU backward pass, in one pass: the gradient where the forward output
+/// was positive, and zero elsewhere. A NaN output keeps its gradient, since
+/// the forward pass propagated the NaN.
+#[derive(Clone, Copy)]
+pub struct ReluBackward;
+
+impl LaneOp2<f32> for ReluBackward {
+    #[inline(always)]
+    fn apply<S: Simd>(self, output: Vector<S, f32>, grad: Vector<S, f32>) -> Vector<S, f32> {
+        let zero = 0.0f32.splat::<S>();
+        let is_nan = !output.le(output);
+        is_nan.select(grad, output.gt(zero).select(grad, zero))
+    }
+}
+
+/// The sigmoid backward pass, `grad * s * (1 - s)` for the forward output `s`,
+/// in one pass.
+#[derive(Clone, Copy)]
+pub struct SigmoidBackward;
+
+impl LaneOp2<f32> for SigmoidBackward {
+    #[inline(always)]
+    fn apply<S: Simd>(self, output: Vector<S, f32>, grad: Vector<S, f32>) -> Vector<S, f32> {
+        grad * output * (1.0f32.splat::<S>() - output)
     }
 }
 
@@ -2873,6 +2925,61 @@ mod tests {
             );
         }
         assert!(map_to_vec(&[f32::NAN], LogSigmoid)[0].is_nan());
+    }
+
+    /// NaN, infinities, signed zeros and subnormals among a grid that crosses
+    /// zero, in an odd count so the vector tail runs on every lane width.
+    fn relu_family_inputs() -> Vec<f32> {
+        (-500..=500)
+            .map(|i| i as f32 / 37.0)
+            .chain([
+                f32::NAN,
+                f32::INFINITY,
+                f32::NEG_INFINITY,
+                0.0,
+                -0.0,
+                f32::from_bits(1),
+                -f32::from_bits(1),
+                f32::MIN_POSITIVE,
+            ])
+            .collect()
+    }
+
+    fn same_bits(a: f32, b: f32) -> bool {
+        a.to_bits() == b.to_bits() || (a.is_nan() && b.is_nan())
+    }
+
+    #[test]
+    fn relu_and_leaky_relu_f32_match_scalar_bitwise() {
+        let input = relu_family_inputs();
+        let relu = map_to_vec(&input, Relu);
+        let leaky = map_to_vec(&input, LeakyRelu(0.25));
+        for ((&x, &r), &l) in input.iter().zip(&relu).zip(&leaky) {
+            let expected = if x.is_nan() || x > 0.0 { x } else { 0.0 };
+            assert!(same_bits(r, expected), "relu({x:e}) = {r:e}");
+            let expected = if x >= 0.0 { x } else { 0.25 * x };
+            assert!(same_bits(l, expected), "leaky_relu({x:e}) = {l:e}");
+        }
+    }
+
+    #[test]
+    fn relu_and_sigmoid_backward_f32_match_scalar_bitwise() {
+        let output = relu_family_inputs();
+        // Rotating the gradient pairs every special output with every kind of
+        // gradient, NaN included.
+        let mut grad = output.clone();
+        grad.rotate_left(11);
+        let relu = zip_map_to_vec(&output, &grad, ReluBackward);
+        let sigmoid = zip_map_to_vec(&output, &grad, SigmoidBackward);
+        for (i, (&o, &g)) in output.iter().zip(&grad).enumerate() {
+            let expected = if o.is_nan() || o > 0.0 { g } else { 0.0 };
+            assert!(same_bits(relu[i], expected), "relu_backward({o:e}, {g:e})");
+            let expected = g * o * (1.0 - o);
+            assert!(
+                same_bits(sigmoid[i], expected),
+                "sigmoid_backward({o:e}, {g:e})"
+            );
+        }
     }
 
     /// Every 1/4096 step over [-12, 12], which crosses each branch and reaches
