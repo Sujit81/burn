@@ -354,6 +354,12 @@ Reports also include the measured cost of a kernel launch.
   8M elements they run about twice as fast on a 2-core CPU; below the 4M-element parallel
   threshold they are unchanged.
 
+- Sum and average all elements of a large Flex CPU F32 tensor in parallel from 512K elements
+  instead of 4M, about 1.5 times faster on 2 cores, and give the same bits whatever the number of
+  threads: the partial sums of fixed 64K-element chunks are added in order, where the order used
+  to follow how rayon split the work. Results for 512K elements or more can differ from earlier
+  releases in the last bits.
+
 #### Flex tensor allocation
 
 - Halve peak memory and speed up Flex CPU `zeros` and `repeat_dim` by allocating the output once.

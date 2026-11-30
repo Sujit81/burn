@@ -100,15 +100,22 @@ fn sum_f32(tensor: &FlexTensor) -> FlexTensor {
     FlexTensor::new(bytes, Layout::contiguous(Shape::from(vec![1])), DType::F32)
 }
 
-/// SIMD + parallel sum for contiguous f32 slice.
+/// Elements per partial sum of [`sum_f32_parallel`].
+#[cfg(feature = "rayon")]
+const SUM_CHUNK: usize = 64 * 1024;
+
+/// Elements from which [`sum_f32_contiguous`] sums in parallel.
 ///
-/// The parallel threshold is higher than the general `PARALLEL_THRESHOLD` because
-/// sum is memory-bound and L2-resident data (< ~16 MiB / 4M f32 elements on
-/// Apple M-series) doesn't benefit from rayon's task dispatch overhead.
+/// Sum is memory-bound, so a smaller input does not make up for rayon's task dispatch. Measured
+/// on 2 cores: 256K elements are faster serial, 512K elements about 1.5 times faster in parallel.
+#[cfg(feature = "rayon")]
+const SUM_PARALLEL_MIN: usize = 512 * 1024;
+
+/// SIMD + parallel sum for contiguous f32 slice.
 #[inline]
 fn sum_f32_contiguous(data: &[f32]) -> f32 {
     #[cfg(feature = "rayon")]
-    if data.len() >= 4 * 1024 * 1024 {
+    if data.len() >= SUM_PARALLEL_MIN {
         return sum_f32_parallel(data);
     }
 
@@ -124,12 +131,14 @@ fn sum_f32_contiguous(data: &[f32]) -> f32 {
 }
 
 /// Parallel sum using rayon with SIMD per chunk.
+///
+/// The chunks have a fixed size and their partial sums are added in chunk order, so the result
+/// depends on `data` alone, not on the number of threads or on how rayon splits the work.
 #[cfg(feature = "rayon")]
 #[inline]
 fn sum_f32_parallel(data: &[f32]) -> f32 {
-    const CHUNK_SIZE: usize = 64 * 1024; // 64K elements per chunk
-
-    data.par_chunks(CHUNK_SIZE)
+    let partials: Vec<f32> = data
+        .par_chunks(SUM_CHUNK)
         .map(|chunk| {
             #[cfg(feature = "simd")]
             {
@@ -140,7 +149,8 @@ fn sum_f32_parallel(data: &[f32]) -> f32 {
                 chunk.iter().copied().sum::<f32>()
             }
         })
-        .sum()
+        .collect();
+    partials.iter().sum()
 }
 
 /// Folds every element into one, for integer sums and products that wrap on overflow
@@ -2877,5 +2887,59 @@ mod tests {
         assert_eq!(result.layout().shape().to_vec(), vec![3, 1, 1]);
         let out: Vec<f32> = result.into_data().try_into_vec().unwrap();
         assert_eq!(out, vec![10.0, 26.0, 42.0]);
+    }
+
+    /// Every element of a large sum is counted once, including the short last chunk. Small
+    /// integers sum exactly in f32 in any order, so the expected value is exact.
+    #[test]
+    fn test_sum_f32_large_counts_every_element_once() {
+        let n = 5_000_001;
+        let data: Vec<f32> = (0..n).map(|i| (i % 3) as f32).collect();
+        let want: u64 = (0..n as u64).map(|i| i % 3).sum();
+
+        let tensor = FlexTensor::from_data(TensorData::new(data, [n]));
+        let out: Vec<f32> = Flex::float_sum(tensor).into_data().try_into_vec().unwrap();
+        assert_eq!(out, vec![want as f32]);
+    }
+
+    /// A large sum gives the same bits whatever the thread count. The data has a positive mean,
+    /// and one case spans many decades, so the result depends on the order of the additions: a
+    /// reduction tree that follows the thread count gives different bits.
+    #[cfg(feature = "rayon")]
+    #[test]
+    fn test_sum_f32_parallel_bits_do_not_depend_on_thread_count() {
+        for (chunks, decades) in [(11usize, 9usize), (32, 9), (32, 1)] {
+            // A ragged last chunk, from at least the parallel threshold.
+            let n = (chunks * super::SUM_CHUNK + 3).max(super::SUM_PARALLEL_MIN);
+            let mut state = 1u32;
+            let data: Vec<f32> = (0..n)
+                .map(|i| {
+                    state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                    let unit = (state >> 8) as f32 / (1u32 << 24) as f32 - 0.25;
+                    unit * 10f32.powi((i % decades) as i32 - decades as i32 / 2)
+                })
+                .collect();
+
+            let mut bits = Vec::new();
+            for threads in [1, 2, 3, 8] {
+                let pool = rayon::ThreadPoolBuilder::new()
+                    .num_threads(threads)
+                    .build()
+                    .unwrap();
+                for _ in 0..4 {
+                    bits.push((
+                        threads,
+                        pool.install(|| super::sum_f32_contiguous(&data)).to_bits(),
+                    ));
+                }
+            }
+            let (_, first) = bits[0];
+            for (threads, got) in bits {
+                assert_eq!(
+                    got, first,
+                    "{chunks} chunks, {decades} decades, {threads} threads"
+                );
+            }
+        }
     }
 }
