@@ -1,0 +1,10 @@
+# Standalone workspace: these crates are measurement tools, not part of the Burn workspace, so they
+# do not touch the root `Cargo.lock` and are not built on non-x86 hosts.
+[workspace]
+resolver = "3"
+members = ["intelbench", "amxproto"]
+
+[profile.release]
+opt-level = 3
+codegen-units = 1
+lto = "thin"

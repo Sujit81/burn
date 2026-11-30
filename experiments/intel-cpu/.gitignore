@@ -1,0 +1,3 @@
+# Seed from the repository lockfile instead (see README.md) so dependency versions match Burn.
+Cargo.lock
+target-v4/

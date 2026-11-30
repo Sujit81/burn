@@ -1,0 +1,15 @@
+[package]
+name = "intelbench"
+version = "0.0.0"
+edition = "2024"
+publish = false
+description = "Micro-benchmarks for Burn Flex CPU training paths on Intel hardware"
+
+[features]
+# Enables the AVX-512 kernels in `gemm` and `macerator`.
+x86-v4 = ["burn-flex/x86-v4"]
+
+[dependencies]
+burn-backend = { path = "../../../crates/burn-backend" }
+burn-flex = { path = "../../../crates/burn-flex" }
+burn-std = { path = "../../../crates/burn-std" }

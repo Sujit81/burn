@@ -1,0 +1,6 @@
+[package]
+name = "amxproto"
+version = "0.0.0"
+edition = "2024"
+publish = false
+description = "Feasibility prototype: Intel AMX-BF16 GEMM from stable Rust via inline asm"
