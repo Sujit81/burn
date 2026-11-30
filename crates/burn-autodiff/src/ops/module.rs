@@ -1,11 +1,14 @@
 use crate::Autodiff;
 use crate::checkpoint::base::Checkpointer;
+use crate::checkpoint::retro_forward::RetroForward;
+use crate::checkpoint::state::BackwardStates;
 use crate::checkpoint::strategy::CheckpointStrategy;
 use crate::grads::Gradients;
 use crate::graph::NodeId;
 use crate::ops::{Backward, Ops, unary};
 use crate::tensor::AutodiffTensor;
 
+use alloc::vec::Vec;
 use burn_backend::TensorMetadata;
 use burn_backend::ops::AttentionCache;
 use burn_backend::ops::attention::{attention_fallback, attention_fallback_over_cache};
@@ -16,6 +19,7 @@ use burn_backend::{Backend, RandomKey, get_or_init_device_settings};
 use burn_std::{FloatDType, IntDType, Shape};
 
 use super::OpsKind;
+use core::marker::PhantomData;
 
 impl<B: Backend, C: CheckpointStrategy> ModuleOps<Autodiff<B, C>> for Autodiff<B, C> {
     fn batch_norm_train(
@@ -148,6 +152,139 @@ impl<B: Backend, C: CheckpointStrategy> ModuleOps<Autodiff<B, C>> for Autodiff<B
                 B::embedding(weights.primitive, indices),
             ),
             OpsKind::UnTracked(prep) => prep.finish(B::embedding(weights.primitive, indices)),
+        }
+    }
+
+    fn layer_norm(
+        tensor: AutodiffTensor<B>,
+        gamma: AutodiffTensor<B>,
+        beta: Option<AutodiffTensor<B>>,
+        epsilon: f64,
+    ) -> AutodiffTensor<B> {
+        // `N` is 3 with a `beta` and 2 without.
+        #[derive(Debug)]
+        struct LayerNorm<const N: usize>;
+
+        #[derive(new, Debug, Clone)]
+        struct RetroLayerNorm<B: Backend> {
+            tensor_id: NodeId,
+            gamma_id: NodeId,
+            beta_id: Option<NodeId>,
+            epsilon: f64,
+            _backend: PhantomData<B>,
+        }
+
+        impl<B: Backend> RetroForward for RetroLayerNorm<B> {
+            fn forward(&self, states: &mut BackwardStates, out_node: NodeId) {
+                let tensor = states.get_state::<B::FloatTensorPrimitive>(&self.tensor_id);
+                let gamma = states.get_state::<B::FloatTensorPrimitive>(&self.gamma_id);
+                let beta = self
+                    .beta_id
+                    .map(|id| states.get_state::<B::FloatTensorPrimitive>(&id));
+                states.save(out_node, B::layer_norm(tensor, gamma, beta, self.epsilon))
+            }
+        }
+
+        impl<B: Backend, const N: usize> Backward<B, N> for LayerNorm<N> {
+            /// The input and `gamma`, kept for the gradients that need them, and `epsilon`.
+            type State = (Option<NodeId>, Option<NodeId>, f64);
+
+            fn backward(
+                self,
+                ops: Ops<Self::State, N>,
+                grads: &mut Gradients,
+                checkpointer: &mut Checkpointer,
+            ) {
+                let grad = grads.consume::<B>(&ops.node);
+                let (tensor_state, gamma_state, epsilon) = ops.state;
+                let tensor = tensor_state
+                    .map(|id| checkpointer.retrieve_node_output::<B::FloatTensorPrimitive>(id));
+                let gamma = gamma_state
+                    .map(|id| checkpointer.retrieve_node_output::<B::FloatTensorPrimitive>(id));
+
+                if let Some(Some(node)) = ops.parents.get(2) {
+                    grads.register::<B>(node.id, sum_over_rows::<B>(grad.clone()));
+                }
+                let (tensor_grad, gamma_grad) = layer_norm_backward::<B>(
+                    tensor,
+                    gamma,
+                    grad,
+                    epsilon,
+                    ops.parents[0].is_some(),
+                    ops.parents[1].is_some(),
+                );
+                if let (Some(node), Some(grad)) = (&ops.parents[0], tensor_grad) {
+                    grads.register::<B>(node.id, grad);
+                }
+                if let (Some(node), Some(grad)) = (&ops.parents[1], gamma_grad) {
+                    grads.register::<B>(node.id, grad);
+                }
+            }
+        }
+
+        let tensor_tracked = tensor.is_tracked();
+        let gamma_tracked = gamma.is_tracked();
+        let retro = RetroLayerNorm::<B>::new(
+            tensor.node.id,
+            gamma.node.id,
+            beta.as_ref().map(|beta| beta.node.id),
+            epsilon,
+        );
+
+        // The backward pass normalizes the input again for the gradients of the input and of
+        // `gamma`, and scales by `gamma` for the gradient of the input.
+        match beta {
+            Some(beta) => match LayerNorm::<3>
+                .prepare::<C>([tensor.node(), gamma.node(), beta.node()])
+                .memory_bound()
+                .retro_forward(retro)
+                .parents([&tensor, &gamma, &beta])
+                .stateful()
+            {
+                OpsKind::Tracked(mut prep) => {
+                    let tensor_state =
+                        (tensor_tracked || gamma_tracked).then(|| prep.checkpoint(&tensor));
+                    let gamma_state = tensor_tracked.then(|| prep.checkpoint(&gamma));
+                    prep.finish(
+                        (tensor_state, gamma_state, epsilon),
+                        B::layer_norm(
+                            tensor.primitive,
+                            gamma.primitive,
+                            Some(beta.primitive),
+                            epsilon,
+                        ),
+                    )
+                }
+                OpsKind::UnTracked(prep) => prep.finish(B::layer_norm(
+                    tensor.primitive,
+                    gamma.primitive,
+                    Some(beta.primitive),
+                    epsilon,
+                )),
+            },
+            None => match LayerNorm::<2>
+                .prepare::<C>([tensor.node(), gamma.node()])
+                .memory_bound()
+                .retro_forward(retro)
+                .parents([&tensor, &gamma])
+                .stateful()
+            {
+                OpsKind::Tracked(mut prep) => {
+                    let tensor_state =
+                        (tensor_tracked || gamma_tracked).then(|| prep.checkpoint(&tensor));
+                    let gamma_state = tensor_tracked.then(|| prep.checkpoint(&gamma));
+                    prep.finish(
+                        (tensor_state, gamma_state, epsilon),
+                        B::layer_norm(tensor.primitive, gamma.primitive, None, epsilon),
+                    )
+                }
+                OpsKind::UnTracked(prep) => prep.finish(B::layer_norm(
+                    tensor.primitive,
+                    gamma.primitive,
+                    None,
+                    epsilon,
+                )),
+            },
         }
     }
 
@@ -2583,4 +2720,72 @@ impl<B: Backend> Backward<B, 1> for MaxPool3D {
             grads.register::<B>(node.id, grad.x_grad);
         }
     }
+}
+
+/// Sums a tensor of shape `[..., d]` over every dimension but the last, giving shape `[d]`.
+fn sum_over_rows<B: Backend>(tensor: FloatTensor<B>) -> FloatTensor<B> {
+    let d = *tensor
+        .shape()
+        .last()
+        .expect("layer norm input has a dimension");
+    let rows = tensor.shape().num_elements().checked_div(d).unwrap_or(0);
+    let summed = B::float_sum_dim(B::float_reshape(tensor, Shape::new([rows, d])), 0);
+    B::float_reshape(summed, Shape::new([d]))
+}
+
+/// Gradients of [layer_norm](ModuleOps::layer_norm) with respect to its input and to `gamma`,
+/// for the ones asked for. `tensor` and `gamma` are given when either gradient needs them.
+///
+/// With `r = 1 / sqrt(var + epsilon)` and `x_hat = (x - mean) * r` the normalized input, the
+/// gradient of `gamma` is the sum of `grad * x_hat` over the rows. The gradient of the input is
+/// `r * (g - mean(g) - x_hat * mean(g * x_hat))` along the last dimension, with
+/// `g = grad * gamma`.
+fn layer_norm_backward<B: Backend>(
+    tensor: Option<FloatTensor<B>>,
+    gamma: Option<FloatTensor<B>>,
+    grad: FloatTensor<B>,
+    epsilon: f64,
+    tensor_wanted: bool,
+    gamma_wanted: bool,
+) -> (Option<FloatTensor<B>>, Option<FloatTensor<B>>) {
+    let Some(tensor) = tensor else {
+        return (None, None);
+    };
+    let shape = tensor.shape();
+    let last_dim = shape.num_dims() - 1;
+    let d_model = shape[last_dim];
+
+    // Nothing flows through an empty tensor, and the means below would divide by zero.
+    if shape.num_elements() == 0 {
+        let zeros = |shape: Shape| B::float_zeros(shape, &tensor.device(), tensor.dtype().into());
+        return (
+            tensor_wanted.then(|| zeros(shape.clone())),
+            gamma_wanted.then(|| zeros(Shape::new([d_model]))),
+        );
+    }
+
+    let mean = B::float_mean_dim(tensor.clone(), last_dim);
+    let centered = B::float_sub(tensor, mean);
+    let var = B::float_mean_dim(B::float_mul(centered.clone(), centered.clone()), last_dim);
+    let rstd = B::float_recip(B::float_sqrt(B::float_add_scalar(var, epsilon.into())));
+    let normalized = B::float_mul(centered, rstd.clone());
+
+    let gamma_grad =
+        gamma_wanted.then(|| sum_over_rows::<B>(B::float_mul(grad.clone(), normalized.clone())));
+    let tensor_grad = tensor_wanted.then(|| {
+        let broadcast_dims: Vec<usize> = (0..shape.num_dims())
+            .map(|i| if i == last_dim { d_model } else { 1 })
+            .collect();
+        let gamma = B::float_reshape(
+            gamma.expect("gamma is kept for the input gradient"),
+            Shape::from(broadcast_dims),
+        );
+        let scaled = B::float_mul(grad, gamma);
+        let mean_scaled = B::float_mean_dim(scaled.clone(), last_dim);
+        let mean_projected =
+            B::float_mean_dim(B::float_mul(scaled.clone(), normalized.clone()), last_dim);
+        let correction = B::float_add(mean_scaled, B::float_mul(normalized, mean_projected));
+        B::float_mul(B::float_sub(scaled, correction), rstd)
+    });
+    (tensor_grad, gamma_grad)
 }

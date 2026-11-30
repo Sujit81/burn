@@ -50,6 +50,7 @@ mod gelu;
 mod gradients;
 mod graph_reuse;
 mod hypot;
+mod layer_norm;
 mod linear;
 mod log;
 mod log1p;

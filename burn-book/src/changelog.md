@@ -729,6 +729,15 @@ whose tensors are split over `devices` (crate `burn-shard`).
   accepts only signed integer types; and `cumsum` and `cumprod` for every integer type.
   ([#6455](https://github.com/tracel-ai/burn/pull/6455), [#6481](https://github.com/tracel-ai/burn/pull/6481))
 
+#### Layer norm under autodiff
+
+- Differentiate `layer_norm` as one operation instead of about nine. The forward pass uses the
+  backend's own `layer_norm`, which Flex runs as a single SIMD kernel, and the backward pass
+  normalizes the input again to compute the gradients of the input, `gamma` and `beta` in closed
+  form. It keeps no intermediate for the backward pass and recomputes the output under
+  checkpointing. The nine layer norms of a small GPT take 21 to 27 ms per step on a 2-core CPU,
+  down from 42 ms. Gradients match the previous composition up to floating-point rounding.
+
 #### Mask filling
 
 - Fix `mask_fill` gradients not being reduced to the input shape when the input is broadcast to a
