@@ -12,11 +12,16 @@ extend-exclude = [
     "*.proto",
     "assets/ModuleSerialization.xml",
     "*.map", # linker map files
+    "experiments/intel-cpu/trainbench/tokenizer/*.json", # BPE vocabulary: word pieces, not prose
 ]
 
 [type.md]
 # GitHub handles in contributor profile links are not dictionary words.
-extend-ignore-re = ['\[@[A-Za-z0-9-]+\]\(https://github\.com/[A-Za-z0-9-]+\)']
+extend-ignore-re = [
+    '\[@[A-Za-z0-9-]+\]\(https://github\.com/[A-Za-z0-9-]+\)',
+    # Commit hashes written in code spans.
+    '`[0-9a-f]{7,40}`',
+]
 
 [default.extend-words]
 # Don't correct "nd" (n-dimensional, as in scatter_nd/gather_nd)
