@@ -107,6 +107,7 @@ build only:
 | Baseline (`020fb6a`)                                           | 1,310 ms | 45.7 ms   | 5.0104    |
 | `perf(flex)` GELU, `perf(tensor)` fused dropout mask           | 1,248 ms | 45.7 ms   | 5.0104    |
 | `perf(optim)` single-pass AdamW, `perf(autodiff)` layer norm   | 1,170 ms | 23.9 ms   | 5.0104    |
+| `perf(flex)` unzeroed matmul output, `perf(autodiff)` reduction backward | 1,052 ms | 24.0 ms | 5.0104 |
 
 The AdamW and layer norm changes were timed together, and every run of the last row (at most
 1,193 ms) is faster than every baseline run (at least 1,268 ms). The optimizer phase is the cleanest
@@ -114,6 +115,12 @@ measure of AdamW alone. The profile puts the nine layer norms at 42 ms before an
 less than the step gain, so part of that gain is noise or lower allocation pressure. The fused
 dropout mask gives no measurable step gain: the Bernoulli random stream is most of its cost, and a
 cheaper stream would change every seeded mask. The loss curves differ by at most 1e-6.
+
+The last row was timed in a later session against the row above it, three interleaved runs per
+binary: 1,150, 1,153 and 1,141 ms before, 1,045, 1,052 and 1,110 ms after (-8.5% on the medians; the
+pairs differ by 9%, 9% and 3%). Forward drops from 481 to 450 ms and backward from 644 to 588 ms, as
+the profile of serial work predicts. Peak RSS rises by about 1% (574 to 581 MB). The loss curves are
+bit-identical.
 
 ## Limits
 
