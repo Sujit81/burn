@@ -1,3 +1,4 @@
+use alloc::vec::Vec;
 use core::cmp::Ordering;
 use rand::Rng;
 
@@ -69,6 +70,18 @@ pub trait ElementRandom {
     ///
     /// The random value.
     fn random<R: Rng>(distribution: Distribution, rng: &mut R) -> Self;
+
+    /// Returns `len` random values for the given distribution.
+    ///
+    /// This must yield the values, and leave `rng` in the state, of calling
+    /// [`random`](ElementRandom::random) `len` times. Implementations override it to set the
+    /// distribution up once instead of once per value.
+    fn random_vec<R: Rng>(distribution: Distribution, rng: &mut R, len: usize) -> Vec<Self>
+    where
+        Self: Sized,
+    {
+        (0..len).map(|_| Self::random(distribution, rng)).collect()
+    }
 }
 
 /// Element trait for equality of a tensor.
@@ -104,23 +117,25 @@ macro_rules! make_element {
         ty $type:ident,
         convert $convert:expr,
         random $random:expr,
+        $(random_vec $random_vec:expr,)?
         cmp $cmp:expr,
         add $add:expr,
         dtype $dtype:expr
     ) => {
-        make_element!(ty $type, convert $convert, random $random, cmp $cmp, add $add, dtype $dtype, min $type::MIN, max $type::MAX);
+        make_element!(ty $type, convert $convert, random $random, $(random_vec $random_vec,)? cmp $cmp, add $add, dtype $dtype, min $type::MIN, max $type::MAX);
     };
         (
         ty $type:ident,
         convert $convert:expr,
         random $random:expr,
+        $(random_vec $random_vec:expr,)?
         cmp $cmp:expr,
         add $add:expr,
         dtype $dtype:expr,
         min $min:expr,
         max $max:expr
     ) => {
-        make_element!(ty $type, convert $convert, random $random, cmp $cmp, dtype $dtype, min $min, max $max);
+        make_element!(ty $type, convert $convert, random $random, $(random_vec $random_vec,)? cmp $cmp, dtype $dtype, min $min, max $max);
 
         impl ElementAdd for $type {
             #[inline(always)]
@@ -133,6 +148,7 @@ macro_rules! make_element {
         ty $type:ident,
         convert $convert:expr,
         random $random:expr,
+        $(random_vec $random_vec:expr,)?
         cmp $cmp:expr,
         dtype $dtype:expr,
         min $min:expr,
@@ -167,6 +183,17 @@ macro_rules! make_element {
                 #[allow(clippy::redundant_closure_call)]
                 $random(distribution, rng)
             }
+
+            $(
+                fn random_vec<R: Rng>(
+                    distribution: Distribution,
+                    rng: &mut R,
+                    len: usize,
+                ) -> Vec<Self> {
+                    #[allow(clippy::redundant_closure_call)]
+                    $random_vec(distribution, rng, len)
+                }
+            )?
         }
 
         impl ElementComparison for $type {
@@ -192,6 +219,9 @@ make_element!(
     ty f64,
     convert ToElement::to_f64,
     random |distribution: Distribution, rng: &mut R| distribution.sampler(rng).sample(),
+    random_vec |distribution: Distribution, rng: &mut R, len: usize| {
+        distribution.sample_vec_with(rng, len, |sample: f64| sample)
+    },
     cmp |a: &f64, b: &f64| a.total_cmp(b),
     add |a, b| a + b,
     dtype DType::F64
@@ -201,6 +231,9 @@ make_element!(
     ty f32,
     convert ToElement::to_f32,
     random |distribution: Distribution, rng: &mut R| distribution.sampler(rng).sample(),
+    random_vec |distribution: Distribution, rng: &mut R, len: usize| {
+        distribution.sample_vec_with(rng, len, |sample: f32| sample)
+    },
     cmp |a: &f32, b: &f32| a.total_cmp(b),
     add |a, b| a + b,
     dtype DType::F32
@@ -210,6 +243,9 @@ make_element!(
     ty i64,
     convert ToElement::to_i64,
     random |distribution: Distribution, rng: &mut R| distribution.sampler(rng).sample(),
+    random_vec |distribution: Distribution, rng: &mut R, len: usize| {
+        distribution.sample_vec_with(rng, len, |sample: i64| sample)
+    },
     cmp |a: &i64, b: &i64| Ord::cmp(a, b),
     add |a, b| a + b,
     dtype DType::I64
@@ -219,6 +255,9 @@ make_element!(
     ty u64,
     convert ToElement::to_u64,
     random |distribution: Distribution, rng: &mut R| distribution.sampler(rng).sample(),
+    random_vec |distribution: Distribution, rng: &mut R, len: usize| {
+        distribution.sample_vec_with(rng, len, |sample: u64| sample)
+    },
     cmp |a: &u64, b: &u64| Ord::cmp(a, b),
     add |a, b| a + b,
     dtype DType::U64
@@ -228,6 +267,9 @@ make_element!(
     ty i32,
     convert ToElement::to_i32,
     random |distribution: Distribution, rng: &mut R| distribution.sampler(rng).sample(),
+    random_vec |distribution: Distribution, rng: &mut R, len: usize| {
+        distribution.sample_vec_with(rng, len, |sample: i32| sample)
+    },
     cmp |a: &i32, b: &i32| Ord::cmp(a, b),
     add |a, b| a + b,
     dtype DType::I32
@@ -237,6 +279,9 @@ make_element!(
     ty u32,
     convert ToElement::to_u32,
     random |distribution: Distribution, rng: &mut R| distribution.sampler(rng).sample(),
+    random_vec |distribution: Distribution, rng: &mut R, len: usize| {
+        distribution.sample_vec_with(rng, len, |sample: u32| sample)
+    },
     cmp |a: &u32, b: &u32| Ord::cmp(a, b),
     add |a, b| a + b,
     dtype DType::U32
@@ -246,6 +291,9 @@ make_element!(
     ty i16,
     convert ToElement::to_i16,
     random |distribution: Distribution, rng: &mut R| distribution.sampler(rng).sample(),
+    random_vec |distribution: Distribution, rng: &mut R, len: usize| {
+        distribution.sample_vec_with(rng, len, |sample: i16| sample)
+    },
     cmp |a: &i16, b: &i16| Ord::cmp(a, b),
     add |a, b| a + b,
     dtype DType::I16
@@ -255,6 +303,9 @@ make_element!(
     ty u16,
     convert ToElement::to_u16,
     random |distribution: Distribution, rng: &mut R| distribution.sampler(rng).sample(),
+    random_vec |distribution: Distribution, rng: &mut R, len: usize| {
+        distribution.sample_vec_with(rng, len, |sample: u16| sample)
+    },
     cmp |a: &u16, b: &u16| Ord::cmp(a, b),
     add |a, b| a + b,
     dtype DType::U16
@@ -264,6 +315,9 @@ make_element!(
     ty i8,
     convert ToElement::to_i8,
     random |distribution: Distribution, rng: &mut R| distribution.sampler(rng).sample(),
+    random_vec |distribution: Distribution, rng: &mut R, len: usize| {
+        distribution.sample_vec_with(rng, len, |sample: i8| sample)
+    },
     cmp |a: &i8, b: &i8| Ord::cmp(a, b),
     add |a, b| a + b,
     dtype DType::I8
@@ -273,6 +327,9 @@ make_element!(
     ty u8,
     convert ToElement::to_u8,
     random |distribution: Distribution, rng: &mut R| distribution.sampler(rng).sample(),
+    random_vec |distribution: Distribution, rng: &mut R, len: usize| {
+        distribution.sample_vec_with(rng, len, |sample: u8| sample)
+    },
     cmp |a: &u8, b: &u8| Ord::cmp(a, b),
     add |a, b| a + b,
     dtype DType::U8
@@ -285,6 +342,9 @@ make_element!(
         let sample: f32 = distribution.sampler(rng).sample();
         f16::from_elem(sample)
     },
+    random_vec |distribution: Distribution, rng: &mut R, len: usize| {
+        distribution.sample_vec_with(rng, len, |sample: f32| f16::from_elem(sample))
+    },
     cmp |a: &f16, b: &f16| a.total_cmp(b),
     add |a: f16, b: f16| f16::from_f32(a.to_f32() + b.to_f32()),
     dtype DType::F16
@@ -295,6 +355,9 @@ make_element!(
     random |distribution: Distribution, rng: &mut R| {
         let sample: f32 = distribution.sampler(rng).sample();
         bf16::from_elem(sample)
+    },
+    random_vec |distribution: Distribution, rng: &mut R, len: usize| {
+        distribution.sample_vec_with(rng, len, |sample: f32| bf16::from_elem(sample))
     },
     cmp |a: &bf16, b: &bf16| a.total_cmp(b),
     add |a, b| a + b,
@@ -307,6 +370,9 @@ make_element!(
     random |distribution: Distribution, rng: &mut R| {
         let sample: f32 = distribution.sampler(rng).sample();
         flex32::from_elem(sample)
+    },
+    random_vec |distribution: Distribution, rng: &mut R, len: usize| {
+        distribution.sample_vec_with(rng, len, |sample: f32| flex32::from_elem(sample))
     },
     cmp |a: &flex32, b: &flex32| a.total_cmp(b),
     add |a: flex32, b: flex32| flex32::from_f32(a.to_f32() + b.to_f32()),
@@ -321,6 +387,9 @@ make_element!(
     random |distribution: Distribution, rng: &mut R| {
         let sample: u8 = distribution.sampler(rng).sample();
         bool::from_elem(sample)
+    },
+    random_vec |distribution: Distribution, rng: &mut R, len: usize| {
+        distribution.sample_vec_with(rng, len, |sample: u8| bool::from_elem(sample))
     },
     cmp |a: &bool, b: &bool| Ord::cmp(a, b),
     dtype DType::Bool(BoolStore::Native),

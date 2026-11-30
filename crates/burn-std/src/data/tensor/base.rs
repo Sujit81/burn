@@ -425,13 +425,8 @@ impl TensorData {
     ) -> Self {
         let shape = shape.into();
         let num_elements = numel(&shape);
-        let mut data = Vec::with_capacity(num_elements);
 
-        for _ in 0..num_elements {
-            data.push(E::random(distribution, rng));
-        }
-
-        TensorData::new(data, shape)
+        TensorData::new(E::random_vec(distribution, rng, num_elements), shape)
     }
 
     /// Populates the data with random values of the requested dtype.
@@ -796,6 +791,75 @@ mod tests {
     #[should_panic(expected = "Cannot create full tensor data with quantized dtype")]
     fn full_dtype_rejects_quantized() {
         TensorData::full_dtype([2, 3], 0, DType::QFloat(Default::default()));
+    }
+
+    /// `random` sets the distribution up once, so it must still draw exactly what one call per
+    /// element draws, and leave the generator in the same state: seeds stay reproducible.
+    fn check_random_matches_one_draw_per_element<E: Element + PartialEq>() {
+        use ::rand::Rng;
+
+        let distributions = [
+            Distribution::Default,
+            Distribution::Uniform(0.0, 8.0),
+            Distribution::Bernoulli(0.75),
+            // Far enough from zero that the unsigned integer types can represent every draw.
+            Distribution::Normal(10.0, 1.0),
+        ];
+        for distribution in distributions {
+            let mut batched = StdRng::seed_from_u64(7);
+            let mut one_by_one = StdRng::seed_from_u64(7);
+
+            let actual = TensorData::random::<E, _, _>([3, 5, 7], distribution, &mut batched);
+            let expected: Vec<E> = (0..3 * 5 * 7)
+                .map(|_| E::random(distribution, &mut one_by_one))
+                .collect();
+
+            assert_eq!(
+                actual.try_into_vec::<E>().unwrap(),
+                expected,
+                "{:?} values of {distribution:?}",
+                E::dtype()
+            );
+            assert_eq!(
+                batched.next_u64(),
+                one_by_one.next_u64(),
+                "{:?} generator state after {distribution:?}",
+                E::dtype()
+            );
+        }
+    }
+
+    #[test]
+    fn random_matches_one_draw_per_element_for_every_element_type() {
+        check_random_matches_one_draw_per_element::<f64>();
+        check_random_matches_one_draw_per_element::<f32>();
+        check_random_matches_one_draw_per_element::<f16>();
+        check_random_matches_one_draw_per_element::<bf16>();
+        check_random_matches_one_draw_per_element::<flex32>();
+        check_random_matches_one_draw_per_element::<i64>();
+        check_random_matches_one_draw_per_element::<i32>();
+        check_random_matches_one_draw_per_element::<i16>();
+        check_random_matches_one_draw_per_element::<i8>();
+        check_random_matches_one_draw_per_element::<u64>();
+        check_random_matches_one_draw_per_element::<u32>();
+        check_random_matches_one_draw_per_element::<u16>();
+        check_random_matches_one_draw_per_element::<u8>();
+        check_random_matches_one_draw_per_element::<bool>();
+    }
+
+    #[test]
+    fn random_of_an_empty_shape_draws_nothing() {
+        use ::rand::Rng;
+
+        let mut rng = StdRng::seed_from_u64(7);
+        let mut untouched = StdRng::seed_from_u64(7);
+
+        let data =
+            TensorData::random::<f32, _, _>([4, 0], Distribution::Normal(0.0, 1.0), &mut rng);
+
+        assert_eq!(data.shape(), &Shape::new([4, 0]));
+        assert_eq!(data.num_elements(), 0);
+        assert_eq!(rng.next_u64(), untouched.next_u64());
     }
 
     #[test]

@@ -297,6 +297,14 @@ Reports also include the measured cost of a kernel launch.
   ([#6651](https://github.com/tracel-ai/burn/pull/6651))
   [@ThierryCantin-Demers](https://github.com/ThierryCantin-Demers)
 
+#### Flex random generation
+
+- Speed up Flex CPU `Tensor::random` and `random_like`, and with them dropout, by about 2.5x for
+  the uniform, normal and Bernoulli distributions. `TensorData::random` now sets the distribution
+  up once per draw instead of once per element. Values and seeded sequences are unchanged. A
+  small GPT (4 layers, dropout 0.1) trains 16% faster per step on a 2-core CPU. A custom element
+  type can override the new provided method `ElementRandom::random_vec` the same way.
+
 #### Flex SIMD operations
 
 - Speed up Flex CPU F32 `exp`, `sigmoid`, and `softmax` with a SIMD `exp` within 2 ulp of libm, and
