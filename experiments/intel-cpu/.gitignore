@@ -1,3 +1,6 @@
 # Seed from the repository lockfile instead (see README.md) so dependency versions match Burn.
 Cargo.lock
 target-v4/
+# trainbench: derived data and run output (the baseline summaries under trainbench/baselines are kept)
+trainbench/data/
+trainbench/runs/

@@ -6,6 +6,7 @@ they do not change the root `Cargo.lock` and are never built with the Burn works
 | Crate        | What it measures                                                                                                                                      |
 | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `intelbench` | `burn-flex` matmul (f32, bf16, f16), elementwise ops, bias add, fused vs decomposed softmax and layer norm, and conv2d forward vs the default backward. |
+| `trainbench` | A frozen-config GPT training benchmark on TinyStories: per-phase step timings, loss curve, per-layer profile and per-op timings. See its README. |
 | `amxproto`   | An AMX-BF16 GEMM written with inline asm on stable Rust. It checks that AMX is reachable and what one core can reach.                                  |
 
 ## Documents

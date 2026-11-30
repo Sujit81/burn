@@ -1,0 +1,95 @@
+{
+  "config_name": "baseline-v1",
+  "config_sha256": "70b0658f52dac5abf0c2bd269543e171de556412bd709e8356f55d3a21f8f1fe",
+  "frozen": true,
+  "label": "base-v4-1",
+  "environment": {
+    "burn_commit": "82988ba118cc5596fa3f608d0ae67d5f5b3c0e6e",
+    "burn_modified_files": 0,
+    "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)",
+    "cpu_model": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "logical_cpus": 2,
+    "rayon_threads": 2,
+    "x86_v4": true
+  },
+  "data": {
+    "config_name": "baseline-v1",
+    "data_sha256": "94e431816c4cce81ff71e4408ff8d3bda9a42e8d2663986697c3954288cb38b4",
+    "tokenizer_sha256": "302fe85bc23df6cfc00eb9efebb51bae5ab15f567b18e514446e9208d0cad230",
+    "train_stories": 20891,
+    "eval_stories": 1099,
+    "train_tokens": 4592243,
+    "eval_tokens": 245130,
+    "train_file_sha256": "a25abe0bae09237fe6d5eeef4f71fee196f173434dcb691c77a4885ef7dbe8b6",
+    "eval_file_sha256": "ae5d3baf54749c55954b961cad8f989030f879c0e62190a6dff1c9f77b4b6225"
+  },
+  "params": 5326336,
+  "steps": 150,
+  "tokens_per_step": 2048,
+  "timed_steps": 145,
+  "phases": {
+    "data": {
+      "median": 0.007145,
+      "mean": 0.00873403448275862,
+      "p90": 0.009128,
+      "min": 0.00556,
+      "max": 0.051677
+    },
+    "forward": {
+      "median": 746.647048,
+      "mean": 750.659242655173,
+      "p90": 795.131211,
+      "min": 678.192103,
+      "max": 862.93836
+    },
+    "backward": {
+      "median": 574.600813,
+      "mean": 579.7204078137931,
+      "p90": 621.1444166,
+      "min": 513.791523,
+      "max": 745.520254
+    },
+    "grads": {
+      "median": 0.09102099999999999,
+      "mean": 0.10140891034482766,
+      "p90": 0.127813,
+      "min": 0.051431000000000004,
+      "max": 0.479385
+    },
+    "optim": {
+      "median": 42.338345,
+      "mean": 43.45562160689654,
+      "p90": 49.627804600000005,
+      "min": 34.983242,
+      "max": 61.532587
+    },
+    "total": {
+      "median": 1369.2971579999999,
+      "mean": 1373.9467148068968,
+      "p90": 1440.0565552,
+      "min": 1259.278275,
+      "max": 1619.104754
+    }
+  },
+  "tokens_per_second": 1495.6578183447891,
+  "peak_rss_mb": 659.89453125,
+  "first_loss": 8.511932,
+  "last10_mean_loss": 5.024799,
+  "eval": [
+    {
+      "step": 50,
+      "loss": 5.6289544,
+      "ms": 4227.496376
+    },
+    {
+      "step": 100,
+      "loss": 5.1165285,
+      "ms": 4398.85745
+    },
+    {
+      "step": 150,
+      "loss": 4.998452,
+      "ms": 4429.236518
+    }
+  ]
+}

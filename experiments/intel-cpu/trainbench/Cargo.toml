@@ -1,0 +1,18 @@
+[package]
+name = "trainbench"
+version = "0.0.0"
+edition = "2024"
+publish = false
+description = "Frozen-config TinyStories language-model training benchmark for Burn on CPU"
+
+[features]
+# Enables the AVX-512 kernels in `gemm`.
+x86-v4 = ["burn/x86-v4"]
+
+[dependencies]
+burn = { path = "../../../crates/burn", features = ["flex"] }
+rayon = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+tokenizers = { version = "0.23.2", default-features = false, features = ["onig"] }

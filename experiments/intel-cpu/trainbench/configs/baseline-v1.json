@@ -1,0 +1,42 @@
+{
+  "name": "baseline-v1",
+  "data": {
+    "file_name": "TinyStories-valid.txt",
+    "sha256": "94e431816c4cce81ff71e4408ff8d3bda9a42e8d2663986697c3954288cb38b4",
+    "story_separator": "<|endoftext|>",
+    "eval_every": 20
+  },
+  "tokenizer": {
+    "file": "tokenizer/tinystories-bpe4096.json",
+    "sha256": "302fe85bc23df6cfc00eb9efebb51bae5ab15f567b18e514446e9208d0cad230",
+    "vocab_size": 4096,
+    "eos_token": "<|endoftext|>"
+  },
+  "model": {
+    "d_model": 256,
+    "n_heads": 8,
+    "n_layers": 4,
+    "d_ff": 1024,
+    "seq_len": 256,
+    "dropout": 0.1
+  },
+  "train": {
+    "seed": 42,
+    "batch_size": 8,
+    "steps": 150,
+    "warmup_steps": 15,
+    "lr": 0.0006,
+    "lr_min_ratio": 0.1,
+    "beta_1": 0.9,
+    "beta_2": 0.95,
+    "epsilon": 1e-8,
+    "weight_decay": 0.01,
+    "grad_clip_global_norm": 1.0,
+    "warmup_timing_steps": 5,
+    "threads": 2
+  },
+  "eval": {
+    "every": 50,
+    "batches": 16
+  }
+}
