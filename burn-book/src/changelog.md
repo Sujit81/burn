@@ -771,6 +771,13 @@ Capture preserves explicit backend keys. Implicit random operations (`Tensor::ra
 `random_like`) during capture are unsupported and panic; capture does not allocate seeds or
 own a random generator.
 
+#### Softmax under autodiff
+
+- Differentiate `softmax` and `softmin` as one operation instead of five. The forward pass uses the
+  backend's own `softmax`, and the backward pass computes `y * (grad - sum(grad * y))` from the
+  recomputed output. A small GPT on a 2-core CPU trains about 2% faster per step and peaks at 10%
+  less memory. Gradients match the previous composition up to floating-point rounding.
+
 #### Tensor chunking
 
 - Fix `chunk` panicking when the requested number of chunks cannot all be filled. It now returns
