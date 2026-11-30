@@ -83,6 +83,21 @@ Judge them by the final eval loss against the seed spread: seeds 42, 43 and 44 e
 
 `baselines/profile-*.md` hold the per-layer profile of the baseline commit.
 
+## Results
+
+Median step time of three runs, each change on top of the previous ones. The `x86-v4` column is the
+build that has the AVX-512 gemm kernels, which Burn now enables by default.
+
+| After                                          | Default build | `x86-v4` build | Eval loss |
+| ---------------------------------------------- | ------------- | -------------- | --------- |
+| Baseline                                       | 1,596 ms      | 1,394 ms       | 4.9985    |
+| `perf(std)`: one sampler per random draw       | 1,376 ms      | 1,239 ms       | 4.9985    |
+| `perf(flex)`: random tensors in parallel blocks | 1,279 ms      | 1,095 ms       | 5.0104    |
+
+The first row of each build is bit-identical to the baseline loss curve. The last changes the
+initial weights of tensors above 65,536 elements, so its loss differs from step 0; the final eval
+loss stays inside the seed spread above.
+
 ## Limits
 
 - One 2-core machine. Changes that matter on many cores (parallel thresholds, batch scheduling) are

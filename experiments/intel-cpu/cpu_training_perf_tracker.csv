@@ -1,24 +1,25 @@
 ID,Summary,Priority,Size,Wave,Module,Status,Owner,Depends on,Files,Related changes,Metric (unit),Baseline,After,Notes
 FLEX-A1,"SIMD and parallel relu, relu_backward, sigmoid_backward, leaky_relu",P0,S,1,burn-flex,Not started,,,crates/burn-flex/src/ops/activation.rs,,,,,
-FLEX-B1,use the SIMD allocating kernel for f32 add/sub/mul/div when neither operand is reusable,P0,S,1,burn-flex,Not started,,,crates/burn-flex/src/ops/binary.rs,,,,,
-FLEX-B2,SIMD and parallel scalar ops,P0,S,1,burn-flex,Not started,,,crates/burn-flex/src/ops/binary.rs,,,,,
+FLEX-B1,use the SIMD allocating kernel for f32 add/sub/mul/div when neither operand is reusable,P0,S,1,burn-flex,Deferred,,,crates/burn-flex/src/ops/binary.rs,,,,,"Measured: allocating binary ops are 2.9% of a step (2.0% above 1M elements). A 2-thread SIMD path saves at most ~1%, below the 5.7% run-to-run spread; page faults are not the cost (sys time 1.6%). Revisit on a many-core host."
+FLEX-B2,SIMD and parallel scalar ops,P0,S,1,burn-flex,Deferred,,,crates/burn-flex/src/ops/binary.rs,,,,,Measured: allocating scalar ops are 0.6% of a step. Not worth a separate path; revisit with FLEX-B1.
 FLEX-CV2,"size the im2col tile to the cache, not to 4M elements",P0,S,1,burn-flex,Not started,,,crates/burn-flex/src/ops/conv.rs,FLEX-M4,,,,
 FLEX-F3,SIMD and parallel `float_cast`,P0,S,1,burn-flex,Not started,,,crates/burn-flex/src/ops/float.rs,,,,,
 FLEX-K1,SIMD and parallel in-place `mask_fill`,P0,S,1,burn-flex,Not started,,,crates/burn-flex/src/ops/mask.rs,FLEX-Z1,,,,
-FLEX-M1,enable `x86-v4` by default on x86_64 builds,P0,S,1,burn-flex,Not started,,,crates/burn-flex/src/ops/matmul.rs,,,,,
-FLEX-M2,fix batch parallelism,P0,S,1,burn-flex,Not started,,,crates/burn-flex/src/ops/matmul.rs,,,,,
+FLEX-M1,enable `x86-v4` by default on x86_64 builds,P0,S,1,burn-flex,Done,,,crates/burn-flex/src/ops/matmul.rs,,"trainbench step, default build (ms)",1595.9,1393.7,"76635ab. x86-v4 gemm kernels on by default (runtime-detected, scalar/fma fallback). +14.5% tok/s alone, loss within 1e-6. Shared tensor + autodiff suites run on the AVX-512 path (test-flex-x86-v4)."
+FLEX-M2,fix batch parallelism,P0,S,1,burn-flex,Deferred,,,crates/burn-flex/src/ops/matmul.rs,,,,,"Measured: the naive rule regresses batch=3 matmuls by 23% at 2 threads; it only helps when cores > batch, which a 2-core host cannot show. Revisit on a many-core host."
 FLEX-R2,deterministic full-tensor sum,P0,S,1,burn-flex,Not started,,,crates/burn-flex/src/ops/reduce.rs,FLEX-C1,,,,
 FLEX-U1,make the shared-operand and strided paths use the SIMD maps,P0,S,1,burn-flex,Not started,,,crates/burn-flex/src/ops/unary.rs,,,,,
 FLEX-U2,parallelize the scalar fallback,P0,S,1,burn-flex,Not started,,,crates/burn-flex/src/ops/unary.rs,FLEX-C1,,,,
 BACKEND-1,decide the new hook list once,P0,M,1,burn-backend,Not started,,,"crates/burn-backend/src/backend/ops/{modules/*, activation.rs, tensor.rs}","FLEX-R4, NN-L1, OPT-ADAM1, TENSOR-A1",,,,
-AUTODIFF-C1,remove the quadratic scan,P0,S,1,burn-autodiff,Not started,,,crates/burn-autodiff/src/checkpoint/builder.rs,,,,,
+AUTODIFF-C1,remove the quadratic scan,P2,S,1,burn-autodiff,Deferred,,,crates/burn-autodiff/src/checkpoint/builder.rs,,,,,"Measured 34-52 us per step for the scan, under 0.004% of a step. Not worth the added state."
 AUTODIFF-E1,save outputs for ops whose backward uses the output,P0,S,1,burn-autodiff,Not started,,,crates/burn-autodiff/src/ops/tensor.rs,,,,,
 AUTODIFF-RED1,reduction backward as one scalar op plus an expand,P0,S,1,burn-autodiff,Not started,,"FLEX-Z1, FLEX-B1",crates/burn-autodiff/src/ops/tensor.rs,,,,,
 TRAIN-L1,do not keep a second owner of the model during `optimize`,P0,S,1,burn-train,Not started,,,crates/burn-train/src/learner/base.rs,OPT-ADAM1,,,,
 FLEX-A2,add a `layer_norm_with_stats` forward and a fused `layer_norm_backward`,P0,M,2,burn-flex,Not started,,,crates/burn-flex/src/ops/activation.rs,AUTODIFF-L1,,,,
 FLEX-AT2,SIMD softmax inside attention,P0,M,2,burn-flex,Not started,,,crates/burn-flex/src/ops/attention.rs,,,,,
 FLEX-CV1,"parallelize `conv2d_im2col_nchw` over `(batch, group)` and keep the GEMM serial per task",P0,M,2,burn-flex,Not started,,,crates/burn-flex/src/ops/conv.rs,,,,,
-FLEX-F1,"parallel, SIMD, counter-based random generation",P0,M,2,burn-flex,Not started,,,crates/burn-flex/src/ops/float.rs,,,,,
+STD-R1,set the random distribution up once per tensor draw,P0,S,1,burn-std,Done,,,"crates/burn-std/src/{distribution.rs,element/base.rs,data/tensor/base.rs}",FLEX-F1,"trainbench step, default build (ms)",1595.9,1375.8,"92d0149 + 2b69086. TensorData::random built a sampler per element (7 of 11.7 ns per Bernoulli value). Now one sampler per draw through ElementRandom::random_fill. Values bit-identical, loss curve bit-identical over 150 steps. +16% tok/s."
+FLEX-F1,"parallel, SIMD, counter-based random generation",P0,M,2,burn-flex,In progress,,,crates/burn-flex/src/ops/float.rs,,"trainbench step, default build (ms)",1375.8,1279.0,"84e1e81. x86-v4 build 1238.7 -> 1094.6 ms (-11.6%). Parallel blocks of 65,536 elements keyed by RandomKey::split, thread-count independent; <=1 block keeps its values. [B,H,T,T] mask 105.7 -> 44.9 ms/step. Left: a cheaper stream (u32 Bernoulli, fewer ChaCha bytes per element), which changes every Bernoulli draw; fused dropout (FLEX-F2) would remove the mask pass."
 FLEX-F2,fused dropout,P0,M,2,burn-flex,Not started,,,crates/burn-flex/src/ops/float.rs,NN-D1,,,,
 FLEX-G1,"parallel, deterministic `select_assign(Add)` / `scatter_add` for 2D `dim = 0`",P0,M,2,burn-flex,Not started,,,crates/burn-flex/src/ops/gather_scatter.rs,,,,,
 FLEX-G2,sparse embedding gradient,P0,M,2,burn-flex,Not started,,,crates/burn-flex/src/ops/gather_scatter.rs,"FLEX-G1, FLEX-MO5",,,,
