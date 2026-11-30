@@ -1,6 +1,5 @@
 //! Random value distributions used to initialize and populate tensor data.
 
-use alloc::vec::Vec;
 use rand::{Rng, RngExt, distr::StandardUniform};
 
 use super::element::{Element, ElementConversion};
@@ -111,31 +110,28 @@ impl Distribution {
         DistributionSampler::new(kind, rng)
     }
 
-    /// Draws `len` values, converting each sample of type `S` into the element type.
+    /// Fills `out` with values, converting each sample of type `S` into the element type.
     ///
     /// This consumes the same random stream as calling [`Distribution::sampler`] and
-    /// [`DistributionSampler::sample`] once per value, but sets the distribution up once for the
-    /// whole draw instead of once per value.
+    /// [`DistributionSampler::sample`] once per slot, but sets the distribution up once for the
+    /// whole slice instead of once per value.
     ///
     /// # Panics
     ///
-    /// Panics if the distribution parameters are invalid for `S`, unless `len` is zero.
-    pub fn sample_vec_with<R, S, E>(
-        self,
-        rng: &'_ mut R,
-        len: usize,
-        convert: impl Fn(S) -> E,
-    ) -> Vec<E>
+    /// Panics if the distribution parameters are invalid for `S`, unless `out` is empty.
+    pub fn sample_slice_with<R, S, E>(self, rng: &'_ mut R, out: &mut [E], convert: impl Fn(S) -> E)
     where
         R: Rng,
         S: Element + rand::distr::uniform::SampleUniform,
         StandardUniform: rand::distr::Distribution<S>,
     {
-        if len == 0 {
-            return Vec::new();
+        if out.is_empty() {
+            return;
         }
         let mut sampler = self.sampler::<R, S>(rng);
-        (0..len).map(|_| convert(sampler.sample())).collect()
+        for slot in out {
+            *slot = convert(sampler.sample());
+        }
     }
 }
 

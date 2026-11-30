@@ -1,6 +1,7 @@
 use core::f32;
 
 use alloc::format;
+use alloc::vec;
 use alloc::vec::Vec;
 use bytemuck::checked::CheckedCastError;
 use rand::Rng;
@@ -424,9 +425,11 @@ impl TensorData {
         rng: &mut R,
     ) -> Self {
         let shape = shape.into();
-        let num_elements = numel(&shape);
+        // Zeroed storage comes straight from the allocator for the common element types.
+        let mut values = vec![0.elem::<E>(); numel(&shape)];
+        E::random_fill(distribution, rng, &mut values);
 
-        TensorData::new(E::random_vec(distribution, rng, num_elements), shape)
+        TensorData::new(values, shape)
     }
 
     /// Populates the data with random values of the requested dtype.

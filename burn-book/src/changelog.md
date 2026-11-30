@@ -303,7 +303,7 @@ Reports also include the measured cost of a kernel launch.
   the uniform, normal and Bernoulli distributions. `TensorData::random` now sets the distribution
   up once per draw instead of once per element. Values and seeded sequences are unchanged. A
   small GPT (4 layers, dropout 0.1) trains 16% faster per step on a 2-core CPU. A custom element
-  type can override the new provided method `ElementRandom::random_vec` the same way.
+  type can override the new provided method `ElementRandom::random_fill` the same way.
 
 #### Flex SIMD operations
 
