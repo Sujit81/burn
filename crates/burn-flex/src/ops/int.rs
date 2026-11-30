@@ -848,17 +848,16 @@ impl IntTensorOps<Flex> for Flex {
         dtype: IntDType,
         key: RandomKey,
     ) -> IntTensor<Flex> {
-        use burn_std::rand::SeedableRng;
-        let mut rng = crate::backend::FlexRng::seed_from_u64(key.seed());
+        use crate::ops::random::random_data;
         let data = match dtype {
-            IntDType::I64 => TensorData::random::<i64, _, _>(shape, distribution, &mut rng),
-            IntDType::I32 => TensorData::random::<i32, _, _>(shape, distribution, &mut rng),
-            IntDType::I16 => TensorData::random::<i16, _, _>(shape, distribution, &mut rng),
-            IntDType::I8 => TensorData::random::<i8, _, _>(shape, distribution, &mut rng),
-            IntDType::U64 => TensorData::random::<u64, _, _>(shape, distribution, &mut rng),
-            IntDType::U32 => TensorData::random::<u32, _, _>(shape, distribution, &mut rng),
-            IntDType::U16 => TensorData::random::<u16, _, _>(shape, distribution, &mut rng),
-            IntDType::U8 => TensorData::random::<u8, _, _>(shape, distribution, &mut rng),
+            IntDType::I64 => random_data::<i64>(shape, distribution, key),
+            IntDType::I32 => random_data::<i32>(shape, distribution, key),
+            IntDType::I16 => random_data::<i16>(shape, distribution, key),
+            IntDType::I8 => random_data::<i8>(shape, distribution, key),
+            IntDType::U64 => random_data::<u64>(shape, distribution, key),
+            IntDType::U32 => random_data::<u32>(shape, distribution, key),
+            IntDType::U16 => random_data::<u16>(shape, distribution, key),
+            IntDType::U8 => random_data::<u8>(shape, distribution, key),
         };
         FlexTensor::from_data(data)
     }

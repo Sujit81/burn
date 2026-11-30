@@ -304,6 +304,12 @@ Reports also include the measured cost of a kernel launch.
   up once per draw instead of once per element. Values and seeded sequences are unchanged. A
   small GPT (4 layers, dropout 0.1) trains 16% faster per step on a 2-core CPU. A custom element
   type can override the new provided method `ElementRandom::random_fill` the same way.
+- Generate large Flex CPU random tensors on all threads. A draw of more than 65,536 elements is cut
+  into blocks of that size, each seeded from a child of the operation key (`RandomKey::split`), so
+  the tensor does not depend on the thread count or on the `rayon` feature. The same small GPT
+  trains another 7% faster per step on 2 cores, with its attention dropout mask 2.3x faster.
+  Tensors of up to 65,536 elements keep their values; larger ones, such as embedding tables and
+  dropout masks, draw different values for the same seed.
 
 #### Flex SIMD operations
 

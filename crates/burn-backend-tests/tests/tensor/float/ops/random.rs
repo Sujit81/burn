@@ -39,6 +39,39 @@ fn rand_bernoulli() {
     );
 }
 
+/// Elements per window checked in the large-draw tests. A backend that generates a large draw in
+/// independent blocks, as Flex does, has blocks that are a multiple of this.
+const WINDOW: usize = 1 << 14;
+const LARGE: usize = 1 << 18;
+
+#[test]
+fn rand_large_draw_does_not_repeat_a_window() {
+    let tensor = TestTensor::<1>::random([LARGE], Distribution::Default, &Default::default());
+    let values = tensor.into_data().try_to_vec::<FloatElem>().unwrap();
+
+    let windows: Vec<_> = values.chunks(WINDOW).collect();
+    for (i, first) in windows.iter().enumerate() {
+        for (j, second) in windows.iter().enumerate().skip(i + 1) {
+            assert_ne!(first, second, "windows {i} and {j} are identical");
+        }
+    }
+}
+
+#[test]
+fn rand_large_bernoulli_keeps_its_probability_in_every_window() {
+    let tensor =
+        TestTensor::<1>::random([LARGE], Distribution::Bernoulli(0.5), &Default::default());
+    let values = tensor.into_data().try_to_vec::<FloatElem>().unwrap();
+
+    let one = 1.elem::<FloatElem>();
+    for (i, window) in values.chunks(WINDOW).enumerate() {
+        let ones = window.iter().filter(|value| **value == one).count();
+        let rate = ones as f64 / window.len() as f64;
+        // 0.5 +- 0.04 is about 10 standard deviations for a window of 16384 draws.
+        assert!((rate - 0.5).abs() < 0.04, "window {i} has {rate} ones");
+    }
+}
+
 #[test]
 #[ignore] // TODO: mark serial for backends that handle the same devices (e.g. fusion)?
 fn test_seed_reproducibility() {

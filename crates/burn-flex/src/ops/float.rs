@@ -59,15 +59,12 @@ impl FloatTensorOps<Flex> for Flex {
         dtype: FloatDType,
         key: RandomKey,
     ) -> FloatTensor<Flex> {
-        use burn_std::rand::SeedableRng;
-        let mut rng = crate::backend::FlexRng::seed_from_u64(key.seed());
+        use crate::ops::random::random_data;
         let data = match dtype {
-            FloatDType::F64 => TensorData::random::<f64, _, _>(shape, distribution, &mut rng),
-            FloatDType::F32 | FloatDType::Flex32 => {
-                TensorData::random::<f32, _, _>(shape, distribution, &mut rng)
-            }
-            FloatDType::F16 => TensorData::random::<f16, _, _>(shape, distribution, &mut rng),
-            FloatDType::BF16 => TensorData::random::<bf16, _, _>(shape, distribution, &mut rng),
+            FloatDType::F64 => random_data::<f64>(shape, distribution, key),
+            FloatDType::F32 | FloatDType::Flex32 => random_data::<f32>(shape, distribution, key),
+            FloatDType::F16 => random_data::<f16>(shape, distribution, key),
+            FloatDType::BF16 => random_data::<bf16>(shape, distribution, key),
         };
         FlexTensor::from_data(data)
     }
