@@ -1,4 +1,4 @@
-# Adapting Burn for RACE with Minimal Pipeline Impact
+# Adapting Burn for RACE: Adversarial Pipeline Impact Review
 
 **Purpose:** design analysis only. No implementation changes are included.
 
@@ -6,29 +6,40 @@
 
 **RACE snapshot reviewed:** sahiljoshi515/RACE_Attention commit 87219986b515ad77a865709186c8888f9a7a17b3; paper arXiv 2510.04008v5.
 
-## 1. Executive answer
+**Adversarial re-review:** 2026-12-03. No implementation changes are included.
 
-Yes. Burn can host RACE with little impact on the LLM pipeline if RACE replaces only the attention computation between Q/K/V preparation and the attention output projection. Tokenization, batching, embeddings, position handling, residuals, feed-forward layers, loss, optimizer, and most of the training flow can remain unchanged.
+## 1. Executive answer — revised after adversarial review
 
-The least disruptive design is a separate model-level RACE attention module or strategy, selected by model configuration. Leave Burn's exact MultiHeadAttention and low-level Tensor::attention behavior unchanged. Start with a tensor-composed RACE reference in the application/model crate. Add an optimized backend extension only after the math and interface are fixed.
+The earlier phrase **“little impact on the LLM pipeline” was too broad unless “pipeline” means only the training loss/optimizer loop and the decoder block's surrounding math.** The better conclusion is split:
 
-There are two important qualifications:
+| Scope | Revised assessment | Why |
+|---|---|---|
+| Training loop and non-attention model stages | Low-to-moderate change | Tokenization, embeddings, residual/MLP structure, next-token targets, loss, optimizer, scheduler, and run orchestration can stay. The model must still select a new attention module, and long-context training needs purpose-built forward/backward kernels. |
+| Decoder block and checkpoint wiring | Moderate change | Burn's stock MHA combines projections, exact attention, output projection, attention-weight dropout, and a dense-weight return contract. There is no public attention-strategy hook to replace only its inner context calculation. A project-owned/custom block or parallel module is needed. |
+| Reusing an existing exact-attention checkpoint | Moderate-to-high change | Q/K/V/O tensors may be shape-compatible and mappable, but replacing softmax changes the model function. Those weights are an initialization for RACE fine-tuning, not behavior-preserving conversion. RACE planes/configuration must also be saved. |
+| Functional generation | Moderate-to-high change | The RACE chat path can generate by recomputing the whole prefix on every token. This is a correctness/demo path, not a practical incremental decode path. |
+| Efficient inference and serving | High change | RACE requires per-layer summary-state prefill/decode APIs and request-scoped state management. Burn's built-in autoregressive and paged caches store token-level K/V (and high-level caches retain other outputs); they cannot be passed to RACE as-is. |
 
-1. **Framework work is not zero.** Burn's stock high-level MHA owns projections and attention together. A model using it cannot replace only the internal attention calculation without a seam in that model block. For a custom LLM block, add that seam locally; avoid changing Burn core first.
-2. **The easiest prototype is not the final long-context implementation.** Current RACE CPU training code materializes bucket-expanded values and prefix means. A tensor-composed Burn reference will also create sequence-sized intermediates. Long-context CPU training needs a streaming forward/backward implementation.
+So the defensible claim is: **RACE can preserve most of the training objective and non-attention block stages, but adopting it as a production LLM attention implementation requires substantial inference/cache/serving work.**
+
+This distinction is supported by the reviewed code: RACE's nanochat attention explicitly raises `NotImplementedError` when an engine KV cache is supplied, while its `GPT.generate` calls the full-prefix model each step. Burn's `MhaCache` retains projected Q/K/V and outputs, while low-level `Tensor::attention` accepts fixed-capacity or paged K/V buffers with token lengths. Those cache contracts encode different state from RACE's bucket summaries.
+
+The least disruptive training experiment remains a separate model-level RACE module/strategy, leaving Burn's exact attention APIs unchanged. The smallest *usable inference* design is larger: a distinct `RaceCache`, a prefill/decode model interface, and adapter/runtime changes that manage that state alongside positions and request lifecycle. A backend kernel is only one part of that work.
+
+The RACE paper and repository describe the contribution as long-sequence **training**; the repository characterizes itself as a research artifact, and its largest scaling measurements are single-attention-layer forward/backward runs. That is strong evidence for the training claim, but does not establish a production cached-decoding implementation. See the [paper](https://arxiv.org/abs/2510.04008) and the [reviewed repository README](https://github.com/sahiljoshi515/RACE_Attention/blob/87219986b515ad77a865709186c8888f9a7a17b3/README.md).
 
 ## 2. Meaning of “minimal impact”
 
 | Meaning | What should stay stable | What must change |
 |---|---|---|
-| Model pipeline | Input tokens, embedding, normalization order, Q/K/V projection weights, RoPE, output projection, residual path, MLP, loss and optimizer | The function that computes the attention context |
+| Training model pipeline | Input tokens, embeddings, normalization order, position transforms, Q/K/V/O weights when mapped, residual path, MLP, loss and optimizer | New attention module, attention outputs/gradients, config/checkpoint metadata, and possibly dropout semantics |
 | Burn public APIs | Existing exact MHA and Tensor::attention contracts | A separately named RACE module or extension |
-| Checkpoints | Existing non-attention model weights; Q/K/V/O weights when shapes and layouts match | RACE planes/configuration and possibly an explicit mapping for attention parameter names |
+| Checkpoints | Non-attention model weights; Q/K/V/O shapes may permit a tensor mapping | Parameter-name/layout conversion, RACE plane/configuration state, and RACE fine-tuning/evaluation; softmax behavior is not preserved by weight conversion |
 | Training behavior | Batching, shifted targets, cross-entropy, optimizer, scheduler and checkpoint orchestration | Attention outputs and gradients; possibly the attention-dropout policy |
-| Inference behavior | Model token loop and sampler can stay at application level | RACE needs a compatible full-context call; efficient decode additionally needs a new summary cache |
+| Inference behavior | Tokenizer, logits processing and sampler can remain | A full-context call supports functional generation only. Practical decode needs RACE-aware prefill/decode, per-layer summary state, model/cache interfaces, and serving lifecycle integration |
 | Runtime support | Public model code can remain backend-generic | A custom kernel must be implemented and registered for every backend/decorator route it claims to support |
 
-“Minimal pipeline impact” does **not** mean identical outputs, checkpoint equivalence, mask compatibility, or a guaranteed speedup. RACE changes the attention function and therefore the learned model behavior.
+“Minimal training-loop impact” does **not** mean identical outputs, checkpoint equivalence, mask compatibility, or a guaranteed speedup. “Minimal inference impact” is not a supported claim for efficient generation: the reviewed RACE path lacks incremental cache decode. RACE changes the attention function and therefore the learned model behavior.
 
 ## 3. Recommended insertion point
 
@@ -163,9 +174,15 @@ The repository CUDA implementation is a scheduling reference—chunk partial sum
 
 ## 7. Inference and cache strategy
 
-For a first integration, RACE can compute full causal prefixes on each forward call. That provides a functional model path but not efficient incremental decode. The reviewed nanochat integration rejects a KV cache and recomputes the prefix during generation.
+For a first integration, RACE can compute full causal prefixes on each forward call. That provides a functional model path but not efficient incremental decode. The reviewed nanochat integration rejects a KV cache and recomputes the prefix during generation. Its `GPT.generate` calls `forward(ids)` on the entire growing token sequence at every step. If the prompt has $N$ tokens and generation adds $G$, repeated full-prefix model calls process
 
-An incremental RACE cache is separate from Burn's raw K/V cache. For each layer/table/bucket, it stores key mass and weighted-value sum:
+$$
+\sum_{t=0}^{G-1}(N+t)=GN+\frac{G(G-1)}{2}
+$$
+
+token positions per layer, rather than processing the prompt once and then one new position per step. This repeats not just attention but also Q/K/V/O projections, normalization, MLP, and logits work. RACE reduces the attention cost *inside each call*; without a cache it does not remove this repeated-prefix cost.
+
+An incremental RACE cache is separate from Burn's raw K/V cache. The summary update below follows mathematically from RACE's causal prefix sums, but the reviewed RACE implementation does not expose an incremental decode/cache API. A first implementation would have to derive, code, and validate that path. For each layer/table/bucket, it stores key mass and weighted-value sum:
 
 $$
 A^{(\ell)}_r\in\mathbb{R},\qquad
@@ -174,7 +191,58 @@ $$
 
 Appending one token updates the state using its key assignment and value. A new query reads the updated summaries with the same selected PaperRatio or RepoBucketMean semantics as training. For ordinary MHA, state is approximately \(O(MBHLRd_h)\) per layer and fixed with respect to context length. GQA requires a deliberate plane/head-sharing rule before state can be shared across query heads.
 
-The cache lifecycle needs explicit handling for prompt prefill, sequence reset, batch-slot reuse, cloning/beam branching, serialization, and position tracking. Burn's exact KV-cache API does not make RACE cache-compatible.
+The cache lifecycle needs explicit handling for prompt prefill, sequence reset, batch-slot reuse, cloning/beam branching, serialization, and position tracking. It also needs a chunked-prefill contract and a defined update order: position transform and any value transform (including value residual/gating) must be applied exactly once before the corresponding key assignment/value sum is committed. Training and cached inference must use the same feature scale, normalization, table/plane state, ensemble reduction, epsilon placement, and output equation or their logits can diverge.
+
+### 7.1 What Burn's existing cache APIs actually assume
+
+The source makes the integration gap concrete:
+
+| Burn surface | Existing state and call shape | Why it is not a RACE cache |
+|---|---|---|
+| `burn-nn::MultiHeadAttention::forward_cache_context` and `MhaCache` | High-level API expects the full growing query/key/value prefix on each call; it retains projected token Q/K/V and cached projected outputs, and evaluates only the newest query when possible. | It owns projection/cache behavior and returns a cached prefix-shaped context. Replacing its exact `attend` calculation requires a custom/parallel MHA or a refactor of the model block. A RACE summary is not the token K/V tensors this cache concatenates. |
+| `burn-tensor::attention` with `AttentionCache` | Inference API accepts key/value storage at fixed capacity, optional page tables, per-sequence token lengths, and current query tensors; options define causal alignment and sliding windows. | Its cache geometry and backend contract are token-addressed K/V. RACE has fixed-size bucket mass/value summaries, no token dimension, and a different append/read operation. Reusing its `pages` field for summary memory would misstate the API and likely require new kernel dispatch semantics. |
+| Transformer encoder/decoder autoregressive caches | Construct one cache per layer, including the attention cache and cached normalization/feed-forward intermediates; model methods iterate these layer caches. | A RACE inference route needs the attention-cache type and its initialization/update path changed per layer. Existing exact MHA cache behavior cannot transparently serve it. |
+
+Therefore the previous recommendation “add RaceCache as a separate milestone” understated the production integration. The cache entails at least a new layer-local state type, model-level prefill/decode API, and runtime adapter. If using Burn's low-level engine cache, it also entails new backend/cache operations or an app-owned path outside that API. It is not merely another tensor passed into the existing attention call.
+
+### 7.2 State size and the short-context tradeoff
+
+For $B$ requests, $H$ independently summarized heads, $L$ tables, $R=2^P$ buckets, $M$ retained ensemble copies, and head width $d_h$, a direct FP32 cache of mass and value sum is approximately
+
+$$
+S_{\text{RACE}}=4B M H L R(d_h+1)\quad\text{bytes per layer}.
+$$
+
+An exact K/V cache with $H_{kv}$ heads and $b$ bytes per stored scalar is approximately
+
+$$
+S_{KV}=2b B H_{kv} T d_h\quad\text{bytes per layer},
+$$
+
+where $T$ is the retained token count. Under these simplified assumptions, the RACE state becomes smaller only when
+
+$$
+T > \frac{2MHLR(d_h+1)}{bH_{kv}d_h}.
+$$
+
+For ordinary MHA ($H=H_{kv}$) and an FP32 RACE state compared with an FP16/BF16 K/V cache ($b=2$), the rough crossover is about $MLR$ tokens when $d_h$ is large. This is only a storage estimate: allocator/table metadata, padding, independent-plane design, shared planes, batching, quantized K/V, and scratch workspace can shift it. It exposes a crucial product question: RACE's asymptotic advantage does not imply that its inference state is smaller at typical context lengths. For a modest context, Burn's existing fixed/paged K/V path may use less memory and offers an already-defined decode cache contract. Quantized K/V should be included only if the target runtime supports it.
+
+At inference, the cache update is sequential across time but can batch across heads/requests. A production implementation must decide whether to store each ensemble copy or algebraically collapse copies when planes are shared. It must validate the exact cache-state update against full-prefix RACE before claiming parity.
+
+### 7.3 Inference pipeline work beyond the attention kernel
+
+| Required layer | Work for a practical RACE-enabled decoder |
+|---|---|
+| Attention math | Implement prefix prefill and one-token/chunked decode reads/updates for the chosen RACE equation; handle current-token inclusion, masking and stable accumulation. |
+| Model module | Expose a cache-aware attention call returning only current query outputs; preserve the model's Q/K/V/O projections, RoPE, Q/K normalization, value transforms, residuals and logits path. Add explicit RACE-vs-exact config selection. |
+| Per-layer state | Allocate, initialize, update, reset, clone/fork, and release (A/B) state; track sequence lengths and any per-layer random planes/config. Define serialization or intentionally disallow persisted cache state. |
+| Model-specific state | Carry non-attention recurrent state when the chosen model needs it. For example, the reviewed nanochat model's smear path uses the previous token embedding during cached decode; a RACE attention summary does not replace that state. |
+| Scheduler/runtime | Support prompt prefill, chunked prefill, per-request batch slot changes, variable lengths, cancellation and reuse. Continuous batching needs a stable mapping from active sequence IDs to summary states; exact token paging cannot be assumed. |
+| Backend and dispatch | Implement inference kernels for the intended device/dtype and ensure the cache-update path can run under the chosen Burn backend/decorator stack. A training autodiff kernel alone does not provide an inference engine implementation. |
+| Feature parity | Reject or implement GQA/MQA, sliding windows, packed sequences, padding, arbitrary masks, speculative branches, reduced precision, and any model-specific value residual/gating. |
+| Validation | Compare per-token logits between full-prefix RACE and cached prefill/decode; test reset/reuse/branching and mixed-length batches; then measure latency, state bytes and throughput against Burn exact cached attention. |
+
+Do not promise generic LLM inference support from a standalone RACE tensor op. The minimum useful target should be named precisely, for example: **single-sequence causal MHA, one-token decode, no windowing, no arbitrary mask, fixed FP32 cache, one backend**. Expand from there based on measured use cases.
 
 ```mermaid
 flowchart TD
@@ -191,9 +259,10 @@ flowchart TD
 
 | Route | What changes | Benefits | Limits | Use when |
 |---|---|---|---|---|
-| Application tensor composition | New RaceAttention module in model crate; no Burn core changes | Smallest engineering footprint; clear math; Burn autodiff/device dispatch reused | Many kernels/intermediates; CPU memory growth; may be slow and unsuitable for extreme context | First correctness prototype and short-sequence integration |
-| Backend extension | New extension trait/wrapper and implementation for selected backends | Keeps RACE outside Burn core API; permits target-specific optimized forward/backward | The backend-extension macro routes implementations; it does not generate kernels, gradients, fusion IR or remote handlers. Unsupported routes may fail instead of fall back. | Optimize one target behind the same app-level contract |
-| Burn core operation | Public API, checks, bridge/dispatch, backend contract/implementations, autodiff, IR/fusion, routing and shared tests | Broad reusable framework feature | Highest maintenance and compatibility surface; unnecessary for one model experiment | Only after semantics, performance and demand justify framework support |
+| Application tensor composition | New RaceAttention module in model crate; no Burn core changes | Smallest training correctness prototype; Burn tensor/autodiff/device APIs reused | Sequence-sized intermediates; does not provide efficient decode or a serving cache; may not handle extreme context | Freeze math and verify a training path |
+| App-owned incremental inference path | Custom RaceCache, prefill/decode methods, per-layer state and runtime adapter in the model/application | Avoids changing Burn core; can target one model/backend quickly | Still a substantial model/runtime implementation; not a drop-in MHA or compatible with existing token-K/V engine cache; scheduler/feature support remains app-owned | Prove cached decode on one constrained target |
+| Backend extension | New extension wrapper and target backend forward/backward/cache kernels | Keeps model-facing RACE contract stable while optimizing selected devices | The extension API routes implementations; it does not generate kernels, gradients, fusion IR, cache allocation or remote handlers. Unsupported routes may fail instead of fall back. | Optimize a measured training or inference bottleneck behind the app-level contract |
+| Burn core operation | Public API, checks, bridge/dispatch, backend contract/implementations, autodiff, IR/fusion, routing and shared tests | Broad reusable framework feature | Highest maintenance and compatibility surface; requires explicit training and inference cache semantics | Only after semantics, feature matrix, performance and reuse demand justify framework support |
 
 Burn's exact attention has conditional specialized paths and decomposed fallbacks depending on backend and options. Benchmark both relevant CPU routes: Device::cpu() (CubeCL CPU) and Device::flex() (Flex). If a custom op supports only one route, state that limitation and measure the exact baseline on that same route.
 
@@ -205,7 +274,7 @@ Burn's exact attention has conditional specialized paths and decomposed fallback
 4. Keep output projection, residual, feed-forward block, objective and training loop unchanged.
 5. Start with ordinary causal MHA and a narrow mask/dtype contract.
 6. Use a composed Burn reference first; move to a backend extension when profiling shows materialization or dispatch cost is a blocker.
-7. Add the RACE summary cache as a distinct inference milestone.
+7. Treat a model-level `RaceCache`, prefill/decode API, and request-state adapter as a separate inference project milestone; do not count a training attention module as inference support.
 
 ## 9. Work plan and decision gates
 
@@ -216,8 +285,9 @@ Burn's exact attention has conditional specialized paths and decomposed fallback
 | C — correctness | Compare outputs and Q/K/V/scale gradients to an independent reference; verify no future-token leakage, padding behavior, deterministic planes and checkpoint reload. | Tolerance and feature matrix pass on selected backend |
 | D — training prototype | Train/evaluate a small model with fixed data, tokens, optimizer and seeds against exact attention. | Stable loss and reproducible checkpoint; no unsupported speed/quality claims |
 | E — backend optimization | Implement streaming CPU forward/backward in a backend extension; profile Flex and CubeCL CPU separately. Consider GPU after CPU semantics stabilize. | Lower peak memory and measured throughput benefit over composed reference and exact Burn baselines on named shapes |
-| F — incremental inference | Implement RaceCache and compare token logits with full-prefix RACE. | Prefill/decode parity, correct resets/batching, documented state size and latency |
-| G — feature expansion | Add GQA/MQA, packed sequences, windows, bias, reduced precision and more backends one at a time. | Separate correctness and quality evidence for each extension |
+| F — inference prototype | Implement a per-layer RaceCache plus model prefill/decode calls for one named backend and one-sequence causal MHA; compare token logits with full-prefix RACE. | Prefill/decode parity; correct state updates and reset; measured state size and latency against exact cached decode |
+| G — inference runtime integration | Add batch-slot mapping, mixed-length requests, chunked prefill, cache reuse/release, and the chosen runtime/serving adapter. | Multi-request lifecycle is correct; scheduling does not mix or leak request states; throughput and tail latency are measured |
+| H — feature expansion | Add GQA/MQA, packed sequences, windows, bias, reduced precision and more backends one at a time. | Separate correctness and quality evidence for each extension |
 
 ## 10. Evaluation plan
 
@@ -248,14 +318,17 @@ The paper's largest reported lengths—12M GPU and 75M CPU tokens—are isolated
 | CPU reports conflate backends | CubeCL CPU and Flex have different implementation/performance | Name backend, device, threads, dtype and exact baseline |
 | Fast primitive does not ensure good LLM | MLP, vocabulary projection and data movement remain; approximation can reduce quality | Evaluate full models with matched token/compute budgets |
 | Exact cache is assumed compatible | Exact KV cache stores tokens; RACE requires bucket summaries | Implement and test RaceCache independently |
+| Cache work is understated as a kernel task | Burn caches include projection/output/model-level behavior and engine cache layouts | Specify module, per-layer state, prefill/decode API and runtime lifecycle before estimating effort |
+| Full-prefix generation is mistaken for efficient decode | RACE attention is linear per call, but the no-cache sampler repeats the whole model prefix at every output token | Report end-to-end generation latency and add cached decode before claiming inference throughput |
+| RACE state is assumed cheaper at all lengths | FP32 summaries have table/bucket/ensemble overhead; exact K/V may use lower precision and paging | Calculate state bytes for target (L,P,M,H,d_h); measure crossover including allocator and scratch costs |
 
 ## 12. Final recommendation
 
-Adapt Burn at the **model attention boundary**, not by changing Burn's exact-attention primitive. For a project-owned LLM, this should preserve almost all data, model and optimizer pipeline stages. The unavoidable model change is selecting a RACE module/strategy in the block and ensuring Q/K/V and output layouts match.
+Adapt Burn at the **model attention boundary**, not by silently changing the exact-attention primitive. For a project-owned LLM, the training objective and most non-attention stages can remain stable. The decoder block still needs an explicit RACE module, and efficient generation needs a separate cache-aware path that Burn's existing token-K/V cache APIs do not provide.
 
-Keep the first milestone modest: ordinary causal MHA, post-RoPE Q/K/V, FP32, explicit output equation, saved random planes, no arbitrary masks/windows, and no claim of fast incremental decode. Use a composition for correctness, then optimize with a backend extension if performance requires it. A core Burn operation is a later product decision, not a prerequisite for testing RACE in Burn.
+Keep the first training milestone modest: ordinary causal MHA, post-RoPE Q/K/V, FP32, explicit output equation, saved random planes, no arbitrary masks/windows, and a composed reference. Treat efficient inference as a separately scoped milestone with a `RaceCache`, prefill/decode parity, state-size analysis, and one named backend/runtime target. Only after that should performance claims compare against Burn exact attention in both training and decode. A core Burn operation is a later product decision, not a prerequisite for testing the training math in Burn.
 
-This is a low-impact integration plan, **not** evidence that RACE will be faster or preserve exact-softmax quality in Burn. The main unresolved decision is paper-faithful output and theorem assumptions versus repository-compatible behavior.
+**Revised conclusion:** low impact on the optimizer/loss pipeline; moderate model integration; high impact on production-style incremental inference and serving. This remains a design analysis, not evidence that RACE will be faster or preserve exact-softmax quality in Burn. The semantic choice between paper-faithful and repository-compatible outputs is still unresolved and must be fixed before a kernel or cache can be validated.
 
 ## Sources reviewed
 
@@ -266,11 +339,16 @@ This is a low-impact integration plan, **not** evidence that RACE will be faster
 - contributor-book/src/project-architecture/backend.md
 - burn-book/src/advanced/backend-extension/
 - crates/burn-nn/src/modules/attention/mha.rs
+- crates/burn-nn/src/modules/cache/autoregressive.rs
+- crates/burn-nn/src/modules/transformer/encoder.rs and decoder.rs
 - crates/burn-tensor/src/tensor/module.rs
 - crates/burn-backend/src/backend/ops/modules/attention.rs
 - crates/burn-cubecl/src/kernel/attention/
 - crates/burn-flex/src/ops/attention.rs
 - examples/text-generation/src/model.rs and Transformer cache APIs
+- [Burn MHA source at the reviewed commit](https://github.com/Tracel-AI/burn/blob/cc3a1d4052fc72ee96dfb9664530c837cca7a88/crates/burn-nn/src/modules/attention/mha.rs)
+- [Burn Tensor attention/cache source at the reviewed commit](https://github.com/Tracel-AI/burn/blob/cc3a1d4052fc72ee96dfb9664530c837cca7a88/crates/burn-tensor/src/tensor/module.rs)
+- [Burn backend paged-cache source at the reviewed commit](https://github.com/Tracel-AI/burn/blob/cc3a1d4052fc72ee96dfb9664530c837cca7a88/crates/burn-backend/src/backend/ops/modules/attention.rs)
 
 ### RACE
 
@@ -280,6 +358,8 @@ This is a low-impact integration plan, **not** evidence that RACE will be faster
 - [CPU causal path](https://github.com/sahiljoshi515/RACE_Attention/blob/87219986b515ad77a865709186c8888f9a7a17b3/scaling/race_causal_cpu.py)
 - [CUDA causal wrapper](https://github.com/sahiljoshi515/RACE_Attention/blob/87219986b515ad77a865709186c8888f9a7a17b3/scaling/race_causal_cuda.py)
 - [Nanochat integration notes](https://github.com/sahiljoshi515/RACE_Attention/blob/87219986b515ad77a865709186c8888f9a7a17b3/chat/README.md)
+- [Nanochat RACE attention and explicit KV-cache rejection](https://github.com/sahiljoshi515/RACE_Attention/blob/87219986b515ad77a865709186c8888f9a7a17b3/chat/nanochat/gpt.py)
+- [Repository README: long-sequence training scope and single-layer scaling study](https://github.com/sahiljoshi515/RACE_Attention/blob/87219986b515ad77a865709186c8888f9a7a17b3/README.md)
 
 ## Validation
 
