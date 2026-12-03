@@ -187,6 +187,15 @@ $$
 
 This softmax is **over the \(R\) corner labels for one vector**. It is a differentiable bucket assignment, not the Transformer's query-to-key softmax.
 
+The checked-out code does not use one assignment parameterization everywhere. The causal path in
+`scaling/race_common.py` and `misc/race.py` forms corner logits from
+\((\tanh(Wx)/\sqrt{d_h})^\top v_r\); this is a fixed dimension scaling, not the paper's
+trainable \(\beta\). Several non-causal scripts and `benchmark_time.py` instead divide the tanh
+projection by a learned positive temperature \(\tau\), which corresponds to an effective
+\(\beta=1/\tau\) in the paper's expression. These paths should be treated as separate experiment
+configurations. The angular target itself is invariant to rescaling Q/K, but finite-temperature
+soft assignments depend on the magnitude of the projected inputs.
+
 The approximate pairwise kernel is:
 
 $$
@@ -285,6 +294,13 @@ Here \(s\) flattens \((\ell,r)\). The code first divides every bucket's value su
 
 This is generally different from the paper's ratio of total weighted value sum to total weighted mass. It is equivalent only under special bucket-mass conditions. The difference can affect both which keys receive influence and the output scale. This document does not label it a confirmed bug: it is a semantic divergence that must be resolved before porting or claiming paper-equivalent behavior.
 
+For example, with one table and two buckets, let query masses be \((0.5,0.5)\), key masses be
+\((10,1)\), and bucket means be \((0,10)\). The repository readout is
+\(0.5\cdot0+0.5\cdot10=5\). The paper ratio is
+\((0.5\cdot10\cdot0+0.5\cdot1\cdot10)/(0.5\cdot10+0.5\cdot1)=5/5.5\approx0.909\).
+This small case makes clear why kernel parity against the repository reference cannot establish
+paper-equation parity.
+
 The same per-bucket-mean readout appears in the repository's non-causal benchmark implementation. The current CUDA correctness harness compares its kernels against the repository's own cumulative-sum reference, so those tests establish CPU/CUDA agreement with that reference; they do not establish equality to Algorithm 2's printed equation.
 
 **Recommended contract for a Burn prototype:** keep both definitions explicit in the reference stage: **PaperRatio** for the paper equations and **RepoBucketMean** for checkpoint/benchmark reproduction. Choose the primary production behavior only after comparing forward values, gradients, training curves, and model quality. Do not hide the choice behind an undocumented normalization constant.
@@ -306,7 +322,20 @@ $$
 
 with probability at least \(1-\delta\). \(O\) is the normalized powered-angular attention output with \(\gamma=P\), not standard softmax.
 
-The assumptions include stable row normalization: no query may have near-zero total similarity to all keys. The two displayed error terms have different causes:
+The proof setup explicitly assumes unit-L2 query and key vectors, in addition to its row-normalization and spectral/conditioning assumptions. The paper's algorithm box does not show an explicit Q/K normalization step. In the current repository, nanochat applies RMSNorm to Q/K and then scales them by 1.2; that is not unit-L2 normalization. The smaller LM and ViT paths pass projected Q/K directly. Therefore the theorem's applicability to these code paths is an empirical/open question unless the proof assumptions are enforced or a matching result is established. Near-zero total similarity for a query also violates stable row normalization.
+
+The displayed two-term bound is the paper's simplified form. The appendix bound before absorbing terms includes
+
+$$
+\mathcal{O}\!\left(
+\frac{P}{\beta}
++\sqrt{\frac{\log(2N/\delta)}{L}}
++\frac{\log(2N/\delta)}{L}
++P e^{-c\beta}
+\right)\lVert V\rVert_F.
+$$
+
+The shorter form is used when \(L\) is at least on the order of \(\log(N/\delta)\) and the exponential term is negligible. The error terms have different causes:
 
 - \(P/\beta\): soft-assignment bias; increasing temperature reduces smoothing bias.
 - \(\sqrt{\log(N/\delta)/L}\): random-table variance; more independent tables reduce variance.
@@ -326,9 +355,11 @@ The causal Algorithm 2 is implemented, but the paper explicitly leaves a corresp
 | Q/K/V projections | Learned linear projections; standard MHA splits into heads. | Same learned projections; RACE begins after Q/K/V exist. | RACEAttention has q/k/v/o linear layers; nanochat has model-specific projections. | Preserve the host model's projections and head layout. Add an opt-in operator/module after projection. |
 | Position signal | Applied by the model; low-level exact attention can also accept score bias. | The paper algorithm operates on supplied Q/K; position may be encoded in Q/K or a supported mask/bias extension. | nanochat applies RoPE and QK normalization before RACE. | Apply RoPE/QK normalization before RACE when matching a model. Validate the scale/normalization because RACE's soft assignments depend on projected values. |
 | Similarity | \(q^\top k/\sqrt{d_h}\), then optional bias and softmax. | \(a(q,k)^\gamma\), approximated via soft bucket features. | Uses tanh-projected vectors, corner logits, then softmax over corners. | Document the change in inductive bias; compare to exact softmax and the unsketched angular target. |
+| Assignment scale and theorem inputs | Exact dot-product scale is fixed by head width. | Paper uses \(\beta\) and the proof assumes unit-L2 Q/K. | Causal reference uses \(\tanh(Wx)/\sqrt{d_h}\) with fixed scaling; other scripts use trainable reciprocal temperature. Nanochat RMS-normalizes Q/K then multiplies by 1.2; smaller model paths use projected Q/K. | Keep the input normalization and temperature explicit; do not claim the proof covers a code path until its assumptions are checked. |
 | Probability normalization | For each query, exact weights over visible keys sum to one. | Combine estimated numerator and denominator, then divide globally per query. | Causal and non-causal reference divides each bucket's value sum by its bucket mass, then sums query-weighted means across buckets/tables. | The first design decision is which equation to implement; repository parity is not paper parity. |
 | Randomness | No random feature map in attention. | Random Gaussian hyperplanes; \(L\) independent tables. | Planes and corner prototypes are buffers; seeds are available in the scaling path and are layer-specific in nanochat. | Store deterministic planes/prototypes with model state or derive from a documented seed policy. |
 | Number of buckets | No bucket parameter. | \(R=2^P\); \(L\) reduces estimator variance. | \(S=L2^K\); code-only \(M\) may average additional sketches. | Expose \(P,L,\beta,\epsilon,\text{seed}\) as explicit config fields; benchmark the exponential \(P\) cost. |
+| Ensemble behavior | No random feature ensemble. | \(L\) independent tables contribute to one global ratio. | \(M\) is code-only; when `share_planes=True`, repeated copies use the same planes and inputs, so outputs are identical before averaging. | Avoid redundant work or make the planes independent; distinguish averaging outputs from pooling numerator and denominator. |
 | Causal visibility | Exact causal mask is applied to each query-key score. | Prefix bucket mass/value statistics encode causality. | Causal prefix scan is implemented; current chat path ignores sliding-window mode. | Begin with full-prefix causal self-attention. Add other masks as separate, specified features. |
 | Attention weights | Burn MHA returns a dense attention-weight tensor as well as context. | Attention context is produced without a dense pairwise matrix. | RACE wrappers return context, not an \(N\times N\) probability matrix. | Use a distinct RACE module/output contract; do not promise dense weights without reintroducing quadratic storage. |
 | Dropout | Burn MHA applies dropout to attention weights; the low-level attention primitive documents no dropout. | Not a defining part of the sketch. | RACE wrappers apply dropout after the output projection/block, not the same as independent dropout on each key probability. | Match the intended training recipe explicitly; do not treat the two dropout placements as equivalent. |
@@ -346,8 +377,8 @@ The asymptotic RACE estimates below use the paper algorithm and fixed \(P,L\). C
 | Bucket aggregation/readout | All visible query-key pairs | \(O(MBHLNRd_h)\) | The reduced pairwise work is the source of long-context scaling. |
 | Naive score memory | \(O(BHN^2)\) | No \(N\times N\) matrix | A naive exact baseline can run out of memory early. |
 | Flash-style exact extra attention memory | \(O(BHNd_h)\) plus per-row/tile state | Paper's non-causal summary storage: \(O(MBHL(NR+Rd_h))\), plus token activations | Flash attention is still exact and quadratic in compute; it already removes the full score matrix from memory. |
-| RACE causal training memory | Exact Flash-style extra memory remains linear in sequence length | The ideal running state is \(O(BH L R d_h)\) per layer, but outputs/gradients still require sequence-sized tensors. Current GPU code stores bucket probabilities and chunk partials. | Separate the algorithm's running state from all activations and backward workspaces. |
-| Current repository CPU causal wrapper | Exact CPU SDPA implementation-dependent | Materializes per-bucket prefix means \(E\in\mathbb{R}^{(MBH)\times S\times N\times d_h}\) in its Python composite. | This is a large \(O(MBHNSd_h)\) buffer; it is not the compact running-state implementation needed to reproduce extreme-length CPU claims. |
+| RACE causal training memory | Exact Flash-style extra memory remains linear in sequence length | The ideal running state is \(O(MBHLRd_h)\) per layer for independent ensembles, but outputs/gradients still require sequence-sized tensors. Current GPU code stores bucket probabilities and chunk partials. | Separate the algorithm's running state from all activations and backward workspaces. |
+| Current repository CPU causal wrapper | Exact CPU SDPA implementation-dependent | Expands values to \(V_{flat}\in\mathbb{R}^{(MBH)\times S\times N\times d_h}\) and materializes prefix means \(E\) of the same sequence scale; autograd saves both. | Training therefore carries multiple \(O(MBHNSd_h)\) buffers, not just the prefix output. The wrapper is not the compact running-state implementation needed to reproduce extreme-length CPU claims. |
 | One-token decode | With raw KV cache, attention against the prefix costs \(O(BHNd_h)\) per step. | With cached \(A,B\), update/readout costs \(O(BHLRd_h)\) per step. | This is a promising RACE decode path, but the current repository does not implement it. |
 | Other Transformer work | QKV/output projections and MLP remain \(O(BND^2)\) for standard widths. | Unchanged by replacing attention. | At moderate \(N\), MLP/projections, output vocabulary projection, memory traffic, and soft-hash constants can dominate. |
 
@@ -378,11 +409,12 @@ For intuition, a common small sketch such as \(P=3,L=3\) gives \(R=8,S=24\) summ
 | Paper and repository formulas | Paper Algorithm 1/2 uses a global numerator/denominator ratio. Current repository references use a bucket-local mean followed by query-weighted summation across flattened table-bucket slots. | Make **PaperRatio** versus **RepoBucketMean** an explicit semantics decision. |
 | Table averaging | Paper averages numerator and denominator over \(L\); the ratio cancels the common average. Current flattened readout sums each table's query mixture and does not divide by \(L\). | The output scale and inter-table weighting differ from the printed equation. |
 | Temperature | Paper reports trainable \(\beta\). Current causal **race_common.py** uses fixed scaling by \(\sqrt{d_h}\), and **misc/race.py** leaves learnable temperature commented out. Some task-local non-causal scripts and **benchmark_time.py** do train a temperature. | Port the chosen temperature parameterization per experiment; these repository paths are not identical. |
-| Ensemble dimension \(M\) | \(M\) is not a paper parameter. With shared planes, the same planes are broadcast over ensemble copies; independent ensembles require distinct planes. | Avoid paying for redundant copies; specify whether \(M\) actually reduces variance. |
-| CPU path | **race_prefix_mean_flat** is an OpenMP prefix-mean kernel with fp64 accumulation, but allocates the full prefix output; its Python wrapper expands values over buckets. | A streaming CPU training kernel with backward workspace control is still needed for very long sequences. |
-| CUDA path | Forward uses chunk partial sums, scans chunk offsets, and reads each token's prefix. Backward reconstructs prefix states and uses reverse/suffix scans. The kernel path is fp32; backward guards \(S\le1024\). | This is a useful algorithmic blueprint, not a Burn kernel that can be copied without adapting layouts, dispatch, and dtype policy. |
+| Ensemble dimension \(M\) | \(M\) is not a paper parameter. With `share_planes=True`, ensemble copies reuse the same planes and inputs, so outputs match and averaging adds no variance reduction. Independent planes are required for independent sketches. | Avoid paying for redundant copies; specify whether \(M\) averages outputs or pools statistics, and whether its planes are independent. |
+| CPU path | **race_prefix_mean_flat** is an OpenMP prefix-mean kernel with fp64 accumulation. Its wrapper expands values to \(V_{flat}\), computes full prefix means \(E\), and the custom autograd function saves both for backward. | A streaming CPU training kernel with controlled backward workspace is still needed for very long sequences. |
+| CUDA path | Forward uses chunk partial sums, scans chunk offsets, and reads each token's prefix. Backward reconstructs prefix states and uses reverse/suffix scans. The kernel path is fp32; backward guards \(S\le1024\). Floating-point `atomicAdd` accumulates bucket contributions. | This is a useful algorithmic blueprint, not a Burn kernel that can be copied without adapting layouts, dispatch, and dtype policy. Atomic accumulation order is not a cross-device bitwise-determinism guarantee; test numerical tolerances. |
 | Correctness tests | CUDA tests compare against the repository's own cumulative-sum reference and exercise forward/backward shapes up to \(T=65536\). | Add an independent paper-equation reference and softmax/angular comparisons; code-kernel parity alone is not enough. |
-| Model integration | Current nanochat path applies RoPE/QK norm before RACE, but requires ordinary MHA, ignores the configured sliding window, and rejects a K/V cache. | The existing end-to-end example demonstrates integration, not production decode compatibility. |
+| Model integration | Current nanochat path applies RoPE and RMS QK norm, scales Q/K by 1.2, casts Q/K/V to fp32, requires ordinary MHA, ignores the configured sliding window, and rejects a K/V cache. `GPT.generate` recomputes the prefix. | The example demonstrates model integration, not efficient incremental decode or theorem-assumption enforcement. |
+| Repository crosswalk | Some `docs/agent-context` crosswalk pages name snapshot `c620cdc`; their line anchors and mapping of `race_prefix_ref` to paper Algorithm 1 are stale for this checkout. | Use source at the pinned HEAD and paper equations as authorities; treat the crosswalk as navigation only. |
 
 ---
 
@@ -398,6 +430,10 @@ For intuition, a common small sketch such as \(P=3,L=3\) gives \(R=8,S=24\) summ
 | CPU prefix-kernel microbenchmark | Historical results report 4.2×–11× over a PyTorch cumulative-sum reference for the prefix-mean kernel at tested shapes \(T=512\)–4096. | The custom prefix primitive improves over a materializing generic reference. | RACE beats exact CPU SDPA end-to-end; this is a different comparison. |
 
 The distinction between operator-level and full-model evidence matters. Per layer, a decoder still performs attention projections, output projection, MLP, normalization, residual operations, vocabulary logits, optimizer work, and data movement. Reducing attention does not make the full model linear in all dimensions or remove activation/checkpoint/KV-state costs.
+
+### Review and claim scope
+
+The RACE repository includes reviewer and meta-review material linked to the [OpenReview discussion](https://openreview.net/forum?id=RR8Lh8RHgA). The discussion calls for careful framing of the very-long-context results because the largest figures are isolated attention-layer tests, and it situates the method against earlier sketching/LSH approaches such as YOSO. That context does not invalidate the reported results; it means novelty, crossover, and full-model claims should be tied to the exact experiment and baseline. The strongest evidence in this review remains the paper's task/kernel experiments and the repository's own reproducible code paths, each with its scope stated above.
 
 ---
 
@@ -418,6 +454,12 @@ The distinction between operator-level and full-model evidence matters. Per laye
 
 Burn's **MultiHeadAttention** and its lower-level **Tensor::attention** are separate execution surfaces in this source version. The high-level module composes tensor operations and returns weights. The low-level primitive has backend-specific exact-attention dispatch and cache options. A RACE implementation should be a separate, named attention path rather than an implicit behavior change to either surface.
 
+### Extending Burn without losing runtime behavior
+
+The contributor guide's operation workflow makes a custom kernel only one part of a first-class Burn op. The public API and checks must reach the backend operation contract through the bridge and dispatch layers; concrete backend implementations then need matching behavior in the execution modes the feature claims to support. For RACE, that means planning autodiff, shared IR/output metadata for fusion, routing, remote/capture handling where applicable, and shared backend tests. The local `#[backend_extension]` route can expose a custom operation outside Burn core, but it does not generate a kernel, custom gradient, fusion implementation, or remote handler. A decomposed default can use existing autodiff operations; optimized custom backward still needs an implementation.
+
+For a CPU comparison, benchmark both Burn routes: `Device::cpu()` selects the CubeCL CPU runtime, while `Device::flex()` selects the separate pure-Rust Flex backend. They have different kernel and fusion behavior, so one timing should not be reported as “Burn CPU” without naming the route. Burn's exact attention is also conditional: CubeCL has specialized paths for supported shapes/options, while unsupported combinations may use decomposed operations; Flex selects between naive and online-softmax implementations. These exact paths are the relevant baselines for a RACE port.
+
 ---
 
 ## 11. Burn versus PyTorch for this work
@@ -427,7 +469,6 @@ Burn's **MultiHeadAttention** and its lower-level **Tensor::attention** are sepa
 | Research iteration | Python references, notebooks, training scripts, and direct PyTorch autograd are already present. | Rust model code, typed tensor ranks, and backend-neutral APIs. | Python is the easier place to compare equations and reproduce repository behavior. |
 | Existing RACE kernels | Custom C++/OpenMP CPU extension and custom CUDA extension; the Python wrapper owns autograd. | No RACE operator exists in this checkout. CubeCL and Flex provide extension points and distinct CPU/GPU routes. | A port is new implementation work, not a source translation. |
 | Exact attention baseline | PyTorch SDPA and FlashAttention baselines are available in the repository's experiments. | Burn has exact attention primitives and CPU/GPU backend paths, with different optimization coverage. | Compare same shapes, dtype, masks, and model code; do not transfer PyTorch timings to Burn. |
-| Kernel portability | Current custom kernels are CPU/OpenMP and CUDA-specific. | CubeCL shares kernel code across supported runtimes; Flex is a pure-Rust CPU backend. | Burn can reduce duplicated device code, but supported features and performance still need target-specific validation. |
 | Autodiff | Custom torch.autograd.Function wraps C++/CUDA forward/backward. | Reverse-mode autodiff is backend-decorated; custom backend ops need integration into Burn's dispatch/autodiff paths. | Burn may give a cleaner Rust application stack, with more operator plumbing at first. |
 | LLM ecosystem | Large PyTorch training/model ecosystem; current RACE nanochat integration uses PyTorch. | Smaller model ecosystem and a pre-release API snapshot; examples demonstrate training and Transformer components. | Prototype math in the existing RACE reference, then port the frozen semantic contract to Burn. |
 | Inference cache | Current RACE nanochat has no RACE K/V-cache decode path. | Existing Burn cache stores token-level K/V and can be extended with a distinct summary-state design. | RACE needs a new cache format in either framework; Burn's existing raw-KV cache is not the RACE state. |
@@ -470,7 +511,7 @@ Before writing an optimized kernel, define:
 - **PaperRatio**: paper's numerator divided by denominator, averaged over tables.
 - **RepoBucketMean**: current code's per-bucket prefix mean and query-weighted sum over table-bucket slots.
 - Whether \(M\) is supported and whether ensembles really use independent planes.
-- Temperature rule: trainable \(\beta\), fixed \(\beta\), or the current fixed \(1/\sqrt{d_h}\) scaling.
+- Assignment scale: trainable paper \(\beta\), a fixed paper-style \(\beta\), or the repository's fixed post-tanh \(1/\sqrt{d_h}\) logit scaling.
 - Random-plane seed and checkpoint behavior.
 - Supported masks, GQA mapping, and whether dropout follows the RACE paper or the host model.
 
@@ -489,7 +530,7 @@ Create a small Burn reference implementation using ordinary tensor operations:
 7. Apply the selected output equation.
 8. Return per-head context.
 
-Burn already has cumulative sums on its backend routes. That makes it possible to build a readable reference, but the intermediate causal value prefixes are \(O(BHLNRd_h)\); use short sequences for this version. Compare both the forward output and autodiff gradients to a matching Python reference. Include finite-difference checks on tiny shapes.
+Burn already has cumulative sums on its backend routes. That makes it possible to build a readable reference, but intermediate causal value prefixes are \(O(MBHLNRd_h)\); the repository CPU wrapper additionally holds a bucket-expanded value tensor and prefix means. Use short sequences for this version. Compare both the forward output and autodiff gradients to a matching Python reference. Include finite-difference checks on tiny shapes.
 
 ### Stage 2 — dedicated high-level module
 
@@ -518,11 +559,43 @@ $$
 \frac{p^Q_{t,s}g_t}{A_{t,s}+\epsilon}.
 $$
 
-Because A/B are prefix sums, gradients to a key at position \(u\) accumulate contributions from all later \(t\ge u\); this is a reverse/suffix scan. The current CUDA backward follows this broad pattern. The paper-ratio variant has a different local derivative and needs its own matching reference.
+Because A/B are prefix sums, gradients to a key at position \(u\) accumulate contributions from all later \(t\ge u\); this is a reverse/suffix scan. The current CUDA backward follows this broad pattern. The paper-ratio variant has a different local derivative and needs its own matching reference. For **PaperRatio**, define for each token \(t\):
+
+$$
+n_t=\sum_s p^Q_{t,s}B_{t,s},\qquad
+d_t=\sum_s p^Q_{t,s}A_{t,s},\qquad
+o_t=n_t/d_t,
+$$
+
+where \(s\) flattens table and bucket and \(g_t=\partial\mathcal{L}/\partial o_t\). Without an epsilon stabilizer, the local derivatives are
+
+$$
+\frac{\partial\mathcal{L}}{\partial p^Q_{t,s}}
+=\frac{\langle g_t,B_{t,s}\rangle d_t-\langle g_t,n_t\rangle A_{t,s}}{d_t^2},\qquad
+\frac{\partial\mathcal{L}}{\partial A_{t,s}}
+=-\frac{p^Q_{t,s}\langle g_t,n_t\rangle}{d_t^2},\qquad
+\frac{\partial\mathcal{L}}{\partial B_{t,s}}
+=\frac{p^Q_{t,s}g_t}{d_t}.
+$$
+
+If the implementation stabilizes \(d_t\), its derivative must be updated consistently with that exact denominator.
 
 Use parallelism over batch/head/table/bucket streams, SIMD across \(d_h\), and chunked scans when sequence length makes a single-thread scan slow. Accumulate in f32 or f64 as the accuracy study requires.
 
-### Stage 4 — CubeCL device operation
+### Stage 4 — Burn backend extension or core operation
+
+Keep the prototype compositional until the semantic and gradient contracts are stable. Then implement
+the optimized operator through a Burn backend extension or, if a public core primitive is justified,
+the full operation workflow: API and validation, bridge/dispatch, backend contract, Flex and CubeCL
+implementations, autodiff behavior, fusion IR/output metadata, router/remote/capture support where
+applicable, and shared tests. The extension macro routes a declared backend implementation; it does
+not create the implementation or fallback behavior. Write down unsupported backend behavior rather
+than assuming that an unimplemented extension silently falls back.
+
+Use `Device::flex()` and `Device::cpu()` as separate CPU baselines and report them separately. Exact
+attention operation support and RACE kernel support must be measured on the same backend route.
+
+### Stage 5 — CubeCL device kernel
 
 Once the CPU reference and semantic tests are stable, implement a custom CubeCL operation:
 
@@ -535,7 +608,7 @@ Once the CPU reference and semantic tests are stable, implement a custom CubeCL 
 
 The current RACE CUDA implementation is a useful schedule: forward partial reductions, chunk-offset scan, token readout; backward prefix reconstruction plus reverse scans. Burn's exact-attention kernel cannot be reused for RACE math, but its dispatch, autotune, and tensor-layout patterns are relevant.
 
-### Stage 5 — incremental RACE inference cache
+### Stage 6 — incremental RACE inference cache
 
 The paper's running state suggests an inference cache per layer and KV head:
 
@@ -557,7 +630,7 @@ and read the new query using the selected paper or repository formula. Per-step 
 
 Use a distinct Burn **RaceCache** rather than the raw token K/V cache. It needs reset, append, batch-slot reuse, clone/beam branching, serialization, and consistent absolute position tracking. Prompt prefill should return both outputs and the final summaries. This path is new work; current RACE chat explicitly rejects a K/V cache.
 
-### Stage 6 — full LLM integration
+### Stage 7 — full LLM integration
 
 Keep model components after attention unchanged for the first experiment:
 
@@ -571,7 +644,7 @@ Keep model components after attention unchanged for the first experiment:
 
 Only after a small model is stable should RACE be evaluated in longer-context pretraining. Include an exact-attention baseline with the same model width/depth, data, tokenizer, optimizer, token budget, sequence length, and seeds.
 
-### Stage 7 — expand supported LLM features
+### Stage 8 — expand supported LLM features
 
 Add features in a controlled order: GQA/MQA; padding and packed-sequence boundaries; cross-attention; sliding windows; additive biases; low-precision storage/accumulation; batching and cache pooling. Each changes either head sharing, visible-key sets, the approximation, or runtime state.
 
@@ -632,10 +705,14 @@ Report the attention-only kernel and the complete model separately. Include shor
 - [ICLR 2026 paper page](https://proceedings.iclr.cc/paper_files/paper/2026/hash/25c33e5a972c885a50d777df18a7cdfc-Abstract-Conference.html)
 - [RACE Attention repository](https://github.com/sahiljoshi515/RACE_Attention)
 - [Current RACE soft-hash and causal reference](https://github.com/sahiljoshi515/RACE_Attention/blob/87219986b515ad77a865709186c8888f9a7a17b3/scaling/race_common.py)
+- [Current RACE CPU causal wrapper](https://github.com/sahiljoshi515/RACE_Attention/blob/87219986b515ad77a865709186c8888f9a7a17b3/scaling/race_causal_cpu.py)
+- [Current RACE CPU prefix kernels](https://github.com/sahiljoshi515/RACE_Attention/tree/87219986b515ad77a865709186c8888f9a7a17b3/kernels/cpu)
 - [Current RACE causal CUDA wrapper](https://github.com/sahiljoshi515/RACE_Attention/blob/87219986b515ad77a865709186c8888f9a7a17b3/scaling/race_causal_cuda.py)
 - [Current RACE causal CUDA forward kernel](https://github.com/sahiljoshi515/RACE_Attention/blob/87219986b515ad77a865709186c8888f9a7a17b3/kernels/gpu/forward_kernel.cu)
 - [Current RACE causal CUDA backward kernel](https://github.com/sahiljoshi515/RACE_Attention/blob/87219986b515ad77a865709186c8888f9a7a17b3/kernels/gpu/backward_kernels.cu)
 - [RACE nanochat integration notes](https://github.com/sahiljoshi515/RACE_Attention/blob/87219986b515ad77a865709186c8888f9a7a17b3/chat/README.md)
+- [RACE paper review discussion](https://openreview.net/forum?id=RR8Lh8RHgA)
+- [RACE repository agent-context crosswalk](https://github.com/sahiljoshi515/RACE_Attention/tree/87219986b515ad77a865709186c8888f9a7a17b3/docs/agent-context) (some pages refer to an older code snapshot; see Section 8.4)
 - [Historical CPU benchmark notes at commit 407abb8](https://github.com/sahiljoshi515/RACE_Attention/blob/407abb8/kernels/cpu/RESULTS.md) (this file was later removed from main)
 
 ### Burn source

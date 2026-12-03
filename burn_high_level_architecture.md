@@ -67,7 +67,28 @@ Conceptual operation path:
 4. Decorators may record autodiff, defer work for fusion, route the call, or forward it to a remote device. These are wrappers around backend behavior, not separate model definitions.
 5. The backend executes a native operation, an optimized kernel, or a decomposition into simpler tensor operations.
 
-The concrete runtime has two important branches. The CubeCL family shares operation code and kernel logic across CPU/GPU runtimes, with CubeCL compiling and launching kernels; fusion and autotuning are available on supported paths. Flex is a separate eager, pure-Rust CPU backend with a smaller optimization stack and portability advantages. Burn’s README identifies CUDA, ROCm, Metal, Vulkan and WebGPU accelerator routes, plus CubeCL CPU and Flex CPU; check the feature matrix for the exact target/device combination you need.
+The concrete runtime has two important branches. The CubeCL family shares operation code and kernel logic across CPU/GPU runtimes, with CubeCL compiling and launching kernels; fusion and autotuning are available on supported paths. Flex is a separate eager, pure-Rust CPU backend with a smaller optimization stack and portability advantages. In this source snapshot, `Device::cpu()` selects CubeCL CPU and `Device::flex()` selects Flex, so benchmark reports should name the route. Burn’s README identifies CUDA, ROCm, Metal, Vulkan and WebGPU accelerator routes, plus CubeCL CPU and Flex CPU; check the feature matrix for the exact target/device combination you need.
+
+### Where a new tensor operation belongs
+
+Burn's contributor guide separates a model-level composition from a new backend primitive. An
+experimental or domain-specific operation can live in an application or extension crate and compose
+existing Tensor operations. When a custom kernel is needed, Burn's backend-extension API can expose
+a backend-independent function while routing to selected implementations such as CubeCL or Flex.
+That route keeps an experimental operator outside the core Tensor API.
+
+| Implementation choice | Main integration path | What it provides and what still needs work |
+|---|---|---|
+| Tensor composition | Function/module in the app or extension crate, built from existing Tensor ops | Uses existing dispatch and autodiff rules. It is the clearest reference, but may materialize large intermediates and many kernels. |
+| Backend extension | New backend trait and `#[backend_extension]` dispatch, plus a backend-independent wrapper | Can route to selected backends. The macro does not create kernels or custom gradients; implement the concrete backend and, when needed, `Autodiff`, `Fusion`, and `Remote` behavior and output metadata. |
+| Core Burn operation | Public API and checks → bridge → dispatch → backend operation contract → concrete backends | Also requires applicable autodiff, IR, fusion, router/remote/capture handling and shared backend tests. Follow the operation guide and preserve fallback behavior. |
+
+For an attention research port, keep the existing exact-attention APIs unchanged. Start with a named
+compositional reference, then move the chosen semantics into a backend extension or core operation
+only when its memory and performance requirements demand a custom kernel. The local guides are
+[`adding-a-new-operation-to-burn.md`](contributor-book/src/guides/adding-a-new-operation-to-burn.md),
+[`backend.md`](contributor-book/src/project-architecture/backend.md), and the
+[backend-extension guide](burn-book/src/advanced/backend-extension/README.md).
 
 ## Example model: data through training and inference
 
@@ -86,12 +107,19 @@ flowchart TD
     Backward --> Gradients["Gradient map"]
     Gradients --> Update["Optimizer and learning-rate schedule"]
     Update --> Checkpoint["Model and training-state checkpoint"]
-    Logits --> Inference["InferenceStep or application decode loop"]
-    Inference --> Cache["Optional autoregressive KV cache"]
-    Cache --> Next["Next-token logits; application selects token"]
+    Logits --> Eval["Teacher-forced evaluation batch"]
+    Prompt["Prompt token IDs"] --> Decode["Application prefill and decode loop"]
+    Decode --> Cache["Optional autoregressive KV cache"]
+    Cache --> Decode
+    Decode --> Select["Application selects or streams token"]
 ```
 
 Relevant example files: `examples/text-generation/src/data/` handles data structures, tokenizer and batcher; `src/model.rs` defines embeddings, Transformer, vocabulary head, loss, `TrainStep` and `InferenceStep`; `src/training.rs` assembles loaders, metrics, optimizer, scheduler and checkpoints; `examples/text-generation/examples/text-generation.rs` chooses a device/backend. That example’s `InferenceStep` returns model outputs for a batch; it does not implement a generic text sampling policy. The Transformer APIs separately expose autoregressive cache methods for an application to use in a decode loop.
+
+In this snapshot, the example's `InferenceStep::step` calls the same `forward_training` method as
+training. It therefore expects targets and a padding mask and computes cross-entropy for a
+teacher-forced evaluation batch. It is not a prompt-prefill or token-by-token generation loop; use
+the separate Transformer cache APIs when building autoregressive decoding.
 
 ### One Transformer layer
 
@@ -240,6 +268,7 @@ This compares the design visible in this repository with the PyTorch ecosystem, 
 |---|---|
 | Public API and backends | `README.md`, `crates/burn/Cargo.toml`, `crates/burn/src/lib.rs`, `burn-book/src/building-blocks/backend.md` |
 | Tensor-to-backend route | `burn-book/src/basic-workflow/model.md`, `contributor-book/src/project-architecture/tensor.md`, `crates/burn-tensor/src/bridge/kind.rs`, `crates/burn-tensor/src/tensor/module.rs`, `crates/burn-dispatch/`, `crates/burn-backend/src/backend/ops/` |
+| Adding an operator or custom kernel | `contributor-book/src/guides/adding-a-new-operation-to-burn.md`, `contributor-book/src/project-architecture/backend.md`, `burn-book/src/advanced/backend-extension/` |
 | Autodiff and fusion | `crates/burn-autodiff/src/`, `crates/burn-fusion/src/`, `crates/burn-ir/src/`, `crates/burn-cubecl-fusion/src/`, `contributor-book/src/project-architecture/backend.md` |
 | Attention math and caches | `crates/burn-nn/src/modules/attention/mha.rs`, `cross_attention.rs`, `crates/burn-backend/src/backend/ops/modules/attention.rs`, `crates/burn-cubecl/src/kernel/attention/` |
 | Transformer blocks | `crates/burn-nn/src/modules/transformer/encoder.rs`, `decoder.rs`, `pwff.rs` |
