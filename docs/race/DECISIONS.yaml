@@ -478,3 +478,20 @@ decisions:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEE03, rel: governs}
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEE04, rel: related}
       - {file: WORK_LOG.yaml, id: RACEW023, rel: related}
+  - id: RACEDEC027
+    status: Accepted
+    level: Routine
+    title: Route single-token decode through the verified append transaction
+    decision: Give decode a single-token entry point backed by the validated Flex append. Use that token at the committed position and return the next-token logits for the following position.
+    rationale: The same causal readout and transaction apply to one token and to a chunk. The single-token entry point gives generation an explicit consumption operation and native inference a parity reference.
+    alternatives:
+      - Duplicate the cache update for the one-token Flex reference path.
+    consequences: Verify every teacher-forced continuation against full forward. Track native optimization and device measurements under Phase H.
+    sources:
+      - race_feasabilty.md#103-decode-and-stream-tokens
+      - race_feasabilty.md#104-worked-position-and-state-example
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEE04, rel: governs}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEE05, rel: related}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH02, rel: related}
+      - {file: WORK_LOG.yaml, id: RACEW024, rel: related}

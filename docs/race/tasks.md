@@ -70,7 +70,7 @@ cargo +stable run --release --locked -p race-language-model --features flex,auto
 
 ## Phase E
 
-**RACEW021** covers **RACEE01**, the [verified RACE model handle and per-request summary cache](../../examples/race-language-model/src/cache.rs). **RACEW022** covers **RACEE02**, [one-shot prefill for a fresh session](../../examples/race-language-model/src/cache.rs), with explicit BOS handling and checks against full-forward logits and per-layer summaries. **RACEW023** covers **RACEE03**, [incremental append with absolute RoPE and inclusive summaries](../../examples/race-language-model/src/race/readout.rs). **RACEE04–RACEE06** add single-token decode, generation and failure handling.
+**RACEW021** covers **RACEE01**, the [verified RACE model handle and per-request summary cache](../../examples/race-language-model/src/cache.rs). **RACEW022** covers **RACEE02**, [one-shot prefill for a fresh session](../../examples/race-language-model/src/cache.rs), with explicit BOS handling and checks against full-forward logits and per-layer summaries. **RACEW023** covers **RACEE03**, [incremental append with absolute RoPE and inclusive summaries](../../examples/race-language-model/src/race/readout.rs). **RACEW024** covers **RACEE04**, [single-token decode and teacher-forced parity](../../examples/race-language-model/src/cache.rs). **RACEE05–RACEE06** add generation and failure handling.
 
 ## Keep the plan and trackers aligned
 

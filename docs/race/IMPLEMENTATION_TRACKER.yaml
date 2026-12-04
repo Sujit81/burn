@@ -1094,18 +1094,40 @@ phases:
         requirement: One-token decode
         acceptance_evidence_required: Verify each teacher-forced continuation logit against full forward for multiple
           layers. Cover first generated position and context bound.
-        status: Planned
+        status: Verified
         sources:
           - race_feasabilty.md#10-end-to-end-inference-implementation
         refs:
+          - {file: WORK_LOG.yaml, id: RACEW024, rel: related}
+          - {file: DECISIONS.yaml, id: RACEDEC027, rel: related}
           - file: IMPLEMENTATION_TRACKER.yaml
             id: RACEE03
             rel: depends_on
           - file: DECISIONS.yaml
             id: RACEDEC003
             rel: related
-        implementation: []
-        verification: []
+        implementation:
+          - ref: examples/race-language-model/src/cache.rs
+            summary: Consume a single supplied token through verified cache append and test every continuation through capacity.
+        verification:
+          - ref: evidence/RACEE04/RACEE04-Q1-4e61e06a223f.yaml
+            command: Command recorded in Q1 receipt
+            result: Passed
+            scope: Scoped format, release Clippy for both Flex profiles, feature-independent release check and whitespace.
+          - ref: docs/race/evidence/RACEE04/RACEE04-U1-cb7f7249cc3b.yaml
+            command: Command recorded in U1 receipt
+            result: Passed
+            scope: 86 Flex+autodiff release tests. All tested teacher-forced rows and per-layer A/U had zero measured absolute
+              error. Positions 5 through 7 consume through limit 8, reject excess with unchanged cache, and retain 384 logical
+              bytes.
+          - ref: evidence/RACEE04/RACEE04-I1-d9edca99c478.yaml
+            command: Command recorded in I1 receipt
+            result: Passed
+            scope: Plain Flex release build and 70 tests, including numerical parity of all three exported profiles on four workers.
+          - ref: WORK_LOG.yaml
+            command: python3 -B docs/race/workflow.py gate RACEE04
+            result: Passed
+            scope: Independent review and closure gate.
       - id: RACEE05
         requirement: Generation loop and sampler
         acceptance_evidence_required: Generate from a fresh export. Cover greedy, seeded sampling, EOS, token limits

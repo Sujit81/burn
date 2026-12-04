@@ -2596,3 +2596,100 @@ cards:
             date: '2026-12-04'
             summary: Closed after independent review and acceptance checks.
             fingerprint: c29de44b4cd9496423f562420fbe534cd0a9ac8157530f6eae3aa5124fc55411
+  - id: RACEW024
+    requirement_id: RACEE04
+    owner: main
+    base_revision: b7b73cb8dbed4a3244d71aaf40c700f8df6c1a3e
+    brief:
+      goal: Consume exactly one supplied continuation token at the checked absolute position and return logits for the subsequent
+        token.
+      context: dev/01_race at b7b73cb8d. Brief refreshed from current sources.
+      inputs:
+        - docs/race/race_feasabilty.md#103-decode-and-stream-tokens
+        - docs/race/race_feasabilty.md#104-worked-position-and-state-example
+        - examples/race-language-model/src/cache.rs
+        - examples/race-language-model/src/model.rs
+        - examples/race-language-model/src/race/readout.rs
+      scope:
+        - examples/race-language-model/src/cache.rs
+      acceptance: Compare every teacher-forced continuation logit and summaries with ordinary full forward and one-shot
+        prefix evidence across all three RACE profiles and multiple layers. Assert the first generated position, exact context
+        bound and current-token insert. Verify stale stamp or invalid token does not move the cache.
+      constraints: Reuse the verified plain-Flex append path for a single token and preserve its state transaction. Return
+        `[1,V]` FP32 logits. Keep sampling, stopping and CLI in E05 and native optimization in H. Release only with four
+        workers.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEE04
+        rel: related
+      - file: STATE.yaml
+        id: RACEST076
+        rel: related
+      - {file: DECISIONS.yaml, id: RACEDEC027, rel: related}
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-04'
+            summary: Implemented a public one-token decode entry point and verified all teacher-forced continuation rows and both
+              layer summaries against multiple full-prefix oracles.
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Scoped format, release Clippy on both Flex profiles, release feature-independent check and whitespace.
+            receipt: docs/race/evidence/RACEE04/RACEE04-Q1-4e61e06a223f.yaml
+          - stage: U1
+            result: Passed
+            actor: runner
+            date: '2026-12-04'
+            summary: 86 Flex+autodiff library tests. Each teacher-forced next-logit row and every A/U pair had zero measured absolute
+              error in the three-profile fixture.
+            receipt: docs/race/evidence/RACEE04/RACEE04-U1-cb7f7249cc3b.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Plain Flex release build and library tests, including teacher-forced parity from exported artifacts.
+            receipt: docs/race/evidence/RACEE04/RACEE04-I1-d9edca99c478.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-04'
+            summary: Independently checked exact candidate and evidence, replayed the teacher-forced parity test in both release
+              executables and confirmed all admission, position and summary invariants. No findings.
+            fingerprint: e93e80301a5e1e9091a8b61564154d808b0a9b665892f33168582ed0fc1f1d37
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: RV2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Closed after independent review and acceptance checks.
+            fingerprint: e93e80301a5e1e9091a8b61564154d808b0a9b665892f33168582ed0fc1f1d37

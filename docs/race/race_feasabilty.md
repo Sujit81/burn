@@ -453,6 +453,8 @@ For RACE, implement the reference chunk with `cumsum(new)` plus the incoming A/U
 
 ### 10.3 Decode and stream tokens
 
+`VerifiedRaceModel::decode_one` consumes one supplied ID at the current absolute position through the checked append path. Its `[1,V]` logits predict the following token. A five-token prompt followed by three teacher-forced IDs exercises positions 5 through 7 at exact capacity. In the two-layer fixture, fixed and learned PaperRatio and RepoBucketMean had zero measured absolute error against the corresponding full-forward logits and one-shot summaries. [Decode API and parity test](../../examples/race-language-model/src/cache.rs) · [RACEDEC027](DECISIONS.yaml)
+
 ~~~text
 session, next_logits = prefill(prompt)
 while budget remains:

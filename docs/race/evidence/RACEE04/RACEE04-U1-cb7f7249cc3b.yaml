@@ -1,0 +1,33 @@
+schema_version: 1
+requirement_id: RACEE04
+stage: U1
+argv:
+- cargo
+- +stable
+- test
+- --release
+- --offline
+- --locked
+- -p
+- race-language-model
+- --features
+- flex,autodiff
+- --
+- --test-threads=4
+- --show-output
+cwd: .
+started: '2026-12-04T17:42:24.092517+00:00'
+duration_seconds: 0.566
+candidate:
+  revision: b7b73cb8dbed4a3244d71aaf40c700f8df6c1a3e
+  fingerprint: e93e80301a5e1e9091a8b61564154d808b0a9b665892f33168582ed0fc1f1d37
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEE04/RACEE04-U1-cb7f7249cc3b.log
+log_sha256: 7dc27b5d7345290eed4d802787e30bb9b9eae3c16ac8c9865fd7553ecca0d2e1
