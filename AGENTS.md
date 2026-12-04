@@ -27,10 +27,12 @@ The tracker, defect log, decision ledger, state trail and work log are the canon
   Work through requirements sequentially on `dev/01_race`. Agents may work in parallel on disjoint
   subtasks of the current card in this checkout, with at most four subagents concurrently. Use
   [worktree dispatch](docs/race/worktrees.md) only if the user re-enables worktrees.
-- Keep canonical YAML records and receipts in this checkout. Record the brief in
-  `docs/race/WORK_LOG.yaml` with goal, revision/context, inputs, scope, acceptance, constraints
-  and requested handoff. Verify prerequisites and review only the linked design and affected code
-  needed for that requirement. Update the tracker and state trail together when status changes.
+- Before dispatch, read the relevant code, tests, design, and previous evidence at the current
+  revision. Verify prerequisites and refresh the brief in `docs/race/WORK_LOG.yaml` with current
+  source paths, constraints, acceptance checks, and the requested handoff.
+- After each step, update the affected plans, roadmap, and YAML records with verified results,
+  status, evidence, defects or decisions, and the next action. Keep the tracker and state trail in
+  sync, and refresh the next brief before dispatch.
 - Follow **IM → Q1/U1/I1 → RV → FX/RV2/Q2/U2/I2 when needed → CL**.
   Record a reason for an inapplicable stage. The main session can implement and run checks.
   For an independent review use a distinct reviewer when authorized and available.

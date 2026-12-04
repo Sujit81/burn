@@ -262,3 +262,41 @@ cards:
             date: '2026-12-04'
             summary: Closed after acceptance checks, source review, and independent matching SHA-256 digests.
             fingerprint: 53f3dbcf90b3598e2cbd3b7f7b31325fce71e0d60527b27fe24381ee795d13f8
+  - id: RACEW003
+    requirement_id: RACEA03
+    owner: main
+    base_revision: d639c5ce54febe9202bae772c41049edf5ec851f
+    brief:
+      goal: Produce reproducible independent causal forward oracles and fixed expected outputs for both v1 RACE modes.
+      context: Draft based on d639c5ce5, with RACEA01 and RACEA02 verified. Refresh the base revision and cited code before dispatch.
+      inputs:
+        - operator_contract.md#mode-readout
+        - assignment_contract.md#fixed-plane-fixture
+        - fixtures/mode_contract_v1.yaml
+        - fixtures/assignment_contract_v1.yaml
+        - race_feasabilty.md#1-define-the-operator
+        - race_feasabilty.md#6-acceptance-tests-benchmarks-and-rollout
+        - https://arxiv.org/html/2510.04008v5#alg2
+        - https://github.com/sahiljoshi515/RACE_Attention/blob/87219986b515ad77a865709186c8888f9a7a17b3/scaling/race_common.py#L36-L90
+      scope:
+        - docs/race/fixtures/causal_oracle_v1.yaml
+        - docs/race/fixtures/verify_causal_oracle.py
+      acceptance: >
+        Store revision-stamped inputs, causal contexts, and final mass/value summaries.
+        Cross-check PaperRatio with explicit pairwise bucket overlaps and a separate prefix-state
+        implementation. Include exact powered-angular output as a separate comparator. Verify
+        RepoBucketMean against the pinned PyTorch path on identical valid inputs, preserving the
+        pinned table-major layout and epsilon policy.
+      constraints: >
+        Use the verified v1 contracts and immutable upstream revision. PyTorch is absent in the
+        current interpreter. Use a documented isolated CPU runtime for upstream execution and
+        record its version, dtype and comparison tolerance. Keep the scalar verifier usable without
+        PyTorch. Report upstream execution as pending if unavailable. Leave gradient fixtures and
+        Burn tensor implementation to RACEA04 and Phase B.
+      handoff: Report fixture provenance, exact verification commands and outputs, expected and observed errors, artifact hashes, gaps or defects, and the proposed status.
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEA03, rel: related}
+      - {file: STATE.yaml, id: RACEST011, rel: related}
+    cycles:
+      - number: 1
+        attempts: []
