@@ -848,5 +848,6 @@ decisions:
       - operator_contract.md#inputs-and-inclusive-prefix
     refs:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ01, rel: governs}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ02, rel: related}
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH04, rel: related}
       - {file: DEFECTS.yaml, id: RACEDEF054, rel: related}

@@ -6,6 +6,10 @@ use std::fmt;
 mod assignment;
 #[cfg(feature = "native-cubecl-cpu")]
 mod cubecl_cpu;
+#[cfg(feature = "native-cubecl-cuda")]
+mod cubecl_cuda;
+#[cfg(any(feature = "native-cubecl-cpu", feature = "native-cubecl-cuda"))]
+mod cubecl_storage;
 #[cfg(all(test, feature = "flex", feature = "autodiff"))]
 mod gradients;
 #[cfg(feature = "native-flex")]
@@ -21,6 +25,8 @@ mod readout;
 pub use assignment::{Assignments, RaceMode, projected_assignments};
 #[cfg(feature = "native-cubecl-cpu")]
 pub use cubecl_cpu::cubecl_cpu_training_context;
+#[cfg(feature = "native-cubecl-cuda")]
+pub use cubecl_cuda::cubecl_cuda_forward;
 #[cfg(all(feature = "native-flex", feature = "autodiff"))]
 pub use native_flex_autodiff::native_flex_training_context;
 #[cfg(all(feature = "native-flex", feature = "autodiff"))]
@@ -66,6 +72,8 @@ enum ReadoutWorkspace {
     Composed,
     #[cfg(feature = "native-cubecl-cpu")]
     CubeclCpuTraining,
+    #[cfg(feature = "native-cubecl-cuda")]
+    CubeclCudaForward,
     #[cfg(feature = "native-flex")]
     NativeFlex,
     #[cfg(all(feature = "native-flex", feature = "autodiff"))]
@@ -133,6 +141,19 @@ pub enum ReferenceInputError {
     InvalidCubeclCpuStorage {
         tensor: &'static str,
     },
+    #[cfg(feature = "native-cubecl-cuda")]
+    UnsupportedCudaDevice {
+        tensor: &'static str,
+        actual: Box<Device>,
+    },
+    #[cfg(feature = "native-cubecl-cuda")]
+    InvalidCudaStorage {
+        tensor: &'static str,
+    },
+    #[cfg(feature = "native-cubecl-cuda")]
+    UnsupportedCudaLaunch {
+        streams: u32,
+    },
     #[cfg(feature = "native-flex")]
     UnsupportedNativeDevice {
         tensor: &'static str,
@@ -195,6 +216,22 @@ impl fmt::Display for ReferenceInputError {
             #[cfg(feature = "native-cubecl-cpu")]
             Self::InvalidCubeclCpuStorage { tensor } => {
                 write!(f, "RACE CubeCL CPU {tensor} has incompatible storage")
+            }
+            #[cfg(feature = "native-cubecl-cuda")]
+            Self::UnsupportedCudaDevice { tensor, actual } => write!(
+                f,
+                "RACE CUDA {tensor} is on {actual:?}, expected plain unfused CUDA without autodiff"
+            ),
+            #[cfg(feature = "native-cubecl-cuda")]
+            Self::InvalidCudaStorage { tensor } => {
+                write!(f, "RACE CUDA {tensor} has incompatible storage")
+            }
+            #[cfg(feature = "native-cubecl-cuda")]
+            Self::UnsupportedCudaLaunch { streams } => {
+                write!(
+                    f,
+                    "RACE CUDA cannot launch a one-dimensional grid for {streams} streams"
+                )
             }
             #[cfg(feature = "native-flex")]
             Self::UnsupportedNativeDevice { tensor, actual } => write!(
@@ -328,6 +365,14 @@ fn validate_inputs(
         Some(ReadoutWorkspace::CubeclCpuTraining) => {
             cubecl_cpu::checked_training_dimensions(qkv, plane_shape, learned_scale, budget_bytes)
         }
+        #[cfg(feature = "native-cubecl-cuda")]
+        Some(ReadoutWorkspace::CubeclCudaForward) => cubecl_cuda::checked_forward_dimensions(
+            qkv,
+            plane_shape,
+            learned_scale,
+            previous.is_some(),
+            budget_bytes,
+        ),
         #[cfg(feature = "native-flex")]
         Some(ReadoutWorkspace::NativeFlex) => checked_native_dimensions(
             qkv,

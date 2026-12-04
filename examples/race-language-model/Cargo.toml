@@ -11,7 +11,8 @@ workspace = true
 [features]
 autodiff = ["burn/optim"]
 flex = ["burn/flex", "burn/rayon", "dep:burn-pack", "dep:clap", "dep:rand", "dep:serde_json", "dep:sha2"]
-native-cubecl-cpu = ["flex", "autodiff", "burn/cpu", "burn/extension", "dep:burn-cubecl", "dep:cubecl"]
+native-cubecl-cpu = ["flex", "autodiff", "burn/cpu", "burn/extension", "dep:burn-cubecl", "burn-cubecl/cpu", "dep:cubecl", "cubecl/cpu"]
+native-cubecl-cuda = ["burn/cuda", "burn/extension", "dep:burn-cubecl", "burn-cubecl/cuda", "dep:cubecl", "cubecl/cuda"]
 native-flex = ["flex", "burn/extension", "dep:rayon"]
 service = ["flex", "dep:axum", "dep:futures-util", "dep:tokio"]
 
@@ -38,10 +39,10 @@ required-features = ["flex"]
 [dependencies]
 axum = { workspace = true, optional = true }
 burn = { workspace = true, features = ["std"] }
-burn-cubecl = { workspace = true, features = ["cpu", "std"], optional = true }
+burn-cubecl = { workspace = true, features = ["std"], optional = true }
 burn-pack = { workspace = true, features = ["std"], optional = true }
 clap = { workspace = true, optional = true }
-cubecl = { workspace = true, features = ["cpu", "std"], optional = true }
+cubecl = { workspace = true, features = ["std"], optional = true }
 futures-util = { workspace = true, optional = true }
 rand = { workspace = true, optional = true }
 rayon = { workspace = true, optional = true }

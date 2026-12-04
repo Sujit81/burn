@@ -13,14 +13,10 @@ use burn::{
         },
         ops::BoolTensorOps,
     },
-    tensor::{
-        Bool, BoolStore, DType, Device, FloatDType, GradientCheckpointingStrategy, Shape, Tensor,
-    },
+    tensor::{Bool, BoolStore, DType, Device, FloatDType, GradientCheckpointingStrategy, Tensor},
 };
 use burn_cubecl::{
-    Cube, CubeBackend, CubeDevice, FUSED,
-    kernel::into_contiguous,
-    ops::numeric::{empty_device_contiguous_dtype, ones},
+    Cube, CubeBackend, CubeDevice, FUSED, kernel::into_contiguous, ops::numeric::ones,
     tensor::CubeTensor,
 };
 use cubecl::prelude::{CubeCount, CubeDim};
@@ -28,7 +24,9 @@ use cubecl::prelude::{CubeCount, CubeDim};
 use super::{
     Assignments, RaceMode, ReadoutInput, ReadoutWorkspace, ReferenceDimensions,
     ReferenceInputError, ReferenceReadout, checked_dimensions, checked_product,
-    readout::causal_assignments, validate_inputs,
+    cubecl_storage::{cast_primitive, empty_f32, within_backing_storage},
+    readout::causal_assignments,
+    validate_inputs,
 };
 
 mod backward;
@@ -210,30 +208,7 @@ fn check_device(tensor: &'static str, actual: Device) -> Result<(), ReferenceInp
 }
 
 fn check_storage(tensor: &CubeTensor, name: &'static str) -> Result<(), ReferenceInputError> {
-    if tensor.meta.shape().rank() != tensor.meta.strides().rank() {
-        return Err(invalid_storage(name));
-    }
-    let length = tensor
-        .meta
-        .shape()
-        .iter()
-        .zip(tensor.meta.strides().iter())
-        .try_fold(1usize, |total, (&dim, &stride)| {
-            total.checked_add(dim.checked_sub(1)?.checked_mul(stride)?)
-        })
-        .and_then(|end| end.checked_mul(tensor.dtype.size()))
-        .and_then(|end| u64::try_from(end).ok());
-    let start = tensor.handle.offset_start.unwrap_or(0);
-    let available = tensor
-        .handle
-        .size()
-        .checked_sub(start)
-        .and_then(|size| size.checked_sub(tensor.handle.offset_end.unwrap_or(0)));
-    if !matches!(tensor.device, CubeDevice::Cpu(_))
-        || tensor.qparams.is_some()
-        || !start.is_multiple_of(tensor.dtype.size() as u64)
-        || !matches!((length, available), (Some(needed), Some(available)) if needed <= available)
-    {
+    if !matches!(tensor.device, CubeDevice::Cpu(_)) || !within_backing_storage(tensor) {
         return Err(invalid_storage(name));
     }
     Ok(())
@@ -287,10 +262,7 @@ fn convert_primitive<Source: Any, Target: Any>(
     value: Source,
     name: &'static str,
 ) -> Result<Target, ReferenceInputError> {
-    (&mut Some(value) as &mut dyn Any)
-        .downcast_mut::<Option<Target>>()
-        .and_then(Option::take)
-        .ok_or_else(|| invalid_storage(name))
+    cast_primitive(value).ok_or_else(|| invalid_storage(name))
 }
 
 fn invalid_storage(tensor: &'static str) -> ReferenceInputError {
@@ -303,15 +275,6 @@ struct ReadoutBuffers {
     key: CubeTensor,
     value: CubeTensor,
     validity: CubeTensor,
-}
-
-fn empty_f32(like: &CubeTensor, shape: impl Into<Shape>) -> CubeTensor {
-    empty_device_contiguous_dtype(
-        like.client.clone(),
-        like.device.clone(),
-        shape.into(),
-        DType::F32,
-    )
 }
 
 fn stream_launch(like: &CubeTensor, geometry: &Geometry) -> (CubeCount, CubeDim) {

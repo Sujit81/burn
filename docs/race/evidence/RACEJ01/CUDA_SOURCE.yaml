@@ -1,0 +1,43 @@
+schema_version: 1
+requirement_id: RACEJ01
+source_base_revision: 4fea4e1d858ec6ca62c10b77f90bdc00f42eea88
+reviewed_fingerprint: 8a18098c5c8c062d5f49d69d752044f1a87f6e830201c297fa52c14616348bbc
+status: Implemented
+feature: native-cubecl-cuda
+scope:
+  inputs: Plain unfused CUDA FP32 projected Q/K/V, frozen planes, optional U8 or U32 Boolean validity and optional carried A/U.
+  profiles: [fixed PaperRatio, learned PaperRatio, RepoBucketMean]
+  outputs: Fresh context [B,H,T,D] and final compact mass [B,H,S] and weighted values [B,H,S,D].
+  schedule: One unit owns each batch/head stream with ordered inclusive updates and disjoint output storage. Large-width and low-batch optimization require measurements.
+  carry: Form local prefixes from zero before adding prior A/U. Copy carried bits in an all-invalid stream. Invalid queries emit zero context.
+  admission: Check shape, same device, client and allocation identity, storage extent, U32 byte bounds, launch size and logical workspace.
+source_sha256:
+  examples/race-language-model/Cargo.toml: a58240c187354e96e95bdb7866227cf4902c5a4650022f1a0c51f35fdcaf1718
+  examples/race-language-model/src/race.rs: 1be9608321460429a15252030394e41dd3566ec38c6db82718315d549e1df705
+  examples/race-language-model/src/race/cubecl_cpu.rs: ee6fc8d164e9e1d8b451c1bcba039eadaf3c0cb25153f942ae0aabbdc9e525e0
+  examples/race-language-model/src/race/cubecl_storage.rs: d66cce1eae434f519b8397b8e22467b6d06a8bfa5d9c89e228d6826eaece1209
+  examples/race-language-model/src/race/cubecl_cuda.rs: 7f746dab0c5c74c222a5a9fb76acb138b48bdce41c05e30d6a11619d98aec19f
+  examples/race-language-model/src/race/cubecl_cuda/forward.rs: 0eab0201c361fdf909b67eb70d85c345a4886b715a979965f0651fd56002a18a
+  examples/race-language-model/src/race/cubecl_cuda/tests.rs: a98e5ab3bff2d0db1311ae6f04e33364c445a16089af0240c59d380d9e0b6733
+verification:
+  static_review: Passed
+  source_format_feature_isolation_and_ignored_fixtures: RACEJ01-Q1-085a3db83bf6.yaml
+  cpu_only_regressions: RACEJ01-U1-73196818aad3.yaml
+  cpu_tests_passed: 6
+  cuda_feature_compilation: Deferred
+  cuda_kernel_compilation_and_device_execution: Deferred
+  cuda_numerical_and_runtime_acceptance: Deferred
+  deferred_tests:
+    - cuda_profiles_match_composed_with_strides_poisoned_padding_and_irregular_carry
+    - cuda_rejects_a_raw_buffer_with_foreign_device_metadata
+    - cuda_preserves_carried_fp32_grouping_and_inactive_summary_bits
+    - cuda_paper_zero_overlap_and_exact_public_budget_admission
+    - cuda_route_rejects_plain_flex_inputs_without_a_fallback
+refs:
+  - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ01, rel: records}
+  - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH04, rel: related}
+  - {file: DECISIONS.yaml, id: RACEDEC047, rel: related}
+  - {file: DEFECTS.yaml, id: RACEDEF059, rel: related}
+  - {file: DEFECTS.yaml, id: RACEDEF060, rel: related}
+  - {file: DEFECTS.yaml, id: RACEDEF061, rel: related}
+  - {file: DEFECTS.yaml, id: RACEDEF062, rel: related}

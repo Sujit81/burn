@@ -1,0 +1,7 @@
+CUDA source feature is isolated; five device fixtures are explicitly ignored.
+status: Passed
+requirements: 45
+defects: 62
+decisions: 47
+events: 140
+cards: 45

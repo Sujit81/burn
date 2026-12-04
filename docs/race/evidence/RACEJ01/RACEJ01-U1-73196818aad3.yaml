@@ -1,0 +1,25 @@
+schema_version: 1
+requirement_id: RACEJ01
+stage: U1
+argv:
+- bash
+- -euc
+- cargo +stable check --release --offline --locked -p race-language-model --no-default-features;
+  taskset -c 0-3 cargo +stable test --release --offline --locked -p race-language-model
+  --features native-cubecl-cpu --lib race::cubecl_cpu::tests -- --test-threads=4
+cwd: .
+started: '2026-12-04T23:42:36.933249+00:00'
+duration_seconds: 4.19
+candidate:
+  revision: 4fea4e1d858ec6ca62c10b77f90bdc00f42eea88
+  fingerprint: 8a18098c5c8c062d5f49d69d752044f1a87f6e830201c297fa52c14616348bbc
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEJ01/RACEJ01-U1-73196818aad3.log
+log_sha256: 279fb3bb7bdf2253b57c690de6c91d43a69fc22de819b2aac47be10ce57ff759

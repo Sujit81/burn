@@ -4965,3 +4965,123 @@ cards:
             date: '2026-12-05'
             summary: Closed after independent review and acceptance checks.
             fingerprint: 3d8b298964e2db581395f45db78c176c88709980dc8906587534328e00a0cd91
+  - id: RACEW045
+    requirement_id: RACEJ01
+    owner: main
+    base_revision: 4fea4e1d858ec6ca62c10b77f90bdc00f42eea88
+    brief:
+      goal: Implement opt-in direct plain CUDA FP32 projected causal context with compact summaries and optional prior prefix.
+      context: dev/01_race at 4fea4e1d8. Brief refreshed from current sources.
+      inputs:
+        - examples/race-language-model/Cargo.toml
+        - examples/race-language-model/src/race.rs
+        - examples/race-language-model/src/race/cubecl_cpu.rs
+        - examples/race-language-model/src/race/cubecl_cpu/forward.rs
+        - examples/race-language-model/src/race/native_flex.rs
+        - crates/burn-cubecl/src/kernel/conv/deform_conv2d.rs
+        - docs/race/operator_contract.md
+        - docs/race/evidence/RACEH04/HARDWARE.yaml
+        - docs/race/evidence/RACEG04/CUBECL_CPU.yaml
+      scope:
+        - examples/race-language-model/Cargo.toml
+        - examples/race-language-model/src/race.rs
+        - examples/race-language-model/src/race/cubecl_cpu.rs
+        - examples/race-language-model/src/race/cubecl_storage.rs
+        - examples/race-language-model/src/race/cubecl_cuda.rs
+        - examples/race-language-model/src/race/cubecl_cuda/
+        - docs/race/evidence/RACEJ01/
+      acceptance: Write the native CUDA source, checked shape/device/storage/budget boundary, inclusive carried modes, and
+        deferred parity tests. Obtain independent static review and keep GPU runtime acceptance pending.
+      constraints: Single branch, CPU for validation runs. Do not compile or execute CUDA code or benchmark a device. Python
+        and rustfmt may check source syntax and configuration. The first source step is a projected operator, with decoder
+        and service work separate.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEJ01
+        rel: related
+      - file: STATE.yaml
+        id: RACEST139
+        rel: related
+      - {file: DECISIONS.yaml, id: RACEDEC047, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF059, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF060, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF061, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF062, rel: related}
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Implemented opt-in projected CUDA FP32 source and deferred parity fixtures. Static address-width and expansion-time
+              findings were repaired.
+            findings:
+              - RACEDEF059
+              - RACEDEF060
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Check CUDA source formatting and feature isolation without building the CUDA feature.
+            receipt: docs/race/evidence/RACEJ01/RACEJ01-Q1-66cf1bb4ff4c.yaml
+          - stage: U1
+            result: Passed
+            actor: runner
+            date: '2026-12-05'
+            summary: Release no-default check and all six selected CubeCL CPU regressions passed. The command did not enable CUDA.
+            receipt: docs/race/evidence/RACEJ01/RACEJ01-U1-f4919b117c34.yaml
+          - stage: I1
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: CUDA feature compilation, device launches and parity tests are deferred under the GPU source-only scope. Four
+              ignored fixtures remain pending.
+          - stage: RV
+            result: Failed
+            actor: reviewer
+            date: '2026-12-05'
+            summary: Static review found incompatible raw backing could pass device metadata checks, and a deferred fixture needed
+              fixed-size chunks.
+            findings:
+              - RACEDEF061
+              - RACEDEF062
+            fingerprint: 5c7f02617bf7883ba16f57935c5e1b54480d6ad8ced77096017e130c35634d72
+      - number: 2
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Raw CUDA admission now binds device metadata to the allocation and client service, with a deferred foreign-device
+              fixture. Used fixed-size context bit rows.
+            findings:
+              - RACEDEF061
+              - RACEDEF062
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Check the exact revised CUDA source formatting, feature isolation and deferred fixtures without building the
+              CUDA feature.
+            receipt: docs/race/evidence/RACEJ01/RACEJ01-Q1-085a3db83bf6.yaml
+          - stage: U1
+            result: Passed
+            actor: runner
+            date: '2026-12-05'
+            summary: Rechecked the no-default release build and six CPU-only CubeCL tests on the revised source.
+            receipt: docs/race/evidence/RACEJ01/RACEJ01-U1-73196818aad3.yaml
+          - stage: I1
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: CUDA device integration, compilation and the five ignored CUDA fixtures remain deferred under the source-only
+              scope.
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-05'
+            summary: Independent static review approved the repaired carry macro, address and device-service guards and exact source.
+              CUDA feature compilation and runtime parity are pending.
+            fingerprint: 8a18098c5c8c062d5f49d69d752044f1a87f6e830201c297fa52c14616348bbc

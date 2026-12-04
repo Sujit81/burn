@@ -23,14 +23,14 @@ refs:
 current:
   branch: dev/01_race
   baseline_revision: 656169cb1
-  phase: I
+  phase: J
   status: Active
   refs:
     - file: STATE.yaml
-      id: RACEST138
+      id: RACEST141
       rel: head
     - file: IMPLEMENTATION_TRACKER.yaml
-      id: RACEJ01
+      id: RACEJ02
       rel: next
 trail:
   - id: RACEST001
@@ -2009,3 +2009,42 @@ trail:
       - {file: DEFECTS.yaml, id: RACEDEF058, rel: related}
       - {file: DECISIONS.yaml, id: RACEDEC046, rel: related}
       - {file: DECISIONS.yaml, id: RACEDEC047, rel: related}
+  - id: RACEST139
+    date: '2026-12-05'
+    status: Active
+    summary: Opened RACEW045 for CUDA projected causal readout source on the sequential branch.
+    changes:
+      - requirement_id: RACEJ01
+        status: In progress
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW045
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEJ01
+        rel: records
+  - id: RACEST140
+    date: '2026-12-05'
+    status: Active
+    summary: Implemented RACEJ01 and recorded its artifacts.
+    changes:
+      - requirement_id: RACEJ01
+        status: Implemented
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW045
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEJ01
+        rel: records
+  - id: RACEST141
+    date: '2026-12-05'
+    status: Active
+    summary: Independent static review approved the projected CUDA source. CUDA compilation and execution are deferred. Single-request cache source RACEJ02 is next.
+    changes: []
+    refs:
+      - {file: WORK_LOG.yaml, id: RACEW045, rel: records}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ01, rel: related}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ02, rel: related}
+      - {file: DECISIONS.yaml, id: RACEDEC047, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF061, rel: related}

@@ -1,0 +1,61 @@
+schema_version: 1
+requirement_id: RACEJ01
+stage: Q1
+argv:
+- bash
+- -euc
+- 'cargo +stable fmt --check -p race-language-model
+
+  python3 -B - <<"PY"
+
+  from pathlib import Path
+
+  import tomllib
+
+
+  root = Path("examples/race-language-model")
+
+  manifest = tomllib.loads((root/"Cargo.toml").read_text())
+
+  features = manifest["features"]
+
+  assert {"burn/cuda", "burn-cubecl/cuda", "cubecl/cuda"} <= set(features["native-cubecl-cuda"])
+
+  assert {"burn/cpu", "burn-cubecl/cpu", "cubecl/cpu"} <= set(features["native-cubecl-cpu"])
+
+  assert all("cuda" not in entry for name, entries in features.items() if name !=
+  "native-cubecl-cuda" for entry in entries)
+
+  assert set(manifest["dependencies"]["burn-cubecl"]["features"]) == {"std"}
+
+  assert set(manifest["dependencies"]["cubecl"]["features"]) == {"std"}
+
+  tests = (root/"src/race/cubecl_cuda/tests.rs").read_text()
+
+  assert tests.count("#[test]") == tests.count("#[ignore =") == 4
+
+  print("CUDA source feature is isolated; four device fixtures are explicitly ignored.")
+
+  PY
+
+  python3 -B docs/race/workflow.py check
+
+  git diff --check
+
+  git diff --exit-code -- Cargo.lock'
+cwd: .
+started: '2026-12-04T23:37:59.415910+00:00'
+duration_seconds: 1.622
+candidate:
+  revision: 4fea4e1d858ec6ca62c10b77f90bdc00f42eea88
+  fingerprint: 5c7f02617bf7883ba16f57935c5e1b54480d6ad8ced77096017e130c35634d72
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEJ01/RACEJ01-Q1-66cf1bb4ff4c.log
+log_sha256: 45b63ba994dd54d643cc181b52d32207a78df1467e30fec82ee8ce3bbd249aed

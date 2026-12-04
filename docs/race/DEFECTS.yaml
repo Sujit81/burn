@@ -1350,3 +1350,74 @@ defects:
     refs:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI05, rel: affects}
       - {file: WORK_LOG.yaml, id: RACEW044, rel: related}
+  - id: RACEDEF059
+    summary: The draft CUDA kernel matched optional carry tensors without an expansion-time marker.
+    status: Fixed pending verification
+    severity: Medium
+    owner: main
+    reported_on: '2026-12-05'
+    affected_revision: 4fea4e1d858ec6ca62c10b77f90bdc00f42eea88
+    steps_to_reproduce:
+      - Compare the first CUDA carry branches with the pinned CubeCL ComptimeOption scalar fixture and Burn deformable convolution kernel.
+    expected: The CubeCL macro resolves presence of optional tensors during kernel expansion.
+    observed: The draft omitted the marker that the pinned runtime fixture requires for matching a payload arm. This was found by source inspection.
+    diagnosis: The option's discriminant is known at expansion time and the CUDA kernel cannot use it as a runtime enum.
+    fix_ref: examples/race-language-model/src/race/cubecl_cuda/forward.rs
+    regression_test: Deferred CUDA forward tests cover calls with and without the carried summary pair.
+    resolution: Use the documented comptime attribute on both optional finalizers and the helper's optional read branch. CUDA feature compilation and device execution are pending.
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ01, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW045, rel: related}
+  - id: RACEDEF060
+    summary: The draft U32 CUDA launch capped logical views without checking the backing handle length.
+    status: Fixed pending verification
+    severity: Medium
+    owner: main
+    reported_on: '2026-12-05'
+    affected_revision: 4fea4e1d858ec6ca62c10b77f90bdc00f42eea88
+    steps_to_reproduce:
+      - Trace a small contiguous view of a backing with more than 2^32 FP32 cells through into_contiguous and CubeCL launcher metadata.
+    expected: A U32 kernel must receive only handles whose bytes and indexed views fit the supported address width.
+    observed: Static review found that the draft shape cap admitted a small view without checking whether the handle size could be encoded.
+    diagnosis: The contiguous conversion can return a view with its larger backing; CubeCL launch metadata also encodes the provided buffer length.
+    fix_ref: examples/race-language-model/src/race/cubecl_cuda.rs
+    regression_test: Review the independent shape and backing-size checks; qualify oversized views and address mode when GPU verification is authorized.
+    resolution: Conservatively reject CUDA backing handles and logical launch tensors larger than the U32 byte range. Device acceptance remains deferred.
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ01, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW045, rel: related}
+  - id: RACEDEF061
+    summary: The draft CUDA admission trusted declared device metadata on raw extension inputs.
+    status: Fixed pending verification
+    severity: Medium
+    owner: main
+    reported_on: '2026-12-05'
+    affected_revision: 4fea4e1d858ec6ca62c10b77f90bdc00f42eea88
+    steps_to_reproduce:
+      - Compare a CUDA tensor's declared device with a raw backing and client from a different device service.
+    expected: Foreign CUDA handles and incorrectly declared devices produce an admission error before dispatch.
+    observed: Static review found that the draft compared declared identities without checking the service that owns the backing.
+    diagnosis: Public CubeTensor construction can assign device metadata independently from the handle and client.
+    fix_ref: examples/race-language-model/src/race/cubecl_cuda.rs
+    regression_test: cuda_rejects_a_raw_buffer_with_foreign_device_metadata
+    resolution: Require a CUDA client, matching handle and client services, and a service device ID that agrees with the declared CUDA device.
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ01, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW045, rel: related}
+  - id: RACEDEF062
+    summary: A deferred CUDA fixture used dynamic chunks for a statically sized context row.
+    status: Fixed pending verification
+    severity: Low
+    owner: main
+    reported_on: '2026-12-05'
+    affected_revision: 4fea4e1d858ec6ca62c10b77f90bdc00f42eea88
+    steps_to_reproduce:
+      - Inspect chunking of the CUDA mask fixture's context bit row against the workspace's strict Clippy policy.
+    expected: A const-width row uses fixed-size chunks and checks the remainder.
+    observed: Static review identified the same lint pattern addressed in the existing CPU fixtures.
+    fix_ref: examples/race-language-model/src/race/cubecl_cuda/tests.rs
+    regression_test: Strict Clippy on the CUDA feature's test target when compilation is authorized.
+    resolution: Use fixed-size array chunks with an explicit empty-remainder assertion.
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ01, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW045, rel: related}

@@ -121,6 +121,8 @@ The loopback service also covers request limits, seeded sampling, cross-token st
 
 The RACE config requires one KV head per query head. Supported artifacts keep the native Burn model topology and tokenizer. RACEDEC044 records what must be verified before expanding precision, model families, devices or visibility. [Capability evidence](evidence/RACEH03/CAPABILITIES.yaml) · [Expansion checks](evidence/RACEI03/EXPANSION.yaml)
 
+The opt-in CUDA projected operator has its own source record. Device compilation, parity and decoder integration are pending. [CUDA source status](evidence/RACEJ01/CUDA_SOURCE.yaml)
+
 ## Measurements and remaining work
 
 - At 2,048 Flex CPU training positions, the sampled median AdamW step was 91.83 ms for native PaperRatio and 1,080.89 ms for masked Exact. Native used 70.13 MiB peak process RSS, compared with 939.16 MiB for Exact. [Training measurements and logical budgets](evidence/RACEI02/FLEX_TRAINING.yaml)

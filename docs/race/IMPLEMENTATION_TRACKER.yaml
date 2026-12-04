@@ -2094,13 +2094,46 @@ phases:
         requirement: CUDA projected causal forward and carried summaries
         acceptance_evidence_required: Implement an opt-in plain unfused FP32 CUDA projected context and compact A/U summaries.
           Add device, layout, mask, carry and workspace checks and write deferred GPU parity tests. Device execution and numerical validation are pending.
-        status: Planned
+        status: Implemented
         sources:
           - tasks.md#phase-j
           - operator_contract.md#inputs-and-inclusive-prefix
         refs:
+          - {file: WORK_LOG.yaml, id: RACEW045, rel: related}
           - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEG04, rel: depends_on}
           - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH02, rel: depends_on}
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH04, rel: related}
+          - {file: DECISIONS.yaml, id: RACEDEC047, rel: related}
+          - {file: DEFECTS.yaml, id: RACEDEF059, rel: defect}
+          - {file: DEFECTS.yaml, id: RACEDEF060, rel: defect}
+          - {file: DEFECTS.yaml, id: RACEDEF061, rel: defect}
+          - {file: DEFECTS.yaml, id: RACEDEF062, rel: defect}
+        implementation:
+          - ref: examples/race-language-model/Cargo.toml
+            summary: Gates CUDA source explicitly and retains CPU feature selections.
+          - ref: examples/race-language-model/src/race/cubecl_cuda.rs
+            summary: Checked projected CUDA API, shared assignments, storage and launch bounds.
+          - ref: examples/race-language-model/src/race/cubecl_cuda/forward.rs
+            summary: Ordered inclusive CUDA source with fresh context and compact carried A/U.
+          - ref: examples/race-language-model/src/race/cubecl_cuda/tests.rs
+            summary: Deferred CUDA parity and admission fixtures.
+          - ref: examples/race-language-model/src/race/cubecl_storage.rs
+            summary: Shared direct CubeCL primitive and backing checks.
+        verification:
+          - {ref: evidence/RACEJ01/CUDA_SOURCE.yaml, command: Independent static source review, result: Passed, scope: CUDA compilation and runtime remain deferred.}
+          - {ref: evidence/RACEJ01/RACEJ01-Q1-085a3db83bf6.yaml, command: Formatting and feature isolation, result: Passed}
+          - {ref: evidence/RACEJ01/RACEJ01-U1-73196818aad3.yaml, command: No-default release check and six CubeCL CPU tests, result: Passed, scope: CPU only.}
+      - id: RACEJ02
+        requirement: Verified-bundle CUDA cache source for one request
+        acceptance_evidence_required: Wire an explicit opt-in CUDA model loader and source-level single-request prefill, chunked append and decode through the existing verified artifact and session ownership checks. Provide deferred end-to-end parity and rollback fixtures. CUDA runtime acceptance remains pending.
+        status: Planned
+        sources:
+          - tasks.md#phase-j
+          - race_feasabilty.md#113-engine-compatibility-progression
+        refs:
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEE01, rel: depends_on}
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH01, rel: depends_on}
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ01, rel: related}
           - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH04, rel: related}
           - {file: DECISIONS.yaml, id: RACEDEC047, rel: related}
         implementation: []
