@@ -86,9 +86,9 @@ That route keeps an experimental operator outside the core Tensor API.
 For an attention research port, keep the existing exact-attention APIs unchanged. Start with a named
 compositional reference, then move the chosen semantics into a backend extension or core operation
 only when its memory and performance requirements demand a custom kernel. The local guides are
-[`adding-a-new-operation-to-burn.md`](contributor-book/src/guides/adding-a-new-operation-to-burn.md),
-[`backend.md`](contributor-book/src/project-architecture/backend.md), and the
-[backend-extension guide](burn-book/src/advanced/backend-extension/README.md).
+[`adding-a-new-operation-to-burn.md`](../../contributor-book/src/guides/adding-a-new-operation-to-burn.md),
+[`backend.md`](../../contributor-book/src/project-architecture/backend.md), and the
+[backend-extension guide](../../burn-book/src/advanced/backend-extension/README.md).
 
 ## Example model: data through training and inference
 
