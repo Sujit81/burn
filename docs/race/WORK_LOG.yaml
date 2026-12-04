@@ -363,3 +363,94 @@ cards:
             date: '2026-12-04'
             summary: Closed following reviewed scalar and pinned upstream CPU checks.
             fingerprint: f47019c9b6d6d83e69e929e1ad2cfc6df876a22721f16aff8881ea43acc7ad6c
+  - id: RACEW004
+    requirement_id: RACEA04
+    owner: main
+    base_revision: 0b88e4db0d1fbd0393d525ad987d936678a7273b
+    brief:
+      goal: Pin numerical gradient and visibility cases usable by later Rust implementations.
+      context: dev/01_race at 0b88e4db0. Brief refreshed from current sources.
+      inputs:
+        - race_feasabilty.md#4-optimize-training-and-backend-execution
+        - operator_contract.md#inputs-and-inclusive-prefix
+        - assignment_contract.md#preprocessing-and-scale
+        - fixtures/verify_causal_oracle.py
+      scope:
+        - docs/race/fixtures/gradient_visibility_v1.yaml
+        - docs/race/fixtures/verify_gradient_visibility.py
+      acceptance: Masked, one-token and multi-head cases pass; central differences cover assignments and V in both modes;
+        end-to-end Q/K/beta tolerances are documented.
+      constraints: Use CPU reference code only; no Burn implementation or changes to prior verified artifacts.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEA04
+        rel: related
+      - file: STATE.yaml
+        id: RACEST016
+        rel: related
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-04'
+            summary: Implemented fixed visibility and gradient fixtures and analytic suffix-adjoint verifier for both modes.
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Checked Python syntax and parsed four fixture cases and the end-to-end tolerance metadata.
+            receipt: docs/race/evidence/RACEA04/RACEA04-Q1-b48fbac4c516.yaml
+          - stage: U1
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Validated mask and gradient snapshots and 132 central differences in both modes.
+            receipt: docs/race/evidence/RACEA04/RACEA04-U1-8f475312052d.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Independent PyTorch CPU f64 autograd agreed on both modes across all four fixtures, including branch and mask
+              handling.
+            receipt: docs/race/evidence/RACEA04/RACEA04-I1-eeaf9f7d8063.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-04'
+            summary: Independent review and CPU autograd matched the reviewed digests. All 292 stored values validated, with exact
+              masked zeros and correct zero-overlap branch behavior.
+            fingerprint: 94e04fc6cfd4c88cfe51c9f477813d59bfbd3978951e2184cd320bcc308fc8c3
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: No review repairs were needed.
+          - stage: RV2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: No review repairs were needed.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: No review repairs were needed.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: No review repairs were needed.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: No review repairs were needed.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Closed after independent review and acceptance checks.
+            fingerprint: 94e04fc6cfd4c88cfe51c9f477813d59bfbd3978951e2184cd320bcc308fc8c3

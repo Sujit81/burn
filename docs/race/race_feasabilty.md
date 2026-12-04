@@ -157,6 +157,8 @@ $$
 
 Reverse scan the local A/U adjoints inclusively to get suffix adjoints `GA[t,s]` and `GU[t,s]`. Then `dK[t,s] = m[t] × (GA[t,s] + dot(GU[t,s], V[t]))` and `dV[t] = m[t] × sum_s(K[t,s] × GU[t,s])`. Apply the same validity and zero-output rule as the forward implementation. If the denominator policy changes, derive its backward and add independent fixtures with edge cases for that policy.
 
+The [RACEA04 fixture](fixtures/gradient_visibility_v1.yaml) records masking and zero-overlap cases, the assignment/value central-difference policy, and FP32 tolerances for later Q/K/beta gradient checks.
+
 An initial memory-controlled schedule is to save the state at chunk starts, recompute forward within each chunk, then process that chunk in reverse with the suffix from the following chunk. Rebuild local prefixes from a saved offset so the reverse step avoids repeatedly subtracting nearly equal values. Store Q/K probabilities `O(BHTS)`, Q/K/V inputs and ordinary activations as needed, boundary summaries `O(BH ceil(T/C) S(D+1))` for chunk size `C`, and scratch for only the chunks being processed concurrently. A straightforward chunk replay uses up to `O(C S(D+1))` prefix scratch per worker. Track gradient and output buffers as well. Recomputation time, scratch and boundary memory determine the chunk-size tradeoff.
 
 ### Burn extension and CubeCL

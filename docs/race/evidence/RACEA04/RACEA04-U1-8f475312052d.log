@@ -1,0 +1,8 @@
+right_padded_multi_head PaperRatio: snapshot max abs error 4.44e-16, 60 finite differences max abs error 2.49e-11
+right_padded_multi_head RepoBucketMean: snapshot max abs error 7.22e-16, 60 finite differences max abs error 4.81e-10
+one_token PaperRatio: snapshot max abs error 1.11e-16, 6 finite differences max abs error 2.05e-11
+one_token RepoBucketMean: snapshot max abs error 2.22e-16, 6 finite differences max abs error 1.68e-11
+all_padding_nan PaperRatio: snapshot max abs error 0
+all_padding_nan RepoBucketMean: snapshot max abs error 0
+valid_zero_overlap PaperRatio: snapshot max abs error 0
+valid_zero_overlap RepoBucketMean: snapshot max abs error 0

@@ -1,0 +1,26 @@
+schema_version: 1
+requirement_id: RACEA04
+stage: Q1
+argv:
+- python3
+- -B
+- -c
+- import ast,yaml; from pathlib import Path; d=Path("docs/race/fixtures"); ast.parse((d/"verify_gradient_visibility.py").read_text());
+  f=yaml.safe_load((d/"gradient_visibility_v1.yaml").read_text()); assert f["semantics_version"]==1
+  and len(f["cases"])==4 and f["end_to_end"]["fp32_gradient_tolerance"]
+cwd: .
+started: '2026-12-04T14:17:31.961985+00:00'
+duration_seconds: 0.064
+candidate:
+  revision: 0b88e4db0d1fbd0393d525ad987d936678a7273b
+  fingerprint: 94e04fc6cfd4c88cfe51c9f477813d59bfbd3978951e2184cd320bcc308fc8c3
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEA04/RACEA04-Q1-b48fbac4c516.log
+log_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855

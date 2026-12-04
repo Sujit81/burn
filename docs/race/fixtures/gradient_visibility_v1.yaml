@@ -1,0 +1,298 @@
+# All cases use one batch item. H is explicit and validity [T] is shared by the heads.
+# Assignment arrays are [H,T,S] with table-major S. Value, upstream adjoint, and context
+# arrays are [H,T,D]. Final mass is [H,S], and weighted values are [H,S,D].
+# The scalar objective is sum(context * output_adjoints) over heads, tokens, and channels.
+# Central differences perturb one ambient coordinate of q, k, or v by +/- step, without
+# renormalizing assignment rows. Valid assignment probes are strictly inside (0,1) and
+# remain positive with either perturbation. Unmasked baseline rows sum to one per table.
+# The finite masked rows are ignored for either perturbation. NaN padding and hard disjoint
+# assignments are checked by exact branch expectations and excluded from finite differences.
+# Snapshots were calculated with 60-digit arithmetic, direct causal token weights, and
+# independent 1e-18 differences for the interior gradients. Branch gradients use the
+# zero-readout contract or the epsilon-offset derivative at an empty bucket.
+#
+# Later end-to-end comparison (B05): use the named A03 fixture's Q/K/V and fixed planes.
+# For both modes compare projected post-position Q and K gradients against f64 differences
+# of the scalar objective using end_to_end.output_adjoints and f64_reference_step.
+# In a separate learned PaperRatio run perturb theta for beta=softplus(theta); compare
+# d(loss)/d(theta) with the same tolerance. For an effective-beta derivative, apply
+# d(loss)/d(beta) = d(loss)/d(theta) / sigmoid(theta). Fixed beta is not a gradient target.
+# Check each component with abs(actual-expected) <= atol + rtol*abs(expected).
+semantics_version: 1
+epsilon: 1.0e-06
+snapshot_tolerance:
+  atol: 1.0e-12
+  rtol: 1.0e-12
+finite_difference:
+  step: 1.0e-05
+  tolerance:
+    atol: 1.0e-08
+    rtol: 1.0e-06
+end_to_end:
+  inputs: causal_oracle_v1.yaml
+  output_adjoints:
+    - [0.4, -0.3, 0.6]
+    - [-0.2, 0.8, 0.1]
+    - [0.7, -0.5, 0.2]
+  f64_reference_step: 1.0e-05
+  fp32_gradient_tolerance:
+    atol: 0.0001
+    rtol: 0.001
+  paper_fixed_beta: 1.0
+  paper_learned_theta_initial: 0.541324854612918
+  repo_fixed_beta: 1/sqrt(D)
+cases:
+  - id: right_padded_multi_head
+    tables: 2
+    validity: [true, true, false]
+    finite_differences: true
+    inputs:
+      query_assignments:
+        - - [0.25, 0.75, 0.6, 0.4]
+          - [0.7, 0.3, 0.35, 0.65]
+          - [9, -5, -7, 11]
+        - - [0.75, 0.25, 0.4, 0.6]
+          - [0.45, 0.55, 0.75, 0.25]
+          - [-7, 6, 9, -4]
+      key_assignments:
+        - - [0.65, 0.35, 0.45, 0.55]
+          - [0.3, 0.7, 0.8, 0.2]
+          - [6, 9, -8, 10]
+        - - [0.2, 0.8, 0.65, 0.35]
+          - [0.55, 0.45, 0.25, 0.75]
+          - [11, -3, -5, 8]
+      value:
+        - - [2, -1]
+          - [0.5, 3]
+          - [13, -17]
+        - - [-1, 2]
+          - [3, -0.5]
+          - [-19, 14]
+      output_adjoints:
+        - - [0.4, -0.7]
+          - [-0.6, 0.8]
+          - [1.2, -0.4]
+        - - [-0.5, 0.3]
+          - [0.7, 1.1]
+          - [0.4, -1.3]
+    expected:
+      PaperRatio:
+        context:
+          - - [2.0, -1.0]
+            - [1.3464566929133859, 0.7427821522309711]
+            - [0.0, 0.0]
+          - - [-1.0, 2.0]
+            - [0.7620253164556962, 0.8987341772151899]
+            - [0.0, 0.0]
+        final_mass:
+          - [0.95, 1.05, 1.25, 0.75]
+          - [0.75, 1.25, 0.9, 1.1]
+        final_weighted_values:
+          - - [1.45, 0.25]
+            - [1.05, 1.75]
+            - [1.3, 1.95]
+            - [1.2, 0.05]
+          - - [1.45, 0.125]
+            - [0.55, 1.375]
+            - [0.1, 1.175]
+            - [1.9, 0.325]
+        d_query_assignments:
+          - - [0.0, 0.0, 0.0, 0.0]
+            - [-0.24516226810231398, 0.5219583772500879, 0.5496379881648652, -0.2728418790170914]
+            - [0.0, 0.0, 0.0, 0.0]
+          - - [0.0, 0.0, 0.0, 0.0]
+            - [0.00556000640922929, -0.002547668642845698, -0.00370773914436789, 0.006720076910751482]
+            - [0.0, 0.0, 0.0, 0.0]
+        d_key_assignments:
+          - - [-0.6564022016932923, -0.28131522929712527, -0.32820110084664617, -0.6095163301437714]
+            - [0.850159478096734, 0.3643540620414574, 0.425079739048367, 0.7894338010898244]
+            - [0.0, 0.0, 0.0, 0.0]
+          - - [-0.005018426534209261, -0.006133632430700208, -0.008364044223682102, -0.0027880147412273674]
+            - [0.006373978529081878, 0.007790418202211184, 0.010623297548469796, 0.0035410991828232655]
+            - [0.0, 0.0, 0.0, 0.0]
+        d_value:
+          - - [0.06141732283464567, -0.24855643044619422]
+            - [-0.2614173228346457, 0.3485564304461942]
+            - [0.0, 0.0]
+          - - [-0.10835443037974683, 0.9154430379746835]
+            - [0.30835443037974686, 0.48455696202531645]
+            - [0.0, 0.0]
+      RepoBucketMean:
+        context:
+          - - [3.9999908238648225, -1.9999954119324113]
+            - [2.7724179644004248, 1.2735426949761357]
+            - [0.0, 0.0]
+          - - [-1.9999936078546556, 3.9999872157093113]
+            - [1.6271496763991005, 1.7330285639203702]
+            - [0.0, 0.0]
+        final_mass:
+          - [0.95, 1.05, 1.25, 0.75]
+          - [0.75, 1.25, 0.9, 1.1]
+        final_weighted_values:
+          - - [1.45, 0.25]
+            - [1.05, 1.75]
+            - [1.3, 1.95]
+            - [1.2, 0.05]
+          - - [1.45, 0.125]
+            - [0.55, 1.375]
+            - [0.1, 1.175]
+            - [1.9, 0.325]
+        d_query_assignments:
+          - - [1.4999976923112426, 1.4999957142979592, 1.499996666674074, 1.4999972727322315]
+            - [-0.7052624155132469, 0.7333326349213001, 0.6239995008003993, -0.9066654577793897]
+            - [0.0, 0.0, 0.0, 0.0]
+          - - [1.0999945000274998, 1.0999986250017189, 1.0999983076949111, 1.0999968571518368]
+            - [1.5366646177805097, 1.5179987856009716, 1.5138872067919924, 1.5340895144640778]
+            - [0.0, 0.0, 0.0, 0.0]
+        d_key_assignments:
+          - - [-0.9540152757177811, -0.7809422540218203, -0.7347148280240025, -0.9475533563868808]
+            - [2.0670332882378784, 0.39047601814056365, 0.4132798091520409, 2.60577325571113]
+            - [0.0, 0.0, 0.0, 0.0]
+          - - [-0.021978116542899113, -0.007919029642434221, -0.011571618051235877, -0.007742222156057326]
+            - [0.008001218663402674, 0.014080523071154075, 0.030093960902271955, 0.003616016152694916]
+            - [0.0, 0.0, 0.0, 0.0]
+        d_value:
+          - - [0.09103054516866856, -0.4547066288802933]
+            - [-0.4910310788633258, 0.6547081051511011]
+            - [0.0, 0.0]
+          - - [-0.2347491001141528, 1.8025301883485287]
+            - [0.6347508257641817, 0.9974655833437142]
+            - [0.0, 0.0]
+  - id: one_token
+    tables: 1
+    validity: [true]
+    finite_differences: true
+    inputs:
+      query_assignments:
+        - - [0.3, 0.7]
+      key_assignments:
+        - - [0.6, 0.4]
+      value:
+        - - [1.25, -2]
+      output_adjoints:
+        - - [0.6, 1.1]
+    expected:
+      PaperRatio:
+        context:
+          - - [1.25, -2.0]
+        final_mass:
+          - [0.6, 0.4]
+        final_weighted_values:
+          - - [0.75, -1.2]
+            - [0.5, -0.8]
+        d_query_assignments:
+          - - [0.0, 0.0]
+        d_key_assignments:
+          - - [0.0, 0.0]
+        d_value:
+          - - [0.6, 1.1]
+      RepoBucketMean:
+        context:
+          - - [1.2499971875065103, -1.9999955000104166]
+        final_mass:
+          - [0.6, 0.4]
+        final_weighted_values:
+          - - [0.75, -1.2]
+            - [0.5, -0.8]
+        d_query_assignments:
+          - - [-1.449997583337361, -1.4499963750090625]
+        d_key_assignments:
+          - - [-1.208329305565625e-06, -6.343718281368945e-06]
+        d_value:
+          - - [0.599998650003125, 1.0999975250057292]
+  - id: all_padding_nan
+    tables: 1
+    validity: [false, false]
+    finite_differences: false
+    inputs:
+      query_assignments:
+        - - [.nan, .nan]
+          - [.nan, .nan]
+      key_assignments:
+        - - [.nan, .nan]
+          - [.nan, .nan]
+      value:
+        - - [.nan, .nan]
+          - [.nan, .nan]
+      output_adjoints:
+        - - [0.4, 0.6]
+          - [-0.5, 1]
+    expected:
+      PaperRatio:
+        context:
+          - - [0.0, 0.0]
+            - [0.0, 0.0]
+        final_mass:
+          - [0, 0]
+        final_weighted_values:
+          - - [0, 0]
+            - [0, 0]
+        d_query_assignments:
+          - - [0.0, 0.0]
+            - [0.0, 0.0]
+        d_key_assignments:
+          - - [0.0, 0.0]
+            - [0.0, 0.0]
+        d_value:
+          - - [0.0, 0.0]
+            - [0.0, 0.0]
+      RepoBucketMean:
+        context:
+          - - [0.0, 0.0]
+            - [0.0, 0.0]
+        final_mass:
+          - [0, 0]
+        final_weighted_values:
+          - - [0, 0]
+            - [0, 0]
+        d_query_assignments:
+          - - [0.0, 0.0]
+            - [0.0, 0.0]
+        d_key_assignments:
+          - - [0.0, 0.0]
+            - [0.0, 0.0]
+        d_value:
+          - - [0.0, 0.0]
+            - [0.0, 0.0]
+  - id: valid_zero_overlap
+    tables: 1
+    validity: [true]
+    finite_differences: false
+    inputs:
+      query_assignments:
+        - - [1, 0]
+      key_assignments:
+        - - [0, 1]
+      value:
+        - - [2, -3]
+      output_adjoints:
+        - - [0.4, -0.6]
+    expected:
+      PaperRatio:
+        context:
+          - - [0.0, 0.0]
+        final_mass:
+          - [0.0, 1.0]
+        final_weighted_values:
+          - - [0.0, 0.0]
+            - [2.0, -3.0]
+        d_query_assignments:
+          - - [0.0, 0.0]
+        d_key_assignments:
+          - - [0.0, 0.0]
+        d_value:
+          - - [0.0, 0.0]
+      RepoBucketMean:
+        context:
+          - - [0.0, 0.0]
+        final_mass:
+          - [0.0, 1.0]
+        final_weighted_values:
+          - - [0.0, 0.0]
+            - [2.0, -3.0]
+        d_query_assignments:
+          - - [0.0, 2.5999974000026]
+        d_key_assignments:
+          - - [2600000.0, 0.0]
+        d_value:
+          - - [0.0, 0.0]

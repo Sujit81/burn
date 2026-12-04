@@ -1,0 +1,44 @@
+schema_version: 1
+requirement_id: RACEA04
+stage: I1
+argv:
+- /tmp/race-a03-venv/bin/python
+- -B
+- -c
+- "from pathlib import Path\nimport math\nimport torch\nimport yaml\n\np = Path(\"\
+  docs/race/fixtures/gradient_visibility_v1.yaml\")\ndata = yaml.safe_load(p.read_text())\n\
+  \ndef tensor(value, grad=False):\n    def normalize(item):\n        if isinstance(item,\
+  \ list):\n            return [normalize(x) for x in item]\n        return float(item)\n\
+  \    return torch.tensor(normalize(value), dtype=torch.float64, requires_grad=grad)\n\
+  \nfor case in data[\"cases\"]:\n    mask = torch.tensor(case[\"validity\"], dtype=torch.bool)[None,\
+  \ :, None]\n    raw = [tensor(case[\"inputs\"][name], True)\n           for name\
+  \ in (\"query_assignments\", \"key_assignments\", \"value\")]\n    q, k, v = [torch.where(mask,\
+  \ x, 0.) for x in raw]\n    g = torch.where(mask, tensor(case[\"inputs\"][\"output_adjoints\"\
+  ]), 0.)\n    a = k.cumsum(dim=1)\n    u = (k[..., None] * v[:, :, None, :]).cumsum(dim=1)\n\
+  \    for mode in (\"PaperRatio\", \"RepoBucketMean\"):\n        if mode == \"PaperRatio\"\
+  :\n            d = (q*a).sum(-1, keepdim=True)\n            ok = mask & (d > 0)\n\
+  \            y = torch.where(ok, (q[..., None]*u).sum(-2) / torch.where(ok,d,1.),\
+  \ 0.)\n        else:\n            y = torch.where(mask, (q[...,None]*u/(a[...,None]+float(data[\"\
+  epsilon\"]))).sum(-2), 0.)\n        expected = case[\"expected\"][mode]\n      \
+  \  for x, key in [(y,\"context\"),(a[:,-1],\"final_mass\"),(u[:,-1],\"final_weighted_values\"\
+  )]:\n            torch.testing.assert_close(x, tensor(expected[key]), atol=1e-9,\
+  \ rtol=1e-9)\n        for gradient, key in zip(torch.autograd.grad((y*g).sum(),raw,retain_graph=True),\n\
+  \                                 (\"d_query_assignments\",\"d_key_assignments\"\
+  ,\"d_value\"),strict=True):\n            torch.testing.assert_close(gradient,tensor(expected[key]),atol=1e-9,rtol=1e-9)\n\
+  \    print(case[\"id\"], \"both modes matched CPU f64 autograd\")"
+cwd: .
+started: '2026-12-04T14:17:32.754429+00:00'
+duration_seconds: 1.37
+candidate:
+  revision: 0b88e4db0d1fbd0393d525ad987d936678a7273b
+  fingerprint: 94e04fc6cfd4c88cfe51c9f477813d59bfbd3978951e2184cd320bcc308fc8c3
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEA04/RACEA04-I1-eeaf9f7d8063.log
+log_sha256: 314970c139971c314f0c2ace14fd303f7df6c96a6f4619e2ca770c6af77649ff

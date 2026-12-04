@@ -1,0 +1,6 @@
+/tmp/race-a03-venv/lib/python3.12/site-packages/torch/_subclasses/functional_tensor.py:279: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:81.)
+  cpu = _conversion_method_template(device=torch.device("cpu"))
+right_padded_multi_head both modes matched CPU f64 autograd
+one_token both modes matched CPU f64 autograd
+all_padding_nan both modes matched CPU f64 autograd
+valid_zero_overlap both modes matched CPU f64 autograd

@@ -182,15 +182,28 @@ phases:
         requirement: Gradient and visibility fixtures
         acceptance_evidence_required: Store masked, one-token and multi-head cases. Check central differences for
           assignments and values and define end-to-end Q/K/beta gradient tolerances.
-        status: Planned
+        status: Verified
         sources:
           - race_feasabilty.md#1-define-the-operator
         refs:
+          - {file: WORK_LOG.yaml, id: RACEW004, rel: related}
           - file: IMPLEMENTATION_TRACKER.yaml
             id: RACEA03
             rel: depends_on
-        implementation: []
-        verification: []
+        implementation:
+          - ref: docs/race/fixtures/gradient_visibility_v1.yaml
+            summary: Stores masked, one-token, multi-head and zero-branch cases plus the later Q/K/beta tolerance policy.
+          - ref: docs/race/fixtures/verify_gradient_visibility.py
+            summary: Compares reverse prefix adjoints to independent token-space finite differences.
+        verification:
+          - ref: docs/race/evidence/RACEA04/RACEA04-U1-8f475312052d.yaml
+            command: Command recorded in U1 receipt
+            result: Passed
+            scope: Both modes, 132 f64 central differences plus visibility and saved adjoints across four fixtures.
+          - ref: WORK_LOG.yaml
+            command: python3 -B docs/race/workflow.py gate RACEA04
+            result: Passed
+            scope: Independent review and closure gate.
   - id: B
     title: Flex tensor reference
     former_anchor: '#phase-b-flex-tensor-reference'
