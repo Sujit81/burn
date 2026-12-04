@@ -24,17 +24,14 @@ current:
   branch: dev/01_race
   baseline_revision: 656169cb1
   phase: I
-  status: Blocked
+  status: Active
   refs:
     - file: STATE.yaml
-      id: RACEST134
+      id: RACEST135
       rel: head
     - file: IMPLEMENTATION_TRACKER.yaml
-      id: RACEI04
-      rel: related
-    - file: IMPLEMENTATION_TRACKER.yaml
-      id: RACEH04
-      rel: related
+      id: RACEI05
+      rel: next
 trail:
   - id: RACEST001
     date: '2026-12-04'
@@ -1954,3 +1951,15 @@ trail:
       - {file: DECISIONS.yaml, id: RACEDEC044, rel: related}
       - {file: DEFECTS.yaml, id: RACEDEF054, rel: related}
       - {file: DEFECTS.yaml, id: RACEDEF057, rel: related}
+  - id: RACEST135
+    date: '2026-12-05'
+    status: Active
+    summary: Deferred GPU work under the user's CPU-only direction. The composed Flex FP32 prefix scan is next.
+    changes:
+      - {requirement_id: RACEH04, status: Deferred}
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH04, rel: records}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI05, rel: related}
+      - {file: DECISIONS.yaml, id: RACEDEC045, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF006, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF054, rel: related}

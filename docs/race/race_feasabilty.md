@@ -197,7 +197,7 @@ FP32 comes first on Flex. CubeCL CPU (`Device::cpu()`) and CUDA are separate mea
 
 ### Current scope and expansion checks
 
-The verified scope is causal, full-prefix, equal-head FP32 model execution on Flex. It includes composed and native cache readouts, independent-request batching and native Exact-to-RACE transfer. The CubeCL CPU route verifies the projected training context. GPU cache routes and measurements remain blocked under RACEH04. [Supported configurations](evidence/RACEH03/CAPABILITIES.yaml) · [GPU qualification](evidence/RACEH04/HARDWARE.yaml)
+The verified scope is causal, full-prefix, equal-head FP32 model execution on Flex. It includes composed and native cache readouts, independent-request batching and native Exact-to-RACE transfer. The CubeCL CPU route verifies the projected training context. RACEH04 is deferred during CPU-only work and retains its GPU qualification criteria. [Supported configurations](evidence/RACEH03/CAPABILITIES.yaml) · [GPU qualification](evidence/RACEH04/HARDWARE.yaml)
 
 GQA and MQA require an explicit head map and a shared plane and key-assignment domain before a KV group can share summaries. Packed training requires forward and backward resets at sequence boundaries. Sliding windows require explicit eviction, retained state and drift checks. Reduced precision requires a dtype contract and comparison to FP32. External import requires a selected source topology and tokenizer, complete tensor mapping and source-model layer parity. [Expansion checks and disposition](evidence/RACEI03/EXPANSION.yaml)
 

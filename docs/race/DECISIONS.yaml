@@ -797,3 +797,22 @@ decisions:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI04, rel: related}
       - {file: DEFECTS.yaml, id: RACEDEF054, rel: related}
       - {file: WORK_LOG.yaml, id: RACEW042, rel: related}
+  - id: RACEDEC045
+    status: Accepted
+    level: Major
+    title: Continue development on CPU for the current work period
+    decision: Defer RACEH04 under the user's CPU-only direction and follow up on the composed Flex FP32 prefix scan in RACEI05.
+    rationale: The verified CPU release covers the decoder and generation. Its composed FP32 scan serializes independent outer streams even with Rayon enabled, so this CPU follow-up has a measurable baseline and an existing defect record.
+    alternatives:
+      - Keep the project waiting on GPU qualification.
+      - Change the RACE readout equations or operator contract.
+    consequences: H04 retains its original acceptance criteria and hardware evidence. RACEI05 preserves the addition order within each prefix stream and verifies numerical parity and performance on CPU.
+    sources:
+      - release.md
+      - evidence/RACEH04/HARDWARE.yaml
+      - evidence/RACEI02/FLEX_TRAINING.yaml
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH04, rel: governs}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI05, rel: governs}
+      - {file: DEFECTS.yaml, id: RACEDEF006, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF054, rel: related}

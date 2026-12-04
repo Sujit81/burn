@@ -1824,14 +1824,15 @@ phases:
         requirement: GPU generation measurements
         acceptance_evidence_required: Report latency, throughput, cache/workspace bytes and hardware details against
           the exact comparator. For batched serving claims include F05.
-        status: Blocked
-        reason: The current environment exposes no GPU, and the RACE and Exact cached inference routes are verified only for Flex CPU.
+        status: Deferred
+        reason: The user requested CPU-only work for now. Reopening also requires an exposed GPU and verified RACE and Exact cache routes on it.
         affected_scope: GPU generation latency, throughput, cache and workspace measurements against an Exact GPU comparator.
         sources:
           - race_feasabilty.md#11-kernel-engineering-details-and-capacity-model
         refs:
           - {file: WORK_LOG.yaml, id: RACEW039, rel: related}
           - {file: DECISIONS.yaml, id: RACEDEC041, rel: related}
+          - {file: DECISIONS.yaml, id: RACEDEC045, rel: related}
           - {file: DEFECTS.yaml, id: RACEDEF054, rel: defect}
           - file: IMPLEMENTATION_TRACKER.yaml
             id: RACEF01
@@ -2035,3 +2036,20 @@ phases:
             command: python3 -B docs/race/workflow.py gate RACEI04
             result: Passed
             scope: Independent review and closure gate.
+      - id: RACEI05
+        requirement: Parallel composed FP32 Flex prefix sums
+        acceptance_evidence_required: Preserve bitwise FP32 prefix results across independent outer streams and
+          serial and Rayon execution. Verify RACE loss and cache behavior and measure the composed CPU route
+          against a release binary built before the change on short and long shapes.
+        status: Planned
+        sources:
+          - tasks.md#phase-i
+          - race_feasabilty.md#111-flex-path-implementation-order
+        refs:
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEB03, rel: depends_on}
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI02, rel: depends_on}
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI04, rel: depends_on}
+          - {file: DECISIONS.yaml, id: RACEDEC045, rel: related}
+          - {file: DEFECTS.yaml, id: RACEDEF006, rel: defect}
+        implementation: []
+        verification: []

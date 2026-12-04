@@ -21,7 +21,7 @@ All 26 Phase A–E requirements are verified. The single-request Flex CLI trains
 | F. Batched inference and serving | Add the exact cached comparator, mixed-length batching, slot lifecycle, service transport, and runtime measurements. | RACEF01–RACEF05 | After single-request parity. Require request isolation, cancellation and slot-reuse checks, and measured latency and throughput. |
 | G. Streaming training kernels | Optimize Flex forward and backward, measure peak memory and throughput, and bring up CubeCL when justified. | RACEG01–RACEG04 | After the reference gradients and model path are stable. This can proceed independently of serving. Require numerical parity and measured memory improvement. |
 | H. Native inference and backend coverage | Port prefill and decode, validate execution capabilities, and measure the target device. | RACEH01–RACEH04 | After cache correctness and a qualifying native backend. Require cache and logit parity before making speed or capacity claims. |
-| I. Quality and release scope | Compare matched model quality, measure performance crossover, decide on features, and document supported configurations. | RACEI01–RACEI04 | Begin quality evaluation after runnable training and reproducible artifacts. Cite serving and kernel results only for configurations that passed those gates. |
+| I. Quality and release scope | Compare matched model quality, measure performance crossover, decide on features, and verify CPU follow-through. | RACEI01–RACEI05 | Begin quality evaluation after runnable training and reproducible artifacts. Cite serving and kernel results only for configurations that passed those gates. |
 
 Phase summaries show delivery order. Use each requirement's dependencies in the tracker to choose work that is ready. Deliver one requirement at a time on `dev/01_race`. Agents may work on disjoint subtasks of that requirement in the same checkout.
 
@@ -121,6 +121,8 @@ At 2,048 training positions, native PaperRatio took 91.83 ms per median AdamW st
 **RACEW042** covers **RACEI03**, the supported release scope and the checks required before selecting an extension. I04 uses that scope for its capability matrix and outstanding work. [Expansion decision](evidence/RACEI03/EXPANSION.yaml)
 
 **RACEW043** covers **RACEI04**, runnable preparation, training, resume, model export, generation and loopback commands for the verified CPU release scope. It links the capability matrix, experiment artifacts and remaining defect records. [Release handoff](release.md)
+
+**RACEI05** addresses the composed Flex FP32 scan. Compare serial and parallel scan results, then measure against the current release on short and long workloads. GPU measurements under H04 are deferred for the current CPU-only work. [Decision ledger](DECISIONS.yaml) · [Defect ledger](DEFECTS.yaml)
 
 ## Keep the plan and trackers aligned
 

@@ -223,6 +223,7 @@ defects:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEB03, rel: affects}
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEG01, rel: affects}
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEG03, rel: affects}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI05, rel: affects}
       - {file: WORK_LOG.yaml, id: RACEW007, rel: related}
       - {file: WORK_LOG.yaml, id: RACEW034, rel: related}
   - id: RACEDEF007
