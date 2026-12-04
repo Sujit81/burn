@@ -660,15 +660,46 @@ phases:
         requirement: Evaluation and matched exact/RACE smoke runs
         acceptance_evidence_required: Run both strategies on identical fixture data. Report token-weighted held-out
           NLL/perplexity, seeds, token counts and steps.
-        status: Planned
+        status: Verified
         sources:
           - race_feasabilty.md#8-data-model-forward-and-training-work-packages
         refs:
+          - {file: WORK_LOG.yaml, id: RACEW015, rel: related}
+          - {file: DECISIONS.yaml, id: RACEDEC018, rel: related}
+          - {file: DEFECTS.yaml, id: RACEDEF025, rel: defect}
+          - {file: DEFECTS.yaml, id: RACEDEF026, rel: defect}
           - file: IMPLEMENTATION_TRACKER.yaml
             id: RACEC05
             rel: depends_on
-        implementation: []
-        verification: []
+        implementation:
+          - ref: examples/race-language-model/src/evaluation.rs
+            summary: Score verified validation windows on the plain decoder device and aggregate NLL and accuracy by supervised
+              target.
+          - ref: examples/race-language-model/src/training.rs
+            summary: Use persistent AdamW across a seeded, tail-preserving epoch workload and score the same validation split
+              before and after training.
+          - ref: examples/race-language-model/src/main.rs
+            summary: Expose matched workload data, seeds, optimizer and held-out metrics via train-smoke.
+          - ref: race/scripts/race-c06-matched-smoke.py
+            summary: Independently verify matched data and token weights, short batches, regrouping and empirical loss improvement.
+        verification:
+          - ref: evidence/RACEC06/RACEC06-Q1-29e553ace4ad.yaml
+            command: Command recorded in Q1 receipt
+            result: Passed
+            scope: Scoped formatting, strict release Clippy with and without autodiff, and no-default-features compilation.
+          - ref: evidence/RACEC06/RACEC06-U1-6e66587ff890.yaml
+            command: Command recorded in U1 receipt
+            result: Passed
+            scope: 56 Flex and autodiff library tests passed, including weighted evaluation, batch regrouping, seeded order and
+              short tails, validation identity, and rejection of the incompatible decoder vocabulary.
+          - ref: evidence/RACEC06/RACEC06-I1-972e3023ec39.yaml
+            command: Command recorded in I1 receipt
+            result: Passed
+            scope: The matched CLI runs performed 16 updates on 456 targets each and reduced NLL on the same 11 held-out targets. Regrouping and tamper rejection passed, along with the prior one-step CLI and 46 plain Flex tests.
+          - ref: WORK_LOG.yaml
+            command: python3 -B docs/race/workflow.py gate RACEC06
+            result: Passed
+            scope: Independent review and closure gate.
       - id: RACEC07
         requirement: Accumulation and update accounting
         acceptance_evidence_required: Test token-weighted accumulated gradients against a large batch and cover

@@ -4,7 +4,9 @@ use clap::{Parser, Subcommand};
 use race_language_model::config::RunConfig;
 use race_language_model::data::{DEFAULT_SEED, DEFAULT_WINDOW, PrepareOptions, prepare_data};
 #[cfg(feature = "autodiff")]
-use race_language_model::training::{PreparedStepOptions, train_prepared_step};
+use race_language_model::training::{
+    PreparedSmokeOptions, PreparedStepOptions, train_prepared_smoke, train_prepared_step,
+};
 use std::{error::Error, fs, io::Write, path::PathBuf, process::ExitCode};
 
 #[derive(Parser)]
@@ -53,29 +55,63 @@ enum Command {
     },
     /// Run one AdamW update with training windows from a verified local dataset.
     #[cfg(feature = "autodiff")]
-    TrainStep {
-        /// Prepared dataset manifest JSON.
-        #[arg(long, value_name = "MANIFEST")]
-        data: PathBuf,
-        /// Runtime JSON config. Omit to use the smoke configuration.
-        #[arg(long, value_name = "JSON")]
-        config: Option<PathBuf>,
-        /// Number of training windows selected without replacement.
-        #[arg(long, default_value_t = 1)]
-        batch_size: usize,
-        /// Fixed learning rate for this step.
-        #[arg(long, default_value_t = 0.001)]
-        learning_rate: f64,
-        /// Seed used to select the batch from the training split.
-        #[arg(long, default_value_t = 0)]
-        data_seed: u64,
-        /// Seed for the decoder's shared trainable weights.
-        #[arg(long, default_value_t = 0)]
-        weight_seed: u64,
-        /// Seed for frozen RACE planes.
-        #[arg(long, default_value_t = 1)]
-        plane_seed: u64,
+    TrainStep(TrainingArgs),
+    /// Run a fixed number of AdamW updates and score held-out validation before and after.
+    #[cfg(feature = "autodiff")]
+    TrainSmoke {
+        #[command(flatten)]
+        training: TrainingArgs,
+        /// Number of optimizer updates to run.
+        #[arg(long, default_value_t = 20)]
+        updates: usize,
+        /// Maximum number of windows per held-out batch.
+        #[arg(long, default_value_t = 4)]
+        eval_batch_size: usize,
     },
+}
+
+#[cfg(feature = "autodiff")]
+#[derive(clap::Args)]
+struct TrainingArgs {
+    /// Prepared dataset manifest JSON.
+    #[arg(long, value_name = "MANIFEST")]
+    data: PathBuf,
+    /// Runtime JSON config. Omit to use the smoke configuration.
+    #[arg(long, value_name = "JSON")]
+    config: Option<PathBuf>,
+    /// Maximum train windows per update. Defaults to 1 for train-step and 4 for train-smoke.
+    #[arg(long)]
+    batch_size: Option<usize>,
+    /// Fixed learning rate for every update.
+    #[arg(long, default_value_t = 0.001)]
+    learning_rate: f64,
+    /// Seed used to shuffle the training split.
+    #[arg(long, default_value_t = 0)]
+    data_seed: u64,
+    /// Seed for the decoder's shared trainable weights.
+    #[arg(long, default_value_t = 0)]
+    weight_seed: u64,
+    /// Seed for frozen RACE planes.
+    #[arg(long, default_value_t = 1)]
+    plane_seed: u64,
+}
+
+#[cfg(feature = "autodiff")]
+impl TrainingArgs {
+    fn resolve(
+        self,
+        default_batch_size: usize,
+    ) -> Result<(RunConfig, PathBuf, PreparedStepOptions), Box<dyn Error>> {
+        let config = load_config(self.config)?;
+        let options = PreparedStepOptions {
+            batch_size: self.batch_size.unwrap_or(default_batch_size),
+            learning_rate: self.learning_rate,
+            data_seed: self.data_seed,
+            weight_seed: self.weight_seed,
+            plane_seed: self.plane_seed,
+        };
+        Ok((config, self.data, options))
+    }
 }
 
 fn load_config(config: Option<PathBuf>) -> Result<RunConfig, Box<dyn Error>> {
@@ -144,24 +180,24 @@ fn run(args: Args) -> Result<String, Box<dyn Error>> {
             Ok(format!("Prepared dataset manifest at {}", path.display()))
         }
         #[cfg(feature = "autodiff")]
-        Some(Command::TrainStep {
-            data,
-            config,
-            batch_size,
-            learning_rate,
-            data_seed,
-            weight_seed,
-            plane_seed,
-        }) => {
-            let config = load_config(config)?;
-            let options = PreparedStepOptions {
-                batch_size,
-                learning_rate,
-                data_seed,
-                weight_seed,
-                plane_seed,
-            };
+        Some(Command::TrainStep(training)) => {
+            let (config, data, options) = training.resolve(1)?;
             let report = train_prepared_step(&config, &data, options)?;
+            Ok(serde_json::to_string(&report)?)
+        }
+        #[cfg(feature = "autodiff")]
+        Some(Command::TrainSmoke {
+            training,
+            updates,
+            eval_batch_size,
+        }) => {
+            let (config, data, step) = training.resolve(4)?;
+            let options = PreparedSmokeOptions {
+                step,
+                updates,
+                eval_batch_size,
+            };
+            let report = train_prepared_smoke(&config, &data, options)?;
             Ok(serde_json::to_string(&report)?)
         }
         None => {

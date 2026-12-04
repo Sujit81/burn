@@ -600,3 +600,52 @@ defects:
     refs:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEC05, rel: affects}
       - {file: WORK_LOG.yaml, id: RACEW014, rel: related}
+  - id: RACEDEF025
+    summary: The draft evaluation boundary accepts a split and batcher with a vocabulary different from the decoder.
+    status: Verified
+    severity: Medium
+    owner: coder
+    reported_on: '2026-12-04'
+    affected_revision: cf8d171a399f136d066abbadec97a392bdb87587
+    steps_to_reproduce:
+      - Pass a verified 64-ID split and matching batcher to evaluate_split with an 8-ID decoder.
+    expected: Evaluation rejects the incompatible vocabulary before collation or model lookup.
+    observed: The draft only compares the split and batcher vocabularies. A token ID of 8 or greater reaches an undersized embedding table, or an in-range subset is scored against the wrong vocabulary size.
+    diagnosis: Verified collation proves IDs relative to the split vocabulary. It does not by itself prove model compatibility.
+    fix_ref: examples/race-language-model/src/evaluation.rs
+    regression_test: rejects_compatible_split_and_batcher_with_a_different_decoder_vocab
+    verification:
+      - ref: evidence/RACEC06/RACEC06-U1-6e66587ff890.yaml
+        result: Passed
+      - ref: evidence/RACEC06/RACEC06-I1-972e3023ec39.yaml
+        result: Passed
+    resolution: Check the public evaluator's prepared vocabulary and position width against the decoder before scoring.
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEC06, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW015, rel: related}
+  - id: RACEDEF026
+    summary: Strict Clippy rejects constant-size slice chunking in the training-order regression.
+    status: Verified
+    severity: Low
+    owner: main
+    reported_on: '2026-12-04'
+    affected_revision: cf8d171a399f136d066abbadec97a392bdb87587
+    steps_to_reproduce:
+      - Run strict Flex and autodiff release Clippy on the first C06 candidate.
+    expected: The training-order regression compiles under repository lint policy.
+    observed: Q1 exits 101 with chunks_exact_to_as_chunks at the test's constant three-step epoch grouping.
+    diagnosis: The epoch fixture has a fixed-length chunk that can be represented as an array slice.
+    fix_ref: examples/race-language-model/src/training.rs
+    regression_test: seeded_order_replays_and_keeps_each_epoch_tail
+    verification:
+      - ref: evidence/RACEC06/RACEC06-Q1-c54f8efa5bd2.yaml
+        result: Failed
+      - ref: evidence/RACEC06/RACEC06-Q1-29e553ace4ad.yaml
+        result: Passed
+      - ref: evidence/RACEC06/RACEC06-U1-6e66587ff890.yaml
+        result: Passed
+    resolution: Use three-element array slices in the regression fixture and keep the same seeded order assertions.
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEC06, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW015, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF005, rel: related}

@@ -330,3 +330,19 @@ decisions:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEC06, rel: related}
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEC07, rel: related}
       - {file: WORK_LOG.yaml, id: RACEW014, rel: related}
+  - id: RACEDEC018
+    status: Accepted
+    level: Routine
+    title: Match optimizer workloads and score the held-out split by token
+    decision: Use one seeded shuffle per training epoch and keep the short final batch. Score the same verified validation windows before and after training and divide total NLL by total supervised tokens.
+    rationale: Window order and update counts must match across attention profiles. Averaging batch means would overrepresent a short held-out batch.
+    alternatives:
+      - Drop partial training batches and average held-out batch means.
+      - Tune separate update budgets for each mode.
+    consequences: Record the actual windows and counts per update. Keep validation outside the optimizer and record NLL, perplexity and teacher-forced accuracy on the validation split.
+    sources:
+      - race_feasabilty.md#83-wire-the-optimizer-and-evaluation
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEC06, rel: governs}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEC07, rel: related}
+      - {file: WORK_LOG.yaml, id: RACEW015, rel: related}

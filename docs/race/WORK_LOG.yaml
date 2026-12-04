@@ -1585,3 +1585,128 @@ cards:
             date: '2026-12-04'
             summary: Closed after independent review and acceptance checks.
             fingerprint: a2c832fe749c872c3afe5e945b5ae2e2f38c0cbe0ae14249f377d2e48257f050
+  - id: RACEW015
+    requirement_id: RACEC06
+    owner: main
+    base_revision: cf8d171a399f136d066abbadec97a392bdb87587
+    brief:
+      goal: Run the same deterministic Flex training workload with Exact and PaperRatio and measure token-weighted held-out
+        NLL and perplexity before and after training.
+      context: dev/01_race at cf8d171a3. Brief refreshed from current sources.
+      inputs:
+        - docs/race/race_feasabilty.md#83-wire-the-optimizer-and-evaluation
+        - examples/race-language-model/src/training.rs
+        - examples/race-language-model/src/data.rs
+        - examples/race-language-model/src/batch.rs
+        - examples/race-language-model/src/model.rs
+        - examples/race-language-model/src/main.rs
+        - examples/race-language-model/fixtures/documents.jsonl
+        - race/scripts/race-c05-train-smoke.py
+      scope:
+        - examples/race-language-model/src/training.rs
+        - examples/race-language-model/src/main.rs
+        - examples/race-language-model/src/evaluation.rs
+        - examples/race-language-model/src/lib.rs
+        - examples/race-language-model/src/model.rs
+        - race/scripts/race-c06-matched-smoke.py
+      acceptance: On identical verified train and validation windows with common trunk initialization, report matched seeds
+        and optimizer settings, actual update and token totals, and held-out NLL sum, count, token mean and perplexity.
+        Check independent aggregation and batching invariance, deterministic repeated workloads, and lower held-out NLL
+        after the fixed smoke budget.
+      constraints: Reuse C05 train_step and next_token_nll. One AdamW state per run; one update per batch. Use validation
+        only for held-out metrics and ensure both verified split loads agree on identity. No accumulation, snapshots or
+        cache yet. Run release Cargo only with four effective CPU workers.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEC06
+        rel: related
+      - file: STATE.yaml
+        id: RACEST049
+        rel: related
+      - {file: DECISIONS.yaml, id: RACEDEC018, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF025, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF026, rel: related}
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-04'
+            summary: Implemented validation-mode weighted NLL and accuracy, deterministic epoch order, persistent AdamW, and train-smoke
+              CLI reporting. The initial release Flex and autodiff suite passed 56 tests.
+          - stage: Q1
+            result: Failed
+            actor: main
+            date: '2026-12-04'
+            summary: Strict Clippy requires fixed-length epoch chunks in the deterministic-order fixture.
+            receipt: docs/race/evidence/RACEC06/RACEC06-Q1-c54f8efa5bd2.yaml
+            findings:
+              - RACEDEF026
+      - number: 2
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Use fixed-size chunks for the epoch test and pin the independently reconstructed seed-29 workload order and
+              target total in the verifier.
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Formatting, strict release Clippy with and without autodiff, feature isolation, and whitespace passed.
+            receipt: docs/race/evidence/RACEC06/RACEC06-Q1-29e553ace4ad.yaml
+          - stage: U1
+            result: Passed
+            actor: runner
+            date: '2026-12-04'
+            summary: 56 Flex and autodiff library tests passed, including seeded epoch replay, short tail, validation identity,
+              token-weighted aggregation, batch regrouping and decoder vocabulary rejection.
+            receipt: docs/race/evidence/RACEC06/RACEC06-U1-6e66587ff890.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Locked Flex and autodiff release build, regression of the one-step CLI and matched held-out smoke runs, then
+              plain Flex tests.
+            receipt: docs/race/evidence/RACEC06/RACEC06-I1-972e3023ec39.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-04'
+            summary: Independent review approved the matching candidate and replayed the release CLI, verifying all checks and the
+              fixed-order, token-weighted held-out results.
+            fingerprint: 5c578bf71aebcdce2d1e15fa739f2b5a151f05f12f203d16c94c625ad82096d9
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: RV2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Closed after independent review and acceptance checks.
+            fingerprint: 5c578bf71aebcdce2d1e15fa739f2b5a151f05f12f203d16c94c625ad82096d9

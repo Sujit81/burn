@@ -1,4 +1,4 @@
-//! Supervised next-token objective and one-step Flex training.
+//! Supervised next-token objective and Flex training.
 
 use burn::tensor::{Bool, DType, Int, Tensor, activation::log_softmax};
 use std::fmt;
@@ -141,7 +141,8 @@ mod step {
     use crate::{
         batch::{InputMode, TokenBatcher},
         config::RunConfig,
-        data::{DatasetSplit, load_prepared_split},
+        data::{DatasetSplit, PreparedSplit, PreparedWindow, load_prepared_split},
+        evaluation::{EvaluationMetrics, evaluate_split},
         model::Decoder,
     };
 
@@ -170,10 +171,7 @@ mod step {
         batch: &TokenBatch,
         learning_rate: f64,
     ) -> Result<StepMetrics, TrainingError> {
-        let lr_fp32 = learning_rate as f32;
-        if !lr_fp32.is_finite() || lr_fp32 <= 0.0 {
-            return Err(TrainingError::InvalidLearningRate);
-        }
+        check_learning_rate(learning_rate)?;
         if batch.supervised_count == 0 {
             return Err(TrainingError::NoSupervisedTargets);
         }
@@ -241,6 +239,14 @@ mod step {
         })
     }
 
+    fn check_learning_rate(learning_rate: f64) -> Result<(), TrainingError> {
+        let lr_fp32 = learning_rate as f32;
+        if !lr_fp32.is_finite() || lr_fp32 <= 0.0 {
+            return Err(TrainingError::InvalidLearningRate);
+        }
+        Ok(())
+    }
+
     fn finite_gradients(model: &Decoder, gradients: &GradientsParams) -> Tensor<1, Bool> {
         struct Finite<'a> {
             gradients: &'a GradientsParams,
@@ -305,6 +311,168 @@ mod step {
         data: &Path,
         options: PreparedStepOptions,
     ) -> Result<PreparedStepReport, Box<dyn Error>> {
+        let (split, batcher) = load_training(config, data)?;
+        if options.batch_size == 0 || options.batch_size > split.windows.len() {
+            return Err(format!(
+                "batch size {} must be in 1..={} for the verified train split",
+                options.batch_size,
+                split.windows.len()
+            )
+            .into());
+        }
+        let mut order =
+            TrainingOrder::new(split.windows.len(), options.batch_size, options.data_seed);
+        let (_, indices) = order.next_batch();
+        let windows = select_windows(&split, indices);
+        let mut model = init_decoder(config, options)?;
+        let mut optimizer = AdamWConfig::new().init();
+        let (input_count, metrics) = update_windows(
+            &mut model,
+            &mut optimizer,
+            &batcher,
+            &windows,
+            options.learning_rate,
+        )?;
+        let selected_windows = windows.iter().copied().map(window_identity).collect();
+        Ok(PreparedStepReport {
+            config: config.clone(),
+            manifest_sha256: split.manifest_sha256,
+            tokenizer_sha256: split.tokenizer_sha256,
+            options,
+            selected_windows,
+            window_width: split.max_targets,
+            input_count,
+            optimizer_steps: 1,
+            metrics,
+        })
+    }
+
+    /// A fixed update budget and the batch capacities used for training and evaluation.
+    #[derive(Clone, Copy, Serialize)]
+    #[serde(crate = "burn::serde")]
+    pub struct PreparedSmokeOptions {
+        #[serde(flatten)]
+        pub step: PreparedStepOptions,
+        pub updates: usize,
+        pub eval_batch_size: usize,
+    }
+
+    /// Ordered workload and pre-update loss for one optimizer step.
+    #[derive(Serialize)]
+    #[serde(crate = "burn::serde")]
+    pub struct SmokeStep {
+        pub step: usize,
+        pub epoch: usize,
+        pub selected_windows: Vec<SelectedWindow>,
+        pub input_count: usize,
+        #[serde(flatten)]
+        pub metrics: StepMetrics,
+    }
+
+    /// Matched training workload and held-out metrics for one decoder run.
+    #[derive(Serialize)]
+    #[serde(crate = "burn::serde")]
+    pub struct PreparedSmokeReport {
+        pub config: RunConfig,
+        pub manifest_sha256: String,
+        pub tokenizer_sha256: String,
+        #[serde(flatten)]
+        pub options: PreparedSmokeOptions,
+        pub optimizer: &'static str,
+        pub optimizer_config: AdamWConfig,
+        pub optimizer_steps: usize,
+        pub window_width: usize,
+        pub trained_input_count: usize,
+        pub trained_supervised_count: usize,
+        pub steps: Vec<SmokeStep>,
+        pub validation_windows: Vec<SelectedWindow>,
+        pub initial_validation: EvaluationMetrics,
+        pub final_validation: EvaluationMetrics,
+    }
+
+    /// Compare initial and trained validation loss for a fixed local optimizer workload.
+    ///
+    /// Shuffles the train shard once per epoch from the data seed. Each epoch uses all windows
+    /// in order, including a short final batch, before reshuffling for the next epoch. Training
+    /// stops at the requested update count. Validation runs before and after those updates.
+    pub fn train_prepared_smoke(
+        config: &RunConfig,
+        data: &Path,
+        options: PreparedSmokeOptions,
+    ) -> Result<PreparedSmokeReport, Box<dyn Error>> {
+        let step_options = options.step;
+        if options.updates == 0 || step_options.batch_size == 0 || options.eval_batch_size == 0 {
+            return Err("updates and train/evaluation batch sizes must be positive".into());
+        }
+        check_learning_rate(step_options.learning_rate)?;
+        let (train, batcher) = load_training(config, data)?;
+        let validation = load_prepared_split(data, DatasetSplit::Validation)?;
+        check_validation_identity(&train, &validation)?;
+        let mut steps = Vec::new();
+        steps
+            .try_reserve_exact(options.updates)
+            .map_err(|error| format!("cannot reserve the optimizer step report: {error}"))?;
+
+        let mut model = init_decoder(config, step_options)?;
+        let optimizer_config = AdamWConfig::new();
+        let mut optimizer = optimizer_config.init();
+        let initial_validation =
+            evaluate_split(&model, &validation, &batcher, options.eval_batch_size)?;
+        let mut order = TrainingOrder::new(
+            train.windows.len(),
+            step_options.batch_size,
+            step_options.data_seed,
+        );
+        let mut trained_input_count = 0usize;
+        let mut trained_supervised_count = 0usize;
+        for step in 1..=options.updates {
+            let (epoch, indices) = order.next_batch();
+            let windows = select_windows(&train, indices);
+            let (input_count, metrics) = update_windows(
+                &mut model,
+                &mut optimizer,
+                &batcher,
+                &windows,
+                step_options.learning_rate,
+            )?;
+            trained_input_count = trained_input_count
+                .checked_add(input_count)
+                .ok_or("training input count overflow")?;
+            trained_supervised_count = trained_supervised_count
+                .checked_add(metrics.supervised_count)
+                .ok_or("training supervised count overflow")?;
+            steps.push(SmokeStep {
+                step,
+                epoch,
+                selected_windows: windows.iter().copied().map(window_identity).collect(),
+                input_count,
+                metrics,
+            });
+        }
+        let final_validation =
+            evaluate_split(&model, &validation, &batcher, options.eval_batch_size)?;
+        Ok(PreparedSmokeReport {
+            config: config.clone(),
+            manifest_sha256: train.manifest_sha256,
+            tokenizer_sha256: train.tokenizer_sha256,
+            options,
+            optimizer: "adamw",
+            optimizer_config,
+            optimizer_steps: steps.len(),
+            window_width: train.max_targets,
+            trained_input_count,
+            trained_supervised_count,
+            steps,
+            validation_windows: validation.windows.iter().map(window_identity).collect(),
+            initial_validation,
+            final_validation,
+        })
+    }
+
+    fn load_training(
+        config: &RunConfig,
+        data: &Path,
+    ) -> Result<(PreparedSplit, TokenBatcher), Box<dyn Error>> {
         config.validate()?;
         let split = load_prepared_split(data, DatasetSplit::Train)?;
         if split.vocab_size != config.model.vocab_size {
@@ -321,55 +489,184 @@ mod step {
             )
             .into());
         }
-        if options.batch_size == 0 || options.batch_size > split.windows.len() {
-            return Err(format!(
-                "batch size {} must be in 1..={} for the verified train split",
-                options.batch_size,
-                split.windows.len()
-            )
-            .into());
-        }
-        let mut order: Vec<_> = (0..split.windows.len()).collect();
-        order.shuffle(&mut StdRng::seed_from_u64(options.data_seed));
-        let windows: Vec<_> = order[..options.batch_size]
-            .iter()
-            .map(|&index| &split.windows[index])
-            .collect();
-        let device = Device::flex().autodiff();
-        let batch = TokenBatcher {
+        let batcher = TokenBatcher {
             width: split.max_targets,
             vocab_size: config.model.vocab_size,
             pad_id: split.special_ids.pad,
             input_mode: InputMode::Paired,
+        };
+        Ok((split, batcher))
+    }
+
+    fn check_validation_identity(
+        train: &PreparedSplit,
+        validation: &PreparedSplit,
+    ) -> Result<(), &'static str> {
+        if train.manifest_sha256 != validation.manifest_sha256
+            || train.tokenizer_sha256 != validation.tokenizer_sha256
+            || train.vocab_size != validation.vocab_size
+            || train.special_ids != validation.special_ids
+            || train.max_targets != validation.max_targets
+        {
+            return Err("validation split dataset identity differs from the train split");
         }
-        .collate(&windows, &device)?;
-        let mut model = Decoder::init(config, &device, options.weight_seed, options.plane_seed)?;
-        let mut optimizer = AdamWConfig::new().init();
-        let metrics = train_step(&mut model, &mut optimizer, &batch, options.learning_rate)?;
-        Ok(PreparedStepReport {
-            config: config.clone(),
-            manifest_sha256: split.manifest_sha256,
-            tokenizer_sha256: split.tokenizer_sha256,
-            options,
-            selected_windows: windows
-                .iter()
-                .map(|row| SelectedWindow {
-                    document_id: row.document_id.clone(),
-                    start: row.start,
-                })
-                .collect(),
-            window_width: split.max_targets,
-            input_count: batch.input_count,
-            optimizer_steps: 1,
-            metrics,
-        })
+        Ok(())
+    }
+
+    fn init_decoder(
+        config: &RunConfig,
+        options: PreparedStepOptions,
+    ) -> Result<Decoder, ModelError> {
+        Decoder::init(
+            config,
+            &Device::flex().autodiff(),
+            options.weight_seed,
+            options.plane_seed,
+        )
+    }
+
+    fn update_windows(
+        model: &mut Decoder,
+        optimizer: &mut ModuleOptimizer,
+        batcher: &TokenBatcher,
+        windows: &[&PreparedWindow],
+        learning_rate: f64,
+    ) -> Result<(usize, StepMetrics), Box<dyn Error>> {
+        let batch = batcher.collate(windows, &model.device())?;
+        let metrics = train_step(model, optimizer, &batch, learning_rate)?;
+        Ok((batch.input_count, metrics))
+    }
+
+    fn select_windows<'a>(split: &'a PreparedSplit, indices: &[usize]) -> Vec<&'a PreparedWindow> {
+        indices.iter().map(|&index| &split.windows[index]).collect()
+    }
+
+    fn window_identity(window: &PreparedWindow) -> SelectedWindow {
+        SelectedWindow {
+            document_id: window.document_id.clone(),
+            start: window.start,
+        }
+    }
+
+    struct TrainingOrder {
+        rng: StdRng,
+        indices: Vec<usize>,
+        batch_size: usize,
+        offset: usize,
+        epoch: usize,
+    }
+
+    impl TrainingOrder {
+        fn new(windows: usize, batch_size: usize, seed: u64) -> Self {
+            let mut rng = StdRng::seed_from_u64(seed);
+            let mut indices: Vec<_> = (0..windows).collect();
+            indices.shuffle(&mut rng);
+            Self {
+                rng,
+                indices,
+                batch_size,
+                offset: 0,
+                epoch: 1,
+            }
+        }
+
+        fn next_batch(&mut self) -> (usize, &[usize]) {
+            if self.offset == self.indices.len() {
+                for (index, item) in self.indices.iter_mut().enumerate() {
+                    *item = index;
+                }
+                self.indices.shuffle(&mut self.rng);
+                self.offset = 0;
+                self.epoch += 1;
+            }
+            let start = self.offset;
+            self.offset = start
+                .saturating_add(self.batch_size)
+                .min(self.indices.len());
+            (self.epoch, &self.indices[start..self.offset])
+        }
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+        use crate::data::SpecialIds;
+
+        #[test]
+        fn seeded_order_replays_and_keeps_each_epoch_tail() {
+            let schedule = |seed| {
+                let mut order = TrainingOrder::new(5, 2, seed);
+                (0..7)
+                    .map(|_| {
+                        let (epoch, indices) = order.next_batch();
+                        (epoch, indices.to_vec())
+                    })
+                    .collect::<Vec<_>>()
+            };
+            let steps = schedule(17);
+            assert_eq!(steps, schedule(17));
+            assert_ne!(steps, schedule(18));
+            assert_eq!(
+                steps
+                    .iter()
+                    .map(|(epoch, indices)| (*epoch, indices.len()))
+                    .collect::<Vec<_>>(),
+                [(1, 2), (1, 2), (1, 1), (2, 2), (2, 2), (2, 1), (3, 2)]
+            );
+            for epoch in steps[..6].as_chunks::<3>().0 {
+                let mut indices = epoch
+                    .iter()
+                    .flat_map(|(_, rows)| rows.iter().copied())
+                    .collect::<Vec<_>>();
+                indices.sort_unstable();
+                assert_eq!(indices, [0, 1, 2, 3, 4]);
+            }
+        }
+
+        #[test]
+        fn validation_identity_covers_provenance_and_batch_geometry() {
+            let split = || PreparedSplit {
+                manifest_sha256: "manifest".into(),
+                tokenizer_sha256: "tokenizer".into(),
+                vocab_size: 8,
+                special_ids: SpecialIds {
+                    pad: 0,
+                    bos: 1,
+                    eos: 2,
+                },
+                max_targets: 4,
+                windows: Vec::new(),
+            };
+            let train = split();
+            assert!(check_validation_identity(&train, &split()).is_ok());
+            for validation in [
+                PreparedSplit {
+                    manifest_sha256: "other".into(),
+                    ..split()
+                },
+                PreparedSplit {
+                    tokenizer_sha256: "other".into(),
+                    ..split()
+                },
+                PreparedSplit {
+                    vocab_size: 9,
+                    ..split()
+                },
+                PreparedSplit {
+                    max_targets: 5,
+                    ..split()
+                },
+            ] {
+                assert!(check_validation_identity(&train, &validation).is_err());
+            }
+        }
     }
 }
 
 #[cfg(feature = "autodiff")]
 pub use step::{
-    PreparedStepOptions, PreparedStepReport, SelectedWindow, StepMetrics, train_prepared_step,
-    train_step,
+    PreparedSmokeOptions, PreparedSmokeReport, PreparedStepOptions, PreparedStepReport,
+    SelectedWindow, SmokeStep, StepMetrics, train_prepared_smoke, train_prepared_step, train_step,
 };
 
 #[cfg(test)]

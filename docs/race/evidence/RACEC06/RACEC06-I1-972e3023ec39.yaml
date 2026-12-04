@@ -1,0 +1,26 @@
+schema_version: 1
+requirement_id: RACEC06
+stage: I1
+argv:
+- bash
+- -euc
+- cargo +stable build --release --offline --locked -p race-language-model --features
+  flex,autodiff && python3 -B race/scripts/race-c05-train-smoke.py && python3 -B race/scripts/race-c06-matched-smoke.py
+  && cargo +stable test --release --offline --locked -p race-language-model --features
+  flex --lib -- --test-threads=4
+cwd: .
+started: '2026-12-04T16:22:20.706988+00:00'
+duration_seconds: 7.965
+candidate:
+  revision: cf8d171a399f136d066abbadec97a392bdb87587
+  fingerprint: 5c578bf71aebcdce2d1e15fa739f2b5a151f05f12f203d16c94c625ad82096d9
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEC06/RACEC06-I1-972e3023ec39.log
+log_sha256: 26330715064847cc183c39009e404033d9a5008cfbd4b69c9b15d4db555bf2d6

@@ -364,6 +364,8 @@ The FP32 Flex decoder uses a shared embedding, RMS pre-normalization with epsilo
 
 The `train-step` entry point runs one AdamW update on verified local training windows. It reports their document IDs and offsets, dataset and tokenizer digests, architecture, learning rate, loss sum and mean, supervised count, and the three seeds. The objective masks logits and target IDs before scoring and uses the host collation count. The optimizer checks target/input consistency and finite gradients before updating. The fixture exercises both PaperRatio scale profiles and Exact on matched inputs. [Training implementation](../../examples/race-language-model/src/training.rs) · [Release verifier](../../race/scripts/race-c05-train-smoke.py) · [RACEDEC017](DECISIONS.yaml)
 
+The `train-smoke` entry point retains one AdamW state and uses a new seeded training permutation each epoch, including its short tail. It compares initial and trained models on the same verified validation windows. The release fixture used split seed 17, window width 4, and data, weight and plane seeds 29, 42 and 99. Both profiles took 16 updates over the same 456 supervised training targets at learning rate `0.001`. Across 11 held-out targets, Exact reduced mean NLL from `4.22937` to `2.16208` and perplexity from `68.67372` to `8.68916`. Fixed PaperRatio reduced mean NLL from `4.21746` to `2.16577` and perplexity from `67.86068` to `8.72131`. Regrouping held-out windows reproduced the token-weighted metrics. [Evaluation](../../examples/race-language-model/src/evaluation.rs) · [RACEDEC018](DECISIONS.yaml) · [Matched release receipt](evidence/RACEC06/RACEC06-I1-972e3023ec39.yaml)
+
 ## 9. Artifact, conversion and resume procedure
 
 ### 9.1 Bundle layout and publication within a run

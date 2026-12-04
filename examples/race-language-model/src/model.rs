@@ -114,6 +114,10 @@ pub struct Decoder {
 }
 
 impl Decoder {
+    pub(crate) fn model_config(&self) -> &ModelConfig {
+        &self.config.model
+    }
+
     /// Device hosting the decoder and its rotary frequencies.
     pub fn device(&self) -> Device {
         self.rope.freq_complex.device()
