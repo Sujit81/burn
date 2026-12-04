@@ -1995,15 +1995,43 @@ phases:
         requirement: Release and handoff
         acceptance_evidence_required: Document working commands, validated feature matrix, linked open defects and
           artifacts. Cite measured serving/kernel gates for claims in those areas.
-        status: Planned
+        status: Verified
         sources:
           - race_feasabilty.md#12-delivery-sequence-evidence-and-gono-go-points
+          - release.md
         refs:
+          - {file: WORK_LOG.yaml, id: RACEW043, rel: related}
+          - {file: DECISIONS.yaml, id: RACEDEC044, rel: related}
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH04, rel: related}
+          - {file: DEFECTS.yaml, id: RACEDEF057, rel: defect}
           - file: IMPLEMENTATION_TRACKER.yaml
             id: RACEE05
             rel: depends_on
           - file: IMPLEMENTATION_TRACKER.yaml
             id: RACEI01
             rel: depends_on
-        implementation: []
-        verification: []
+        implementation:
+          - ref: docs/race/release.md
+            summary: Runnable release build, checked fixture, resume, export, generation and loopback JSON/SSE.
+          - ref: docs/race/evidence/RACEI04/HANDOFF.yaml
+            summary: Structured capabilities, qualified claims, and open defects with provenance links.
+        verification:
+          - ref: docs/race/evidence/RACEI04/RACEI04-U1-8ab7de3be7e2.yaml
+            command: Command recorded in U1 receipt
+            result: Passed
+            scope: 135 library tests and one cache comparator test passed in the release native Flex/autodiff/service feature
+              graph.
+          - ref: docs/race/evidence/RACEI04/RACEI04-Q1-3294a8511666.yaml
+            command: Validate project records, evidence and runbook links, and Bash command syntax.
+            result: Passed
+          - ref: docs/race/evidence/RACEI04/RACEI04-I1-b7d21db11287.yaml
+            command: Run the published release Bash blocks with a fresh fixture and replay the listener pressure regression.
+            result: Passed
+            scope: Two epochs and 332 supervised targets produced a verified export. All three CLI readouts and both loopback responses agreed. Listener and fail-fast regression probes passed.
+          - ref: evidence/RACEI04/HANDOFF.yaml
+            command: Verify the exact runbook, executable and artifact identities against the current supported scope and outstanding bug records.
+            result: Passed
+          - ref: WORK_LOG.yaml
+            command: python3 -B docs/race/workflow.py gate RACEI04
+            result: Passed
+            scope: Independent review and closure gate.

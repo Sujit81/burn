@@ -1,0 +1,65 @@
+schema_version: 1
+requirement_id: RACEI04
+stage: Q1
+argv:
+- bash
+- -euc
+- 'python3 -B docs/race/workflow.py check
+
+  git diff --check
+
+  python3 -B - <<"PY"
+
+  from pathlib import Path
+
+  import re
+
+  import subprocess
+
+  import yaml
+
+
+  runbook = Path("docs/race/release.md")
+
+  source = runbook.read_text()
+
+  blocks = re.findall(r"^`{3}bash\n(.*?)^`{3}$", source, re.M | re.S)
+
+  assert len(blocks) == 2
+
+  subprocess.run(["bash", "-n"], input="\n".join(blocks), text=True, check=True)
+
+  assert all((runbook.parent / link).is_file() for link in re.findall(r"\]\(([^)]+)\)",
+  source))
+
+  p = Path("docs/race/evidence/RACEI04/HANDOFF.yaml")
+
+  notes = yaml.safe_load(p.read_bytes())
+
+  assert (p.parent / notes["runbook"]).resolve() == runbook.resolve()
+
+  rows = [*notes["delivery"].values(), *notes["claims"].values(), *notes["outstanding"]]
+
+  assert all((p.parent / link).is_file() for row in rows for link in row["evidence"])
+
+  assert {row["id"] for row in notes["outstanding"]} == {"RACEDEF006", "RACEDEF054"}
+
+  print("Shell blocks and all local handoff links verified.")
+
+  PY'
+cwd: .
+started: '2026-12-04T21:18:05.466773+00:00'
+duration_seconds: 1.267
+candidate:
+  revision: 73aa8117af6921509b5f06b2137d9d7337cf769e
+  fingerprint: bdf1051362b13898a1fb42b2ce01149cea481be9386a902db63c06910ac78ca0
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI04/RACEI04-Q1-3294a8511666.log
+log_sha256: 9369a75a7de5f158a6ef4930aa0d938eee2628d0205a4ec46a1aa998ef175620

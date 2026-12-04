@@ -855,6 +855,7 @@ defects:
     verification:
       - {ref: evidence/RACEF04/RACEF04-Q1-d7c7977773f1.yaml, result: Passed}
       - {ref: evidence/RACEF04/RACEF04-I1-ee27b9ac0303.yaml, result: Passed}
+      - {ref: evidence/RACEI04/RACEI04-I1-b7d21db11287.yaml, result: Passed}
     resolution: Enable the Tokio timer driver and verify health after bounded descriptor pressure subsides.
     refs:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEF04, rel: affects}
@@ -1301,3 +1302,24 @@ defects:
     refs:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI02, rel: affects}
       - {file: WORK_LOG.yaml, id: RACEW041, rel: related}
+  - id: RACEDEF057
+    summary: The draft handoff could continue after a failed command in a shell without errexit.
+    status: Verified
+    severity: Low
+    owner: main
+    reported_on: '2026-12-05'
+    affected_revision: 73aa8117af6921509b5f06b2137d9d7337cf769e
+    steps_to_reproduce:
+      - Run a failing cmp followed by printf in an ordinary Bash shell as in the draft smoke instructions.
+      - Repeat the same commands with Bash errexit enabled.
+    expected: A failed parity check stops the smoke sequence and returns a failing status.
+    observed: Ordinary Bash continued and returned status 0. Bash with errexit stopped at cmp and returned status 1.
+    diagnosis: The documented workflow assumed its shell used the same fail-fast option as the formal extraction command.
+    fix_ref: docs/race/release.md
+    regression_test: Execute the documented blocks with Bash errexit and verify a failing parity command stops that shell.
+    resolution: Start the documented command sequence in a fresh bash -e shell.
+    verification:
+      - {ref: evidence/RACEI04/RACEI04-I1-b7d21db11287.yaml, result: Passed}
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI04, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW043, rel: related}

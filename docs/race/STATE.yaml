@@ -24,14 +24,17 @@ current:
   branch: dev/01_race
   baseline_revision: 656169cb1
   phase: I
-  status: Active
+  status: Blocked
   refs:
     - file: STATE.yaml
-      id: RACEST131
+      id: RACEST134
       rel: head
     - file: IMPLEMENTATION_TRACKER.yaml
       id: RACEI04
-      rel: next
+      rel: related
+    - file: IMPLEMENTATION_TRACKER.yaml
+      id: RACEH04
+      rel: related
 trail:
   - id: RACEST001
     date: '2026-12-04'
@@ -1905,3 +1908,49 @@ trail:
         id: RACEI03
         rel: records
       - {file: DECISIONS.yaml, id: RACEDEC044, rel: related}
+  - id: RACEST132
+    date: '2026-12-05'
+    status: Active
+    summary: Opened RACEW043 for Release handoff and verified commands on the sequential branch.
+    changes:
+      - requirement_id: RACEI04
+        status: In progress
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW043
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI04
+        rel: records
+  - id: RACEST133
+    date: '2026-12-05'
+    status: Active
+    summary: Implemented RACEI04 and recorded its artifacts.
+    changes:
+      - requirement_id: RACEI04
+        status: Implemented
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW043
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI04
+        rel: records
+  - id: RACEST134
+    date: '2026-12-05'
+    status: Blocked
+    summary: Verified the CPU release handoff. GPU qualification and measurement under RACEH04 remain the sole blocked requirement.
+    changes:
+      - requirement_id: RACEI04
+        status: Verified
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW043
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI04
+        rel: records
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH04, rel: related}
+      - {file: DECISIONS.yaml, id: RACEDEC044, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF054, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF057, rel: related}

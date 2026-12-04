@@ -688,6 +688,8 @@ Use the example package's Flex, formatting, Clippy and offline integration check
 
 ### Run the first-delivery example
 
+Use the [release handoff](release.md) for the full sequence through two training epochs, verified model export, generation and loopback serving. The shorter example below shows the first-delivery commands.
+
 Run these commands from the repository root with fresh output directories. The fixture is a small whitespace vocabulary. `train-epochs` uses the default PaperRatio configuration and publishes a resumable checkpoint, and `export-model` publishes the model-only input to plain Flex generation.
 
 ~~~sh
@@ -704,10 +706,10 @@ cargo +stable run --release --offline --locked -p race-language-model --features
   generate --model target/race-demo-export --prompt "red blue" --max-new-tokens 8 --greedy
 ~~~
 
-`train-smoke` measures held-out loss before and after a fixed number of updates. The generation verifier compares each tested cached greedy result to an ordinary full-prefix baseline from the same export. The exact-attention cached comparator and runtime measurements are planned for the follow-up phases. [Training fixture](../../race/scripts/race-c06-matched-smoke.py) · [Generation verifier](../../race/scripts/race-e05-generate-smoke.py) · [Roadmap](tasks.md)
+`train-smoke` measures held-out loss before and after a fixed number of updates. The generation verifier compares each tested cached greedy result to an ordinary full-prefix baseline from the same export. F05 and I02 report the Exact cache comparison and runtime measurements. [Training fixture](../../race/scripts/race-c06-matched-smoke.py) · [Generation verifier](../../race/scripts/race-e05-generate-smoke.py) · [Serving evidence](evidence/RACEF05/FLEX_SERVING.yaml) · [Cache evidence](evidence/RACEI02/FLEX_CACHE.yaml)
 
 ## Review verification
 
 - The branch's existing Flex suites completed with 1,951 tensor and 748 autodiff tests passed, 20 ignored and zero failures.
 - An independent small scalar check compared the two equations with full and chunked evaluation, finite-differenced the prefix backward in both modes, and checked the factored corner distribution against explicit softmax.
-- These checks cover the current branch and the proposed equations. The RACE module, training run, cache kernels, and performance results are implementation milestones. The expanded plan also checks the current Burn contracts for rotary positions, padded cross-entropy, gradient accumulation, file checkpoints, and bottom-right exact-attention alignment.
+- These checks record the original design verification. The release handoff links the current implementation, training, cache and service checks. [Release handoff](release.md)

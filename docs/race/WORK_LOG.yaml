@@ -4714,3 +4714,111 @@ cards:
             date: '2026-12-05'
             summary: Closed after independent review and acceptance checks.
             fingerprint: 5b33d96cdd71129e0a2221ded4be1f6876399e9321f88d630b39a8a93eb5abd3
+  - id: RACEW043
+    requirement_id: RACEI04
+    owner: main
+    base_revision: 73aa8117af6921509b5f06b2137d9d7337cf769e
+    brief:
+      goal: Deliver an executable handoff for the experimental RACE implementation from training to cache inference and
+        loopback service.
+      context: dev/01_race at 73aa8117a. Brief refreshed from current sources.
+      inputs:
+        - docs/race/evidence/RACEI03/EXPANSION.yaml
+        - docs/race/evidence/RACEH03/CAPABILITIES.yaml
+        - docs/race/evidence/RACEH04/HARDWARE.yaml
+        - docs/race/evidence/RACEF05/FLEX_SERVING.yaml
+        - docs/race/evidence/RACEG03/FLEX_TRAINING.yaml
+        - docs/race/evidence/RACEI01/FLEX_QUALITY.yaml
+        - docs/race/evidence/RACEI02/FLEX_CACHE.yaml
+        - docs/race/DEFECTS.yaml
+        - examples/race-language-model/src/main.rs
+        - examples/race-language-model/src/service.rs
+        - race/scripts/race-f04-service-smoke.py
+      scope:
+        - docs/race/release.md
+        - docs/race/evidence/RACEI04/HANDOFF.yaml
+        - docs/race/STATE.yaml
+        - docs/race/tasks.md
+        - docs/race/race_feasabilty.md
+      acceptance: Run the published release build, prepare data, train and resume, export, verify composed/native/Auto generation
+        and loopback JSON/SSE. Link supported feature combination, measurement and quality boundaries, open defects, provenance
+        and reproducible evidence.
+      constraints: Use verified local Flex CPU and four effective workers. Keep artifacts in target and tracking under docs/race.
+        Do not publish a tag or claim GPU qualification. Preserve experimental release scope accepted in RACEDEC044.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI04
+        rel: related
+      - file: STATE.yaml
+        id: RACEST132
+        rel: related
+      - {file: DECISIONS.yaml, id: RACEDEC044, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF057, rel: related}
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Published an executable release runbook and YAML inventory with scoped supported features, open defects, linked
+              benchmarks and two-shell-block smoke procedure.
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Validate project records, runbook and inventory links, shell blocks and whitespace.
+            receipt: docs/race/evidence/RACEI04/RACEI04-Q1-3294a8511666.yaml
+          - stage: U1
+            result: Passed
+            actor: runner
+            date: '2026-12-05'
+            summary: Release native Flex/autodiff/service all-target suite passed 135 library tests and the cache comparator test.
+            receipt: docs/race/evidence/RACEI04/RACEI04-U1-8ab7de3be7e2.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Execute the exact published release build and handoff blocks, verify Bash stops on failed parity, and replay
+              the full listener recovery smoke.
+            receipt: docs/race/evidence/RACEI04/RACEI04-I1-b7d21db11287.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-05'
+            summary: Independent reviewer verified exact runbook and inventory hashes, all release artifact identities and parsed
+              reports. Replayed all three readouts, loopback JSON/SSE and the child listener pressure recovery, and confirmed documented
+              outstanding scope.
+            fingerprint: bdf1051362b13898a1fb42b2ce01149cea481be9386a902db63c06910ac78ca0
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: RV2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Closed after independent review and acceptance checks.
+            fingerprint: bdf1051362b13898a1fb42b2ce01149cea481be9386a902db63c06910ac78ca0

@@ -1,0 +1,88 @@
+schema_version: 1
+requirement_id: RACEI04
+reviewed_revision: 73aa8117af6921509b5f06b2137d9d7337cf769e
+branch: dev/01_race
+scope: Experimental RACE example for the verified CPU configurations.
+runbook: ../../release.md
+build:
+  package: race-language-model
+  profile: release
+  tested_features: [native-flex, autodiff, service]
+  dependency_mode: Offline and locked
+  cpu_workers: 4
+release_smoke:
+  receipt: RACEI04-I1-b7d21db11287.yaml
+  runbook_sha256: 83931561708046e0bdeafebfa6012cf9da4aaa1dbcc9d1be251ebde79f157c5d
+  executable_sha256: 10b71e6924e2414ca236acaa234b00af3cb5b4ff453c202bbe6e7459da55aad8
+  prepared_manifest_sha256: 8f1789ad17b7cdb9cec52b9fccac26785f2b550fc9a401bc6853877507dfdbe4
+  trained_checkpoint_manifest_sha256: 0e2b180ff8d068e586186a5bf5452cc53f47828aca241bb326d9820b24c920a2
+  resumed_checkpoint_manifest_sha256: 40acb60768cfd5dd10cd198eec7cd70ae3966bdf617a5b8df9ca581e321f97e5
+  export_manifest_sha256: 04bba53e25f6804522c9fa20240808239aaa8b102959a4ad80cfa13cb60cb7c3
+  completed_epochs: 2
+  supervised_targets: 332
+  optimizer_steps: 4
+  generation:
+    profile: paper-ratio-fixed
+    cli_report_sha256: f19d6f36219d1a481f1bde963c329da903cda0d39119a05e6fa9c989bada6c39
+    generated_ids: [41, 29, 4, 4]
+    stop_reason: token_limit
+    matching_reports: [composed, native-flex, auto, loopback JSON, loopback SSE]
+  release_probe_results:
+    fail_fast_parity_rejection: Passed
+    listener_descriptor_pressure_recovery: Passed
+delivery:
+  train_and_resume:
+    route: Flex FP32 composed training and epoch checkpoint resume.
+    artifacts: Prepared data, tokenizer, full epoch checkpoints and a verified model-only export live under the run's target directory.
+    evidence:
+      - ../RACEC06/RACEC06-I1-972e3023ec39.yaml
+      - ../RACED02/RACED02-I1-96a9c35e660d.yaml
+  inference_and_serve:
+    route: Composed and native Flex FP32 cached prefill and decode, plus loopback JSON and SSE with a bounded scheduler.
+    selection: The verified model retains its selected readout. Auto selects by feature availability and keeps the saved attention profile.
+    evidence:
+      - ../RACEE05/RACEE05-I1-1be784df39b0.yaml
+      - ../RACEF04/RACEF04-I1-ee27b9ac0303.yaml
+      - ../RACEH03/CAPABILITIES.yaml
+      - ../RACEH03/RACEH03-I1-3f3be7270e61.yaml
+  native_exact_transfer:
+    route: Matching Burn-native topology and preserved tokenizer, with bitwise parity for common projection probes.
+    evidence:
+      - ../RACED04/RACED04-I1-26a17b8e80da.yaml
+  cubecl_cpu:
+    route: Direct unfused FP32 projected-context training support.
+    evidence:
+      - ../RACEG04/CUBECL_CPU.yaml
+claims:
+  quality:
+    interpretation: Report matched synthetic perplexity and weak paired retrieval for both families at the tested budget.
+    evidence:
+      - ../RACEI01/FLEX_QUALITY.yaml
+  performance:
+    interpretation: Report sampled Flex CPU results per training, prefill, append or serving workload, with logical cutoffs distinct from observed peak RSS.
+    evidence:
+      - ../RACEF05/FLEX_SERVING.yaml
+      - ../RACEI02/FLEX_TRAINING.yaml
+      - ../RACEI02/FLEX_CACHE.yaml
+  expansion:
+    interpretation: Keep causal equal-head full-prefix FP32. Qualify a concrete target against the relevant gates before expanding support.
+    evidence:
+      - ../RACEI03/EXPANSION.yaml
+outstanding:
+  - id: RACEDEF006
+    status: Open
+    scope: Serial outer streams in the generic composed Flex FP32 prefix scan.
+    evidence:
+      - ../RACEG03/FLEX_TRAINING.yaml
+  - id: RACEDEF054
+    status: Open
+    requirement_id: RACEH04
+    scope: GPU hardware and cache route qualification.
+    evidence:
+      - ../RACEH04/HARDWARE.yaml
+refs:
+  - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI04, rel: records}
+  - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH04, rel: related}
+  - {file: DECISIONS.yaml, id: RACEDEC044, rel: related}
+  - {file: DEFECTS.yaml, id: RACEDEF006, rel: related}
+  - {file: DEFECTS.yaml, id: RACEDEF054, rel: related}

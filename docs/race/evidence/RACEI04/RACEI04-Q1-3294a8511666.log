@@ -1,0 +1,7 @@
+status: Passed
+requirements: 43
+defects: 56
+decisions: 44
+events: 133
+cards: 43
+Shell blocks and all local handoff links verified.

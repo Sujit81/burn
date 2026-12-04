@@ -1,0 +1,60 @@
+schema_version: 1
+requirement_id: RACEI04
+stage: I1
+argv:
+- bash
+- -euc
+- 'python3 -B - <<"RACE_DOC_CHECK"
+
+  from hashlib import sha256
+
+  from pathlib import Path
+
+  import re
+
+  import subprocess
+
+
+  runbook = Path("docs/race/release.md").read_bytes()
+
+  print("Runbook SHA256", sha256(runbook).hexdigest(), flush=True)
+
+  blocks = re.findall(r"^`{3}bash\n(.*?)^`{3}$", runbook.decode(), re.M | re.S)
+
+  assert len(blocks) == 2 and b"`bash -e`" in runbook
+
+  failed = subprocess.run(["bash", "-e", "-c", "cmp <(printf a) <(printf b) >/dev/null;
+  printf unexpected"], capture_output=True)
+
+  assert failed.returncode == 1 and not failed.stdout
+
+  print("Fail-fast shell stopped on the negative parity probe.", flush=True)
+
+  subprocess.run(["bash", "-e", "-c", "\n".join(blocks)], check=True)
+
+  RACE_DOC_CHECK
+
+  release_regression=$(mktemp -d target/race-i04-listener.XXXXXX)
+
+  cp -- target/release/race-language-model "$release_regression/training"
+
+  python3 -B race/scripts/race-f04-service-smoke.py "$release_regression/training"
+  target/release/race-language-model
+
+  sha256sum target/release/race-language-model'
+cwd: .
+started: '2026-12-04T21:19:43.167801+00:00'
+duration_seconds: 1.976
+candidate:
+  revision: 73aa8117af6921509b5f06b2137d9d7337cf769e
+  fingerprint: bdf1051362b13898a1fb42b2ce01149cea481be9386a902db63c06910ac78ca0
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI04/RACEI04-I1-b7d21db11287.log
+log_sha256: 9d714f308f8039b6728e6b32fdad1284df5b4a40b17e5228384020859d8ce251
