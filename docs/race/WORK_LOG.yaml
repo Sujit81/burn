@@ -1457,3 +1457,131 @@ cards:
             date: '2026-12-04'
             summary: Closed after independent review and acceptance checks.
             fingerprint: 2c72cd3653cf294889f1ad7aaa663169702a0338354efd00e6f781016f0b73e6
+  - id: RACEW014
+    requirement_id: RACEC05
+    owner: main
+    base_revision: a8a4572279758a18a5a4cf9b88c86cd93e0bda4c
+    brief:
+      goal: Train the shared Flex decoder with a checked supervised-token objective and one AdamW update exposed through
+        the local prepared-data entry point.
+      context: dev/01_race at a8a457227. Brief refreshed from current sources.
+      inputs:
+        - docs/race/race_feasabilty.md#83-wire-the-optimizer-and-evaluation
+        - examples/race-language-model/src/model.rs
+        - examples/race-language-model/src/batch.rs
+        - examples/race-language-model/src/data.rs
+        - examples/race-language-model/src/main.rs
+        - crates/burn-nn/src/loss/cross_entropy.rs
+        - crates/burn-optim/src/optim/adamw.rs
+        - examples/custom-training-loop/src/lib.rs
+      scope:
+        - examples/race-language-model/src/training.rs
+        - examples/race-language-model/src/model.rs
+        - examples/race-language-model/src/lib.rs
+        - examples/race-language-model/src/main.rs
+        - examples/race-language-model/Cargo.toml
+        - Cargo.lock
+        - race/scripts/race-c05-train-smoke.py
+      acceptance: Verify loss against a reference using shifted valid targets, finite gradients and actual updates for common
+        weights, learned theta updates, and unchanged frozen planes. Exercise a real verified prepared-data entry point
+        on Flex with a recorded workload and explicit seeds.
+      constraints: Run one optimizer update at a time, use fixed learning rate and separate seeds. Resolve verified manifest/tokenizer
+        identity and matching vocabulary before collation, per RACEDEC016. Use only release Cargo and four CPU workers.
+        Evaluation, accumulation, checkpointing and generation have their own cards.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEC05
+        rel: related
+      - file: STATE.yaml
+        id: RACEST046
+        rel: related
+      - {file: DECISIONS.yaml, id: RACEDEC016, rel: related}
+      - {file: DECISIONS.yaml, id: RACEDEC017, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF021, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF022, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF023, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF024, rel: related}
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-04'
+            summary: Implemented masked token NLL, one AdamW update, and the verified prepared-data CLI. Focused Flex and autodiff
+              checks and the regression guards are ready for formal validation.
+          - stage: Q1
+            result: Failed
+            actor: main
+            date: '2026-12-04'
+            summary: Clippy rejected the outer training error size in the objective and optimizer methods.
+            receipt: docs/race/evidence/RACEC05/RACEC05-Q1-8d3ee205657e.yaml
+            findings:
+              - RACEDEF024
+      - number: 2
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Boxed the underlying decoder error in TrainingError. The error text and behavior are preserved.
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Formatting, strict Flex and autodiff release Clippy, Flex-only release Clippy, and feature isolation passed.
+            receipt: docs/race/evidence/RACEC05/RACEC05-Q1-a9ca9be700b0.yaml
+          - stage: U1
+            result: Passed
+            actor: runner
+            date: '2026-12-04'
+            summary: All 51 Flex and autodiff library tests passed, including hand-computed masked NLL, AdamW changes with weight
+              decay disabled, learned theta updates, frozen planes, and rejection without optimizer mutation. Binary and doc targets
+              contained zero tests.
+            receipt: docs/race/evidence/RACEC05/RACEC05-U1-6806c6075644.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Locked release Flex and autodiff CLI, matched training fixture runs, artifact and vocabulary rejection, plus
+              plain Flex release tests.
+            receipt: docs/race/evidence/RACEC05/RACEC05-I1-fe2d862045d0.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-04'
+            summary: Independent review approved the exact candidate after checking masked-objective correctness, update and freeze
+              behavior, dataset admission, and all release receipts.
+            fingerprint: a2c832fe749c872c3afe5e945b5ae2e2f38c0cbe0ae14249f377d2e48257f050
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: RV2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Closed after independent review and acceptance checks.
+            fingerprint: a2c832fe749c872c3afe5e945b5ae2e2f38c0cbe0ae14249f377d2e48257f050

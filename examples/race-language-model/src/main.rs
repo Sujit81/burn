@@ -3,6 +3,8 @@ use burn_pack::{AtomicFile, Error as PackError};
 use clap::{Parser, Subcommand};
 use race_language_model::config::RunConfig;
 use race_language_model::data::{DEFAULT_SEED, DEFAULT_WINDOW, PrepareOptions, prepare_data};
+#[cfg(feature = "autodiff")]
+use race_language_model::training::{PreparedStepOptions, train_prepared_step};
 use std::{error::Error, fs, io::Write, path::PathBuf, process::ExitCode};
 
 #[derive(Parser)]
@@ -49,14 +51,43 @@ enum Command {
         #[arg(long)]
         source_license: Option<String>,
     },
+    /// Run one AdamW update with training windows from a verified local dataset.
+    #[cfg(feature = "autodiff")]
+    TrainStep {
+        /// Prepared dataset manifest JSON.
+        #[arg(long, value_name = "MANIFEST")]
+        data: PathBuf,
+        /// Runtime JSON config. Omit to use the smoke configuration.
+        #[arg(long, value_name = "JSON")]
+        config: Option<PathBuf>,
+        /// Number of training windows selected without replacement.
+        #[arg(long, default_value_t = 1)]
+        batch_size: usize,
+        /// Fixed learning rate for this step.
+        #[arg(long, default_value_t = 0.001)]
+        learning_rate: f64,
+        /// Seed used to select the batch from the training split.
+        #[arg(long, default_value_t = 0)]
+        data_seed: u64,
+        /// Seed for the decoder's shared trainable weights.
+        #[arg(long, default_value_t = 0)]
+        weight_seed: u64,
+        /// Seed for frozen RACE planes.
+        #[arg(long, default_value_t = 1)]
+        plane_seed: u64,
+    },
+}
+
+fn load_config(config: Option<PathBuf>) -> Result<RunConfig, Box<dyn Error>> {
+    match config {
+        Some(path) => RunConfig::load(&path)
+            .map_err(|error| format!("cannot load '{}': {error}", path.display()).into()),
+        None => Ok(RunConfig::default()),
+    }
 }
 
 fn resolve_run(config: Option<PathBuf>, run_dir: PathBuf) -> Result<PathBuf, Box<dyn Error>> {
-    let config = match config {
-        Some(path) => RunConfig::load(&path)
-            .map_err(|error| format!("cannot load '{}': {error}", path.display()))?,
-        None => RunConfig::default(),
-    };
+    let config = load_config(config)?;
     config.validate()?;
 
     fs::create_dir_all(&run_dir)
@@ -88,9 +119,8 @@ fn resolve_run(config: Option<PathBuf>, run_dir: PathBuf) -> Result<PathBuf, Box
     }
 }
 
-fn main() -> ExitCode {
-    let args = Args::parse();
-    let (label, result) = match args.command {
+fn run(args: Args) -> Result<String, Box<dyn Error>> {
+    match args.command {
         Some(Command::PrepareData {
             input,
             tokenizer,
@@ -99,9 +129,8 @@ fn main() -> ExitCode {
             window,
             source_revision,
             source_license,
-        }) => (
-            "Prepared dataset manifest",
-            prepare_data(
+        }) => {
+            let path = prepare_data(
                 &input,
                 &tokenizer,
                 &output,
@@ -111,18 +140,42 @@ fn main() -> ExitCode {
                     source_revision: source_revision.as_deref(),
                     source_license: source_license.as_deref(),
                 },
-            ),
-        ),
-        None => (
-            "Resolved configuration",
-            args.run_dir
-                .ok_or_else(|| "--run-dir is required".into())
-                .and_then(|run_dir| resolve_run(args.config, run_dir)),
-        ),
-    };
-    match result {
-        Ok(path) => {
-            println!("{label} at {}", path.display());
+            )?;
+            Ok(format!("Prepared dataset manifest at {}", path.display()))
+        }
+        #[cfg(feature = "autodiff")]
+        Some(Command::TrainStep {
+            data,
+            config,
+            batch_size,
+            learning_rate,
+            data_seed,
+            weight_seed,
+            plane_seed,
+        }) => {
+            let config = load_config(config)?;
+            let options = PreparedStepOptions {
+                batch_size,
+                learning_rate,
+                data_seed,
+                weight_seed,
+                plane_seed,
+            };
+            let report = train_prepared_step(&config, &data, options)?;
+            Ok(serde_json::to_string(&report)?)
+        }
+        None => {
+            let run_dir = args.run_dir.ok_or("--run-dir is required")?;
+            let path = resolve_run(args.config, run_dir)?;
+            Ok(format!("Resolved configuration at {}", path.display()))
+        }
+    }
+}
+
+fn main() -> ExitCode {
+    match run(Args::parse()) {
+        Ok(output) => {
+            println!("{output}");
             ExitCode::SUCCESS
         }
         Err(error) => {

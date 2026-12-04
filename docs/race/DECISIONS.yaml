@@ -313,3 +313,20 @@ decisions:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEC04, rel: governs}
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEC05, rel: governs}
       - {file: WORK_LOG.yaml, id: RACEW013, rel: related}
+  - id: RACEDEC017
+    status: Accepted
+    level: Routine
+    title: Use a supervised-token mean for the first AdamW update
+    decision: Compute masked next-token NLL with Burn tensor operations and run one AdamW update through Burn's module optimizer at an explicit learning rate. Report summed NLL and the count of supervised tokens with the mean.
+    rationale: Training and evaluation need the same objective and distinct input and target validity. A fallible app entry point can reject a mismatched dataset and invalid batch before an optimizer update.
+    alternatives:
+      - Ignore targets only by PAD ID using the default cross-entropy reduction.
+      - Use the Burn supervised learner with its training and scheduling features in the first one-step entry point.
+    consequences: Seed and record dataset selection separately from common weights and planes. Later evaluation can aggregate NLL and target counts before dividing. Accumulation and persistence retain their own requirements.
+    sources:
+      - race_feasabilty.md#83-wire-the-optimizer-and-evaluation
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEC05, rel: governs}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEC06, rel: related}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEC07, rel: related}
+      - {file: WORK_LOG.yaml, id: RACEW014, rel: related}

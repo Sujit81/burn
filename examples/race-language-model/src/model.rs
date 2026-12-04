@@ -114,6 +114,11 @@ pub struct Decoder {
 }
 
 impl Decoder {
+    /// Device hosting the decoder and its rotary frequencies.
+    pub fn device(&self) -> Device {
+        self.rope.freq_complex.device()
+    }
+
     /// Build the configured Flex decoder with separate seeds for trainable weights and planes.
     ///
     /// The common weights are independent of the attention profile and of when each lazy
@@ -204,7 +209,7 @@ impl Decoder {
         attention: &LayerAttention,
     ) -> Result<(), ModelError> {
         let model = &self.config.model;
-        let device = self.rope.freq_complex.device();
+        let device = self.device();
         check_model_device(&device, model)?;
         if tokens.rank() != 2 {
             return Err(ModelError::Rank {

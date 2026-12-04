@@ -53,7 +53,14 @@ cargo +stable run --release --locked -p race-language-model --features flex -- \
   --tokenizer examples/race-language-model/fixtures/tokenizer.json --output target/race-smoke-data
 ```
 
-**RACEW012** covers **RACEC03**, the [verified split loader](../../examples/race-language-model/src/data.rs) and [next-token batcher](../../examples/race-language-model/src/batch.rs). **RACEW013** covers **RACEC04**, the [shared decoder](../../examples/race-language-model/src/model.rs) with absolute RoPE, causal Exact and RACE routing, and the prepared-split-to-logits test. **RACEC05–RACEC07** build the training and evaluation paths.
+**RACEW012** covers **RACEC03**, the [verified split loader](../../examples/race-language-model/src/data.rs) and [next-token batcher](../../examples/race-language-model/src/batch.rs). **RACEW013** covers **RACEC04**, the [shared decoder](../../examples/race-language-model/src/model.rs) with absolute RoPE, causal Exact and RACE routing, and the prepared-split-to-logits test. **RACEW014** covers **RACEC05**, the [masked objective and AdamW update](../../examples/race-language-model/src/training.rs). After preparing the fixture above, run one update with:
+
+```sh
+cargo +stable run --release --locked -p race-language-model --features flex,autodiff -- \
+  train-step --data target/race-smoke-data/manifest.json
+```
+
+**RACEC06–RACEC07** extend the step to matched training and evaluation runs and test gradient accumulation.
 
 ## Keep the plan and trackers aligned
 

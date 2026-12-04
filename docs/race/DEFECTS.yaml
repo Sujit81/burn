@@ -507,3 +507,96 @@ defects:
     refs:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEC04, rel: affects}
       - {file: WORK_LOG.yaml, id: RACEW013, rel: related}
+  - id: RACEDEF021
+    summary: The draft optimizer step can panic when every decoder parameter is frozen.
+    status: Verified
+    severity: Medium
+    owner: coder
+    reported_on: '2026-12-04'
+    affected_revision: a8a4572279758a18a5a4cf9b88c86cd93e0bda4c
+    environment:
+      backend: Flex with autodiff
+      dtype: FP32
+    steps_to_reproduce:
+      - Initialize the decoder on the Flex autodiff device and disable gradients with Module::no_grad.
+      - Pass a valid collated batch and positive learning rate to the draft train_step.
+    expected: Return a missing-gradients error before stepping the optimizer.
+    observed: The device check passes, and Burn backward asserts that the loss participates in a tracked graph before the empty-gradients check.
+    diagnosis: The device retains its autodiff context when all model weights are frozen. Device capability does not guarantee graph participation.
+    fix_ref: examples/race-language-model/src/training.rs
+    regression_test: rejects_untracked_and_inconsistent_batches_without_optimizer_mutation
+    verification:
+      - ref: evidence/RACEC05/RACEC05-U1-6806c6075644.yaml
+        result: Passed
+    resolution: Check whether the loss is tracked before calling backward and preserve the frozen model and empty optimizer state on rejection.
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEC05, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW014, rel: related}
+  - id: RACEDEF022
+    summary: The draft optimizer can count a target whose corresponding decoder input is masked.
+    status: Verified
+    severity: Medium
+    owner: coder
+    reported_on: '2026-12-04'
+    affected_revision: a8a4572279758a18a5a4cf9b88c86cd93e0bda4c
+    steps_to_reproduce:
+      - Collate a valid batch, set one supervised position to false in input_validity, and retain its target validity and host count.
+      - Submit the resulting public TokenBatch to the draft training step.
+    expected: Reject the unsupported target before mutating optimizer state.
+    observed: The target mask count still matches. The decoder emits zero logits at that position, so the objective counts uniform NLL while the position contributes no model gradient.
+    diagnosis: The draft verifies the target mask count but does not ensure all supervised positions have valid inputs.
+    fix_ref: examples/race-language-model/src/training.rs
+    regression_test: rejects_untracked_and_inconsistent_batches_without_optimizer_mutation
+    verification:
+      - ref: evidence/RACEC05/RACEC05-U1-6806c6075644.yaml
+        result: Passed
+    resolution: Count targets that lack a valid input during optimizer admission and reject a nonzero count. Terminal inputs can have no target.
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEC05, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW014, rel: related}
+  - id: RACEDEF023
+    summary: The objective fixture requests gradient tracking in the Flex-only build.
+    status: Verified
+    severity: Low
+    owner: coder
+    reported_on: '2026-12-04'
+    affected_revision: a8a4572279758a18a5a4cf9b88c86cd93e0bda4c
+    steps_to_reproduce:
+      - Run the draft next-token NLL fixture with the flex feature and without autodiff.
+    expected: The plain Flex fixture scores the masked objective and EOS successfully.
+    observed: The fixture calls Tensor::require_grad on a plain Flex tensor, which Burn rejects before the objective is exercised.
+    diagnosis: Enabling the autodiff device was feature-gated, but requesting gradient tracking on fixture logits was unconditional.
+    fix_ref: examples/race-language-model/src/training.rs
+    regression_test: next_token_nll_scores_eos_and_excludes_masked_sentinels_and_terminal_input
+    verification:
+      - ref: evidence/RACEC05/RACEC05-I1-fe2d862045d0.yaml
+        result: Passed
+    resolution: Request gradient tracking in the autodiff test build and keep the same numeric loss assertion under plain Flex.
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEC05, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW014, rel: related}
+  - id: RACEDEF024
+    summary: Strict Clippy rejects the draft training error because it embeds the decoder error inline.
+    status: Verified
+    severity: Low
+    owner: main
+    reported_on: '2026-12-04'
+    affected_revision: a8a4572279758a18a5a4cf9b88c86cd93e0bda4c
+    environment:
+      backend: Flex with autodiff
+      mode: Release Clippy
+    steps_to_reproduce:
+      - Run cargo +stable clippy --release --offline --locked -p race-language-model --features flex,autodiff --all-targets -- -D warnings on the first C05 candidate.
+    expected: Both training entry points pass strict Clippy.
+    observed: Q1 exits 101 with result_large_err for next_token_nll and train_step. TrainingError is at least 128 bytes.
+    diagnosis: The nested ModelError sets the size of every TrainingError value even when the objective only returns its own small error variants.
+    fix_ref: examples/race-language-model/src/training.rs
+    verification:
+      - ref: evidence/RACEC05/RACEC05-Q1-8d3ee205657e.yaml
+        result: Failed
+      - ref: evidence/RACEC05/RACEC05-Q1-a9ca9be700b0.yaml
+        result: Passed
+    resolution: Box the nested decoder error when constructing the failure variant. Strict release Clippy passes for both feature profiles.
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEC05, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW014, rel: related}

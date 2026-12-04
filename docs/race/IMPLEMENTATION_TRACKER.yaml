@@ -610,10 +610,17 @@ phases:
         requirement: Train step and optimizer
         acceptance_evidence_required: Show finite loss and gradient flow, real parameter updates and unchanged planes.
           Cover fixed and learned beta configurations.
-        status: Planned
+        status: Verified
         sources:
           - race_feasabilty.md#8-data-model-forward-and-training-work-packages
         refs:
+          - {file: WORK_LOG.yaml, id: RACEW014, rel: related}
+          - {file: DECISIONS.yaml, id: RACEDEC016, rel: related}
+          - {file: DECISIONS.yaml, id: RACEDEC017, rel: related}
+          - {file: DEFECTS.yaml, id: RACEDEF021, rel: defect}
+          - {file: DEFECTS.yaml, id: RACEDEF022, rel: defect}
+          - {file: DEFECTS.yaml, id: RACEDEF023, rel: defect}
+          - {file: DEFECTS.yaml, id: RACEDEF024, rel: defect}
           - file: IMPLEMENTATION_TRACKER.yaml
             id: RACEB05
             rel: depends_on
@@ -623,8 +630,32 @@ phases:
           - file: IMPLEMENTATION_TRACKER.yaml
             id: RACEC04
             rel: depends_on
-        implementation: []
-        verification: []
+        implementation:
+          - ref: examples/race-language-model/src/training.rs
+            summary: Compute masked NLL and apply a guarded AdamW model update with no implicit optimizer state change on rejection.
+          - ref: examples/race-language-model/src/main.rs
+            summary: Run train-step with a verified prepared split, matching vocabulary, seeded window selection and JSON metrics.
+          - ref: race/scripts/race-c05-train-smoke.py
+            summary: Replay matched Exact and PaperRatio training on the prepared fixture, check reported coverage and reject
+              incompatible or corrupted data.
+        verification:
+          - ref: evidence/RACEC05/RACEC05-Q1-a9ca9be700b0.yaml
+            command: Command recorded in Q1 receipt
+            result: Passed
+            scope: Scoped formatting, release Clippy with and without autodiff, no-default-features check and whitespace.
+          - ref: evidence/RACEC05/RACEC05-U1-6806c6075644.yaml
+            command: Command recorded in U1 receipt
+            result: Passed
+            scope: 51 Flex and autodiff tests passed. The optimizer regression proved nonzero gradients, updates to all active
+              parameters including learned theta, and bit-identical frozen planes. Invalid batches left optimizer state unchanged.
+          - ref: evidence/RACEC05/RACEC05-I1-fe2d862045d0.yaml
+            command: Command recorded in I1 receipt
+            result: Passed
+            scope: Three matched CLI runs each scored 166 targets and updated once. Fixed PaperRatio was repeatable. Vocabulary and tokenizer checks rejected invalid inputs, and 43 plain Flex tests passed.
+          - ref: WORK_LOG.yaml
+            command: python3 -B docs/race/workflow.py gate RACEC05
+            result: Passed
+            scope: Independent review and closure gate.
       - id: RACEC06
         requirement: Evaluation and matched exact/RACE smoke runs
         acceptance_evidence_required: Run both strategies on identical fixture data. Report token-weighted held-out
