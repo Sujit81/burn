@@ -203,19 +203,22 @@ defects:
       backend: Flex with Rayon
       dtype: FP32
       mode: Composed causal reference
-    impact: The RACE reference scan itself cannot use the full worker pool. Its throughput impact awaits a measured comparison.
+    impact: The composed RACE reference scan processes independent streams serially. G03 measures full-model time and RSS for composed and native paths under the same four-worker limit, including assignment and model work alongside the scan.
     steps_to_reproduce:
       - Trace FP32 Tensor::cumsum on Flex through float_cumsum and cumsum_f32.
       - Inspect the cumulative_op outer-stream loops in crates/burn-flex/src/ops/cumulative.rs.
     expected: The native Flex prefix path can distribute independent batch and head streams across the configured CPU workers.
     observed: The generic composed path uses serial outer-stream loops even when Rayon is enabled.
     diagnosis: FP32 Flex cumsum delegates to the shared serial cumulative_op implementation.
-    resolution: Keep the composed path for correctness and autodiff. Evaluate the parallel native prefix under RACEG01 and measure its impact under RACEG03.
+    resolution: Compare the serial scan in the composed correctness baseline with the opt-in parallel native path.
+    verification:
+      - {ref: evidence/RACEG03/FLEX_TRAINING.yaml, result: Passed}
     refs:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEB03, rel: affects}
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEG01, rel: affects}
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEG03, rel: affects}
       - {file: WORK_LOG.yaml, id: RACEW007, rel: related}
+      - {file: WORK_LOG.yaml, id: RACEW034, rel: related}
   - id: RACEDEF007
     summary: The draft PaperRatio readout combined masks with different supported Boolean storage types.
     status: Verified
@@ -976,3 +979,25 @@ defects:
     refs:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEG02, rel: affects}
       - {file: WORK_LOG.yaml, id: RACEW033, rel: related}
+  - id: RACEDEF042
+    summary: The training benchmark draft rejects valid Linux VmHWM samples when the later reading is lower.
+    status: Verified
+    severity: Low
+    owner: generation
+    reported_on: '2026-12-05'
+    affected_revision: fa7d4db9fa3399a6087e35fa5a78e5a091586bb4
+    steps_to_reproduce:
+      - Run the initial RACEG03 driver against the release race-train-bench example with 64 tokens, two warmups and two measured updates.
+      - Compare the warmup and final VmHWM readings. Linux counter snapshots can occasionally decrease between reads.
+    expected: Preserve both observed process RSS readings and use the larger for comparisons.
+    observed: The Exact process returned 10416128 bytes after warmup and 10407936 bytes after the final update. The draft driver rejected the samples as nonmonotonic.
+    diagnosis: The YAML driver assumed the reported Linux process RSS high-water readings could not decrease between the two samples.
+    fix_ref: race/scripts/race-g03-training-bench.py
+    regression_test: Official I1 native PaperRatio at sequence length 64 reports 9777152 bytes after warmup and 9650176 bytes after measurement. The driver preserves both readings and reports 9777152 observed peak bytes.
+    verification:
+      - {ref: evidence/RACEG03/FLEX_TRAINING.yaml, result: Passed}
+      - {ref: evidence/RACEG03/RACEG03-I1-98a34dabd14c.yaml, result: Passed}
+    resolution: Validate each reading independently and use the larger as the observed process peak.
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEG03, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW034, rel: related}

@@ -1,0 +1,27 @@
+schema_version: 1
+requirement_id: RACEG03
+stage: Q1
+argv:
+- bash
+- -euc
+- cargo +stable fmt --check -p race-language-model && cargo +stable clippy --release
+  --offline --locked -p race-language-model --features native-flex,service,autodiff
+  --all-targets -- -D warnings && cargo +stable check --release --offline --locked
+  -p race-language-model --no-default-features && python3 -B race/scripts/race-g03-training-bench.py
+  --help && git diff --check
+cwd: .
+started: '2026-12-04T19:37:13.944116+00:00'
+duration_seconds: 1.317
+candidate:
+  revision: fa7d4db9fa3399a6087e35fa5a78e5a091586bb4
+  fingerprint: a80eb65d447ce27f12238a7b63ecb5f0d22facb9441dee246f3ace5875bdc0e7
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEG03/RACEG03-Q1-55d7bb8f3dff.log
+log_sha256: 80da15409893f2971438680f02f60c4b74006b13c460c94ed43fd35cfbc5d4d3

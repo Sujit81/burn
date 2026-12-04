@@ -561,6 +561,20 @@ The release fixtures observed a maximum absolute Q/K/V gradient error of `1.559e
 
 An inference-cache dtype is a separate capability from the training operator. If BF16 Q/K/V is added, specify projection dtype, probability dtype, accumulator dtype and output cast point. Require FP32 comparison for logits and gradients and test underflow/overflow at learned scale boundaries. A fully finite input may still produce near-zero overlap at very sharp scales; check the denominator policy or add a separately versioned numeric variant before claiming stable long-context use.
 
+#### CPU training measurements
+
+The G03 benchmark runs Exact, composed learned PaperRatio and native learned PaperRatio through the same two-layer Flex FP32 decoder and default AdamW at a learning rate of 0.001. It holds the shared weight seed at 42 and RACE plane seed at 99. Each batch has two paired windows with deterministic token IDs, a shared validity mask pattern, and 120, 480 or 1,920 supervised tokens at sequence lengths 64, 256 or 1,024. Masked Exact uses Burn's autodiff decomposition. Each route and length starts a fresh process, runs two optimizer warmup updates, then collects five measured updates. [Benchmark example](../../examples/race-language-model/examples/race-train-bench.rs) · [Measurement driver](../../race/scripts/race-g03-training-bench.py) · [RACEDEC036](DECISIONS.yaml)
+
+The phase timers cover decoder logits and masked next-token NLL, backward and collecting parameter gradients, and AdamW. Full-step time includes checking and reading the finite loss. The dedicated benchmark uses checked collation and omits the ordinary training entry point's separate mask/count and finite-gradient scans. The driver preserves two Linux process `VmHWM` readings and compares their maximum in bytes. Observed RSS includes startup, warmup, models, allocator and workspaces. Native and composed loss comparisons check numerical agreement for these workloads. Phase I measures held-out quality separately.
+
+| Context | Exact p50 step / RSS | Composed PaperRatio p50 step / RSS | Native PaperRatio p50 step / RSS |
+|---:|---:|---:|---:|
+| 64 | 2.48 ms / 9.93 MiB | 7.86 ms / 13.06 MiB | 6.54 ms / 9.32 MiB |
+| 256 | 21.35 ms / 26.71 MiB | 34.41 ms / 30.90 MiB | 11.69 ms / 16.74 MiB |
+| 1,024 | 274.84 ms / 251.80 MiB | 139.78 ms / 93.07 MiB | 40.41 ms / 38.84 MiB |
+
+On four effective AMD EPYC 9V45 CPU workers, native PaperRatio reached 47,069 supervised tokens/s at 1,024 positions, compared with 13,287 for composed PaperRatio and 6,608 for Exact. The largest measured native/composed mean NLL difference was `7.153e-7`. Exact had the fastest 64-position result, and the native p95 step time of 13.05 ms there exceeded the composed p95 of 7.92 ms. The report includes raw timings, p50/p95 by phase, both RSS readings and the checked inputs. This is one run per route and shape. RACEI02 covers broader crossover and fit limits. [Measured YAML](evidence/RACEG03/FLEX_TRAINING.yaml) · [Release receipt](evidence/RACEG03/RACEG03-I1-98a34dabd14c.yaml)
+
 ### 11.2 CubeCL schedule and lowering
 
 1. Lower a reference-visible logical shape into a target kernel layout with explicit strides or a contiguous preparation pass. Compile-time parameters can include tile widths for bucket and value dimensions. Runtime parameters include batch, heads, sequence lengths, valid ranges, device capabilities and mode.

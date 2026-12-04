@@ -1,0 +1,26 @@
+schema_version: 1
+requirement_id: RACEG03
+stage: I1
+argv:
+- bash
+- -euc
+- cargo +stable build --release --offline --locked -p race-language-model --features
+  native-flex,autodiff --example race-train-bench && python3 -B race/scripts/race-g03-training-bench.py
+  target/release/examples/race-train-bench --output target/race-g03-training-bench.yaml
+  && sha256sum target/race-g03-training-bench.yaml target/release/examples/race-train-bench
+cwd: .
+started: '2026-12-04T19:38:09.530952+00:00'
+duration_seconds: 4.935
+candidate:
+  revision: fa7d4db9fa3399a6087e35fa5a78e5a091586bb4
+  fingerprint: a80eb65d447ce27f12238a7b63ecb5f0d22facb9441dee246f3ace5875bdc0e7
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEG03/RACEG03-I1-98a34dabd14c.log
+log_sha256: fa9c11696fb65f49f29c18fc22cef68a18d6a2730d749c83e2c222464fde992d

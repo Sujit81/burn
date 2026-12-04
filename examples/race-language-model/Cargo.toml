@@ -24,6 +24,11 @@ name = "cache-comparator-bench"
 path = "examples/race-cache-bench.rs"
 required-features = ["flex"]
 
+[[example]]
+name = "race-train-bench"
+path = "examples/race-train-bench.rs"
+required-features = ["native-flex", "autodiff"]
+
 [dependencies]
 axum = { workspace = true, optional = true }
 burn = { workspace = true, features = ["std"] }

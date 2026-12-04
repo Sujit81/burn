@@ -94,6 +94,8 @@ cargo +stable run --release --locked -p race-language-model --features flex,auto
 
 **RACEW033** covers **RACEG02**, the [native Flex backward](../../examples/race-language-model/src/race/native_flex_backward.rs) and [opt-in decoder training forward](../../examples/race-language-model/src/model.rs). With `native-flex,autodiff`, the backward uses a 16-token replay buffer and carries suffix derivatives across chunks. Release fixtures check fixed and learned PaperRatio, RepoBucketMean, partial tracking, poisoned masks, and a learned two-layer decoder. **RACEG03** measures peak process memory and step time for native RACE, composed RACE, and matched Exact.
 
+**RACEW034** covers **RACEG03**, [matched Flex CPU training measurements](evidence/RACEG03/FLEX_TRAINING.yaml). At 1,024 positions the median native step took 40.41 ms with 38.84 MiB observed peak process RSS. Composed PaperRatio took 139.78 ms with 93.07 MiB, and masked Exact took 274.84 ms with 251.80 MiB. RACEI02 covers additional shapes and fit limits.
+
 ## Keep the plan and trackers aligned
 
 | When | Update |

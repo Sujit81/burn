@@ -635,3 +635,20 @@ decisions:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEG02, rel: governs}
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEG03, rel: related}
       - {file: WORK_LOG.yaml, id: RACEW033, rel: related}
+  - id: RACEDEC036
+    status: Accepted
+    level: Routine
+    title: Measure training phases and resident memory in matched Flex processes
+    decision: Run a seeded two-layer FP32 decoder through native learned PaperRatio, composed learned PaperRatio and Exact using identical deterministic right-padded token windows, common weight initialization and AdamW settings. Collect full model phase times and Linux process high-water RSS after equal warmup and measurement updates at context lengths 64, 256 and 1024.
+    rationale: A full optimizer step captures assignment, attention, model and update costs. A fresh process per route and shape prevents retained allocations from a different route from contaminating the peak measurement.
+    alternatives:
+      - Measure only the readout kernel and infer full-model costs from operator workspace estimates.
+      - Load all routes into a shared process and compare one allocator high-water mark.
+    consequences: These workloads measure CPU cost and approximate numerical parity between PaperRatio implementations. Exact provides a matched computation baseline. Model quality and capacity cutoffs are separate Phase I requirements.
+    sources:
+      - race_feasabilty.md#11-kernel-engineering-details-and-capacity-model
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEG03, rel: governs}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI02, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF006, rel: related}
+      - {file: WORK_LOG.yaml, id: RACEW034, rel: related}

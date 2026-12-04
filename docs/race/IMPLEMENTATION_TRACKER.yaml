@@ -1570,19 +1570,50 @@ phases:
         requirement: CPU training memory and performance
         acceptance_evidence_required: Record peak bytes, forward/backward and full step times against composed RACE
           and matched exact attention on documented shapes.
-        status: Planned
+        status: Verified
         sources:
           - race_feasabilty.md#11-kernel-engineering-details-and-capacity-model
         refs:
+          - {file: WORK_LOG.yaml, id: RACEW034, rel: related}
+          - {file: DECISIONS.yaml, id: RACEDEC036, rel: related}
           - {file: DEFECTS.yaml, id: RACEDEF006, rel: defect}
+          - {file: DEFECTS.yaml, id: RACEDEF042, rel: defect}
           - file: IMPLEMENTATION_TRACKER.yaml
             id: RACEC06
             rel: depends_on
           - file: IMPLEMENTATION_TRACKER.yaml
             id: RACEG02
             rel: depends_on
-        implementation: []
-        verification: []
+        implementation:
+          - ref: examples/race-language-model/Cargo.toml
+            summary: Register standalone benchmark under native-flex and autodiff.
+          - ref: examples/race-language-model/examples/race-train-bench.rs
+            summary: Run comparable decoder, loss, backward and AdamW on paired seeded CPU inputs and read lifetime peak resident
+              memory.
+          - ref: race/scripts/race-g03-training-bench.py
+            summary: Validate workload and samples, use fresh serial subprocesses, and collect matched YAML evidence.
+        verification:
+          - ref: docs/race/evidence/RACEG03/RACEG03-U1-25b9679d537b.yaml
+            command: Command recorded in U1 receipt
+            result: Passed
+            scope: 126 library tests and one comparator test passed; the training benchmark compiled as an all-target release
+              example.
+          - ref: evidence/RACEG03/RACEG03-Q1-55d7bb8f3dff.yaml
+            command: Command recorded in Q1 receipt
+            result: Passed
+            scope: Formatting, strict release Clippy, no-default compile check and benchmark driver CLI.
+          - ref: evidence/RACEG03/RACEG03-I1-98a34dabd14c.yaml
+            command: Command recorded in I1 receipt
+            result: Passed
+            scope: Exact and both RACE routes completed 45 timed updates across nine fresh processes at sequence lengths 64, 256 and 1024.
+          - ref: evidence/RACEG03/FLEX_TRAINING.yaml
+            command: Benchmark from I1 receipt, report SHA-256 recorded in the I1 log
+            result: Passed
+            scope: Raw forward, backward, AdamW and full-step samples, supervised throughput, matched workloads, and Linux RSS.
+          - ref: WORK_LOG.yaml
+            command: python3 -B docs/race/workflow.py gate RACEG03
+            result: Passed
+            scope: Independent review and closure gate.
       - id: RACEG04
         requirement: CubeCL training enablement
         acceptance_evidence_required: Where selected, verify CUDA or CubeCL CPU forward/backward on target hardware,

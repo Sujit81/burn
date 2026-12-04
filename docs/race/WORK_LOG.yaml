@@ -3735,3 +3735,111 @@ cards:
             date: '2026-12-05'
             summary: Closed after independent review and acceptance checks.
             fingerprint: 6ea6031244f8fe7623aa06db88cb3c6f0b7e9ac7fced867d9e3a1e8767c832ce
+  - id: RACEW034
+    requirement_id: RACEG03
+    owner: main
+    base_revision: fa7d4db9fa3399a6087e35fa5a78e5a091586bb4
+    brief:
+      goal: Compare native and composed learned PaperRatio and Exact with matched Flex FP32 decoder work, forward/backward/AdamW
+        timing and fresh-process peak memory.
+      context: dev/01_race at fa7d4db9f. Brief refreshed from current sources.
+      inputs:
+        - docs/race/race_feasabilty.md#11-kernel-engineering-details-and-capacity-model
+        - docs/race/evidence/RACEG02/RACEG02-I1-10312007d158.yaml
+        - race/scripts/race-c06-matched-smoke.py
+        - race/scripts/race-f05-serving-bench.py
+        - examples/race-language-model/src/model.rs
+        - examples/race-language-model/src/training.rs
+        - examples/race-language-model/src/batch.rs
+        - examples/race-language-model/src/config.rs
+      scope:
+        - examples/race-language-model/Cargo.toml
+        - examples/race-language-model/examples/race-train-bench.rs
+        - race/scripts/race-g03-training-bench.py
+      acceptance: Run the same seeded, padded inputs, shared weight initialization, model geometry, FP32 Flex and AdamW
+        steps across native RACE, composed RACE and Exact. Record phase and full-step times, token throughput, and real
+        Linux peak RSS in isolated processes at multiple shapes. Compare native/composed losses and validate archived YAML
+        and underlying checks independently.
+      constraints: Single branch at the verified G02 commit. Release, locked, offline, full four effective CPUs, sequential
+        measurement processes. Deterministic synthetic workload for performance. Keep CLI, training defaults, and artifact
+        schema unchanged. Preserve source-reported boundaries and describe observed results without extrapolating.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEG03
+        rel: related
+      - file: STATE.yaml
+        id: RACEST106
+        rel: related
+      - {file: DECISIONS.yaml, id: RACEDEC036, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF006, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF042, rel: related}
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-05'
+            summary: Release preflight built the example and exercised all three routes at 64, 256 and 1024 tokens. The Python preflight
+              validated paired workload and loss across all routes. Corrected the observed VmHWM decrease handling and preserved
+              raw readings.
+            findings:
+              - RACEDEF042
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Release Clippy and feature isolation, Rust format, driver arguments, and whitespace.
+            receipt: docs/race/evidence/RACEG03/RACEG03-Q1-55d7bb8f3dff.yaml
+          - stage: U1
+            result: Passed
+            actor: runner
+            date: '2026-12-05'
+            summary: 126 library tests and 1 cache comparator test passed. New training benchmark built as an all-target example.
+            receipt: docs/race/evidence/RACEG03/RACEG03-U1-25b9679d537b.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Release binary and matched nine-process 45-step Flex training benchmark at 64, 256 and 1024 tokens.
+            receipt: docs/race/evidence/RACEG03/RACEG03-I1-98a34dabd14c.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-05'
+            summary: Reviewer independently recomputed all raw summaries and metrics, verified Q1/U1/I1 hashes, and replayed six
+              fresh processes at 64 and 1024 tokens with matching per-route losses. Verified the non-monotonic RSS regression and
+              reviewed published values and study limits.
+            fingerprint: a80eb65d447ce27f12238a7b63ecb5f0d22facb9441dee246f3ace5875bdc0e7
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: RV2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Closed after independent review and acceptance checks.
+            fingerprint: a80eb65d447ce27f12238a7b63ecb5f0d22facb9441dee246f3ace5875bdc0e7
