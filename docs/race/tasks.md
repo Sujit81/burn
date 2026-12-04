@@ -76,6 +76,10 @@ cargo +stable run --release --locked -p race-language-model --features flex,auto
 
 **RACEW025** covers **RACEE05**, [fresh-process generation from a verified export](../../race/scripts/race-e05-generate-smoke.py). Build with plain Flex and run `generate --model <export> --prompt "red blue" --max-new-tokens 8 --greedy`. For sampling use `--temperature 0.9 --top-k 8 --top-p 0.85 --seed 41` in place of `--greedy`. **RACEW026** covers **RACEE06**, [the cache lifecycle test](../../examples/race-language-model/src/cache.rs), including bit-exact rollback, reset and retry, sibling isolation, and 384 logical bytes at the tested context limits of 8 and 13.
 
+## Phase F
+
+**RACEW027** covers **RACEF01**, the [fixed-capacity Exact cache comparator](../../examples/race-language-model/src/exact_cache.rs). The two-layer fixture checks each row of uneven chunks and one-token appends against ordinary Exact forward. The comparator uses Flex's composed cache attention and reports separate logical K/V bytes.
+
 ## Keep the plan and trackers aligned
 
 | When | Update |

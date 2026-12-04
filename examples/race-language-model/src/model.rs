@@ -233,6 +233,30 @@ impl Decoder {
         Ok(self.project_logits(last).squeeze_dim(1))
     }
 
+    /// Return all rows of a verified Exact cache chunk after the caller supplies attention.
+    /// The cache session supplies admitted batch-one tokens and owns its staged K/V writes.
+    pub(crate) fn infer_exact_chunk(
+        &self,
+        tokens: Tensor<2, Int>,
+        start: usize,
+        mut context: impl FnMut(usize, [Tensor<4>; 3], f64) -> Tensor<4>,
+    ) -> Result<Tensor<3>, ModelError> {
+        let model = &self.config.model;
+        self.check_forward(&tokens, None, start, &self.layers[0].attention, false)?;
+        let [batch, length] = tokens.dims();
+        check_buffer(
+            "cached exact attention scores",
+            [batch, model.heads, length, model.max_positions],
+        )?;
+        let visibility = Visibility::new(None, true);
+        let scale = exact_attention_scale(model.head_dim);
+        let hidden = self.encode_layers(tokens, start, &visibility, |index, _, projected| {
+            let ProjectedQkv { query, key, value } = projected;
+            Ok(context(index, [query, key, value], scale))
+        })?;
+        Ok(self.project_logits(hidden))
+    }
+
     #[cfg(test)]
     pub(crate) fn masked_prefix_summaries(
         &self,
@@ -266,6 +290,28 @@ impl Decoder {
         )?;
         let visibility =
             Visibility::new(validity, matches!(strategy, LayerAttention::Exact { .. }));
+        let hidden = self.encode_layers(
+            tokens,
+            start_position,
+            &visibility,
+            |index, attention, projected| {
+                let committed = previous.map(|summaries| PrefixInput {
+                    mass: summaries[index].mass(),
+                    weighted_values: summaries[index].weighted_values(),
+                });
+                attention.context(projected, &visibility, committed, &mut capture)
+            },
+        )?;
+        Ok((hidden, visibility))
+    }
+
+    fn encode_layers(
+        &self,
+        tokens: Tensor<2, Int>,
+        start_position: usize,
+        visibility: &Visibility<'_>,
+        mut context: impl FnMut(usize, &LayerAttention, ProjectedQkv) -> Result<Tensor<4>, ModelError>,
+    ) -> Result<Tensor<3>, ModelError> {
         // The embedding module's profiling bounds may read back token IDs. Keep this path
         // device-only even when a compute observer is configured.
         let mut hidden = visibility.zero_rows(embedding(self.embedding.weight.val(), tokens));
@@ -276,17 +322,10 @@ impl Decoder {
                 self.config.model.heads,
                 start_position,
             );
-            let committed = previous.map(|summaries| PrefixInput {
-                mass: summaries[index].mass(),
-                weighted_values: summaries[index].weighted_values(),
-            });
-            let context =
-                layer
-                    .attention
-                    .context(projected, &visibility, committed, &mut capture)?;
-            hidden = layer.apply_context(hidden, context, &visibility);
+            let context = context(index, &layer.attention, projected)?;
+            hidden = layer.apply_context(hidden, context, visibility);
         }
-        Ok((hidden, visibility))
+        Ok(hidden)
     }
 
     fn check_forward(
@@ -383,6 +422,10 @@ fn check_buffer<const D: usize>(name: &'static str, dims: [usize; D]) -> Result<
         .filter(|&bytes| bytes <= isize::MAX as usize)
         .map(|_| ())
         .ok_or(ModelError::BufferOverflow(name))
+}
+
+fn exact_attention_scale(head_dim: usize) -> f64 {
+    (head_dim as f64).sqrt().recip()
 }
 
 fn rms_norm(width: usize, device: &Device) -> RmsNorm {
@@ -562,7 +605,7 @@ impl LayerAttention {
         let budget = config.execution.reference_budget_bytes.unwrap_or_default();
         match config.attention {
             AttentionConfig::Exact {} => Self::Exact {
-                scale: (config.model.head_dim as f64).sqrt().recip(),
+                scale: exact_attention_scale(config.model.head_dim),
             },
             AttentionConfig::RacePaperRatio {
                 tables,

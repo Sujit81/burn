@@ -512,3 +512,21 @@ decisions:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEE05, rel: governs}
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEE06, rel: related}
       - {file: WORK_LOG.yaml, id: RACEW025, rel: related}
+  - id: RACEDEC029
+    status: Accepted
+    level: Routine
+    title: Use Burn's contiguous Exact cache as the Flex correctness comparator
+    decision: Keep per-layer fixed-capacity K/V from the same verified Exact decoder. Write each chunk at its absolute position and pass the resulting prefix length to Burn's bottom-right causal cache attention. Stage all updates until the output passes validation.
+    rationale: The ordinary Exact model gives a full-prefix numerical baseline with identical weights. The cache API can read the valid logical prefix while the underlying K/V tensors retain a fixed capacity.
+    alternatives:
+      - Recompute the entire prefix on every comparator decode call.
+      - Implement a new native Exact inference kernel before verifying cache semantics.
+    consequences: The current Flex cache route composes attention over the allocated capacity. Report logical K/V payload independently from temporary storage and identify this execution route in future benchmarks.
+    sources:
+      - race_feasabilty.md#102-prompt-path
+      - race_feasabilty.md#104-worked-position-and-state-example
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEF01, rel: governs}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEF05, rel: related}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH04, rel: related}
+      - {file: WORK_LOG.yaml, id: RACEW027, rel: related}

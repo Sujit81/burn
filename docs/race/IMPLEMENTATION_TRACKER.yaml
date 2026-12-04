@@ -1227,18 +1227,45 @@ phases:
         requirement: Exact cached comparator
         acceptance_evidence_required: Validate exact fixed-capacity K/V writes and bottom-right causal alignment.
           Compare chunked and one-token logits to full exact forward.
-        status: Planned
+        status: Verified
         sources:
           - race_feasabilty.md#10-end-to-end-inference-implementation
         refs:
+          - {file: WORK_LOG.yaml, id: RACEW027, rel: related}
+          - {file: DECISIONS.yaml, id: RACEDEC029, rel: related}
           - file: IMPLEMENTATION_TRACKER.yaml
             id: RACEC04
             rel: depends_on
           - file: IMPLEMENTATION_TRACKER.yaml
             id: RACEE03
             rel: depends_on
-        implementation: []
-        verification: []
+        implementation:
+          - ref: examples/race-language-model/src/exact_cache.rs
+            summary: Load an Exact export, append into fixed K/V buffers with absolute positions and post-write lengths, and commit
+              after validation.
+          - ref: examples/race-language-model/src/model.rs
+            summary: Share decoder traversal and the Exact attention scale with the cache comparator.
+          - ref: examples/race-language-model/src/lib.rs
+            summary: Expose the plain Flex comparator module.
+        verification:
+          - ref: evidence/RACEF01/RACEF01-Q1-ae9b4079525e.yaml
+            command: Command recorded in Q1 receipt
+            result: Passed
+            scope: Format, both strict Flex release Clippy profiles, release check without default features and whitespace.
+          - ref: docs/race/evidence/RACEF01/RACEF01-U1-cfd51d6065ac.yaml
+            command: Command recorded in U1 receipt
+            result: Passed
+            scope: 93 Flex+autodiff tests. Exact novel chunk rows and singleton logits agree with ordinary forward to 1.1920929e-7,
+              with 8.940697e-8 K/V error. Fixed 512-byte K/V payload, post-write alignment, tail exclusion and late failure rollback
+              passed.
+          - ref: evidence/RACEF01/RACEF01-I1-aa0b73a4feb3.yaml
+            command: Command recorded in I1 receipt
+            result: Passed
+            scope: Plain Flex release build and 77 tests, including native Exact export cache parity and rollback.
+          - ref: WORK_LOG.yaml
+            command: python3 -B docs/race/workflow.py gate RACEF01
+            result: Passed
+            scope: Independent review and closure gate.
       - id: RACEF02
         requirement: Mixed-length batching and position mapping
         acceptance_evidence_required: Compare standalone and batched requests with distinct offsets and valid lengths.

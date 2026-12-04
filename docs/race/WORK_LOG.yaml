@@ -2899,3 +2899,106 @@ cards:
             date: '2026-12-04'
             summary: Closed after independent review and acceptance checks.
             fingerprint: b6841d8c4930fa5103137fb7d77a2bfb4616372bb8d9a36edf28c42aedd6cdbe
+  - id: RACEW027
+    requirement_id: RACEF01
+    owner: main
+    base_revision: 33fae986993e745d9ab31c2fd6cbceb233106bc3
+    brief:
+      goal: Load a native Exact export and compare cached chunk and one-token inference to ordinary full Exact forward with
+        identical model weights and positions.
+      context: dev/01_race at 33fae9869. Brief refreshed from current sources.
+      inputs:
+        - docs/race/race_feasabilty.md#102-prompt-path
+        - docs/race/race_feasabilty.md#104-worked-position-and-state-example
+        - examples/race-language-model/src/model.rs
+        - examples/race-language-model/src/cache.rs
+        - examples/race-language-model/src/artifact.rs
+        - crates/burn-tensor/src/tensor/module.rs
+        - crates/burn-flex/src/ops/module.rs
+        - crates/burn-backend/src/backend/ops/modules/attention.rs
+      scope:
+        - examples/race-language-model/src/exact_cache.rs
+        - examples/race-language-model/src/model.rs
+        - examples/race-language-model/src/lib.rs
+      acceptance: Verify per-layer contiguous [1,Hkv,C,D] K/V append at the absolute cursor, post-write lengths in BottomRight
+        causal attention, chunk and forced one-token parity, context-capacity admission and measured logical cache bytes.
+        Include a discriminating nonzero multi-token prefix case and a failure path preserving committed state.
+      constraints: Use plain Flex FP32 and the current verified Exact export. Keep single-request and reuse real model weights,
+        RoPE, decoder blocks and vocabulary projection. Keep staged bounded writes and distinguish current Flex composed
+        cache attention from an optimized native kernel. Release only, locked/offline, four workers.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEF01
+        rel: related
+      - file: STATE.yaml
+        id: RACEST085
+        rel: related
+      - {file: DECISIONS.yaml, id: RACEDEC029, rel: related}
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-04'
+            summary: Implemented the verified contiguous Exact cache on plain Flex with BottomRight causal alignment, staged append
+              and artifact-backed all-row parity. Three focused release tests passed.
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Scoped format, strict release Clippy in both Flex profiles, release check without default features and whitespace.
+            receipt: docs/race/evidence/RACEF01/RACEF01-Q1-ae9b4079525e.yaml
+          - stage: U1
+            result: Passed
+            actor: runner
+            date: '2026-12-04'
+            summary: 93 Flex+autodiff release tests passed. Maximum absolute errors for Exact chunk logits, K/V and singleton logits
+              were 1.1920929e-7, 8.940697e-8 and 1.1920929e-7.
+            receipt: docs/race/evidence/RACEF01/RACEF01-U1-cfd51d6065ac.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Plain Flex release build and library tests with native Exact export, fixed-capacity K/V parity, and late failure
+              rollback.
+            receipt: docs/race/evidence/RACEF01/RACEF01-I1-aa0b73a4feb3.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-04'
+            summary: Independently verified exact gate receipts, replayed all three cache tests in both release profiles, and reran
+              the three supported RACE generation modes on the final plain Flex binary. No findings.
+            fingerprint: b57ddfd30f4590331d53b329d8cf7435a4204681ed64d28c53c3d97868c467d8
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: RV2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Closed after independent review and acceptance checks.
+            fingerprint: b57ddfd30f4590331d53b329d8cf7435a4204681ed64d28c53c3d97868c467d8
