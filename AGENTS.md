@@ -192,7 +192,8 @@ different behavior.
 
 Check that dependency updates do not change unrelated entries in `Cargo.lock`.
 
-The repository validation commands, run from the repository root, are:
+Use the [release commands](docs/race/WORKFLOW.yaml) for RACE validation. The general repository
+validation commands, run from the repository root, are:
 
 ```sh
 cargo run-checks                       # Repository checks and tests with Flex

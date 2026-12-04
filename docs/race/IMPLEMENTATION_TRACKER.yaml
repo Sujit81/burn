@@ -440,18 +440,42 @@ phases:
         requirement: Example package, config and CLI
         acceptance_evidence_required: Build the example with the Flex feature and reject invalid model/attention
           settings. Save resolved configs for each run.
-        status: Planned
+        status: Verified
         sources:
           - race_feasabilty.md#8-data-model-forward-and-training-work-packages
         refs:
+          - {file: WORK_LOG.yaml, id: RACEW010, rel: related}
+          - {file: DECISIONS.yaml, id: RACEDEC012, rel: related}
+          - {file: DEFECTS.yaml, id: RACEDEF013, rel: defect}
+          - {file: DEFECTS.yaml, id: RACEDEF014, rel: defect}
           - file: IMPLEMENTATION_TRACKER.yaml
             id: RACEB01
             rel: depends_on
           - file: DECISIONS.yaml
             id: RACEDEC002
             rel: related
-        implementation: []
-        verification: []
+        implementation:
+          - ref: examples/race-language-model/src/config.rs
+            summary: Validates strict run config, model and RoPE geometry, mode-specific settings and the single-sequence reference
+              budget.
+          - ref: examples/race-language-model/src/main.rs
+            summary: Loads an explicit config or the smoke profile and atomically publishes resolved-config.json.
+          - ref: examples/race-language-model/Cargo.toml
+            summary: Exposes the Flex CLI using existing workspace Clap and Burn Pack dependencies.
+        verification:
+          - ref: docs/race/evidence/RACEC01/RACEC01-U1-b391e2711722.yaml
+            command: Command recorded in U1 receipt
+            result: Passed
+            scope: Twenty-nine Flex/autodiff release library tests with four workers. Covers strict schema and config defaults,
+              mode budgets, config overflow and RoPE rejection, plus reference regressions.
+          - ref: docs/race/evidence/RACEC01/RACEC01-I1-16ad28fc8b59.yaml
+            command: Release build and live CLI checks recorded in the I1 receipt
+            result: Passed
+            scope: Resolved default, learned, and exact configs were deterministic. Conflict preserved the saved artifact and invalid geometry created no output directory.
+          - ref: WORK_LOG.yaml
+            command: python3 -B docs/race/workflow.py gate RACEC01
+            result: Passed
+            scope: Independent review and closure gate.
       - id: RACEC02
         requirement: Reproducible tokenizer and prepared data
         acceptance_evidence_required: Verify tokenizer identity, special IDs and deterministic document splits/windows.

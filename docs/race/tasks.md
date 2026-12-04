@@ -8,7 +8,7 @@ Deliver a Burn decoder-only model that trains with PaperRatio on Flex CPU, expor
 |---|---|---|---|
 | [A. Semantics and fixtures](#phase-a) | Freeze the paper and repository equations, layouts, visibility, and numerical policies. Build independent fixtures for context, final summaries, and gradients. | RACEA01–RACEA04 | Unequal-mass and multi-table cases distinguish the equations. Fixed-plane and gradient fixtures have pinned sources and tolerances. |
 | [B. Flex tensor reference](#phase-b) | Build the validated Q/K/V operator using Burn tensor operations. Implement both readouts and verify causality, padding, and autodiff. | RACEB01–RACEB05 | Both modes match their oracles. Q/K/V and applicable beta gradients pass. |
-| C. Model, data, and training | Add the decoder-only example, shared exact/RACE context seam, offline token fixture, batching, training, and evaluation. | RACEC01–RACEC07 | Matched exact and PaperRatio smoke runs produce finite losses, parameter updates, frozen planes, and token-weighted evaluation. Validate accumulation when enabled. |
+| [C. Model, data, and training](#phase-c) | Add the decoder-only example, shared exact/RACE context seam, offline token fixture, batching, training, and evaluation. | RACEC01–RACEC07 | Matched exact and PaperRatio smoke runs produce finite losses, parameter updates, frozen planes, and token-weighted evaluation. Validate accumulation when enabled. |
 | D. Artifacts and resume | Version the configuration and tokenizer identity, persist planes and model state, verify resume, and provide exact-weight initialization. | RACED01–RACED04 | Resume matches the next uninterrupted update. A fresh inference process loads the export and reproduces logits. |
 | E. Single-request generation | Implement per-layer cache ownership, prompt prefill, chunked append, one-token decode, sampling, and failure handling. | RACEE01–RACEE06 | Cached layer states and per-token logits agree with full-prefix execution. A fresh process generates from the export, and cache bytes stay fixed with prefix length. |
 
@@ -35,6 +35,17 @@ python3 -B docs/race/workflow.py brief RACEA01
 ## Phase B
 
 **RACEW005** covers **RACEB01** and establishes the [reference input boundary](../../examples/race-language-model/src/race.rs) for FP32 projected tensors. The Flex reference enables Rayon for eligible operations. Flex exposes one device ID in this checkout, and [RACEDEF002](DEFECTS.yaml) tracks cross-device validation under backend coverage. **RACEW006** covers **RACEB02** and implements both modes' [soft assignments](../../examples/race-language-model/src/race/assignment.rs) against the [fixed-plane fixture](fixtures/assignment_contract_v1.yaml). **RACEW007** and **RACEW008** cover **RACEB03** and **RACEB04**, the [PaperRatio and RepoBucketMean causal readouts and compact summaries](../../examples/race-language-model/src/race/readout.rs). **RACEW009** covers **RACEB05**, the [fixed and learned end-to-end gradient checks](../../examples/race-language-model/src/race/gradients.rs).
+
+## Phase C
+
+**RACEW010** covers **RACEC01**, the [Flex configuration CLI](../../examples/race-language-model/src/main.rs). This command saves the validated smoke config:
+
+```sh
+cargo +stable run --release --locked -p race-language-model --features flex -- \
+  --run-dir target/race-smoke
+```
+
+**RACEC02** prepares the reproducible tokenizer and offline token fixture. **RACEC03–RACEC07** build batching, the decoder, and the training and evaluation paths.
 
 ## Keep the plan and trackers aligned
 

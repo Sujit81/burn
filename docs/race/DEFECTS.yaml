@@ -310,12 +310,14 @@ defects:
     affected_revision: c49572fc033ee145cff1bee964614def86817a3d
     steps_to_reproduce:
       - Trace the RACE workflow's cargo run-checks alias through .cargo/config.toml and xtask's check_no_std call.
+      - Inspect the earlier feasibility command that omitted the profile for the example tests.
     expected: The RACE workflow directs Cargo builds and checks to release.
     observed: The alias builds xtask in the default profile and its validation runs default-profile checks.
-    resolution: Pin scoped release Clippy and explicit release backend tests in the RACE workflow.
+    resolution: Pin scoped release Clippy and release backend tests in the workflow and update the feasibility commands and agent guidance.
     refs:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEB05, rel: affects}
       - {file: DECISIONS.yaml, id: RACEDEC011, rel: related}
+      - {file: WORK_LOG.yaml, id: RACEW010, rel: related}
   - id: RACEDEF012
     summary: The migrated assignment verifier could silently skip arithmetic after a CLI typo.
     status: Verified
@@ -335,3 +337,42 @@ defects:
     refs:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEB05, rel: affects}
       - {file: WORK_LOG.yaml, id: RACEW009, rel: related}
+  - id: RACEDEF013
+    summary: The draft run config could admit decoder shapes whose logical sizes overflow.
+    status: Verified
+    severity: Medium
+    owner: coder
+    reported_on: '2026-12-04'
+    affected_revision: 1cb3b8238b615b50e037ec27c912a4b3e2607d88
+    steps_to_reproduce:
+      - On a 64-bit checkout, configure the exact attention mode with a default four heads and max_positions of 2147483648.
+      - Separately set the number of decoder layers to usize::MAX while retaining default dimensions.
+    expected: Config admission rejects unrepresentable score, activation, logits, and decoder weight sizes before publishing the run config.
+    observed: The draft checked only selected per-tensor linear shapes and accepted these settings.
+    fix_ref: examples/race-language-model/src/config.rs
+    verification:
+      - ref: evidence/RACEC01/RACEC01-U1-b391e2711722.yaml
+        result: Passed
+    resolution: Check exact score, FFN activation, logits, and aggregate per-layer projection storage before publishing config.
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEC01, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW010, rel: related}
+  - id: RACEDEF014
+    summary: Positive finite rotary bases can still overflow the planned FP32 RoPE computation.
+    status: Verified
+    severity: Medium
+    owner: coder
+    reported_on: '2026-12-04'
+    affected_revision: 1cb3b8238b615b50e037ec27c912a4b3e2607d88
+    steps_to_reproduce:
+      - Use default full head-width rotation and set rotary_base to a positive FP32 subnormal near 1e-45.
+    expected: Config admission checks that the largest inverse frequency and position angle are finite.
+    observed: The draft accepted the positive base even though the inverse frequency overflows in Burn's FP32 RoPE arithmetic.
+    fix_ref: examples/race-language-model/src/config.rs
+    verification:
+      - ref: evidence/RACEC01/RACEC01-U1-b391e2711722.yaml
+        result: Passed
+    resolution: Validate the FP32 endpoint power and the largest rotary angle. The regression preserves the valid two-dimensional case.
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEC01, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW010, rel: related}

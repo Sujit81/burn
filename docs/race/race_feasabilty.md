@@ -225,14 +225,14 @@ verifier checks the source digest before executing it.
 
 ### Commands and first change
 
-The existing Flex regression command runs from the crate directory so that Cargo sees its alias:
+Run the Flex backend regressions from the workspace root with Rayon enabled:
 
 ```sh
-cd /workspace/burn/crates/burn-backend-tests
-cargo +stable test-flex --locked --test tensor --test autodiff
+cargo +stable test --release --locked --no-default-features -p burn-backend-tests \
+  --features flex-rayon,std --test tensor --test autodiff
 ```
 
-After adding the example and its lockfile entry, the proposed local command is `cargo +stable test --locked -p race-language-model --features flex` from the workspace root. Use a local dataset fixture in CI. When the kernel stage adds a CUDA feature, use a dedicated CUDA runner for parity and benchmarks and keep the CPU job independent. [Testing guide](../../contributor-book/src/getting-started/testing.md) · [Backend test aliases](../../crates/burn-backend-tests/.cargo/config.toml) · [CI configuration](../../.github/workflows/test.yml)
+Run the example regressions with `cargo +stable test --release --locked -p race-language-model --features flex,autodiff` from the workspace root. Use a local dataset fixture in CI. When the kernel stage adds a CUDA feature, use a dedicated CUDA runner for parity and benchmarks and keep the CPU job independent. [Testing guide](../../contributor-book/src/getting-started/testing.md) · [CI configuration](../../.github/workflows/test.yml)
 
 The first code change should establish the example package, implement the projected-Q/K/V reference and independent fixtures for both modes, and wire the paper mode into the tiny decoder's train/eval path. The initial exit criterion is a reproducible Flex optimizer step with numerical parity and a successful checkpoint reload. Incremental decode, native kernels, and claims about long-context performance each have their own acceptance tests above.
 
@@ -377,6 +377,8 @@ run/
 ~~~
 
 The layout above is a proposed app-level format. Burn's current `FileCheckpointer` writes per-record files such as `model-4.bpk` and `optim-4.bpk`. For the initial learner-backed smoke test, reuse those names and add a verified sidecar manifest once the complete epoch has been written. For bundled checkpoints, write records into a temporary sibling directory, validate the complete manifest and atomically rename it into place on the same filesystem. Force the device work and async writes required by the checkpoint to complete before marking the bundle resumable. A partially written bundle must never replace the last complete one. [Burn file checkpointer](../../crates/burn-train/src/checkpoint/file.rs) · [Burn async wrapper](../../crates/burn-train/src/checkpoint/async_checkpoint.rs)
+
+The Flex CLI validates the model, attention mode, and execution settings before publishing `resolved-config.json`. Supply `--config <json>` to load an explicit configuration. The smoke defaults use fixed PaperRatio with three tables, three planes per table, and a 16 MiB logical RACE forward budget. The mode and semantics version identify the v1 preprocessing, bucket layout and numeric policy. [Config implementation](../../examples/race-language-model/src/config.rs) · [RACEDEC012](DECISIONS.yaml)
 
 | Item | Inference export | Training resume |
 |---|---|---|

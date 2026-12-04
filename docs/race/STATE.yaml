@@ -23,14 +23,14 @@ refs:
 current:
   branch: dev/01_race
   baseline_revision: 656169cb1
-  phase: B
+  phase: C
   status: Active
   refs:
     - file: STATE.yaml
-      id: RACEST033
+      id: RACEST036
       rel: head
     - file: IMPLEMENTATION_TRACKER.yaml
-      id: RACEC01
+      id: RACEC02
       rel: next
 trail:
   - id: RACEST001
@@ -456,3 +456,48 @@ trail:
         rel: records
       - {file: DECISIONS.yaml, id: RACEDEC010, rel: related}
       - {file: DECISIONS.yaml, id: RACEDEC011, rel: related}
+  - id: RACEST034
+    date: '2026-12-04'
+    status: Active
+    summary: Opened RACEW010 for Flex example configuration and CLI on the sequential branch.
+    changes:
+      - requirement_id: RACEC01
+        status: In progress
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW010
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEC01
+        rel: records
+  - id: RACEST035
+    date: '2026-12-04'
+    status: Active
+    summary: Implemented RACEC01 and recorded its artifacts.
+    changes:
+      - requirement_id: RACEC01
+        status: Implemented
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW010
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEC01
+        rel: records
+  - id: RACEST036
+    date: '2026-12-04'
+    status: Active
+    summary: Verified the Flex release CLI, strict model and attention settings, and deterministic resolved run config. RACEC02 is next.
+    changes:
+      - requirement_id: RACEC01
+        status: Verified
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW010
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEC01
+        rel: records
+      - {file: DECISIONS.yaml, id: RACEDEC012, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF013, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF014, rel: related}

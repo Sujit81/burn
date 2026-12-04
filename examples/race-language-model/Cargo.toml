@@ -10,10 +10,17 @@ workspace = true
 
 [features]
 autodiff = ["burn/autodiff"]
-flex = ["burn/flex", "burn/rayon"]
+flex = ["burn/flex", "burn/rayon", "dep:burn-pack", "dep:clap"]
+
+[[bin]]
+name = "race-language-model"
+path = "src/main.rs"
+required-features = ["flex"]
 
 [dependencies]
 burn = { workspace = true, features = ["std"] }
+burn-pack = { workspace = true, features = ["std"], optional = true }
+clap = { workspace = true, optional = true }
 
 [dev-dependencies]
 burn = { workspace = true, features = ["extension"] }

@@ -208,10 +208,12 @@ fn validate_inputs(
         check_device("validity", mask.device(), &device)?;
     }
 
+    let readout = readout.map(|(_, readout)| readout);
     checked_reference_dimensions(
         qkv,
         plane_shape,
-        readout.map(|(_, readout)| readout),
+        readout.map(ReferenceReadout::mode),
+        matches!(readout, Some(ReferenceReadout::LearnedPaperRatio(_))),
         budget_bytes,
     )
 }
@@ -286,10 +288,12 @@ fn check_device(
     Ok(())
 }
 
-fn checked_reference_dimensions(
+/// Check allocation estimates for already validated nonzero projected and plane shapes.
+pub(crate) fn checked_reference_dimensions(
     qkv: [usize; 4],
     planes: [usize; 3],
-    readout: Option<ReferenceReadout<'_>>,
+    mode: Option<RaceMode>,
+    learned_scale: bool,
     budget_bytes: usize,
 ) -> Result<ReferenceDimensions, ReferenceInputError> {
     let [batch, heads, tokens, width] = qkv;
@@ -314,8 +318,8 @@ fn checked_reference_dimensions(
         checked_product([6, token_heads, plane_columns])?,
         checked_product([4, token_heads, slots])?,
     ];
-    let (readout_buffers, index_bytes) = if let Some(readout) = readout {
-        let (expanded_values, context_buffers, denominator_rows) = match readout.mode() {
+    let (readout_buffers, index_bytes) = if let Some(mode) = mode {
+        let (expanded_values, context_buffers, denominator_rows) = match mode {
             // K×V, U, and q×U. Masked V, numerator, ratio, and selected context.
             // The denominator has raw, masked, and safe variants.
             RaceMode::PaperRatio => (3, 4, 3),
@@ -340,11 +344,7 @@ fn checked_reference_dimensions(
         ([0; 6], 0)
     };
     // Softplus produces six scalar FP32 buffers: scale, cap, exp, log1p, divide, select.
-    let beta_buffers = if matches!(readout, Some(ReferenceReadout::LearnedPaperRatio(_))) {
-        6
-    } else {
-        0
-    };
+    let beta_buffers = if learned_scale { 6 } else { 0 };
     let estimated_bytes = assignment_buffers
         .into_iter()
         .chain(readout_buffers)
@@ -394,7 +394,8 @@ mod tests {
                 checked_reference_dimensions(
                     qkv,
                     planes,
-                    Some(ReferenceReadout::Fixed(RaceMode::PaperRatio)),
+                    Some(RaceMode::PaperRatio),
+                    false,
                     usize::MAX
                 ),
                 Err(ReferenceInputError::SizeOverflow)

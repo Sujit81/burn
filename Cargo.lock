@@ -8726,6 +8726,8 @@ name = "race-language-model"
 version = "0.23.0-pre.2"
 dependencies = [
  "burn",
+ "burn-pack",
+ "clap",
 ]
 
 [[package]]

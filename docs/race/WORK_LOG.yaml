@@ -1030,3 +1030,110 @@ cards:
             date: '2026-12-04'
             summary: Closed after independent review and acceptance checks.
             fingerprint: 2eed768dd2d065b6a92a573af6faa1027a5efba1e48b16d42a7000a8a7bfc903
+  - id: RACEW010
+    requirement_id: RACEC01
+    owner: main
+    base_revision: 1cb3b8238b615b50e037ec27c912a4b3e2607d88
+    brief:
+      goal: Provide the normal release CLI and a validated configuration for the planned decoder-only model and reference
+        attention modes.
+      context: dev/01_race at 1cb3b8238. Brief refreshed from current sources.
+      inputs:
+        - race_feasabilty.md#8-data-model-forward-and-training-work-packages
+        - race_feasabilty.md#9-artifact-conversion-and-resume-procedure
+        - examples/race-language-model/Cargo.toml
+        - examples/race-language-model/src/race.rs
+        - examples/race-language-model/src/race/readout.rs
+        - examples/text-generation/src/model.rs
+        - examples/text-generation/src/training.rs
+        - crates/burn-core/src/config.rs
+        - crates/burn-nn/src/modules/rope_encoding.rs
+      scope:
+        - Cargo.lock
+        - examples/race-language-model/Cargo.toml
+        - examples/race-language-model/src/lib.rs
+        - examples/race-language-model/src/config.rs
+        - examples/race-language-model/src/main.rs
+        - examples/race-language-model/src/race.rs
+      acceptance: Build and run the CLI with Flex, use the planned smoke defaults, reject inconsistent model geometry and
+        unsupported attention settings, and persist a deterministic resolved run configuration.
+      constraints: Use release builds only and four effective CPU workers. Keep executable helpers in .codex/scripts or
+        race/scripts as applicable. Reuse workspace dependencies and the existing Burn runtime config format. Avoid model/training/data
+        implementation in this card.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEC01
+        rel: related
+      - file: STATE.yaml
+        id: RACEST034
+        rel: related
+      - {file: DECISIONS.yaml, id: RACEDEC012, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF013, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF014, rel: related}
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-04'
+            summary: Implemented the Flex-gated config CLI, strict versioned JSON admission, and atomic resolved-config publication.
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Scoped formatting, strict release Clippy and diff checks passed.
+            receipt: docs/race/evidence/RACEC01/RACEC01-Q1-0bb22c1b0208.yaml
+          - stage: U1
+            result: Passed
+            actor: runner
+            date: '2026-12-04'
+            summary: Twenty-nine library release tests passed with Flex and autodiff, including strict configuration defaults, budgets,
+              invalid settings and allocation/angle guards.
+            receipt: docs/race/evidence/RACEC01/RACEC01-U1-b391e2711722.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Built the Flex CLI in release and verified deterministic config, supported modes, conflict preservation and
+              no invalid output.
+            receipt: docs/race/evidence/RACEC01/RACEC01-I1-16ad28fc8b59.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-04'
+            summary: Sol xhigh independently reviewed the Flex CLI, strict schema, exact and RACE budgets, logical model/score storage,
+              finite RoPE geometry and atomic publication. Main verified all release receipts and the live CLI results.
+            fingerprint: d08d4ed4cbc751e3880e606a9257121a6af1b1375db94600dcb69ef7da23ba49
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: RV2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Closed after independent review and acceptance checks.
+            fingerprint: d08d4ed4cbc751e3880e606a9257121a6af1b1375db94600dcb69ef7da23ba49

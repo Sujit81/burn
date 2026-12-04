@@ -240,3 +240,16 @@ decisions:
       - {file: WORKFLOW.yaml, id: RACEWORKFLOW, rel: governs}
       - {file: WORK_LOG.yaml, id: RACEW009, rel: related}
       - {file: STATE.yaml, id: RACEST031, rel: related}
+  - id: RACEDEC012
+    status: Accepted
+    level: Routine
+    title: Publish validated resolved run configurations
+    decision: Use Burn's versioned runtime JSON with mode-specific attention settings. Validate the config before publishing resolved-config.json in the requested run directory.
+    rationale: The saved config identifies the planned model and immutable v1 attention semantics. Atomic publication lets a later run verify the same config bytes.
+    consequences: The Flex CLI supplies the smoke defaults. RACE v1 uses a 16 MiB default logical forward budget, with checked admission for one sequence at the declared position limit.
+    sources:
+      - race_feasabilty.md#9-artifact-conversion-and-resume-procedure
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEC01, rel: governs}
+      - {file: WORK_LOG.yaml, id: RACEW010, rel: related}
+      - {file: STATE.yaml, id: RACEST034, rel: related}

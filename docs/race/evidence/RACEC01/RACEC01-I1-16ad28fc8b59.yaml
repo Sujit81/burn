@@ -1,0 +1,62 @@
+schema_version: 1
+requirement_id: RACEC01
+stage: I1
+argv:
+- bash
+- -euc
+- cargo +stable build --release --offline --locked -p race-language-model --features
+  flex && python3 -B -c "$1"
+- _
+- "from copy import deepcopy\nfrom pathlib import Path\nfrom tempfile import TemporaryDirectory\n\
+  import json\nimport subprocess\n\nbinary = Path(\"target/release/race-language-model\"\
+  ).resolve()\n\ndef invoke(run_dir, config=None):\n    args = [str(binary), \"--run-dir\"\
+  , str(run_dir)]\n    if config is not None:\n        args.extend([\"--config\",\
+  \ str(config)])\n    return subprocess.run(args, text=True, capture_output=True)\n\
+  \ndef succeed(run_dir, config=None):\n    result = invoke(run_dir, config)\n   \
+  \ assert result.returncode == 0, result.stderr\n    return (run_dir / \"resolved-config.json\"\
+  ).read_bytes()\n\ndef reject(run_dir, config, message):\n    result = invoke(run_dir,\
+  \ config)\n    assert result.returncode != 0 and message in result.stderr, result\n\
+  \nwith TemporaryDirectory(dir=\"target\", prefix=\"race-c01-\") as directory:\n\
+  \    root = Path(directory)\n    default_dir = root / \"default\"\n    original\
+  \ = succeed(default_dir)\n    resolved = json.loads(original)\n    assert resolved[\"\
+  schema_version\"] == 1\n    assert resolved[\"model\"] == {\n        \"width\":\
+  \ 64, \"heads\": 4, \"kv_heads\": 4, \"head_dim\": 16, \"layers\": 2,\n        \"\
+  ffn_width\": 128, \"vocab_size\": 64, \"max_positions\": 64,\n        \"rotary_dim\"\
+  : 16, \"rotary_base\": 10000.0,\n    }\n    assert resolved[\"attention\"] == {\n\
+  \        \"mode\": \"race_paper_ratio\", \"semantics_version\": 1, \"tables\": 3,\n\
+  \        \"planes_per_table\": 3, \"beta\": {\"kind\": \"fixed\"},\n    }\n    assert\
+  \ resolved[\"execution\"] == {\"device\": \"flex\", \"reference_budget_bytes\":\
+  \ 16 * 1024 * 1024}\n    default_file = default_dir / \"resolved-config.json\"\n\
+  \    assert succeed(root / \"reloaded\", default_file) == original\n    assert succeed(default_dir,\
+  \ default_file) == original\n\n    learned = deepcopy(resolved)\n    learned[\"\
+  attention\"][\"beta\"][\"kind\"] = \"learned\"\n    learned_file = root / \"learned.json\"\
+  \n    learned_file.write_text(json.dumps(learned))\n    assert json.loads(succeed(root\
+  \ / \"learned\", learned_file)) == learned\n    reject(default_dir, learned_file,\
+  \ \"already contains a different resolved config\")\n    assert default_file.read_bytes()\
+  \ == original\n\n    exact = deepcopy(resolved)\n    exact[\"attention\"] = {\"\
+  mode\": \"exact\"}\n    exact[\"execution\"].pop(\"reference_budget_bytes\")\n \
+  \   exact_file = root / \"exact.json\"\n    exact_file.write_text(json.dumps(exact))\n\
+  \    assert json.loads(succeed(root / \"exact\", exact_file)) == exact\n\n    invalid\
+  \ = deepcopy(resolved)\n    invalid[\"model\"][\"heads\"] = 0\n    invalid_file\
+  \ = root / \"invalid.json\"\n    invalid_file.write_text(json.dumps(invalid))\n\
+  \    invalid_dir = root / \"invalid\"\n    reject(invalid_dir, invalid_file, \"\
+  model.heads\")\n    assert not invalid_dir.exists()\n    assert not list(root.rglob(\"\
+  *.tmp\"))\n\nprint(\"Flex release CLI saved deterministic default, learned, and\
+  \ exact configs.\")\nprint(\"Identical reuse passed. Conflicting settings preserved\
+  \ the original file; invalid geometry produced no run directory.\")\n"
+cwd: .
+started: '2026-12-04T15:26:48.236574+00:00'
+duration_seconds: 0.666
+candidate:
+  revision: 1cb3b8238b615b50e037ec27c912a4b3e2607d88
+  fingerprint: d08d4ed4cbc751e3880e606a9257121a6af1b1375db94600dcb69ef7da23ba49
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEC01/RACEC01-I1-16ad28fc8b59.log
+log_sha256: 1a5ebd7468a4b57eeb264a61150f59a04c09a64517b1d9c4fa85e880d72b3c00
