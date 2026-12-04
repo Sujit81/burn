@@ -858,10 +858,12 @@ phases:
         requirement: Inference export and fresh load
         acceptance_evidence_required: Load a complete export in a fresh inference process. Detect missing files,
           wrong semantic mode, and incompatible tokenizer or tensor shapes.
-        status: Planned
+        status: Verified
         sources:
           - race_feasabilty.md#9-artifact-conversion-and-resume-procedure
         refs:
+          - {file: WORK_LOG.yaml, id: RACEW019, rel: related}
+          - {file: DECISIONS.yaml, id: RACEDEC022, rel: related}
           - file: IMPLEMENTATION_TRACKER.yaml
             id: RACED01
             rel: depends_on
@@ -871,8 +873,32 @@ phases:
           - file: DECISIONS.yaml
             id: RACEDEC004
             rel: related
-        implementation: []
-        verification: []
+        implementation:
+          - ref: examples/race-language-model/src/inference.rs
+            summary: Check artifact identities and host prompt bounds, and score the final prompt row on plain Flex.
+          - ref: examples/race-language-model/src/main.rs
+            summary: Expose export-model with a source probe and logits without the training feature.
+          - ref: race/scripts/race-d03-export-smoke.py
+            summary: Compare a trained source probe and the independently built fresh inference binary; exercise mismatched and
+              corrupt bundles and prompt rejection.
+        verification:
+          - ref: evidence/RACED03/RACED03-Q1-31957b928695.yaml
+            command: Command recorded in Q1 receipt
+            result: Passed
+            scope: Scoped formatting, strict release Clippy with and without autodiff, no-default-features compile and whitespace.
+          - ref: evidence/RACED03/RACED03-U1-7e8cdcb28131.yaml
+            command: Command recorded in U1 receipt
+            result: Passed
+            scope: 69 Flex and autodiff tests passed including source-export row parity, nonfinite refusal and token and position
+              validation.
+          - ref: evidence/RACED03/RACED03-I1-76186bef3eff.yaml
+            command: Command recorded in I1 receipt
+            result: Passed
+            scope: Independently built plain Flex reproduced all 64 learned PaperRatio logits bit for bit and rejected wrong shape, incompatible mode/tokenizer, corrupt files and illegal prompts. All 53 plain Flex tests passed.
+          - ref: WORK_LOG.yaml
+            command: python3 -B docs/race/workflow.py gate RACED03
+            result: Passed
+            scope: Independent review and closure gate.
       - id: RACED04
         requirement: Exact-weight initialization path
         acceptance_evidence_required: Report key, shape and layout mapping. Check projection parity before selecting

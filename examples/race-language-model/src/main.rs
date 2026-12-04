@@ -6,6 +6,9 @@ use race_language_model::checkpoint::EpochOptions;
 use race_language_model::config::RunConfig;
 use race_language_model::data::{DEFAULT_SEED, DEFAULT_WINDOW, PrepareOptions, prepare_data};
 #[cfg(feature = "autodiff")]
+use race_language_model::inference::export_checkpoint;
+use race_language_model::inference::{InferenceMode, score_model_bundle};
+#[cfg(feature = "autodiff")]
 use race_language_model::training::{
     PreparedSmokeOptions, PreparedStepOptions, resume_prepared_epochs, train_prepared_epochs,
     train_prepared_smoke, train_prepared_step,
@@ -15,7 +18,7 @@ use std::{error::Error, fs, io::Write, path::PathBuf, process::ExitCode};
 #[derive(Parser)]
 #[command(
     version,
-    about = "Prepare local data and validate RACE language model configurations",
+    about = "Prepare local data and run the RACE language model example",
     args_conflicts_with_subcommands = true,
     subcommand_negates_reqs = true
 )]
@@ -102,6 +105,40 @@ enum Command {
         /// New directory for the advanced checkpoint, if requested.
         #[arg(long, value_name = "DIR")]
         save: Option<PathBuf>,
+    },
+    /// Export a complete training checkpoint as an immutable model-only bundle.
+    #[cfg(feature = "autodiff")]
+    ExportModel {
+        /// Directory containing a complete epoch checkpoint.
+        #[arg(long, value_name = "DIR")]
+        checkpoint: PathBuf,
+        /// New directory for the model export.
+        #[arg(long, value_name = "DIR")]
+        output: PathBuf,
+        /// Optional comma-separated token IDs to score on the source checkpoint.
+        #[arg(long, value_delimiter = ',', value_name = "ID,ID,...")]
+        probe_tokens: Option<Vec<u32>>,
+        /// Absolute start position for the source probe. Defaults to 0.
+        #[arg(long, requires = "probe_tokens")]
+        start_position: Option<usize>,
+    },
+    /// Score the final prompt position from a verified model-only bundle.
+    Logits {
+        /// Directory containing a complete model export.
+        #[arg(long, value_name = "DIR")]
+        model: PathBuf,
+        /// Comma-separated prompt token IDs.
+        #[arg(long, value_delimiter = ',', value_name = "ID,ID,...", required = true)]
+        tokens: Vec<u32>,
+        /// Absolute start position. The supplied prompt starts with empty attention history.
+        #[arg(long, default_value_t = 0)]
+        start_position: usize,
+        /// Require this attention profile in the export.
+        #[arg(long, value_enum)]
+        expect_mode: Option<InferenceMode>,
+        /// Require the bundle tokenizer to match this exact local file.
+        #[arg(long, value_name = "JSON")]
+        tokenizer: Option<PathBuf>,
     },
 }
 
@@ -273,6 +310,35 @@ fn run(args: Args) -> Result<String, Box<dyn Error>> {
             save,
         }) => {
             let report = resume_prepared_epochs(&checkpoint, &data, epochs, save.as_deref())?;
+            Ok(serde_json::to_string(&report)?)
+        }
+        #[cfg(feature = "autodiff")]
+        Some(Command::ExportModel {
+            checkpoint,
+            output,
+            probe_tokens,
+            start_position,
+        }) => {
+            let probe = probe_tokens
+                .as_deref()
+                .map(|tokens| (tokens, start_position.unwrap_or_default()));
+            let report = export_checkpoint(&checkpoint, &output, probe)?;
+            Ok(serde_json::to_string(&report)?)
+        }
+        Some(Command::Logits {
+            model,
+            tokens,
+            start_position,
+            expect_mode,
+            tokenizer,
+        }) => {
+            let report = score_model_bundle(
+                &model,
+                &tokens,
+                start_position,
+                expect_mode,
+                tokenizer.as_deref(),
+            )?;
             Ok(serde_json::to_string(&report)?)
         }
         None => {

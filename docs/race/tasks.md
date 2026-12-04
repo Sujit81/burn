@@ -64,7 +64,9 @@ cargo +stable run --release --locked -p race-language-model --features flex,auto
 
 ## Phase D
 
-**RACEW017** covers **RACED01**, the [versioned model bundle](../../examples/race-language-model/src/artifact.rs). It verifies the native FP32 record, configuration and tokenizer on load. **RACEW018** covers **RACED02**, the [completed-epoch checkpoint and resume comparison](../../race/scripts/race-d02-resume-smoke.py). Use `train-epochs --data <manifest> --epochs <count> --save <new-directory>` and `resume --checkpoint <directory> --data <manifest> --epochs <additional-count>` with the release Flex and autodiff CLI. **RACED03–RACED04** cover fresh-process export and load and Exact-to-RACE initialization.
+**RACEW017** covers **RACED01**, the [versioned model bundle](../../examples/race-language-model/src/artifact.rs). It verifies the native FP32 record, configuration and tokenizer on load. **RACEW018** covers **RACED02**, the [completed-epoch checkpoint and resume comparison](../../race/scripts/race-d02-resume-smoke.py). Use `train-epochs --data <manifest> --epochs <count> --save <new-directory>` and `resume --checkpoint <directory> --data <manifest> --epochs <additional-count>` with the release Flex and autodiff CLI.
+
+**RACEW019** covers **RACED03**, [checkpoint export and fresh-process logits](../../race/scripts/race-d03-export-smoke.py). Use `export-model --checkpoint <directory> --output <new-directory>` with Flex and autodiff, then use `logits --model <export> --tokens 1,3,4` with plain Flex. **RACED04** covers Exact-to-RACE initialization.
 
 ## Keep the plan and trackers aligned
 

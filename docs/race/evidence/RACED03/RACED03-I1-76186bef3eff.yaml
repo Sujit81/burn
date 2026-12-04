@@ -1,0 +1,28 @@
+schema_version: 1
+requirement_id: RACED03
+stage: I1
+argv:
+- bash
+- -euc
+- cargo +stable build --release --offline --locked -p race-language-model --features
+  flex,autodiff && cp target/release/race-language-model target/race-d03-training-bin
+  && cargo +stable build --release --offline --locked -p race-language-model --features
+  flex && python3 -B race/scripts/race-d03-export-smoke.py target/race-d03-training-bin
+  target/release/race-language-model && cargo +stable test --release --offline --locked
+  -p race-language-model --features flex --lib -- --test-threads=4
+cwd: .
+started: '2026-12-04T17:00:25.515237+00:00'
+duration_seconds: 20.527
+candidate:
+  revision: 02cd9a388d5d35d594f97ca8fbe1bc9b74b5e69a
+  fingerprint: 1758064d8027f5183bbf6e3a3798aaea88d4e628d139e78e238d5b85f0fac3da
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACED03/RACED03-I1-76186bef3eff.log
+log_sha256: 1c855167c583a47a11119af07f04caf7834810921e487fcd922d2d91ec846806

@@ -396,3 +396,19 @@ decisions:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEC07, rel: related}
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACED03, rel: related}
       - {file: WORK_LOG.yaml, id: RACEW018, rel: related}
+  - id: RACEDEC022
+    status: Accepted
+    level: Routine
+    title: Verify checkpoint export with a plain Flex prompt diagnostic
+    decision: Export a verified checkpoint's model and tokenizer as the D01 model-only format. Score nonempty pretokenized prompts in plain Flex, check any caller tokenizer and attention expectation, and return the last token's vocabulary logits.
+    rationale: A source checkpoint probe and a separately built inference process can compare the exact same computation before cache implementation.
+    alternatives:
+      - Load the model inside the training process for both sides of the comparison.
+      - Require the inference binary to link the optimizer and checkpoint resume path.
+    consequences: The diagnostic validates token and position bounds before scoring. Training state stays in the checkpoint. Stateful generation and text handling retain their own requirements.
+    sources:
+      - race_feasabilty.md#9-artifact-conversion-and-resume-procedure
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACED03, rel: governs}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEE01, rel: related}
+      - {file: WORK_LOG.yaml, id: RACEW019, rel: related}

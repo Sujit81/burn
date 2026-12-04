@@ -2061,3 +2061,106 @@ cards:
             date: '2026-12-04'
             summary: Closed after independent review and acceptance checks.
             fingerprint: bf6eadbcac822e66b1bb66c31926e28510660f73e651b6ed5c56a8e41fefcca4
+  - id: RACEW019
+    requirement_id: RACED03
+    owner: main
+    base_revision: 02cd9a388d5d35d594f97ca8fbe1bc9b74b5e69a
+    brief:
+      goal: Export a complete trained checkpoint to an immutable model-only bundle and run a checked prompt through the
+        artifact in a fresh plain Flex process.
+      context: dev/01_race at 02cd9a388. Brief refreshed from current sources.
+      inputs:
+        - docs/race/race_feasabilty.md#9-artifact-conversion-and-resume-procedure
+        - examples/race-language-model/src/artifact.rs
+        - examples/race-language-model/src/checkpoint.rs
+        - examples/race-language-model/src/main.rs
+        - examples/race-language-model/src/model.rs
+        - examples/race-language-model/src/data.rs
+        - race/scripts/race-d02-resume-smoke.py
+      scope:
+        - examples/race-language-model/src/inference.rs
+        - examples/race-language-model/src/main.rs
+        - examples/race-language-model/src/lib.rs
+        - race/scripts/race-d03-export-smoke.py
+      acceptance: Compare the checkpoint source and fresh plain-Flex export logits at an explicit offset. Reject missing
+        or modified members, incompatible caller tokenizer or attention mode, wrong tensor geometry, invalid token indices
+        and position overflow before output. Verify the inference binary has no training feature enabled.
+      constraints: Reuse D01 strict model artifact and D02 complete checkpoint validation. Use one pretokenized nonempty
+        prompt and return next-token logits with no cache or generation yet. Preserve previous CLI commands and use release-only
+        validation with four effective CPU workers.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACED03
+        rel: related
+      - file: STATE.yaml
+        id: RACEST061
+        rel: related
+      - {file: DECISIONS.yaml, id: RACEDEC022, rel: related}
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-04'
+            summary: Implemented checkpoint-only export and checked plain Flex final-position logits. Three focused release tests
+              with autodiff and two plain Flex tests passed.
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Scoped formatting, strict release Clippy with and without autodiff, no-default-features compilation and whitespace.
+            receipt: docs/race/evidence/RACED03/RACED03-Q1-31957b928695.yaml
+          - stage: U1
+            result: Passed
+            actor: runner
+            date: '2026-12-04'
+            summary: 69 Flex and autodiff library tests passed, including complete checkpoint export, prompt checks, last-row parity
+              and nonfinite refusal.
+            receipt: docs/race/evidence/RACED03/RACED03-U1-7e8cdcb28131.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Two locked release binaries, trained checkpoint export probe and fresh plain inference parity plus incompatible
+              inputs and plain Flex tests.
+            receipt: docs/race/evidence/RACED03/RACED03-I1-76186bef3eff.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-04'
+            summary: Independent review verified the exact candidate and both separately built release processes, replayed the parity
+              verifier and tested relevant export and prompt admission failures.
+            fingerprint: 1758064d8027f5183bbf6e3a3798aaea88d4e628d139e78e238d5b85f0fac3da
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: RV2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Closed after independent review and acceptance checks.
+            fingerprint: 1758064d8027f5183bbf6e3a3798aaea88d4e628d139e78e238d5b85f0fac3da
