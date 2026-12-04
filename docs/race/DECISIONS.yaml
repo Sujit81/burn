@@ -669,3 +669,21 @@ decisions:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEG04, rel: governs}
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH01, rel: related}
       - {file: WORK_LOG.yaml, id: RACEW035, rel: related}
+  - id: RACEDEC038
+    status: Accepted
+    level: Routine
+    title: Select native Flex for verified cache prefill
+    decision: Attach the native Flex FP32 readout to an explicit verified model loader and keep the selection fixed in the live cache model. Reuse the selected readout for one-shot prefill, carried append and packed scheduler batches.
+    rationale: The existing Flex artifact, session and service paths are verified on the selected machine. The audited native Flex operator already returns the same context and compact summaries with an explicit workspace estimate.
+    alternatives:
+      - Select a readout independently for each append and repeat its admission checks after packing.
+      - Require a second artifact format version to record the execution kernel.
+    consequences: Artifacts retain their semantic attention mode. The ordinary loader selects the composed baseline and the explicit loader selects native Flex. Per-request inference sessions and the scheduler share the owning model's selection and admission policy.
+    sources:
+      - race_feasabilty.md#11-kernel-engineering-details-and-capacity-model
+      - operator_contract.md#inputs-and-inclusive-prefix
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH01, rel: governs}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH02, rel: related}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH03, rel: related}
+      - {file: WORK_LOG.yaml, id: RACEW036, rel: related}

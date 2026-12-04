@@ -1,0 +1,28 @@
+schema_version: 1
+requirement_id: RACEH01
+stage: Q1
+argv:
+- bash
+- -euc
+- cargo +stable fmt --check -p race-language-model && cargo +stable clippy --release
+  --offline --locked -p race-language-model --features native-flex,service,autodiff
+  --all-targets -- -D warnings && cargo +stable clippy --release --offline --locked
+  -p race-language-model --features native-flex --all-targets -- -D warnings && cargo
+  +stable check --release --offline --locked -p race-language-model --no-default-features
+  && git diff --check
+cwd: .
+started: '2026-12-04T20:19:16.664323+00:00'
+duration_seconds: 13.31
+candidate:
+  revision: 75e7528ad62e38923421f09ed9f96f1a3599eb0b
+  fingerprint: ecab75f6ef8f30238dda84538666c8f3eb39b3e2e1dcd7a58231e3e0692e7f7e
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEH01/RACEH01-Q1-878115c3220c.log
+log_sha256: 5730cfc4ea96203927addf46c865b348a83fa74fd942653405bd55d61705dc39

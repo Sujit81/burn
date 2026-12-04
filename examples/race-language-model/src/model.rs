@@ -18,6 +18,8 @@ use crate::race::{
     check_native_training_device, check_native_training_validity,
     checked_native_training_dimensions, native_flex_training_context,
 };
+#[cfg(feature = "native-flex")]
+use crate::race::{checked_native_dimensions, native_flex_forward_with_prefix};
 use crate::{
     cache::LayerSummary,
     config::{AttentionConfig, ConfigValidationError, ModelConfig, PaperBeta, RunConfig},
@@ -30,6 +32,14 @@ use crate::{
 const RMS_EPSILON: f64 = 1e-5;
 const PAPER_THETA_INITIAL: f32 = 0.541_324_85;
 const STANDARD_NORMAL: Distribution = Distribution::Normal(0.0, 1.0);
+
+/// RACE readout selected by a verified cache handle.
+#[derive(Clone, Copy, Debug)]
+pub(crate) enum CacheReadout {
+    Composed,
+    #[cfg(feature = "native-flex")]
+    NativeFlex,
+}
 
 /// Failure to initialize the decoder or admit a full-sequence forward.
 #[derive(Debug)]
@@ -230,8 +240,14 @@ impl Decoder {
         validity: Option<&Tensor<2, Bool>>,
         start_position: usize,
     ) -> Result<Tensor<3>, ModelError> {
-        let (hidden, visibility) =
-            self.encode_hidden(tokens, validity, start_position, None, |_, _| {})?;
+        let (hidden, visibility) = self.encode_hidden(
+            tokens,
+            validity,
+            start_position,
+            None,
+            CacheReadout::Composed,
+            |_, _| {},
+        )?;
         Ok(visibility.zero_rows(self.project_logits(hidden)))
     }
 
@@ -305,19 +321,27 @@ impl Decoder {
         tokens: Tensor<2, Int>,
         start: usize,
         previous: Option<&[LayerSummary]>,
+        readout: CacheReadout,
         capture: impl FnMut(Tensor<3>, Tensor<4>),
     ) -> Result<Tensor<2>, ModelError> {
-        let (hidden, _) = self.encode_hidden(tokens, None, start, previous, capture)?;
+        let (hidden, _) = self.encode_hidden(tokens, None, start, previous, readout, capture)?;
         let [_, length, _] = hidden.dims();
         let last = hidden.slice([0..1, length - 1..length]);
         Ok(self.project_logits(last).squeeze_dim(1))
     }
 
-    /// Check the packed geometry and the carried-prefix reference budget before packing.
-    pub(crate) fn check_race_batch_size(&self, shape: [usize; 2]) -> Result<(), ModelError> {
-        self.layers[0]
-            .attention
-            .check_size(self.check_activation_buffers(shape)?, true)
+    /// Check the packed geometry and the selected readout's budget before packing.
+    pub(crate) fn check_race_batch_size(
+        &self,
+        shape: [usize; 2],
+        readout: CacheReadout,
+    ) -> Result<(), ModelError> {
+        self.layers[0].attention.check_size(
+            self.check_activation_buffers(shape)?,
+            readout,
+            true,
+            true,
+        )
     }
 
     /// Run one traversal over admitted right-padded active rows and their packed summaries.
@@ -327,6 +351,7 @@ impl Decoder {
         validity: &Tensor<2, Bool>,
         spans: &[Range<usize>],
         previous: &[LayerSummary],
+        readout: CacheReadout,
         capture: impl FnMut(Tensor<3>, Tensor<4>),
     ) -> Result<Tensor<2>, ModelError> {
         let visibility = Visibility::new(Some(validity), false);
@@ -335,6 +360,7 @@ impl Decoder {
             RotaryPositions::PerRow(spans),
             &visibility,
             Some(previous),
+            readout,
             capture,
         )?;
         let [batch, _, width] = hidden.dims();
@@ -357,7 +383,9 @@ impl Decoder {
     ) -> Result<Tensor<3>, ModelError> {
         let model = &self.config.model;
         let qkv = self.check_forward(&tokens, None, start)?;
-        self.layers[0].attention.check_size(qkv, false)?;
+        self.layers[0]
+            .attention
+            .check_size(qkv, CacheReadout::Composed, false, false)?;
         let [batch, _, length, _] = qkv;
         check_buffer(
             "cached exact attention scores",
@@ -384,7 +412,14 @@ impl Decoder {
         validity: &Tensor<2, Bool>,
         capture: impl FnMut(Tensor<3>, Tensor<4>),
     ) -> Result<(), ModelError> {
-        self.encode_hidden(tokens, Some(validity), 0, None, capture)?;
+        self.encode_hidden(
+            tokens,
+            Some(validity),
+            0,
+            None,
+            CacheReadout::Composed,
+            capture,
+        )?;
         Ok(())
     }
 
@@ -398,11 +433,12 @@ impl Decoder {
         validity: Option<&'a Tensor<2, Bool>>,
         start_position: usize,
         previous: Option<&[LayerSummary]>,
+        readout: CacheReadout,
         capture: impl FnMut(Tensor<3>, Tensor<4>),
     ) -> Result<(Tensor<3>, Visibility<'a>), ModelError> {
         let strategy = &self.layers[0].attention;
         let qkv = self.check_forward(&tokens, validity, start_position)?;
-        strategy.check_size(qkv, previous.is_some())?;
+        strategy.check_size(qkv, readout, validity.is_some(), previous.is_some())?;
         let visibility =
             Visibility::new(validity, matches!(strategy, LayerAttention::Exact { .. }));
         let hidden = self.encode_with_summaries(
@@ -410,6 +446,7 @@ impl Decoder {
             RotaryPositions::Uniform(start_position),
             &visibility,
             previous,
+            readout,
             capture,
         )?;
         Ok((hidden, visibility))
@@ -421,6 +458,7 @@ impl Decoder {
         positions: RotaryPositions<'_>,
         visibility: &Visibility<'_>,
         previous: Option<&[LayerSummary]>,
+        readout: CacheReadout,
         mut capture: impl FnMut(Tensor<3>, Tensor<4>),
     ) -> Result<Tensor<3>, ModelError> {
         self.encode_layers(
@@ -432,7 +470,7 @@ impl Decoder {
                     mass: summaries[index].mass(),
                     weighted_values: summaries[index].weighted_values(),
                 });
-                attention.context(projected, visibility, committed, &mut capture)
+                attention.context(projected, visibility, committed, readout, &mut capture)
             },
         )
     }
@@ -851,7 +889,13 @@ impl LayerAttention {
         }
     }
 
-    fn check_size(&self, qkv: [usize; 4], carries_prefix: bool) -> Result<(), ModelError> {
+    fn check_size(
+        &self,
+        qkv: [usize; 4],
+        readout: CacheReadout,
+        masked: bool,
+        carries_prefix: bool,
+    ) -> Result<(), ModelError> {
         let Some(RaceParameters {
             planes,
             theta,
@@ -864,10 +908,17 @@ impl LayerAttention {
         };
         let shape = planes.lazy_shape().dims();
         let learned = theta.is_some();
-        let dimensions = if carries_prefix {
-            checked_append_dimensions(qkv, shape, mode, learned, budget)
-        } else {
-            checked_reference_dimensions(qkv, shape, Some(mode), learned, budget)
+        let dimensions = match (readout, masked, carries_prefix) {
+            (CacheReadout::Composed, _, true) => {
+                checked_append_dimensions(qkv, shape, mode, learned, budget)
+            }
+            (CacheReadout::Composed, _, false) => {
+                checked_reference_dimensions(qkv, shape, Some(mode), learned, budget)
+            }
+            #[cfg(feature = "native-flex")]
+            (CacheReadout::NativeFlex, masked, carries_prefix) => {
+                checked_native_dimensions(qkv, shape, learned, masked, carries_prefix, budget)
+            }
         };
         dimensions.map(|_| ()).map_err(ModelError::Reference)
     }
@@ -877,6 +928,7 @@ impl LayerAttention {
         qkv: ProjectedQkv,
         visibility: &Visibility<'_>,
         previous: Option<PrefixInput<'_>>,
+        cache_readout: CacheReadout,
         capture: &mut impl FnMut(Tensor<3>, Tensor<4>),
     ) -> Result<Tensor<4>, ModelError> {
         let ProjectedQkv { query, key, value } = qkv;
@@ -896,6 +948,11 @@ impl LayerAttention {
                 options,
             ));
         }
+        let read_race = match cache_readout {
+            CacheReadout::Composed => causal_forward,
+            #[cfg(feature = "native-flex")]
+            CacheReadout::NativeFlex => native_flex_forward_with_prefix,
+        };
         let CausalOutput {
             context,
             final_mass,
@@ -904,7 +961,7 @@ impl LayerAttention {
             .race_parameters()
             .expect("RACE layer has attention parameters")
             .with_readout(|planes, readout, budget| {
-                causal_forward(
+                read_race(
                     [query, key, value],
                     planes,
                     visibility.valid,
@@ -978,6 +1035,91 @@ mod tests {
             assert!(
                 (actual - expected).abs() <= 2e-5,
                 "index {index}: {actual} versus {expected}"
+            );
+        }
+    }
+
+    #[cfg(feature = "native-flex")]
+    #[test]
+    fn native_cache_readout_matches_one_shot_context_and_final_summaries() {
+        let device = Device::flex();
+        let hidden = Tensor::from_data(
+            [
+                [
+                    [1.0f32, 2.0, -3.0, 4.0],
+                    [5.0, 6.0, 7.0, -8.0],
+                    [1.0, -1.0, 2.0, 3.0],
+                    [-2.0, 3.0, 1.0, -2.0],
+                ],
+                [
+                    [0.0, 1.0, 2.0, -3.0],
+                    [1.0, -2.0, -3.0, 4.0],
+                    [-2.0, 3.0, -4.0, 1.0],
+                    [1.0, 2.0, 3.0, 4.0],
+                ],
+            ],
+            &device,
+        );
+        let validity = Tensor::from_data([[true; 4], [true, true, true, false]], &device);
+
+        for profile in &PROFILES[1..] {
+            let model = Decoder::init(&config(*profile), &device, 123, 456).unwrap();
+            let layer = &model.layers[0];
+            let read_chunk = |span: Range<usize>, readout, previous| {
+                let mask = validity.clone().slice([0..2, span.clone()]);
+                let visibility = Visibility::new(Some(&mask), false);
+                let input = hidden.clone().slice([0..2, span.clone(), 0..4]);
+                let qkv = layer.project_qkv(
+                    layer.attention_norm.forward(input),
+                    &model.rope,
+                    2,
+                    RotaryPositions::Uniform(span.start + 1),
+                );
+                let mut summary = None;
+                let context = layer
+                    .attention
+                    .context(qkv, &visibility, previous, readout, &mut |mass, values| {
+                        assert!(summary.replace((mass, values)).is_none());
+                    })
+                    .unwrap();
+                let (final_mass, final_weighted_values) = summary.unwrap();
+                CausalOutput {
+                    context,
+                    final_mass,
+                    final_weighted_values,
+                }
+            };
+
+            let expected = read_chunk(0..4, CacheReadout::Composed, None);
+            let native = read_chunk(0..4, CacheReadout::NativeFlex, None);
+            assert_close(&fp32(native.context), &fp32(expected.context.clone()));
+            assert_close(&fp32(native.final_mass), &fp32(expected.final_mass.clone()));
+            assert_close(
+                &fp32(native.final_weighted_values),
+                &fp32(expected.final_weighted_values.clone()),
+            );
+
+            let first = read_chunk(0..1, CacheReadout::NativeFlex, None);
+            let last = read_chunk(
+                1..4,
+                CacheReadout::NativeFlex,
+                Some(PrefixInput {
+                    mass: &first.final_mass,
+                    weighted_values: &first.final_weighted_values,
+                }),
+            );
+            assert_close(
+                &fp32(first.context),
+                &fp32(expected.context.clone().slice([0..2, 0..2, 0..1, 0..2])),
+            );
+            assert_close(
+                &fp32(last.context),
+                &fp32(expected.context.slice([0..2, 0..2, 1..4, 0..2])),
+            );
+            assert_close(&fp32(last.final_mass), &fp32(expected.final_mass));
+            assert_close(
+                &fp32(last.final_weighted_values),
+                &fp32(expected.final_weighted_values),
             );
         }
     }

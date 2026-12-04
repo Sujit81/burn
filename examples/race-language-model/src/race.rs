@@ -555,7 +555,7 @@ fn checked_dimensions(
 }
 
 #[cfg(feature = "native-flex")]
-fn checked_native_dimensions(
+pub(crate) fn checked_native_dimensions(
     qkv: [usize; 4],
     planes: [usize; 3],
     learned_scale: bool,

@@ -9,7 +9,7 @@ use crate::{
     config::{AttentionConfig, RunConfig},
     data::SpecialIds,
     inference::BosPolicy,
-    model::{Decoder, ModelError},
+    model::{CacheReadout, Decoder, ModelError},
 };
 
 /// Exact file identities from the verified model export.
@@ -196,6 +196,7 @@ impl Error for PrefillError {}
 #[derive(Debug)]
 struct CacheModel {
     decoder: Decoder,
+    readout: CacheReadout,
     identity: CacheModelIdentity,
     special_ids: SpecialIds,
     tokenizer_bytes: Vec<u8>,
@@ -209,8 +210,20 @@ struct CacheModel {
 pub struct VerifiedRaceModel(Arc<CacheModel>);
 
 impl VerifiedRaceModel {
-    /// Load and verify a native model bundle on plain Flex and check its cache geometry.
+    /// Load and verify a RACE model bundle on plain Flex using the composed readout.
     pub fn load(directory: &Path) -> Result<Self, Box<dyn Error>> {
+        Self::load_with_readout(directory, CacheReadout::Composed)
+    }
+
+    /// Load a verified bundle on plain Flex using the native FP32 cache readout.
+    ///
+    /// The selected readout applies to every session on this live model handle.
+    #[cfg(feature = "native-flex")]
+    pub fn load_native_flex(directory: &Path) -> Result<Self, Box<dyn Error>> {
+        Self::load_with_readout(directory, CacheReadout::NativeFlex)
+    }
+
+    fn load_with_readout(directory: &Path, readout: CacheReadout) -> Result<Self, Box<dyn Error>> {
         let bundle = load_model_bundle(directory)?;
         let config = bundle.decoder.run_config();
         let device = bundle.decoder.device();
@@ -243,6 +256,7 @@ impl VerifiedRaceModel {
         .ok_or(CacheError::SummarySize)?;
         Ok(Self(Arc::new(CacheModel {
             decoder: bundle.decoder,
+            readout,
             identity: CacheModelIdentity {
                 manifest_sha256: bundle.manifest_sha256,
                 config_sha256: bundle.manifest.config.sha256,
@@ -465,6 +479,7 @@ impl VerifiedRaceModel {
                 &validity,
                 &spans,
                 &previous,
+                self.0.readout,
                 |mass, weighted_values| {
                     staged.push(LayerSummary {
                         mass,
@@ -502,7 +517,7 @@ impl VerifiedRaceModel {
     pub(crate) fn check_packed_batch(&self, shape: [usize; 2]) -> Result<usize, PrefillError> {
         self.0
             .decoder
-            .check_race_batch_size(shape)
+            .check_race_batch_size(shape, self.0.readout)
             .map_err(|error| PrefillError::Model(Box::new(error)))?;
         let [batch, width] = shape;
         let cells = batch
@@ -564,12 +579,18 @@ impl VerifiedRaceModel {
         let logits = self
             .0
             .decoder
-            .infer_chunk(input, span.start, previous, |mass, weighted_values| {
-                staged.push(LayerSummary {
-                    mass,
-                    weighted_values,
-                });
-            })
+            .infer_chunk(
+                input,
+                span.start,
+                previous,
+                self.0.readout,
+                |mass, weighted_values| {
+                    staged.push(LayerSummary {
+                        mass,
+                        weighted_values,
+                    });
+                },
+            )
             .map_err(|error| PrefillError::Model(Box::new(error)))?;
         self.check_chunk_outputs(&logits, &staged, 1, &device)?;
         session.layers = staged;
@@ -1349,9 +1370,13 @@ mod tests {
                     model
                         .0
                         .decoder
-                        .infer_chunk(input, 0, Some(chunked.summaries()), |_, weighted| {
-                            wrong_offset.push(fp32(&weighted));
-                        })
+                        .infer_chunk(
+                            input,
+                            0,
+                            Some(chunked.summaries()),
+                            model.0.readout,
+                            |_, weighted| wrong_offset.push(fp32(&weighted)),
+                        )
                         .unwrap();
                 }
 
@@ -1500,8 +1525,114 @@ mod tests {
         assert_eq!(native.storage::<f32>().len(), elements);
     }
 
+    #[cfg(feature = "native-flex")]
+    fn assert_native_prefix_parity(
+        native: &CacheSession,
+        native_logits: &Tensor<2>,
+        composed: &CacheSession,
+        composed_logits: &Tensor<2>,
+    ) -> [f32; 3] {
+        assert_eq!(native.position(), composed.position());
+        assert_eq!(native_logits.dims(), composed_logits.dims());
+        let actual = fp32(native_logits);
+        let expected = fp32(composed_logits);
+        assert_close(&actual, &expected);
+        let mut maxima = [max_abs_difference(&actual, &expected), 0.0, 0.0];
+        let native = states(native);
+        let composed = states(composed);
+        assert_eq!(native.len(), composed.len());
+        for ((mass, weighted), (expected_mass, expected_weighted)) in native.iter().zip(&composed) {
+            assert_close(mass, expected_mass);
+            assert_close(weighted, expected_weighted);
+            maxima[1] = maxima[1].max(max_abs_difference(mass, expected_mass));
+            maxima[2] = maxima[2].max(max_abs_difference(weighted, expected_weighted));
+        }
+        maxima
+    }
+
+    #[cfg(feature = "native-flex")]
+    #[test]
+    fn native_prefill_and_uneven_chunks_match_composed_at_every_boundary() {
+        let scratch = Scratch::create();
+        let tokens = [1, 14, 29, 8, 41, 5, 16];
+        for (index, attention) in [FIXED, LEARNED, REPO].into_iter().enumerate() {
+            let path = scratch.0.join(index.to_string());
+            let source = fixture_decoder(attention, 8).map(&mut SetTheta);
+            save_model_bundle(&path, &source, TOKENIZER).unwrap();
+            let native = VerifiedRaceModel::load_native_flex(&path).unwrap();
+            let composed = VerifiedRaceModel::load(&path).unwrap();
+            assert_eq!(native.identity(), composed.identity());
+            assert_eq!(native.run_config(), composed.run_config());
+            assert_eq!(native.layout(), composed.layout());
+            assert!(!native.same_instance(&composed));
+            let mut native_session = native.open_session(SessionId(1)).unwrap();
+            let stamp = native_session.stamp();
+            assert!(matches!(
+                composed.validate_append(&native_session, &stamp, 1),
+                Err(CacheError::WrongModel)
+            ));
+
+            let mut maxima = [0.0f32; 3];
+            for end in [2, 5, tokens.len()] {
+                let start = native_session.position();
+                let stamp = native_session.stamp();
+                let native_logits = if start == 0 {
+                    native.prefill(
+                        &mut native_session,
+                        &stamp,
+                        &tokens[1..end],
+                        BosPolicy::PrependIfMissing,
+                    )
+                } else {
+                    native.append(&mut native_session, &stamp, &tokens[start..end])
+                }
+                .unwrap();
+                assert_eq!(native_session.position(), end);
+                let mut expected = composed.open_session(SessionId(2)).unwrap();
+                let stamp = expected.stamp();
+                let expected_logits = composed
+                    .prefill(&mut expected, &stamp, &tokens[..end], BosPolicy::AsProvided)
+                    .unwrap();
+                for (max, error) in maxima.iter_mut().zip(assert_native_prefix_parity(
+                    &native_session,
+                    &native_logits,
+                    &expected,
+                    &expected_logits,
+                )) {
+                    *max = max.max(error);
+                }
+                if end == tokens.len() {
+                    let mut one_shot = native.open_session(SessionId(3)).unwrap();
+                    let stamp = one_shot.stamp();
+                    let logits = native
+                        .prefill(&mut one_shot, &stamp, &tokens, BosPolicy::PrependIfMissing)
+                        .unwrap();
+                    for (max, error) in maxima.iter_mut().zip(assert_native_prefix_parity(
+                        &one_shot,
+                        &logits,
+                        &expected,
+                        &expected_logits,
+                    )) {
+                        *max = max.max(error);
+                    }
+                }
+            }
+            eprintln!("{attention:?} native prefill max error [logits, A, U] {maxima:?}");
+        }
+    }
+
     #[test]
     fn mixed_offset_batch_matches_standalone_and_preserves_parked_lane() {
+        check_mixed_offset_batch(VerifiedRaceModel::load);
+    }
+
+    #[cfg(feature = "native-flex")]
+    #[test]
+    fn native_mixed_offset_batch_matches_composed_and_preserves_parked_lane() {
+        check_mixed_offset_batch(VerifiedRaceModel::load_native_flex);
+    }
+
+    fn check_mixed_offset_batch(load: impl Fn(&Path) -> Result<VerifiedRaceModel, Box<dyn Error>>) {
         let scratch = Scratch::create();
         let near_prefix = [1, 4, 5, 6, 7, 8, 9];
         let middle_prefix = [1, 14];
@@ -1514,7 +1645,8 @@ mod tests {
                 .map(&mut SetTheta)
                 .map(&mut PoisonToken(0));
             save_model_bundle(&path, &source, TOKENIZER).unwrap();
-            let model = VerifiedRaceModel::load(&path).unwrap();
+            let model = load(&path).unwrap();
+            let composed = VerifiedRaceModel::load(&path).unwrap();
             let mut near = prefilled(&model, 1, &near_prefix);
             let mut parked = prefilled(&model, 2, &[2; 8]);
             let mut fresh = model.open_session(SessionId(3)).unwrap();
@@ -1568,9 +1700,9 @@ mod tests {
                 (2, &fresh, &[][..], &fresh_tokens[..]),
                 (3, &middle, &middle_prefix[..], &middle_tokens[..]),
             ] {
-                let mut expected = model.open_session(SessionId(99)).unwrap();
+                let mut expected = composed.open_session(SessionId(99)).unwrap();
                 let stamp = expected.stamp();
-                let reference = model
+                let reference = composed
                     .prefill(
                         &mut expected,
                         &stamp,
@@ -1608,11 +1740,21 @@ mod tests {
 
     #[test]
     fn batch_failures_preserve_all_committed_lanes_and_allow_retry() {
+        check_batch_rollback(VerifiedRaceModel::load);
+    }
+
+    #[cfg(feature = "native-flex")]
+    #[test]
+    fn native_batch_failures_preserve_all_committed_lanes_and_allow_retry() {
+        check_batch_rollback(VerifiedRaceModel::load_native_flex);
+    }
+
+    fn check_batch_rollback(load: impl Fn(&Path) -> Result<VerifiedRaceModel, Box<dyn Error>>) {
         let scratch = Scratch::create();
         let path = scratch.0.join("poison");
         let source = fixture_decoder(FIXED, 8).map(&mut PoisonToken(63));
         save_model_bundle(&path, &source, TOKENIZER).unwrap();
-        let model = VerifiedRaceModel::load(&path).unwrap();
+        let model = load(&path).unwrap();
         let mut first = prefilled(&model, 1, &[1, 3]);
         let mut second = model.open_session(SessionId(2)).unwrap();
         let stale = second.stamp();
@@ -1770,6 +1912,118 @@ mod tests {
         assert!(single[0].is_some() && single[1].is_none());
         assert_eq!(fresh.position(), 8);
         assert_eq!(fixture_cache_bits(&parked), parked_bits);
+    }
+
+    #[cfg(feature = "native-flex")]
+    #[test]
+    fn native_packed_budget_gates_atomic_retry_and_scheduler_grouping() {
+        use crate::{race::ReferenceInputError, scheduler::RequestScheduler};
+
+        let scratch = Scratch::create();
+        let path = scratch.0.join("native-budget");
+        let mut config = fixture_config(FIXED, 8);
+        config.execution.reference_budget_bytes = Some(11_592);
+        let source = Decoder::init(&config, &Device::flex(), 46, 91).unwrap();
+        save_model_bundle(&path, &source, TOKENIZER).unwrap();
+        let native = VerifiedRaceModel::load_native_flex(&path).unwrap();
+        let composed = VerifiedRaceModel::load(&path).unwrap();
+
+        let Err(PrefillError::Model(error)) = composed.check_packed_batch([2, 5]) else {
+            panic!("expected composed packed width to exceed the bundle budget");
+        };
+        assert!(matches!(
+            *error,
+            ModelError::Reference(ReferenceInputError::BudgetExceeded {
+                estimated_bytes: 16_536,
+                budget_bytes: 11_592
+            })
+        ));
+        assert_eq!(native.check_packed_batch([2, 5]).unwrap(), 10);
+
+        let mut first = prefilled(&native, 1, &[1]);
+        let mut second = prefilled(&native, 2, &[1, 11]);
+        let stamps = [first.stamp(), second.stamp()];
+        let first_bits = fixture_cache_bits(&first);
+        let second_bits = fixture_cache_bits(&second);
+        let mut chunks = [
+            BatchChunk {
+                session: &mut first,
+                stamp: &stamps[0],
+                tokens: &[4; 6],
+            },
+            BatchChunk {
+                session: &mut second,
+                stamp: &stamps[1],
+                tokens: &[13],
+            },
+        ];
+        let Err(PrefillError::Model(error)) = native.append_batch(&mut chunks) else {
+            panic!("expected native packed width six to exceed the bundle budget");
+        };
+        assert!(matches!(
+            *error,
+            ModelError::Reference(ReferenceInputError::BudgetExceeded {
+                estimated_bytes: 11_788,
+                budget_bytes: 11_592
+            })
+        ));
+        assert_eq!((first.position(), second.position()), (1, 2));
+        assert_eq!(fixture_cache_bits(&first), first_bits);
+        assert_eq!(fixture_cache_bits(&second), second_bits);
+
+        let fitted = native
+            .append_batch(&mut [
+                BatchChunk {
+                    session: &mut first,
+                    stamp: &stamps[0],
+                    tokens: &[4; 5],
+                },
+                BatchChunk {
+                    session: &mut second,
+                    stamp: &stamps[1],
+                    tokens: &[13],
+                },
+            ])
+            .unwrap();
+        for ((actual, logits), tokens) in [&first, &second]
+            .into_iter()
+            .zip(&fitted)
+            .zip([&[1, 4, 4, 4, 4, 4][..], &[1, 11, 13][..]])
+        {
+            let mut expected = composed.open_session(SessionId(3)).unwrap();
+            let stamp = expected.stamp();
+            let expected_logits = composed
+                .prefill(&mut expected, &stamp, tokens, BosPolicy::AsProvided)
+                .unwrap();
+            assert_native_prefix_parity(
+                actual,
+                logits.as_ref().unwrap(),
+                &expected,
+                &expected_logits,
+            );
+        }
+
+        for (model, expected_jobs) in [(native, &[2][..]), (composed, &[1, 1][..])] {
+            let mut scheduler = RequestScheduler::new(model, 2, 6).unwrap();
+            let first = scheduler.admit(SessionId(1)).unwrap();
+            let second = scheduler.admit(SessionId(2)).unwrap();
+            scheduler.queue(&first, &[1]).unwrap();
+            scheduler.queue(&second, &[1, 11]).unwrap();
+            let job = scheduler.start().unwrap().unwrap();
+            assert_eq!(job.request_count(), 2);
+            assert!(scheduler.finish(&mut job.run()).unwrap().error.is_none());
+
+            scheduler.queue(&first, &[4; 5]).unwrap();
+            scheduler.queue(&second, &[13]).unwrap();
+            for &expected in expected_jobs {
+                let job = scheduler.start().unwrap().unwrap();
+                assert_eq!(job.request_count(), expected);
+                assert!(scheduler.finish(&mut job.run()).unwrap().error.is_none());
+            }
+            assert!(scheduler.start().unwrap().is_none());
+            assert_eq!(scheduler.position(&first).unwrap(), 6);
+            assert_eq!(scheduler.position(&second).unwrap(), 3);
+        }
     }
 
     fn fixture_cache_bits(session: &CacheSession) -> Vec<(Vec<u32>, Vec<u32>)> {
@@ -2019,6 +2273,7 @@ mod tests {
                             input,
                             position - 1,
                             Some(session.summaries()),
+                            model.0.readout,
                             |_, values| {
                                 wrong_offset.push(fp32(&values));
                             },

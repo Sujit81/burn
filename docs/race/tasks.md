@@ -98,6 +98,10 @@ cargo +stable run --release --locked -p race-language-model --features flex,auto
 
 **RACEW035** covers **RACEG04**, the [opt-in CubeCL CPU FP32 projected training context](../../examples/race-language-model/src/race/cubecl_cpu.rs). The linked release tests check contexts and gradients across both readouts, learned scale, masked replay, storage, workspace and distinct Burn device identities. [CPU verification evidence](evidence/RACEG04/CUBECL_CPU.yaml)
 
+## Phase H
+
+**RACEW036** covers **RACEH01**, [native Flex prefill for verified bundles](../../examples/race-language-model/src/cache.rs). The explicit loader selects the readout for singleton and packed sessions. Tests cover layer contexts, one-shot and carried summaries, last logits, masked mixed offsets, rollback and retry, and native scheduler admission.
+
 ## Keep the plan and trackers aligned
 
 | When | Update |

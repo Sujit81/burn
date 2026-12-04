@@ -1688,18 +1688,44 @@ phases:
         requirement: Native prefill and final-state output
         acceptance_evidence_required: Verify native one-shot/chunked prefill returns matching contexts and summaries
           on the selected device.
-        status: Planned
+        status: Verified
         sources:
           - race_feasabilty.md#11-kernel-engineering-details-and-capacity-model
         refs:
+          - {file: WORK_LOG.yaml, id: RACEW036, rel: related}
+          - {file: DECISIONS.yaml, id: RACEDEC038, rel: related}
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEG01, rel: depends_on}
           - file: IMPLEMENTATION_TRACKER.yaml
             id: RACEE03
             rel: depends_on
           - file: IMPLEMENTATION_TRACKER.yaml
             id: RACEG04
             rel: depends_on
-        implementation: []
-        verification: []
+        implementation:
+          - ref: examples/race-language-model/src/cache.rs
+            summary: Seal the selected native Flex readout in each verified cache model and apply it to singleton and packed sessions.
+          - ref: examples/race-language-model/src/model.rs
+            summary: Use the selected readout with shared QKV, positions, visibility, checked workspace and per-layer final state
+              capture.
+          - ref: examples/race-language-model/src/race.rs
+            summary: Expose the native checked dimensions inside the example for pre-allocation admission.
+        verification:
+          - ref: docs/race/evidence/RACEH01/RACEH01-U1-1c77a9a0f551.yaml
+            command: Command recorded in U1 receipt
+            result: Passed
+            scope: 131 library tests and one comparator test pass; native artifact, budget, packed offsets and rollback verified.
+          - ref: evidence/RACEH01/RACEH01-Q1-878115c3220c.yaml
+            command: Command recorded in Q1 receipt
+            result: Passed
+            scope: Formatting, strict Clippy in both native Flex profiles, and no-default compilation.
+          - ref: evidence/RACEH01/RACEH01-I1-4755dba4b736.yaml
+            command: Command recorded in I1 receipt
+            result: Passed
+            scope: Plain native Flex release build, 101 native and 88 ordinary Flex tests.
+          - ref: WORK_LOG.yaml
+            command: python3 -B docs/race/workflow.py gate RACEH01
+            result: Passed
+            scope: Independent review and closure gate.
       - id: RACEH02
         requirement: Native one-token append/read
         acceptance_evidence_required: Verify layer state and logits parity through decode. Confirm summaries stay

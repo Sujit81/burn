@@ -4026,3 +4026,109 @@ cards:
             date: '2026-12-05'
             summary: Closed after independent review and acceptance checks.
             fingerprint: 5ef39c46d809e8b3e261d7b867e24c4426aaaf834ff93725455605e7b79960d3
+  - id: RACEW036
+    requirement_id: RACEH01
+    owner: main
+    base_revision: 75e7528ad62e38923421f09ed9f96f1a3599eb0b
+    brief:
+      goal: Expose a sealed native Flex cache route for verified exports and use the existing native prefix readout for
+        one-shot and carried prefill.
+      context: dev/01_race at 75e7528ad. Brief refreshed from current sources.
+      inputs:
+        - docs/race/race_feasabilty.md#11-kernel-engineering-details-and-capacity-model
+        - docs/race/operator_contract.md#inputs-and-inclusive-prefix
+        - docs/race/evidence/RACEG04/CUBECL_CPU.yaml
+        - examples/race-language-model/src/cache.rs
+        - examples/race-language-model/src/model.rs
+        - examples/race-language-model/src/race.rs
+        - examples/race-language-model/src/race/readout.rs
+        - examples/race-language-model/src/race/native_flex.rs
+        - examples/race-language-model/src/scheduler.rs
+      scope:
+        - examples/race-language-model/src/cache.rs
+        - examples/race-language-model/src/model.rs
+        - examples/race-language-model/src/race.rs
+      acceptance: Load the same eligible RACE artifact into composed and explicit native Flex cache handles, verify operator
+        context and per-layer final summaries and last logits for one-shot and uneven carried prefill across all three profiles.
+        Exercise native packed mixed offsets, scheduler admission geometry and rollback. Preserve owning handle, position,
+        shape/device and budget behavior.
+      constraints: Selected inference device is plain Flex FP32, through native-flex and the existing verified bundle. Kind
+        of readout is fixed for a live handle. Model/artifact semantics are shared. Keep the composed loader and default
+        execution path available. Use release/offline/locked checks on the four effective CPU workers. General append shares
+        native prefill, and dedicated one-token work has its own H02 acceptance.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEH01
+        rel: related
+      - file: STATE.yaml
+        id: RACEST112
+        rel: related
+      - {file: DECISIONS.yaml, id: RACEDEC038, rel: related}
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-05'
+            summary: Explicit native Flex cache loader and shared decoder readout route are implemented. Focused release tests pass
+              for layer contexts and summaries, verified cache prefill, packed offsets, rollback, and native scheduler budget.
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Formatting, strict Clippy in the native profiles with and without autodiff, no-default compilation and whitespace.
+            receipt: docs/race/evidence/RACEH01/RACEH01-Q1-878115c3220c.yaml
+          - stage: U1
+            result: Passed
+            actor: runner
+            date: '2026-12-05'
+            summary: Combined release profile validates native and composed paths through all targets, including cache prefill,
+              context parity, mixed batches, rollback and scheduler budget.
+            receipt: docs/race/evidence/RACEH01/RACEH01-U1-1c77a9a0f551.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Build the plain native Flex path and verify artifact cache behavior in native and ordinary Flex release suites.
+            receipt: docs/race/evidence/RACEH01/RACEH01-I1-4755dba4b736.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-05'
+            summary: Independent reviewer checked the exact native and plain receipts and replayed 15 native cases and 19 plain
+              cache, Exact and scheduler cases. Verified sealed readout, layer contexts, per-layer summaries, rollback and actual
+              grouped scheduler admission.
+            fingerprint: ecab75f6ef8f30238dda84538666c8f3eb39b3e2e1dcd7a58231e3e0692e7f7e
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: RV2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Closed after independent review and acceptance checks.
+            fingerprint: ecab75f6ef8f30238dda84538666c8f3eb39b3e2e1dcd7a58231e3e0692e7f7e
