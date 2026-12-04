@@ -45,10 +45,12 @@ The tracker, defect log, decision ledger, state trail and work log are the canon
   Use relevant Burn feature/backend commands from the brief. File a linked defect for a failed
   check and triage it before advancing. Fix issues that change correctness, evaluation integrity
   or agreed performance. Document justified deferrals. Rerun affected checks after edits.
-- Propose blocking changes to project goals, public APIs, semantics, pins or agreed gates in
-  `DECISIONS.yaml` and resolve them with the user when their approval is required.
-  Main records routine decisions with rationale. Keep design documents free of live progress and
-  keep secrets, private data, checkpoints and bulk logs out of commits. Archive only reviewed receipts and their cited logs.
+- Main makes decisions within the approved scope. Record material choices and rationale in
+  `DECISIONS.yaml` and link affected defects, requirements, work cards, and state updates as applicable.
+  If unsure, dispatch research to inspect the current code and authoritative online sources, then
+  decide from the evidence. Seek user input for changes that require their authority.
+  Keep live progress in the trackers and keep secrets, private data, checkpoints, and bulk logs out of commits.
+  Archive only reviewed receipts and their cited logs.
 - Before closing implementation, review the scoped diff and run
   `python3 -B docs/race/workflow.py check` and `python3 -B docs/race/workflow.py gate <ID>`.
   Report actual checks, unavailable checks, outstanding defects and next work.

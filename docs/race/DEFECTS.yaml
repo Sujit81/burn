@@ -24,6 +24,7 @@ intake:
     comparison tolerance or baseline.
   - Close a fixed defect after recording the fix reference and a passing reproduction or regression test. Update
     the affected tracker entries with the defect link and the new verification evidence.
+  - Link the decision ID in refs when a decision changes the defect disposition, fix scope, or verification criteria.
 status_values:
   - Open
   - In progress

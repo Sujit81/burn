@@ -11,7 +11,8 @@ usage:
   - Record a proposed decision before changing accepted semantics, scope, artifact compatibility, or verification
     criteria.
   - Keep historical decisions. To replace one, link it with supersedes and mark the earlier decision Superseded.
-  - Link the affected requirements and any related defects or state events.
+  - Record the choice, rationale, evidence, and alternatives considered for material decisions.
+  - Link affected requirements, work cards, defects, and state events as applicable.
 proposal_template:
   id: RACEDECNNN
   status: Proposed
@@ -134,3 +135,16 @@ decisions:
       - file: IMPLEMENTATION_TRACKER.yaml
         id: RACED04
         rel: governs
+  - id: RACEDEC005
+    status: Accepted
+    level: Routine
+    title: Decide within scope using research when uncertain
+    decision: Main makes in-scope decisions and links material choices to each affected project record.
+    rationale: Routine decisions can proceed locally. Research resolves uncertainty through current code and authoritative online sources.
+    consequences: Record the rationale and evidence, link affected records, and seek user input when their authority is required.
+    refs:
+      - {file: WORKFLOW.yaml, id: RACEWORKFLOW, rel: governs}
+      - {file: DEFECTS.yaml, id: RACEDEFECTS, rel: related}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACETRACKER, rel: related}
+      - {file: WORK_LOG.yaml, id: RACEWORKLOG, rel: related}
+      - {file: STATE.yaml, id: RACEST012, rel: related}

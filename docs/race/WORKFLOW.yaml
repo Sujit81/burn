@@ -28,7 +28,8 @@ facts:
   code_validation: cargo run-checks
 authority:
   major: User-confirmed changes to goals, public contracts, model semantics, dependencies, quality gates or agreed scope.
-  routine: Main session resolves local implementation choices and records material rationale.
+  routine: Main session decides within approved scope and links material decisions to affected records.
+  uncertainty: Dispatch research to inspect current code and authoritative online sources, then decide from verified evidence.
   pending: Pause affected work while a blocking decision is unresolved. Continue independent work.
   external: Commit and push only within the user's authorization. Use explicit paths and the intended branch.
 roles:
@@ -37,7 +38,7 @@ roles:
   reviewer: Independently inspect the candidate and acceptance criteria, cite findings and triage with main.
   runner: Execute briefed commands and preserve complete logs and exit codes.
   publisher: Use current verified evidence and authorized paths and branch.
-  researcher: Investigate sources and alternatives, and report evidence and unresolved questions.
+  researcher: Check current code and authoritative online sources. Report citations, alternatives, and unresolved questions.
 delegation_profiles:
   implementer: {model: gpt-6.2-sol, reasoning_effort: xhigh}
   reviewer: {model: gpt-6.2-sol, reasoning_effort: xhigh}
