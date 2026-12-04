@@ -1,0 +1,295 @@
+Exact powered angular maximum absolute error: 4.44e-16
+Scalar PaperRatio maximum absolute errors: query_assignments=1.11e-16, key_assignments=5.55e-17, context=4.44e-16, final_mass=4.44e-16, final_weighted_values=6.66e-16
+PaperRatio pairwise versus prefix maximum absolute error: 1.11e-16
+Scalar RepoBucketMean maximum absolute errors: query_assignments=1.11e-16, key_assignments=5.55e-17, context=4.44e-16, final_mass=4.44e-16, final_weighted_values=4.44e-16
+Rust Q/K/V, planes, and all 41 PaperRatio context and summary values match the pinned causal fixture.
+warning: unused workspace dependency `burn-tensor-testgen`
+   --> Cargo.toml:221:1
+    |
+221 | burn-tensor-testgen = { path = "crates/burn-tensor-testgen", version = "0.23.0-pre.2", default-features = false }
+    | ^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `burn-tensor-testgen`
+warning: unused workspace dependency `cfg-if`
+   --> Cargo.toml:146:1
+    |
+146 | cfg-if = "1.0.5"
+    | ^^^^^^
+    |
+help: consider removing the workspace dependency `cfg-if`
+warning: unused workspace dependency `dashmap`
+  --> Cargo.toml:44:1
+   |
+44 | dashmap = "6.2.1"
+   | ^^^^^^^
+   |
+help: consider removing the workspace dependency `dashmap`
+warning: unused workspace dependency `float-cmp`
+  --> Cargo.toml:53:1
+   |
+53 | float-cmp = "0.10.0"
+   | ^^^^^^^^^
+   |
+help: consider removing the workspace dependency `float-cmp`
+warning: unused workspace dependency `insta`
+  --> Cargo.toml:63:1
+   |
+63 | insta = "1.48.0"
+   | ^^^^^
+   |
+help: consider removing the workspace dependency `insta`
+warning: unused workspace dependency `js-sys`
+  --> Cargo.toml:66:1
+   |
+66 | js-sys = "0.3.106"
+   | ^^^^^^
+   |
+help: consider removing the workspace dependency `js-sys`
+warning: unused workspace dependency `libc`
+   --> Cargo.toml:172:1
+    |
+172 | libc = "0.2.189"
+    | ^^^^
+    |
+help: consider removing the workspace dependency `libc`
+warning: unused workspace dependency `lzma-rust2`
+  --> Cargo.toml:69:1
+   |
+69 | lzma-rust2 = "0.21.0"
+   | ^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `lzma-rust2`
+warning: unused workspace dependency `opentelemetry`
+  --> Cargo.toml:70:1
+   |
+70 | opentelemetry = "0.33.0"
+   | ^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `opentelemetry`
+warning: unused workspace dependency `opentelemetry-aws`
+  --> Cargo.toml:71:1
+   |
+71 | opentelemetry-aws = "0.21.0"
+   | ^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `opentelemetry-aws`
+warning: unused workspace dependency `opentelemetry-otlp`
+  --> Cargo.toml:72:1
+   |
+72 | opentelemetry-otlp = "0.33.0"
+   | ^^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `opentelemetry-otlp`
+warning: unused workspace dependency `opentelemetry_sdk`
+  --> Cargo.toml:73:1
+   |
+73 | opentelemetry_sdk = "0.33.0"
+   | ^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `opentelemetry_sdk`
+warning: unused workspace dependency `portable-atomic-util`
+   --> Cargo.toml:181:1
+    |
+181 | portable-atomic-util = { version = "0.2.8", features = ["alloc"] }
+    | ^^^^^^^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `portable-atomic-util`
+warning: unused workspace dependency `pretty_assertions`
+  --> Cargo.toml:80:1
+   |
+80 | pretty_assertions = "1.4.1"
+   | ^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `pretty_assertions`
+warning: unused workspace dependency `tracing-opentelemetry`
+   --> Cargo.toml:116:1
+    |
+116 | tracing-opentelemetry = "0.34.0"
+    | ^^^^^^^^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `tracing-opentelemetry`
+warning: workspace (manifest) generated 15 warnings
+warning: missing `[lints]` to inherit `[workspace.lints]`
+  --> crates/burn-store/safetensors-tests/Cargo.toml
+   = note: `cargo::missing_lints_inheritance` is set to `warn` by default
+help: to inherit `workspace.lints, add:
+   |
+12 ~ serde = { workspace = true }
+13 + [lints]
+14 + workspace = true
+   |
+help: to clarify your intent to not inherit, add:
+   |
+12 ~ serde = { workspace = true }
+13 + [lints]
+   |
+warning: `safetensors-tests` (manifest) generated 1 warning
+warning: missing `[lints]` to inherit `[workspace.lints]`
+  --> crates/burn-store/pytorch-tests/Cargo.toml
+   = note: `cargo::missing_lints_inheritance` is set to `warn` by default
+help: to inherit `workspace.lints, add:
+   |
+10 ~ serde = { workspace = true }
+11 + [lints]
+12 + workspace = true
+   |
+help: to clarify your intent to not inherit, add:
+   |
+10 ~ serde = { workspace = true }
+11 + [lints]
+   |
+warning: `pytorch-tests` (manifest) generated 1 warning
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.26
+   Compiling quote v1.0.47
+   Compiling serde_core v1.0.229
+   Compiling cfg-if v1.0.5
+   Compiling serde v1.0.229
+   Compiling autocfg v1.5.1
+   Compiling libm v0.2.16
+   Compiling num-traits v0.2.19
+   Compiling crossbeam-utils v0.8.23
+   Compiling zerocopy v0.8.59
+   Compiling syn v3.0.9
+   Compiling syn v2.0.119
+   Compiling version_check v0.9.5
+   Compiling libc v0.2.189
+   Compiling memchr v2.8.3
+   Compiling crossbeam-epoch v0.9.21
+   Compiling once_cell v1.21.4
+   Compiling crossbeam-deque v0.8.8
+   Compiling rand_core v0.10.1
+   Compiling parking v2.2.1
+   Compiling pin-project-lite v0.2.17
+   Compiling cfg_aliases v0.2.2
+   Compiling getrandom v0.4.3
+   Compiling paste v1.0.15
+   Compiling rayon-core v1.13.0
+   Compiling pulp v0.22.3
+   Compiling parking_lot_core v0.9.12
+   Compiling object v0.37.3
+   Compiling zmij v1.0.23
+   Compiling portable-atomic v1.15.0
+   Compiling scopeguard v1.2.0
+   Compiling bitflags v2.13.2
+   Compiling cpufeatures v0.3.1
+   Compiling chacha20 v0.10.2
+   Compiling raw-cpuid v11.6.0
+   Compiling lock_api v0.4.14
+   Compiling serde_derive v1.0.229
+   Compiling bytemuck_derive v1.12.1
+   Compiling zerocopy-derive v0.8.59
+   Compiling bytemuck v1.25.2
+   Compiling num-complex v0.4.6
+   Compiling event-listener v5.4.2
+   Compiling futures-core v0.3.34
+   Compiling ciborium-io v0.2.2
+   Compiling unicode-segmentation v1.13.3
+   Compiling pulp-wasm-simd-flag v0.1.1
+   Compiling foldhash v0.2.0
+   Compiling dyn-stack-macros v0.1.3
+   Compiling reborrow v0.5.5
+   Compiling either v1.18.0
+   Compiling winnow v1.0.4
+   Compiling gimli v0.32.3
+   Compiling equivalent v1.0.2
+   Compiling adler2 v2.0.1
+   Compiling serde_json v1.0.151
+   Compiling allocator-api2 v0.2.21
+   Compiling miniz_oxide v0.8.9
+   Compiling smallvec v1.16.4
+   Compiling toml_parser v1.1.3+spec-1.1.0
+   Compiling rayon v1.12.0
+   Compiling addr2line v0.25.1
+   Compiling dyn-stack v0.13.2
+   Compiling convert_case v0.10.0
+   Compiling event-listener-strategy v0.5.4
+   Compiling rand v0.10.3
+   Compiling derive-new v0.7.0
+   Compiling half v2.7.1
+   Compiling ciborium-ll v0.2.2
+   Compiling cubecl-environment v0.12.0-pre.2
+   Compiling concurrent-queue v2.5.0
+   Compiling toml_datetime v1.1.1+spec-1.1.0
+   Compiling serde_spanned v1.1.1
+   Compiling rustc-demangle v0.1.28
+   Compiling toml_writer v1.1.2+spec-1.1.0
+   Compiling itoa v1.0.18
+   Compiling seq-macro v0.3.6
+   Compiling futures-io v0.3.34
+   Compiling fastrand v2.5.0
+   Compiling unicode-xid v0.2.6
+   Compiling ident_case v1.0.1
+   Compiling fnv v1.0.7
+   Compiling gemm-common v0.19.0
+   Compiling futures-lite v2.6.1
+   Compiling darling_core v0.21.3
+   Compiling derive_more-impl v2.1.1
+   Compiling toml v1.1.6+spec-1.1.0
+   Compiling backtrace v0.3.76
+   Compiling async-channel v2.5.0
+   Compiling spin v0.12.3
+   Compiling ciborium v0.2.2
+   Compiling parking_lot v0.12.5
+   Compiling hashbrown v0.17.1
+   Compiling cubecl-common v0.12.0-pre.2
+   Compiling nom v8.0.0
+   Compiling ahash v0.8.12
+   Compiling serde_bytes v0.11.19
+   Compiling etcetera v0.11.0
+   Compiling bytes v1.12.1
+   Compiling embassy-futures v0.1.2
+   Compiling thiserror v2.0.21
+   Compiling log v0.4.34
+   Compiling web-time v1.1.0
+   Compiling oneshot v0.2.1
+   Compiling derive_more v2.1.1
+   Compiling darling_macro v0.21.3
+   Compiling float8 v0.7.0
+   Compiling thiserror-impl v2.0.21
+   Compiling darling v0.21.3
+   Compiling rand_distr v0.6.0
+   Compiling cubecl-zspace v0.12.0-pre.2
+   Compiling hashbrown v0.16.1
+   Compiling data-encoding v2.11.1
+   Compiling tynm v0.2.0
+   Compiling uuid v1.26.1
+   Compiling enumset_derive v0.15.0
+   Compiling gemm-f32 v0.19.0
+   Compiling gemm-c64 v0.19.0
+   Compiling enumset v1.1.14
+   Compiling burn-std v0.23.0-pre.2 (/workspace/burn/crates/burn-std)
+   Compiling gemm-f16 v0.19.0
+   Compiling gemm-c32 v0.19.0
+   Compiling gemm-f64 v0.19.0
+   Compiling gemm v0.19.0
+   Compiling burn-dispatch v0.23.0-pre.2 (/workspace/burn/crates/burn-dispatch)
+   Compiling burn-backend-extension v0.23.0-pre.2 (/workspace/burn/crates/burn-backend-extension)
+   Compiling burn-einsum v0.23.0-pre.2 (/workspace/burn/crates/burn-einsum)
+   Compiling burn-derive v0.23.0-pre.2 (/workspace/burn/crates/burn-derive)
+   Compiling burn-backend v0.23.0-pre.2 (/workspace/burn/crates/burn-backend)
+   Compiling aho-corasick v1.1.5
+   Compiling colored v3.1.1
+   Compiling regex-syntax v0.8.11
+   Compiling burn-ir v0.23.0-pre.2 (/workspace/burn/crates/burn-ir)
+   Compiling burn-instrument-macros v0.23.0-pre.2 (/workspace/burn/crates/burn-instrument-macros)
+   Compiling byteorder v1.5.0
+   Compiling burn-pack v0.23.0-pre.2 (/workspace/burn/crates/burn-pack)
+   Compiling regex-automata v0.4.18
+   Compiling regex v1.13.1
+   Compiling burn-flex v0.23.0-pre.2 (/workspace/burn/crates/burn-flex)
+   Compiling burn-tensor v0.23.0-pre.2 (/workspace/burn/crates/burn-tensor)
+   Compiling burn-instrument v0.23.0-pre.2 (/workspace/burn/crates/burn-instrument)
+   Compiling burn-core v0.23.0-pre.2 (/workspace/burn/crates/burn-core)
+   Compiling burn-nn v0.23.0-pre.2 (/workspace/burn/crates/burn-nn)
+   Compiling burn v0.23.0-pre.2 (/workspace/burn/crates/burn)
+   Compiling race-language-model v0.23.0-pre.2 (/workspace/burn/examples/race-language-model)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 37.87s
+     Running unittests src/lib.rs (target/debug/build/race-language-model/84953f7a13d9f640/out/race_language_model-84953f7a13d9f640)
+
+running 1 test
+test race::readout::tests::nan_padding_matches_trimmed_context_and_summaries_across_heads ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.00s
+

@@ -679,3 +679,108 @@ cards:
             date: '2026-12-04'
             summary: Closed after independent review and acceptance checks.
             fingerprint: 2d8e5d872b66c9f37371df446c5b6b17b1ce62553a223b8e68eb1dd2cd6ed6c1
+  - id: RACEW007
+    requirement_id: RACEB03
+    owner: main
+    base_revision: 585637fefb611000ad765d16eaf00bdbd2fe21be
+    brief:
+      goal: Compose the verified assignments with a masked FP32 inclusive prefix and the direct PaperRatio readout in the
+        example.
+      context: dev/01_race at 585637fef. Brief refreshed from current sources.
+      inputs:
+        - operator_contract.md
+        - race_feasabilty.md#1-define-the-operator
+        - fixtures/causal_oracle_v1.yaml
+        - fixtures/gradient_visibility_v1.yaml
+        - examples/race-language-model/src/race.rs
+        - examples/race-language-model/src/race/assignment.rs
+        - crates/burn-tensor/src/tensor/api/numeric.rs
+        - crates/burn-autodiff/src/ops/tensor.rs
+        - evidence/RACEB02/RACEB02-U1-b882055f0c96.yaml
+      scope:
+        - examples/race-language-model/src/race.rs
+        - examples/race-language-model/src/race/readout.rs
+      acceptance: Match independent PaperRatio context and final A/U, including inclusive current token, right padding,
+        all-invalid rows, safe zero mass and future-token invariance.
+      constraints: Reuse validated fixed-beta assignments and inclusive cumsum along T. Select invalid K and V before updates,
+        and safe denominator before division. FP32 device tensor math with no host readback. Preserve full estimate with
+        explicit accounting for new logical buffers. Repo readout, learned beta, and caching are later cards.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEB03
+        rel: related
+      - file: STATE.yaml
+        id: RACEST025
+        rel: related
+      - {file: DEFECTS.yaml, id: RACEDEF006, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF007, rel: related}
+      - {file: DECISIONS.yaml, id: RACEDEC008, rel: related}
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-04'
+            summary: Implemented the inclusive PaperRatio forward, compact final snapshots, explicit prefix-buffer budgeting, and
+              selection that accepts both Flex Bool storage variants.
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Scoped formatting, strict Clippy for the Flex package, and diff checks passed.
+            receipt: docs/race/evidence/RACEB03/RACEB03-Q1-37f331501d1c.yaml
+          - stage: U1
+            result: Passed
+            actor: runner
+            date: '2026-12-04'
+            summary: Sixteen release tests passed. Covers the PaperRatio oracle, causal masking, zero overlap, future independence,
+              and final snapshot backing storage.
+            receipt: docs/race/evidence/RACEB03/RACEB03-U1-b9355d272424.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Independent oracle and fixture-copy checks passed, and the mixed-storage padding regression passed in a Flex
+              build with debug assertions enabled.
+            receipt: docs/race/evidence/RACEB03/RACEB03-I1-e9e3eb88d5a5.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-04'
+            summary: Sol xhigh independently verified the final source and 41 oracle values, inclusive masked prefix, compact summary
+              storage, and RACEDEF007 correction. Main verified passing strict Clippy, all release tests and the assertions-enabled
+              U8 mask run. RACEDEF006 remains tracked for native optimization.
+            fingerprint: e12c66efa0f9d7f7dc002373fb98208a9e6d1045583a0f05d1993ff7b79dafe0
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: RV2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Closed after independent review and acceptance checks.
+            fingerprint: e12c66efa0f9d7f7dc002373fb98208a9e6d1045583a0f05d1993ff7b79dafe0

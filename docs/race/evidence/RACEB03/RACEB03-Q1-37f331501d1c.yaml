@@ -1,0 +1,25 @@
+schema_version: 1
+requirement_id: RACEB03
+stage: Q1
+argv:
+- bash
+- -euc
+- cargo +stable fmt -p race-language-model --check && cargo +stable clippy --release
+  --offline --locked -p race-language-model --features flex --all-targets -- -D warnings
+  && git diff --check
+cwd: .
+started: '2026-12-04T14:45:14.834497+00:00'
+duration_seconds: 0.924
+candidate:
+  revision: 585637fefb611000ad765d16eaf00bdbd2fe21be
+  fingerprint: e12c66efa0f9d7f7dc002373fb98208a9e6d1045583a0f05d1993ff7b79dafe0
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEB03/RACEB03-Q1-37f331501d1c.log
+log_sha256: 1453870e0928d779ff480c405a7225e48629649af86ab58de9d96111e50473b3

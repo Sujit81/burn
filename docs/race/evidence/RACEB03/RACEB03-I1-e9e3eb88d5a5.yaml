@@ -1,0 +1,40 @@
+schema_version: 1
+requirement_id: RACEB03
+stage: I1
+argv:
+- bash
+- -euc
+- python3 -B docs/race/fixtures/verify_causal_oracle.py && python3 -B -c "$1" && env
+  CARGO_PROFILE_DEV_DEBUG_ASSERTIONS=true cargo +stable test --offline --locked -p
+  race-language-model --features flex nan_padding_matches_trimmed_context_and_summaries_across_heads
+  -- --test-threads=4
+- _
+- "import ast\nfrom pathlib import Path\nimport re\n\nimport yaml\n\nsource = Path(\"\
+  examples/race-language-model/src/race/readout.rs\").read_text()\nfixture = yaml.safe_load(Path(\"\
+  docs/race/fixtures/causal_oracle_v1.yaml\").read_text())\nassert fixture[\"semantics_version\"\
+  ] == 1\n\n\ndef rust_array(name):\n    match = re.search(rf\"\\bconst {name}: [^=]*=\
+  \ (\\[.*?\\]);\\n\", source, re.S)\n    if not match:\n        raise ValueError(f\"\
+  Missing Rust oracle array {name}\")\n    return ast.literal_eval(match[1])\n\n\n\
+  for name in (\"QUERY\", \"KEY\", \"VALUE\", \"PLANES\"):\n    assert rust_array(name)\
+  \ == fixture[\"inputs\"][name.lower()], f\"{name}: fixture copy drift\"\n\noutputs\
+  \ = fixture[\"expected\"][\"PaperRatio\"]\nfor name, field in ((\"CONTEXT\", \"\
+  context\"), (\"MASS\", \"final_mass\"), (\"WEIGHTED_VALUES\", \"final_weighted_values\"\
+  )):\n    assert rust_array(name) == outputs[field], f\"{name}: fixture copy drift\"\
+  \nprint(\"Rust Q/K/V, planes, and all 41 PaperRatio context and summary values match\
+  \ the pinned causal fixture.\")"
+cwd: .
+started: '2026-12-04T14:45:49.849404+00:00'
+duration_seconds: 38.026
+candidate:
+  revision: 585637fefb611000ad765d16eaf00bdbd2fe21be
+  fingerprint: e12c66efa0f9d7f7dc002373fb98208a9e6d1045583a0f05d1993ff7b79dafe0
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEB03/RACEB03-I1-e9e3eb88d5a5.log
+log_sha256: b379662f18028b67e1275cc4a9bfc72c4c979d2e46db2cd52ddc723c4157ec3c

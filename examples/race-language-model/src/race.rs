@@ -1,11 +1,13 @@
-//! Input boundary and soft assignments for the v1 composed RACE reference.
+//! Input boundary, soft assignments, and causal readout for the v1 RACE reference.
 
 use burn::tensor::{Bool, DType, Device, Shape, Tensor, kind::Basic};
 use std::fmt;
 
 mod assignment;
+mod readout;
 
 pub use assignment::{Assignments, RaceMode, projected_assignments};
+pub use readout::{CausalOutput, paper_ratio_forward};
 
 /// Shapes and checked sketch sizes for an admitted reference call.
 #[derive(Debug, PartialEq, Eq)]
@@ -112,9 +114,10 @@ impl std::error::Error for ReferenceInputError {}
 /// All inputs must share the query's physical device, as defined by [`Device`] equality.
 ///
 /// The byte budget includes the logical assignment buffers described by [`projected_assignments`]
-/// plus the mass prefix, weighted values and their prefix, one expanded readout buffer, and the
-/// output context. The estimate sums logical forward buffers. It excludes existing inputs,
-/// Boolean buffers, host and backend temporaries, allocator overhead, and autodiff storage.
+/// plus the buffers for masked keys and values, prefix mass and weighted values, the PaperRatio
+/// readout, its output context, and the two final summaries with their selection index. The
+/// estimate sums logical forward buffers. It excludes existing inputs, Boolean buffers, host
+/// and backend temporaries, allocator overhead, and autodiff storage.
 pub fn validate_reference_inputs(
     query: &Tensor<4>,
     key: &Tensor<4>,
@@ -276,18 +279,32 @@ fn checked_reference_dimensions(
     ];
     let readout_buffers = if include_readout {
         [
-            checked_product([token_heads, slots])?,
+            // Masked keys, mass prefix, and query-weighted mass.
+            checked_product([3, token_heads, slots])?,
+            // Key-weighted values, value prefix, and query-weighted prefix values.
             checked_product([3, token_heads, slots, width])?,
-            checked_product([token_heads, width])?,
+            // Masked values, numerator, ratio before selection, and final context.
+            checked_product([4, token_heads, width])?,
+            // Denominator, selected denominator for invalid queries, and safe denominator.
+            checked_product([3, token_heads])?,
+            // Materialized final mass and weighted values.
+            checked_product([batch, heads, slots])?,
+            checked_product([batch, heads, slots, width])?,
         ]
     } else {
-        [0; 3]
+        [0; 6]
+    };
+    let index_bytes = if include_readout {
+        DType::I64.size()
+    } else {
+        0
     };
     let estimated_bytes = assignment_buffers
         .into_iter()
         .chain(readout_buffers)
         .try_fold(0usize, usize::checked_add)
         .and_then(|elements| elements.checked_mul(DType::F32.size()))
+        .and_then(|bytes| bytes.checked_add(index_bytes))
         .filter(|&bytes| bytes <= isize::MAX as usize)
         .ok_or(ReferenceInputError::SizeOverflow)?;
     if estimated_bytes > budget_bytes {
@@ -347,7 +364,7 @@ mod tests {
             let qkv = Tensor::zeros(QKV, &device);
             let planes = Tensor::zeros(PLANES, &device);
             let validity = Tensor::from_data([[true, true, true, false], [true; 4]], &device);
-            let estimated_bytes = 60_768;
+            let estimated_bytes = 69_896;
             for mask in [None, Some(&validity)] {
                 let dimensions =
                     validate_reference_inputs(&qkv, &qkv, &qkv, &planes, mask, estimated_bytes);

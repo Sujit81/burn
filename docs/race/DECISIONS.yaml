@@ -182,3 +182,20 @@ decisions:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEB03, rel: governs}
       - {file: WORK_LOG.yaml, id: RACEW006, rel: related}
       - {file: STATE.yaml, id: RACEST022, rel: related}
+  - id: RACEDEC008
+    status: Accepted
+    level: Routine
+    title: Materialize compact final summaries
+    decision: Select the final token into fresh A and U buffers in the composed Flex forward.
+    rationale: A Flex slice shares storage with its full prefix tensor. Selecting one token keeps the returned storage proportional to the summary shape.
+    alternatives:
+      - Return slices of the prefix buffers and defer materialization to each caller.
+    consequences: Budget one device index and the compact outputs. Training graph retention remains part of autodiff storage.
+    sources:
+      - race_feasabilty.md#1-define-the-operator
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEB03, rel: governs}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEB04, rel: governs}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEE01, rel: related}
+      - {file: WORK_LOG.yaml, id: RACEW007, rel: related}
+      - {file: STATE.yaml, id: RACEST025, rel: related}

@@ -298,10 +298,14 @@ phases:
         requirement: Causal PaperRatio context and final summaries
         acceptance_evidence_required: Compare against the independent oracle for inclusive update, padded rows,
           all-invalid rows and future-token invariance.
-        status: Planned
+        status: Verified
         sources:
           - race_feasabilty.md#1-define-the-operator
         refs:
+          - {file: WORK_LOG.yaml, id: RACEW007, rel: related}
+          - {file: DEFECTS.yaml, id: RACEDEF006, rel: defect}
+          - {file: DEFECTS.yaml, id: RACEDEF007, rel: defect}
+          - {file: DECISIONS.yaml, id: RACEDEC008, rel: related}
           - file: IMPLEMENTATION_TRACKER.yaml
             id: RACEA03
             rel: depends_on
@@ -311,8 +315,26 @@ phases:
           - file: DECISIONS.yaml
             id: RACEDEC001
             rel: related
-        implementation: []
-        verification: []
+        implementation:
+          - ref: examples/race-language-model/src/race/readout.rs
+            summary: Builds masked inclusive prefixes, returns epsilon-free PaperRatio context, and materializes compact final
+              summaries.
+          - ref: examples/race-language-model/src/race.rs
+            summary: Exports the PaperRatio entry point and accounts for logical prefix, readout and snapshot buffers.
+        verification:
+          - ref: docs/race/evidence/RACEB03/RACEB03-U1-b9355d272424.yaml
+            command: Command recorded in U1 receipt
+            result: Passed
+            scope: Sixteen Flex release tests with four workers. Covers causal oracle, prefix inclusion, future invariance, NaN
+              padding, all-invalid and zero-overlap rows, fixed snapshot backing storage and full forward admission.
+          - ref: docs/race/evidence/RACEB03/RACEB03-I1-e9e3eb88d5a5.yaml
+            command: Scalar reference and assertions-enabled Flex regression recorded in the I1 receipt
+            result: Passed
+            scope: The independent causal oracle matched all 41 stored PaperRatio results. The U8 masking case passed with Flex assertions enabled.
+          - ref: WORK_LOG.yaml
+            command: python3 -B docs/race/workflow.py gate RACEB03
+            result: Passed
+            scope: Independent review and closure gate.
       - id: RACEB04
         requirement: RepoBucketMean reference context
         acceptance_evidence_required: Match pinned reference outputs and final summaries with its fixed scale and
@@ -770,6 +792,7 @@ phases:
         sources:
           - race_feasabilty.md#11-kernel-engineering-details-and-capacity-model
         refs:
+          - {file: DEFECTS.yaml, id: RACEDEF006, rel: defect}
           - file: IMPLEMENTATION_TRACKER.yaml
             id: RACEB05
             rel: depends_on
@@ -805,6 +828,7 @@ phases:
         sources:
           - race_feasabilty.md#11-kernel-engineering-details-and-capacity-model
         refs:
+          - {file: DEFECTS.yaml, id: RACEDEF006, rel: defect}
           - file: IMPLEMENTATION_TRACKER.yaml
             id: RACEC06
             rel: depends_on

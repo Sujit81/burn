@@ -192,3 +192,52 @@ defects:
     refs:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEB02, rel: affects}
       - {file: WORK_LOG.yaml, id: RACEW006, rel: related}
+  - id: RACEDEF006
+    summary: The composed Flex FP32 prefix scan executes independent batch and head streams serially.
+    status: Open
+    severity: Low
+    owner: main
+    reported_on: '2026-12-04'
+    affected_revision: 585637fefb611000ad765d16eaf00bdbd2fe21be
+    environment:
+      backend: Flex with Rayon
+      dtype: FP32
+      mode: Composed causal reference
+    impact: The RACE reference scan itself cannot use the full worker pool. Its throughput impact awaits a measured comparison.
+    steps_to_reproduce:
+      - Trace FP32 Tensor::cumsum on Flex through float_cumsum and cumsum_f32.
+      - Inspect the cumulative_op outer-stream loops in crates/burn-flex/src/ops/cumulative.rs.
+    expected: The native Flex prefix path can distribute independent batch and head streams across the configured CPU workers.
+    observed: The generic composed path uses serial outer-stream loops even when Rayon is enabled.
+    diagnosis: FP32 Flex cumsum delegates to the shared serial cumulative_op implementation.
+    resolution: Keep the composed path for correctness and autodiff. Evaluate the parallel native prefix under RACEG01 and measure its impact under RACEG03.
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEB03, rel: affects}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEG01, rel: affects}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEG03, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW007, rel: related}
+  - id: RACEDEF007
+    summary: The draft PaperRatio readout combined masks with different supported Boolean storage types.
+    status: Verified
+    severity: Medium
+    owner: coder
+    reported_on: '2026-12-04'
+    affected_revision: 585637fefb611000ad765d16eaf00bdbd2fe21be
+    environment:
+      backend: Flex
+      dtype: FP32 activations with a Bool(U8) validity mask on a device whose comparison results use Bool(Native)
+    steps_to_reproduce:
+      - Build the B03 draft with debug assertions enabled.
+      - Call paper_ratio_forward on an ordinary Flex device with otherwise compatible inputs and an explicit Bool(U8) validity tensor.
+    expected: All supported Boolean masks gate padding and preserve valid-prefix results.
+    observed: The draft OR combines Native and U8 operands, reaching Flex's same-dtype debug assertion.
+    diagnosis: The zero-denominator comparison uses the device's Boolean default, while Boolean inversion preserves the validity tensor's storage.
+    fix_ref: examples/race-language-model/src/race/readout.rs
+    regression_test: nan_padding_matches_trimmed_context_and_summaries_across_heads
+    verification:
+      - ref: evidence/RACEB03/RACEB03-I1-e9e3eb88d5a5.yaml
+        result: Passed
+    resolution: Select invalid denominators to zero before deriving one mask from the numeric denominator. The U8 padding case passed with Flex debug assertions enabled.
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEB03, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW007, rel: related}
