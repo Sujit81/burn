@@ -1,0 +1,24 @@
+schema_version: 1
+requirement_id: RACEB05
+stage: I1
+argv:
+- bash
+- -euc
+- python3 -B race/scripts/race-b05-end-to-end-oracle.py && cargo +stable test --release
+  --offline --locked -p race-language-model --features flex -- --test-threads=4
+cwd: .
+started: '2026-12-04T15:08:25.715459+00:00'
+duration_seconds: 0.766
+candidate:
+  revision: c49572fc033ee145cff1bee964614def86817a3d
+  fingerprint: 8265f3ad1e278939f9d720b0a0068769b48795d01bd1abc98d31d595810d0b8a
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEB05/RACEB05-I1-a4a0e0144066.log
+log_sha256: af78f5517c94ed4b73f547955113e9b7e59acc51e06a3fee04c2c530c8be0910

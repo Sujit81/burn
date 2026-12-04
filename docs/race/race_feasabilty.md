@@ -76,6 +76,8 @@ The PaperRatio forward applies visibility before scan and readout, returns zero 
 
 The RepoBucketMean forward shares admission, prefix updates and summary extraction. Its byte estimate accounts for normalized bucket means and their query-weighted values. The PaperRatio estimate accounts for its scalar denominator and division. [Causal reference](../../examples/race-language-model/src/race/readout.rs) · [RACEDEC009](DECISIONS.yaml)
 
+The composed reference exposes a learned PaperRatio forward with one FP32 theta per layer and computes the effective beta on the Burn graph. Flex autodiff tests compare Q/K/V for both fixed modes and for learned PaperRatio using the pinned finite-difference tolerance. They also check the theta derivative and the gradients of valid and padded tokens. [Gradient tests](../../examples/race-language-model/src/race/gradients.rs) · [Scalar gradient verifier](../../race/scripts/race-b05-end-to-end-oracle.py)
+
 A later optimization can compute the exact same soft assignments by factorizing the corner softmax. For `z_p = beta × tanh((W x)_p)`, the partition function is `product_p(exp(z_p) + exp(-z_p))`. The probability of corner `c` is `product_p(sigmoid(2 × c_p × z_p))`. Generate the buckets by successively doubling each table distribution, use stable computation, and test value and gradient parity against the explicit softmax. This eliminates the dense corner matmul but still emits `2^P` probabilities and keeps the same numerical contract within measured tolerance.
 
 ## 2. Integrate one decoder-only language model

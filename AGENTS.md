@@ -42,6 +42,9 @@ The tracker, defect log, decision ledger, state trail and work log are the canon
   checks the root cause and weighs alternatives before making a recommendation.
 - Capture quality, unit and integration checks with
   `python3 -B docs/race/workflow.py run <ID> <stage> -- <command> [args...]`.
+  Use `--release` for RACE Cargo builds, checks, Clippy, and tests. Keep Codex workflow helpers in
+  `.codex/scripts/` and executable RACE checks in `race/scripts/`. Run them from the repo checkout
+  and include the release profile in briefs for agents that run Cargo.
   Use relevant Burn feature/backend commands from the brief. File a linked defect for a failed
   check and triage it before advancing. Fix issues that change correctness, evaluation integrity
   or agreed performance. Document justified deferrals. Rerun affected checks after edits.

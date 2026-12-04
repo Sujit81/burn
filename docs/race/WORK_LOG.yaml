@@ -885,3 +885,148 @@ cards:
             date: '2026-12-04'
             summary: Closed after independent review and acceptance checks.
             fingerprint: 930d427241488294793f48737f0601750094b096bf384a2e42afb158ea655f5d
+  - id: RACEW009
+    requirement_id: RACEB05
+    owner: main
+    base_revision: c49572fc033ee145cff1bee964614def86817a3d
+    brief:
+      goal: Verify the public composed operator against f64 finite differences and add the agreed learned PaperRatio scale
+        to the differentiable path.
+      context: dev/01_race at c49572fc0. Brief refreshed from current sources.
+      inputs:
+        - operator_contract.md
+        - assignment_contract.md#preprocessing-and-scale
+        - fixtures/gradient_visibility_v1.yaml
+        - fixtures/causal_oracle_v1.yaml
+        - fixtures/verify_causal_oracle.py
+        - examples/race-language-model/src/race/assignment.rs
+        - examples/race-language-model/src/race/readout.rs
+        - examples/race-language-model/Cargo.toml
+        - crates/burn-tensor/src/tensor/api/autodiff.rs
+        - crates/burn-tensor/src/tensor/activation/base.rs
+        - crates/burn-autodiff/src/ops/tensor.rs
+      scope:
+        - examples/race-language-model/Cargo.toml
+        - examples/race-language-model/src/race.rs
+        - examples/race-language-model/src/race/assignment.rs
+        - examples/race-language-model/src/race/readout.rs
+        - examples/race-language-model/src/race/gradients.rs
+        - AGENTS.md
+        - .codex/scripts
+        - race/scripts
+      acceptance: Verify both modes Q/K/V at the pinned f64-difference FP32 tolerances. Verify learned PaperRatio theta
+        at beta=softplus(theta) and masked gradients with NaN padding. Preserve fixed-mode APIs and exact budget boundaries.
+      constraints: Use release-profile Cargo builds with Burn Flex, optional Burn autodiff, and the four-worker requirement. No host readback in forward,
+        no new external dependency. Use the agreed single learned scalar and account for its own logical buffers. Retain
+        existing fixed scale and no training/model/cache integration in B05.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEB05
+        rel: related
+      - file: STATE.yaml
+        id: RACEST031
+        rel: related
+      - {file: DECISIONS.yaml, id: RACEDEC010, rel: related}
+      - {file: DECISIONS.yaml, id: RACEDEC011, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF008, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF009, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF010, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF011, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF012, rel: related}
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-04'
+            summary: Implemented opt-in autodiff and learned PaperRatio, pinned independent gradient fixtures, migrated workflow
+              and verification scripts, and recorded release-only Cargo checks.
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Formatting, strict Clippy in the Flex/autodiff release profile, shell syntax, and diff checks passed.
+            receipt: docs/race/evidence/RACEB05/RACEB05-Q1-cdbb4a178f1a.yaml
+          - stage: U1
+            result: Passed
+            actor: runner
+            date: '2026-12-04'
+            summary: Twenty-two release tests passed with Flex and autodiff. Q/K/V max absolute error 1.737e-7, theta 4.865e-9,
+              and padded versus trimmed gradient error zero.
+            receipt: docs/race/evidence/RACEB05/RACEB05-U1-8bf412a04be1.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Regenerated the independent 55 gradient expectations from the repo script, and passed the Flex-only release
+              suite.
+            receipt: docs/race/evidence/RACEB05/RACEB05-I1-a4a0e0144066.yaml
+      - number: 2
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Bound closure to the independently reviewed fingerprint, secured evidence archival, pinned release Cargo commands
+              and validated verifier CLI modes.
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Release Clippy, formatting and both closure failure checks passed on the reviewed candidate.
+            receipt: docs/race/evidence/RACEB05/RACEB05-Q1-f4992b3527f7.yaml
+          - stage: U1
+            result: Passed
+            actor: runner
+            date: '2026-12-04'
+            summary: Flex/autodiff release tests passed on the final workflow/script candidate, with 22 passing cases and the same
+              gradient parity.
+            receipt: docs/race/evidence/RACEB05/RACEB05-U1-759a54befa52.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Repo scripts rejected an unknown mode and matched the pinned scalar oracle; the Flex-only release suite also
+              passed.
+            receipt: docs/race/evidence/RACEB05/RACEB05-I1-ddd22114dd03.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-04'
+            summary: Sol xhigh verified the Rust autodiff candidate and the final repository script fixes. Independently agreed
+              with the f64 gradient oracle and verified the release policy, exact closure fingerprint, receipt hash checks, and
+              verifier argument validation. Main checked the 22 and 18 passing release tests and the two closure rollback cases.
+            fingerprint: 2eed768dd2d065b6a92a573af6faa1027a5efba1e48b16d42a7000a8a7bfc903
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: RV2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Closed after independent review and acceptance checks.
+            fingerprint: 2eed768dd2d065b6a92a573af6faa1027a5efba1e48b16d42a7000a8a7bfc903

@@ -1,7 +1,7 @@
-use burn::tensor::{Bool, DType, Int, Tensor};
+use burn::tensor::{Bool, DType, Int, Tensor, activation::softplus};
 
 use super::assignment::projected_assignments_checked;
-use super::{Assignments, RaceMode, ReferenceInputError, validate_inputs};
+use super::{Assignments, RaceMode, ReferenceInputError, ReferenceReadout, validate_inputs};
 
 const REPO_BUCKET_EPSILON: f32 = 1.0e-6;
 
@@ -35,7 +35,32 @@ pub fn paper_ratio_forward(
         value,
         planes,
         validity,
-        RaceMode::PaperRatio,
+        ReferenceReadout::Fixed(RaceMode::PaperRatio),
+        budget_bytes,
+    )
+}
+
+/// Run causal PaperRatio with the layer's FP32 `[1]` parameter `theta`.
+///
+/// The assignment scale is `softplus(theta)` and stays on the tensor graph.
+/// Callers can train `theta` on an autodiff device or reuse it for inference.
+/// The budget includes the scalar forward buffers needed to compute the scale.
+pub fn learned_paper_ratio_forward(
+    query: Tensor<4>,
+    key: Tensor<4>,
+    value: Tensor<4>,
+    planes: &Tensor<3>,
+    theta: &Tensor<1>,
+    validity: Option<&Tensor<2, Bool>>,
+    budget_bytes: usize,
+) -> Result<CausalOutput, ReferenceInputError> {
+    causal_forward(
+        query,
+        key,
+        value,
+        planes,
+        validity,
+        ReferenceReadout::LearnedPaperRatio(theta),
         budget_bytes,
     )
 }
@@ -60,7 +85,7 @@ pub fn repo_bucket_mean_forward(
         value,
         planes,
         validity,
-        RaceMode::RepoBucketMean,
+        ReferenceReadout::Fixed(RaceMode::RepoBucketMean),
         budget_bytes,
     )
 }
@@ -71,18 +96,24 @@ fn causal_forward(
     value: Tensor<4>,
     planes: &Tensor<3>,
     validity: Option<&Tensor<2, Bool>>,
-    mode: RaceMode,
+    readout: ReferenceReadout<'_>,
     budget_bytes: usize,
 ) -> Result<CausalOutput, ReferenceInputError> {
     let dims = validate_inputs(
         &query,
         &key,
-        Some((&value, mode)),
+        Some((&value, readout)),
         planes,
         validity,
         budget_bytes,
     )?;
-    let assignments = projected_assignments_checked(query, key, planes, validity, mode, &dims);
+    let mode = readout.mode();
+    let beta = match readout {
+        ReferenceReadout::Fixed(_) => None,
+        ReferenceReadout::LearnedPaperRatio(theta) => Some(softplus(theta.clone(), 1.0)),
+    };
+    let assignments =
+        projected_assignments_checked(query, key, planes, validity, mode, beta, &dims);
     Ok(causal_readout(assignments, value, validity, mode))
 }
 
@@ -177,7 +208,7 @@ fn weighted_slot_sum(query: Tensor<4>, values: Tensor<5>) -> Tensor<4> {
 }
 
 #[cfg(all(test, feature = "flex"))]
-mod tests {
+pub(super) mod tests {
     use super::*;
     use burn::{
         backend::{Flex, FlexDevice, ops::BoolTensorOps},
@@ -186,10 +217,13 @@ mod tests {
 
     // Projected inputs and expected results from the f64 oracle in
     // docs/race/fixtures/causal_oracle_v1.yaml (T=3, D=3, L=P=2).
-    const QUERY: [[f32; 3]; 3] = [[2.0, 0.0, 0.0], [0.0, 3.0, 4.0], [2.0, 1.0, -2.0]];
-    const KEY: [[f32; 3]; 3] = [[1.0, 0.0, 0.0], [0.0, -3.0, -4.0], [1.0, -2.0, 2.0]];
-    const VALUE: [[f32; 3]; 3] = [[2.0, -1.0, 0.5], [-1.0, 3.0, 2.0], [4.0, 0.5, -2.0]];
-    const PLANES: [[[f32; 3]; 2]; 2] = [
+    pub(in crate::race) const QUERY: [[f32; 3]; 3] =
+        [[2.0, 0.0, 0.0], [0.0, 3.0, 4.0], [2.0, 1.0, -2.0]];
+    pub(in crate::race) const KEY: [[f32; 3]; 3] =
+        [[1.0, 0.0, 0.0], [0.0, -3.0, -4.0], [1.0, -2.0, 2.0]];
+    pub(in crate::race) const VALUE: [[f32; 3]; 3] =
+        [[2.0, -1.0, 0.5], [-1.0, 3.0, 2.0], [4.0, 0.5, -2.0]];
+    pub(in crate::race) const PLANES: [[[f32; 3]; 2]; 2] = [
         [[1.0, 0.5, -0.25], [-0.75, 0.25, 1.0]],
         [[0.5, -1.0, 0.5], [0.25, 0.75, -0.5]],
     ];
@@ -426,7 +460,7 @@ mod tests {
                 tensor([[[VALUE[0], VALUE[1]]]], &device),
                 &planes,
                 None,
-                mode,
+                ReferenceReadout::Fixed(mode),
                 usize::MAX,
             )
             .unwrap();
@@ -436,7 +470,7 @@ mod tests {
                 padded(VALUE),
                 &planes,
                 Some(&validity),
-                mode,
+                ReferenceReadout::Fixed(mode),
                 usize::MAX,
             )
             .unwrap();

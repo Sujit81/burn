@@ -241,3 +241,97 @@ defects:
     refs:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEB03, rel: affects}
       - {file: WORK_LOG.yaml, id: RACEW007, rel: related}
+  - id: RACEDEF008
+    summary: Autodiff enlarges the device mismatch error beyond the strict Clippy limit.
+    status: Verified
+    severity: Low
+    owner: coder
+    reported_on: '2026-12-04'
+    affected_revision: c49572fc033ee145cff1bee964614def86817a3d
+    steps_to_reproduce:
+      - Run strict package Clippy with both flex and autodiff enabled on the B05 draft.
+    expected: Autodiff reference APIs pass strict Clippy.
+    observed: Clippy rejects the error type because its device mismatch variant contains at least 144 bytes in this feature configuration.
+    diagnosis: The variant stores two full Burn Device values inline, and enabling autodiff enlarges each device representation.
+    fix_ref: examples/race-language-model/src/race.rs
+    verification:
+      - ref: evidence/RACEB05/RACEB05-Q1-cdbb4a178f1a.yaml
+        result: Passed
+    resolution: Store the expected and actual devices in boxes allocated on the mismatch path. Strict Clippy passes with Flex and autodiff enabled.
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEB05, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW009, rel: related}
+  - id: RACEDEF009
+    summary: The draft closure helper could record approval for a candidate the reviewer had never seen.
+    status: Verified
+    severity: Medium
+    owner: main
+    reported_on: '2026-12-04'
+    affected_revision: c49572fc033ee145cff1bee964614def86817a3d
+    steps_to_reproduce:
+      - Pass text from a prior review to the draft helper after the candidate changes.
+      - Run the draft helper with incomplete evidence and inspect its appended rows after gate failure.
+    expected: Closure requires the reviewed fingerprint and leaves the work log intact if the gate fails.
+    observed: The draft recorded the live fingerprint and preserved its appended rows after gate failure.
+    fix_ref: .codex/scripts/race-close.sh
+    verification:
+      - ref: evidence/RACEB05/RACEB05-Q1-f4992b3527f7.yaml
+        result: Passed
+    resolution: Require the independently reviewed fingerprint and restore the work log on gate failure.
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEB05, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW009, rel: related}
+  - id: RACEDEF010
+    summary: The draft evidence archiver could copy modified or redirected logs.
+    status: Verified
+    severity: Medium
+    owner: main
+    reported_on: '2026-12-04'
+    affected_revision: c49572fc033ee145cff1bee964614def86817a3d
+    steps_to_reproduce:
+      - Replace the expected receipt log with changed bytes or a symlink and invoke the draft standalone archive operation.
+    expected: Archival requires an in-scope receipt and the exact log bytes recorded by its SHA-256.
+    observed: The draft compared lexical paths and copied the file before checking its digest.
+    fix_ref: .codex/scripts/race-card.py
+    verification:
+      - ref: WORK_LOG.yaml
+        result: Passed
+        scope: The reviewed archiver rejected modified or redirected evidence in isolated checks. The B05 closure archived six receipts and their matching logs.
+    resolution: Validate receipt identity, resolved location, and log digest before copying evidence.
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEB05, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW009, rel: related}
+  - id: RACEDEF011
+    summary: The old RACE validation alias invokes Cargo without the release profile.
+    status: Closed
+    severity: Low
+    owner: main
+    reported_on: '2026-12-04'
+    affected_revision: c49572fc033ee145cff1bee964614def86817a3d
+    steps_to_reproduce:
+      - Trace the RACE workflow's cargo run-checks alias through .cargo/config.toml and xtask's check_no_std call.
+    expected: The RACE workflow directs Cargo builds and checks to release.
+    observed: The alias builds xtask in the default profile and its validation runs default-profile checks.
+    resolution: Pin scoped release Clippy and explicit release backend tests in the RACE workflow.
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEB05, rel: affects}
+      - {file: DECISIONS.yaml, id: RACEDEC011, rel: related}
+  - id: RACEDEF012
+    summary: The migrated assignment verifier could silently skip arithmetic after a CLI typo.
+    status: Verified
+    severity: Low
+    owner: main
+    reported_on: '2026-12-04'
+    affected_revision: c49572fc033ee145cff1bee964614def86817a3d
+    steps_to_reproduce:
+      - Invoke race-a02-verify.py with numerci as its mode.
+    expected: Reject unknown CLI modes.
+    observed: The draft printed hashes and exited successfully without checking assignments.
+    fix_ref: race/scripts/race-a02-verify.py
+    verification:
+      - ref: evidence/RACEB05/RACEB05-I1-ddd22114dd03.yaml
+        result: Passed
+    resolution: Require quality or numeric as the invocation mode.
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEB05, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW009, rel: related}

@@ -1,0 +1,38 @@
+schema_version: 1
+requirement_id: RACEB05
+stage: Q1
+argv:
+- bash
+- -euo
+- pipefail
+- -c
+- "cargo +stable fmt -p race-language-model --check\ncargo +stable clippy --release\
+  \ --offline --locked -p race-language-model --features flex,autodiff --all-targets\
+  \ -- -D warnings\nbash -n .codex/scripts/race-close.sh\nbash -n .codex/scripts/race-run-stage.sh\n\
+  git diff --check\noriginal=$(git hash-object docs/race/WORK_LOG.yaml)\nif bash .codex/scripts/race-close.sh\
+  \ RACEB05 RACEC01 \"Expected stale review rejection\" \"Expected stale review rejection\"\
+  \ 0000000000000000000000000000000000000000000000000000000000000000; then\n    printf\
+  \ \"%s\\n\" \"Unexpectedly accepted a stale review.\" >&2\n    exit 1\nfi\ntest\
+  \ \"$(git hash-object docs/race/WORK_LOG.yaml)\" = \"$original\"\nfingerprint=$(python3\
+  \ -B docs/race/workflow.py fingerprint RACEB05 | awk '/^fingerprint:/{print $2}')\n\
+  if bash .codex/scripts/race-close.sh RACEB05 RACEC01 \"Expected incomplete gate\
+  \ rejection\" \"Expected incomplete gate rejection\" \"$fingerprint\"; then\n  \
+  \  printf \"%s\\n\" \"Unexpectedly accepted incomplete evidence.\" >&2\n    exit\
+  \ 1\nfi\ntest \"$(git hash-object docs/race/WORK_LOG.yaml)\" = \"$original\"\nprintf\
+  \ \"%s\\n\" \"Both rejected closure attempts preserved the work log.\""
+cwd: .
+started: '2026-12-04T15:12:07.113518+00:00'
+duration_seconds: 2.779
+candidate:
+  revision: c49572fc033ee145cff1bee964614def86817a3d
+  fingerprint: 2eed768dd2d065b6a92a573af6faa1027a5efba1e48b16d42a7000a8a7bfc903
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEB05/RACEB05-Q1-f4992b3527f7.log
+log_sha256: 6863ecf7d1e466e1565eab8f4b295ac9045c473e886509b84c1a0d18653705c8

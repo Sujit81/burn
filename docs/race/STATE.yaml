@@ -27,10 +27,10 @@ current:
   status: Active
   refs:
     - file: STATE.yaml
-      id: RACEST030
+      id: RACEST033
       rel: head
     - file: IMPLEMENTATION_TRACKER.yaml
-      id: RACEB05
+      id: RACEC01
       rel: next
 trail:
   - id: RACEST001
@@ -412,3 +412,47 @@ trail:
         id: RACEB04
         rel: records
       - {file: DECISIONS.yaml, id: RACEDEC009, rel: related}
+  - id: RACEST031
+    date: '2026-12-04'
+    status: Active
+    summary: Opened RACEW009 for end-to-end autodiff for both reference readouts on the sequential branch.
+    changes:
+      - requirement_id: RACEB05
+        status: In progress
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW009
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEB05
+        rel: records
+  - id: RACEST032
+    date: '2026-12-04'
+    status: Active
+    summary: Implemented RACEB05 and recorded its artifacts.
+    changes:
+      - requirement_id: RACEB05
+        status: Implemented
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW009
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEB05
+        rel: records
+  - id: RACEST033
+    date: '2026-12-04'
+    status: Active
+    summary: Closed Phase B after verified fixed and learned gradients, release-only runs, and checked-in script verification. RACEC01 is next.
+    changes:
+      - requirement_id: RACEB05
+        status: Verified
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW009
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEB05
+        rel: records
+      - {file: DECISIONS.yaml, id: RACEDEC010, rel: related}
+      - {file: DECISIONS.yaml, id: RACEDEC011, rel: related}

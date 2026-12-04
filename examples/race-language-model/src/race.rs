@@ -4,10 +4,29 @@ use burn::tensor::{Bool, DType, Device, Shape, Tensor, kind::Basic};
 use std::fmt;
 
 mod assignment;
+#[cfg(all(test, feature = "flex", feature = "autodiff"))]
+mod gradients;
 mod readout;
 
 pub use assignment::{Assignments, RaceMode, projected_assignments};
-pub use readout::{CausalOutput, paper_ratio_forward, repo_bucket_mean_forward};
+pub use readout::{
+    CausalOutput, learned_paper_ratio_forward, paper_ratio_forward, repo_bucket_mean_forward,
+};
+
+#[derive(Clone, Copy)]
+enum ReferenceReadout<'a> {
+    Fixed(RaceMode),
+    LearnedPaperRatio(&'a Tensor<1>),
+}
+
+impl ReferenceReadout<'_> {
+    fn mode(self) -> RaceMode {
+        match self {
+            Self::Fixed(mode) => mode,
+            Self::LearnedPaperRatio(_) => RaceMode::PaperRatio,
+        }
+    }
+}
 
 /// Shapes and checked sketch sizes for an admitted reference call.
 #[derive(Debug, PartialEq, Eq)]
@@ -49,8 +68,8 @@ pub enum ReferenceInputError {
     },
     DeviceMismatch {
         tensor: &'static str,
-        expected: Device,
-        actual: Device,
+        expected: Box<Device>,
+        actual: Box<Device>,
     },
     SizeOverflow,
     BudgetExceeded {
@@ -129,7 +148,7 @@ pub fn validate_reference_inputs(
     validate_inputs(
         query,
         key,
-        Some((value, RaceMode::PaperRatio)),
+        Some((value, ReferenceReadout::Fixed(RaceMode::PaperRatio))),
         planes,
         validity,
         budget_bytes,
@@ -139,7 +158,7 @@ pub fn validate_reference_inputs(
 fn validate_inputs(
     query: &Tensor<4>,
     key: &Tensor<4>,
-    readout: Option<(&Tensor<4>, RaceMode)>,
+    readout: Option<(&Tensor<4>, ReferenceReadout<'_>)>,
     planes: &Tensor<3>,
     validity: Option<&Tensor<2, Bool>>,
     budget_bytes: usize,
@@ -170,6 +189,12 @@ fn validate_inputs(
     check_fp32("planes", planes.dtype())?;
     check_device("planes", planes.device(), &device)?;
 
+    if let Some((_, ReferenceReadout::LearnedPaperRatio(theta))) = readout {
+        check_shape("theta", checked_dims("theta", theta)?, [1])?;
+        check_fp32("theta", theta.dtype())?;
+        check_device("theta", theta.device(), &device)?;
+    }
+
     if let Some(mask) = validity {
         check_shape("validity", checked_dims("validity", mask)?, [batch, tokens])?;
         let actual = mask.dtype();
@@ -186,7 +211,7 @@ fn validate_inputs(
     checked_reference_dimensions(
         qkv,
         plane_shape,
-        readout.map(|(_, mode)| mode),
+        readout.map(|(_, readout)| readout),
         budget_bytes,
     )
 }
@@ -254,8 +279,8 @@ fn check_device(
     if &actual != expected {
         return Err(ReferenceInputError::DeviceMismatch {
             tensor,
-            expected: expected.clone(),
-            actual,
+            expected: Box::new(expected.clone()),
+            actual: Box::new(actual),
         });
     }
     Ok(())
@@ -264,7 +289,7 @@ fn check_device(
 fn checked_reference_dimensions(
     qkv: [usize; 4],
     planes: [usize; 3],
-    mode: Option<RaceMode>,
+    readout: Option<ReferenceReadout<'_>>,
     budget_bytes: usize,
 ) -> Result<ReferenceDimensions, ReferenceInputError> {
     let [batch, heads, tokens, width] = qkv;
@@ -289,8 +314,8 @@ fn checked_reference_dimensions(
         checked_product([6, token_heads, plane_columns])?,
         checked_product([4, token_heads, slots])?,
     ];
-    let (readout_buffers, index_bytes) = if let Some(mode) = mode {
-        let (expanded_values, context_buffers, denominator_rows) = match mode {
+    let (readout_buffers, index_bytes) = if let Some(readout) = readout {
+        let (expanded_values, context_buffers, denominator_rows) = match readout.mode() {
             // K×V, U, and q×U. Masked V, numerator, ratio, and selected context.
             // The denominator has raw, masked, and safe variants.
             RaceMode::PaperRatio => (3, 4, 3),
@@ -314,9 +339,16 @@ fn checked_reference_dimensions(
     } else {
         ([0; 6], 0)
     };
+    // Softplus produces six scalar FP32 buffers: scale, cap, exp, log1p, divide, select.
+    let beta_buffers = if matches!(readout, Some(ReferenceReadout::LearnedPaperRatio(_))) {
+        6
+    } else {
+        0
+    };
     let estimated_bytes = assignment_buffers
         .into_iter()
         .chain(readout_buffers)
+        .chain([beta_buffers])
         .try_fold(0usize, usize::checked_add)
         .and_then(|elements| elements.checked_mul(DType::F32.size()))
         .and_then(|bytes| bytes.checked_add(index_bytes))
@@ -359,7 +391,12 @@ mod tests {
         ];
         for (qkv, planes) in shapes {
             assert_eq!(
-                checked_reference_dimensions(qkv, planes, Some(RaceMode::PaperRatio), usize::MAX),
+                checked_reference_dimensions(
+                    qkv,
+                    planes,
+                    Some(ReferenceReadout::Fixed(RaceMode::PaperRatio)),
+                    usize::MAX
+                ),
                 Err(ReferenceInputError::SizeOverflow)
             );
         }

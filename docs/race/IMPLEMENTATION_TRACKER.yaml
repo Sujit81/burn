@@ -381,10 +381,18 @@ phases:
         requirement: Autodiff through hashing and prefix scan
         acceptance_evidence_required: Verify Q/K/V and applicable beta gradients through the public reference call,
           with finite-difference and masked-gradient cases.
-        status: Planned
+        status: Verified
         sources:
           - race_feasabilty.md#1-define-the-operator
         refs:
+          - {file: WORK_LOG.yaml, id: RACEW009, rel: related}
+          - {file: DECISIONS.yaml, id: RACEDEC010, rel: related}
+          - {file: DECISIONS.yaml, id: RACEDEC011, rel: related}
+          - {file: DEFECTS.yaml, id: RACEDEF008, rel: defect}
+          - {file: DEFECTS.yaml, id: RACEDEF009, rel: defect}
+          - {file: DEFECTS.yaml, id: RACEDEF010, rel: defect}
+          - {file: DEFECTS.yaml, id: RACEDEF011, rel: defect}
+          - {file: DEFECTS.yaml, id: RACEDEF012, rel: defect}
           - file: IMPLEMENTATION_TRACKER.yaml
             id: RACEA04
             rel: depends_on
@@ -397,8 +405,29 @@ phases:
           - file: DECISIONS.yaml
             id: RACEDEC002
             rel: related
-        implementation: []
-        verification: []
+        implementation:
+          - ref: examples/race-language-model/src/race/readout.rs
+            summary: Computes learned PaperRatio beta in the Burn graph through a validated entry point.
+          - ref: examples/race-language-model/src/race/gradients.rs
+            summary: Checks fixed and learned reference gradients and masked NaN behavior against the pinned scalar oracle.
+          - ref: race/scripts/race-b05-end-to-end-oracle.py
+            summary: Regenerates the fixed-mode and learned theta numerical references independently.
+          - ref: .codex/scripts/race-card.py
+            summary: Maintains the sequential RACE YAML cards, state trail, and reviewed evidence.
+        verification:
+          - ref: docs/race/evidence/RACEB05/RACEB05-U1-759a54befa52.yaml
+            command: Command recorded in U1 receipt
+            result: Passed
+            scope: Twenty-two Flex/autodiff release tests with four workers. Q/K/V max absolute error 1.737e-7, learned theta
+              4.865e-9, and masked gradients exactly zero with exact trimmed parity.
+          - ref: docs/race/evidence/RACEB05/RACEB05-I1-ddd22114dd03.yaml
+            command: Repository scalar oracle and Flex-only release suite recorded in the I1 receipt
+            result: Passed
+            scope: Regenerated 55 independent gradient expectations and passed 18 Flex-only release tests.
+          - ref: WORK_LOG.yaml
+            command: python3 -B docs/race/workflow.py gate RACEB05
+            result: Passed
+            scope: Independent review and closure gate.
   - id: C
     title: Model, data and training
     former_anchor: '#phase-c-model-data-and-training'

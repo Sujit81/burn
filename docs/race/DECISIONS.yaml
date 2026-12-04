@@ -215,3 +215,28 @@ decisions:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEB04, rel: governs}
       - {file: WORK_LOG.yaml, id: RACEW008, rel: related}
       - {file: STATE.yaml, id: RACEST028, rel: related}
+  - id: RACEDEC010
+    status: Accepted
+    level: Routine
+    title: Expose learned PaperRatio beta as a differentiable scalar
+    decision: Keep the fixed reference entry points and add a learned PaperRatio entry point that computes beta from one FP32 theta tensor in the Burn graph.
+    rationale: The learned-scale and fixed fixtures exercise different gradient targets. Separate entry points preserve the fixed readout and budget contracts.
+    consequences: Validate theta as a one-element FP32 tensor on the same device and charge the learned path for the scale computation. Model persistence and optimizer wiring are later work.
+    sources:
+      - assignment_contract.md#preprocessing-and-scale
+      - fixtures/gradient_visibility_v1.yaml
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEB05, rel: governs}
+      - {file: WORK_LOG.yaml, id: RACEW009, rel: related}
+      - {file: STATE.yaml, id: RACEST031, rel: related}
+  - id: RACEDEC011
+    status: Accepted
+    level: Routine
+    title: Use release builds and keep runnable scripts in the repository
+    decision: Run RACE Cargo builds and checks with the release profile. Store Codex workflow helpers in .codex/scripts and RACE checks in race/scripts.
+    rationale: Release builds limit disk usage. Repository scripts make the workflow and independent verification reproducible from the branch.
+    consequences: Capture release-profile receipts for new RACE checks and call the checked-in scripts from the current checkout.
+    refs:
+      - {file: WORKFLOW.yaml, id: RACEWORKFLOW, rel: governs}
+      - {file: WORK_LOG.yaml, id: RACEW009, rel: related}
+      - {file: STATE.yaml, id: RACEST031, rel: related}

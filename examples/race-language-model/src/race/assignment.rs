@@ -42,7 +42,7 @@ pub fn projected_assignments(
 ) -> Result<Assignments, ReferenceInputError> {
     let dims = validate_inputs(&query, &key, None, planes, validity, budget_bytes)?;
     Ok(projected_assignments_checked(
-        query, key, planes, validity, mode, &dims,
+        query, key, planes, validity, mode, None, &dims,
     ))
 }
 
@@ -53,6 +53,7 @@ pub(super) fn projected_assignments_checked(
     planes: &Tensor<3>,
     validity: Option<&Tensor<2, Bool>>,
     mode: RaceMode,
+    learned_beta: Option<Tensor<1>>,
     dims: &ReferenceDimensions,
 ) -> Assignments {
     let [batch, heads, tokens, width] = dims.qkv;
@@ -63,10 +64,11 @@ pub(super) fn projected_assignments_checked(
     let packed_planes = planes.clone().reshape([plane_columns, width]).transpose();
     let corners = corner_matrix(bits, dims.buckets_per_table, &device);
     let invalid = validity.map(|mask| mask.clone().reshape([batch, 1, tokens, 1]).bool_not());
-    let beta = match mode {
+    let fixed_beta = match mode {
         RaceMode::PaperRatio => 1.0,
         RaceMode::RepoBucketMean => 1.0 / (width as f32).sqrt(),
     };
+    let learned_beta = learned_beta.map(|beta| beta.reshape([1, 1]));
 
     let [query, key] = [query, key].map(|mut input| {
         if let Some(invalid) = &invalid {
@@ -77,11 +79,12 @@ pub(super) fn projected_assignments_checked(
         }
 
         let projection = input.reshape([rows, width]).matmul(packed_planes.clone());
-        let logits = projection
-            .reshape([rows * tables, bits])
-            .tanh()
-            .mul_scalar(beta)
-            .matmul(corners.clone());
+        let projected = projection.reshape([rows * tables, bits]).tanh();
+        let scaled = match &learned_beta {
+            Some(beta) => projected * beta.clone(),
+            None => projected.mul_scalar(fixed_beta),
+        };
+        let logits = scaled.matmul(corners.clone());
         softmax(logits, 1).reshape([batch, heads, tokens, dims.slots])
     });
 
