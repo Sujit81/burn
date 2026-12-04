@@ -217,7 +217,7 @@ pub(crate) fn native_flex_forward_with_prefix(
     )
 }
 
-fn causal_assignments(
+pub(super) fn causal_assignments(
     [query, key]: [Tensor<4>; 2],
     planes: &Tensor<3>,
     validity: Option<&Tensor<2, Bool>>,

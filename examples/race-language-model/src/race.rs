@@ -8,11 +8,21 @@ mod assignment;
 mod gradients;
 #[cfg(feature = "native-flex")]
 mod native_flex;
+#[cfg(all(feature = "native-flex", feature = "autodiff"))]
+mod native_flex_autodiff;
+#[cfg(all(feature = "native-flex", feature = "autodiff"))]
+mod native_flex_backward;
 #[cfg(all(test, feature = "native-flex"))]
 mod native_flex_tests;
 mod readout;
 
 pub use assignment::{Assignments, RaceMode, projected_assignments};
+#[cfg(all(feature = "native-flex", feature = "autodiff"))]
+pub use native_flex_autodiff::native_flex_training_context;
+#[cfg(all(feature = "native-flex", feature = "autodiff"))]
+pub(crate) use native_flex_autodiff::{
+    check_native_training_device, check_native_training_validity,
+};
 #[cfg(feature = "flex")]
 pub(crate) use readout::causal_forward;
 #[cfg(feature = "native-flex")]
@@ -52,6 +62,8 @@ enum ReadoutWorkspace {
     Composed,
     #[cfg(feature = "native-flex")]
     NativeFlex,
+    #[cfg(all(feature = "native-flex", feature = "autodiff"))]
+    NativeFlexTraining,
 }
 
 impl ReferenceReadout<'_> {
@@ -64,7 +76,7 @@ impl ReferenceReadout<'_> {
 }
 
 /// Shapes and checked sketch sizes for an admitted reference call.
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ReferenceDimensions {
     /// Common projected tensor shape `[B, H, T, D]`.
     pub qkv: [usize; 4],
@@ -108,6 +120,11 @@ pub enum ReferenceInputError {
     },
     #[cfg(feature = "native-flex")]
     UnsupportedNativeDevice {
+        tensor: &'static str,
+        actual: Box<Device>,
+    },
+    #[cfg(all(feature = "native-flex", feature = "autodiff"))]
+    UnsupportedNativeTrainingDevice {
         tensor: &'static str,
         actual: Box<Device>,
     },
@@ -159,6 +176,11 @@ impl fmt::Display for ReferenceInputError {
             Self::UnsupportedNativeDevice { tensor, actual } => write!(
                 f,
                 "RACE native {tensor} is on {actual:?}, expected Flex without autodiff"
+            ),
+            #[cfg(all(feature = "native-flex", feature = "autodiff"))]
+            Self::UnsupportedNativeTrainingDevice { tensor, actual } => write!(
+                f,
+                "RACE native training {tensor} is on {actual:?}, expected Flex with default or disabled autodiff"
             ),
             #[cfg(feature = "native-flex")]
             Self::InvalidNativeStorage { tensor } => {
@@ -285,6 +307,14 @@ fn validate_inputs(
             learned_scale,
             validity.is_some(),
             previous.is_some(),
+            budget_bytes,
+        ),
+        #[cfg(all(feature = "native-flex", feature = "autodiff"))]
+        Some(ReadoutWorkspace::NativeFlexTraining) => checked_native_training_dimensions(
+            qkv,
+            plane_shape,
+            learned_scale,
+            validity.is_some(),
             budget_bytes,
         ),
     }?;
@@ -524,6 +554,30 @@ fn checked_native_dimensions(
         .and_then(|elements| elements.checked_mul(DType::F32.size()))
         .and_then(|bytes| bytes.checked_add(mask_bytes))
         .and_then(|bytes| bytes.checked_add(dims.estimated_bytes))
+        .filter(|&bytes| bytes <= isize::MAX as usize)
+        .ok_or(ReferenceInputError::SizeOverflow)?;
+    if dims.estimated_bytes > budget_bytes {
+        return Err(ReferenceInputError::BudgetExceeded {
+            estimated_bytes: dims.estimated_bytes,
+            budget_bytes,
+        });
+    }
+    Ok(dims)
+}
+
+#[cfg(all(feature = "native-flex", feature = "autodiff"))]
+pub(crate) fn checked_native_training_dimensions(
+    qkv: [usize; 4],
+    planes: [usize; 3],
+    learned_scale: bool,
+    masked: bool,
+    budget_bytes: usize,
+) -> Result<ReferenceDimensions, ReferenceInputError> {
+    let mut dims = checked_dimensions(qkv, planes, None, learned_scale, usize::MAX, false)?;
+    let readout_bytes = native_flex_backward::training_readout_bytes(&dims, masked)?;
+    dims.estimated_bytes = dims
+        .estimated_bytes
+        .checked_add(readout_bytes)
         .filter(|&bytes| bytes <= isize::MAX as usize)
         .ok_or(ReferenceInputError::SizeOverflow)?;
     if dims.estimated_bytes > budget_bytes {

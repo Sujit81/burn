@@ -618,3 +618,20 @@ decisions:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEG03, rel: related}
       - {file: DEFECTS.yaml, id: RACEDEF006, rel: related}
       - {file: WORK_LOG.yaml, id: RACEW032, rel: related}
+  - id: RACEDEC035
+    status: Accepted
+    level: Routine
+    title: Replay bounded prefix chunks for opt-in native Flex autodiff
+    decision: Reuse Burn's tracked query and key assignment graph, then differentiate the native context through Q/K assignments and V. Replay compact prefix checkpoints in bounded chunks and pass suffix adjoints through earlier valid keys and values. Expose an explicit decoder training route while preserving the default composed path.
+    rationale: The native forward avoids materializing all prefix rows. Chunk replay keeps that storage advantage during differentiation and leaves normalization, soft assignment and learned beta gradients on Burn's existing graph.
+    alternatives:
+      - Save a full time-by-slot prefix history in the native backward state.
+      - Replace the ordinary decoder's default training route before measuring both implementations.
+    consequences: The opt-in training API returns differentiable context. The native inference API keeps its compact state outputs. G03 measures end-to-end memory and runtime for the working paths under matched conditions.
+    sources:
+      - race_feasabilty.md#11-kernel-engineering-details-and-capacity-model
+      - operator_contract.md#mode-readout
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEG02, rel: governs}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEG03, rel: related}
+      - {file: WORK_LOG.yaml, id: RACEW033, rel: related}

@@ -932,3 +932,47 @@ defects:
     refs:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEG01, rel: affects}
       - {file: WORK_LOG.yaml, id: RACEW032, rel: related}
+  - id: RACEDEF040
+    summary: The first native decoder training draft admits unsupported token and mask representations before decoder operations.
+    status: Verified
+    severity: Medium
+    owner: model_wire
+    reported_on: '2026-12-05'
+    affected_revision: 5fcf7d5205cc5ede550c9b75a94b5d9da9432313
+    steps_to_reproduce:
+      - On the initial RACEG02 draft, create a decoder on Flex with gradient checkpointing disabled.
+      - Pass otherwise valid tokens or a Boolean mask on the same physical Flex device with balanced checkpointing to forward_native_training.
+      - For the storage variant, supply a Flex validity tensor with U32 Boolean storage or a view whose backing buffer is too short.
+    expected: Native training rejects unsupported checkpointing and malformed or unsupported validity storage before decoder tensor operations.
+    observed: Independent source review identifies paths to incompatible strategy merging in embedding or masking, or unsupported storage use in the initial visibility operations.
+    diagnosis: Native training checked the decoder device while the shared metadata check compares physical devices, and operator-level storage checks run after model visibility operations.
+    fix_ref: examples/race-language-model/src/model.rs
+    regression_test: native_training_rejects_unsupported_decoder_and_input_contexts
+    verification:
+      - {ref: evidence/RACEG02/RACEG02-U1-c8d131ea09c1.yaml, result: Passed}
+      - {ref: evidence/RACEG02/RACEG02-I1-10312007d158.yaml, result: Passed}
+    resolution: Check the checkpoint strategy on the token tensor and the strategy and storage of a validity tensor before visibility or embedding operations.
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEG02, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW033, rel: related}
+  - id: RACEDEF041
+    summary: Strict release Clippy rejects a constant-size chunk iterator in the native replay gradient fixture.
+    status: Verified
+    severity: Low
+    owner: main
+    reported_on: '2026-12-05'
+    affected_revision: 5fcf7d5205cc5ede550c9b75a94b5d9da9432313
+    steps_to_reproduce:
+      - Run the RACEG02 Q1 release Clippy gate on candidate 80e49c0d659e6deca4e60d9be579d04bf8dbbd4f4d65f8ccf6374d234db48ec7.
+    expected: The replay gradient fixture passes strict all-target Clippy.
+    observed: Clippy denies chunks_exact_to_as_chunks where the fixture checks zeros for masked cells.
+    fix_ref: examples/race-language-model/src/race/native_flex_autodiff_tests.rs
+    regression_test: native_training_matches_composed_across_replayed_chunks_and_poisoned_padding
+    verification:
+      - {ref: evidence/RACEG02/RACEG02-Q1-fdd65505973a.yaml, result: Failed}
+      - {ref: evidence/RACEG02/RACEG02-Q1-c02f9e68d199.yaml, result: Passed}
+      - {ref: evidence/RACEG02/RACEG02-U1-c8d131ea09c1.yaml, result: Passed}
+    resolution: Use fixed-size stream arrays and assert that the remainder is empty.
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEG02, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW033, rel: related}

@@ -1517,18 +1517,55 @@ phases:
         requirement: Chunk replay backward and autodiff wiring
         acceptance_evidence_required: Check native gradients against the reference and finite differences across
           valid and masked inputs and partial gradient tracking.
-        status: Planned
+        status: Verified
         sources:
           - race_feasabilty.md#11-kernel-engineering-details-and-capacity-model
         refs:
+          - {file: WORK_LOG.yaml, id: RACEW033, rel: related}
+          - {file: DECISIONS.yaml, id: RACEDEC035, rel: related}
+          - {file: DEFECTS.yaml, id: RACEDEF040, rel: defect}
+          - {file: DEFECTS.yaml, id: RACEDEF041, rel: defect}
           - file: IMPLEMENTATION_TRACKER.yaml
             id: RACEA04
             rel: depends_on
           - file: IMPLEMENTATION_TRACKER.yaml
             id: RACEG01
             rel: depends_on
-        implementation: []
-        verification: []
+        implementation:
+          - ref: examples/race-language-model/src/race/native_flex_autodiff.rs
+            summary: Burn autodiff registration for native context with mixed tracking and checked storage.
+          - ref: examples/race-language-model/src/race/native_flex_backward.rs
+            summary: Chunked ordered prefix replay and FP32 reverse suffix across independent streams.
+          - ref: examples/race-language-model/src/race/native_flex_autodiff_tests.rs
+            summary: Pinned finite differences, partial tracking, budget and poisoned padding parity.
+          - ref: examples/race-language-model/src/race/gradients.rs
+            summary: Test-only child module reuses existing finite-difference fixtures.
+          - ref: examples/race-language-model/src/race/native_flex.rs
+            summary: Share audited Flex primitive handling and ordered insertion with backward.
+          - ref: examples/race-language-model/src/race.rs
+            summary: Checked native training workspace and explicit public capability errors.
+          - ref: examples/race-language-model/src/race/readout.rs
+            summary: Reuse reference assignment graph for Q, K and learned scale gradients.
+          - ref: examples/race-language-model/src/model.rs
+            summary: Explicit training call through the common decoder with front-door capability checks.
+        verification:
+          - ref: docs/race/evidence/RACEG02/RACEG02-U1-c8d131ea09c1.yaml
+            command: Command recorded in U1 receipt
+            result: Passed
+            scope: 126 library and 1 example tests, including f64 gradients across three profiles, replay, partial parents and
+              decoder admission.
+          - ref: evidence/RACEG02/RACEG02-Q1-c02f9e68d199.yaml
+            command: Command recorded in Q1 receipt
+            result: Passed
+            scope: Formatting, strict release Clippy with and without autodiff, and no-default compile check.
+          - ref: evidence/RACEG02/RACEG02-I1-10312007d158.yaml
+            command: Command recorded in I1 receipt
+            result: Passed
+            scope: Standalone native training release build, 122 native-autodiff and 96 plain-native tests.
+          - ref: WORK_LOG.yaml
+            command: python3 -B docs/race/workflow.py gate RACEG02
+            result: Passed
+            scope: Independent review and closure gate.
       - id: RACEG03
         requirement: CPU training memory and performance
         acceptance_evidence_required: Record peak bytes, forward/backward and full step times against composed RACE

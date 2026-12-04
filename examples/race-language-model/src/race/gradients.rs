@@ -6,6 +6,10 @@ use super::readout::tests::{KEY, PLANES, QUERY, VALUE};
 use super::{CausalOutput, RaceMode, ReferenceInputError, ReferenceReadout};
 use super::{learned_paper_ratio_forward, paper_ratio_forward, repo_bucket_mean_forward};
 
+#[cfg(feature = "native-flex")]
+#[path = "native_flex_autodiff_tests.rs"]
+mod native_flex_autodiff_tests;
+
 // A04 gradient_visibility_v1.yaml defines the adjoints, theta, f64 step, and FP32 comparison.
 // The reference gradients use central differences (step 1e-5) of the A03 scalar oracle.
 const ADJOINTS: [[f32; 3]; 3] = [[0.4, -0.3, 0.6], [-0.2, 0.8, 0.1], [0.7, -0.5, 0.2]];

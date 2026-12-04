@@ -92,6 +92,8 @@ cargo +stable run --release --locked -p race-language-model --features flex,auto
 
 **RACEW032** covers **RACEG01**, the [opt-in native Flex FP32 forward](../../examples/race-language-model/src/race/native_flex.rs). It verifies all RACE readouts, independent streams, masked payloads, layouts, compact summaries and carried chunk parity. The composed route remains the training baseline for G02's autodiff work.
 
+**RACEW033** covers **RACEG02**, the [native Flex backward](../../examples/race-language-model/src/race/native_flex_backward.rs) and [opt-in decoder training forward](../../examples/race-language-model/src/model.rs). With `native-flex,autodiff`, the backward uses a 16-token replay buffer and carries suffix derivatives across chunks. Release fixtures check fixed and learned PaperRatio, RepoBucketMean, partial tracking, poisoned masks, and a learned two-layer decoder. **RACEG03** measures peak process memory and step time for native RACE, composed RACE, and matched Exact.
+
 ## Keep the plan and trackers aligned
 
 | When | Update |

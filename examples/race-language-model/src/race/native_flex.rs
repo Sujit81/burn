@@ -57,15 +57,7 @@ pub(super) fn causal_readout(
     let query = float_window(&query, "query assignments")?;
     let key = float_window(&key, "key assignments")?;
     let value = float_window(&value, "value")?;
-    let validity = validity
-        .as_ref()
-        .map(|tensor| {
-            tensor
-                .storage::<u8>()
-                .get(contiguous_range(tensor, "validity")?)
-                .ok_or(ReferenceInputError::InvalidNativeStorage { tensor: "validity" })
-        })
-        .transpose()?;
+    let validity = validity.as_ref().map(mask_window).transpose()?;
     let previous = previous
         .as_ref()
         .map(|(mass, weighted)| -> Result<_, ReferenceInputError> {
@@ -104,16 +96,7 @@ pub(super) fn causal_readout(
                 let value_index = value_start + token * width;
                 let value_row = &value[value_index..value_index + width];
 
-                for ((mass, weighted), &key) in mass
-                    .iter_mut()
-                    .zip(weighted.chunks_exact_mut(width))
-                    .zip(key_row)
-                {
-                    *mass += key;
-                    for (accumulator, &value) in weighted.iter_mut().zip(value_row) {
-                        *accumulator += key * value;
-                    }
-                }
+                insert_token(mass, weighted, key_row, value_row);
                 read_row(
                     mode,
                     query_row,
@@ -142,6 +125,19 @@ pub(super) fn causal_readout(
         final_mass: wrap_output(mass, [batch, heads, slots]),
         final_weighted_values: wrap_output(weighted, [batch, heads, slots, width]),
     })
+}
+
+pub(super) fn insert_token(mass: &mut [f32], weighted: &mut [f32], key: &[f32], value: &[f32]) {
+    for ((mass, weighted), &key) in mass
+        .iter_mut()
+        .zip(weighted.chunks_exact_mut(value.len()))
+        .zip(key)
+    {
+        *mass += key;
+        for (accumulator, &value) in weighted.iter_mut().zip(value) {
+            *accumulator += key * value;
+        }
+    }
 }
 
 fn read_row(
@@ -201,7 +197,7 @@ pub(super) fn check_mask_storage(tensor: &Tensor<2, Bool>) -> Result<(), Referen
     check_layout(&mask_primitive(tensor)?, "validity")
 }
 
-fn unpack_float<const D: usize>(
+pub(super) fn unpack_float<const D: usize>(
     tensor: Tensor<D>,
     name: &'static str,
 ) -> Result<FlexTensor, ReferenceInputError> {
@@ -217,7 +213,7 @@ fn float_primitive<const D: usize>(
         .map_err(|_| ReferenceInputError::InvalidNativeStorage { tensor: name })
 }
 
-fn unpack_mask(tensor: &Tensor<2, Bool>) -> Result<FlexTensor, ReferenceInputError> {
+pub(super) fn unpack_mask(tensor: &Tensor<2, Bool>) -> Result<FlexTensor, ReferenceInputError> {
     contiguous(mask_primitive(tensor)?, "validity")
 }
 
@@ -286,7 +282,7 @@ fn contiguous_range(
         .ok_or(ReferenceInputError::InvalidNativeStorage { tensor: name })
 }
 
-fn float_window<'a>(
+pub(super) fn float_window<'a>(
     tensor: &'a FlexTensor,
     name: &'static str,
 ) -> Result<&'a [f32], ReferenceInputError> {
@@ -296,6 +292,13 @@ fn float_window<'a>(
         .ok_or(ReferenceInputError::InvalidNativeStorage { tensor: name })
 }
 
-fn wrap_output<const D: usize>(values: Vec<f32>, shape: [usize; D]) -> Tensor<D> {
+pub(super) fn mask_window(tensor: &FlexTensor) -> Result<&[u8], ReferenceInputError> {
+    tensor
+        .storage::<u8>()
+        .get(contiguous_range(tensor, "validity")?)
+        .ok_or(ReferenceInputError::InvalidNativeStorage { tensor: "validity" })
+}
+
+pub(super) fn wrap_output<const D: usize>(values: Vec<f32>, shape: [usize; D]) -> Tensor<D> {
     Tensor::from_primitive::<Flex>(FlexTensor::from_data(TensorData::new(values, shape)))
 }

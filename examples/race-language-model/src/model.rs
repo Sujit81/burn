@@ -13,6 +13,11 @@ use burn::{
 use rand::{RngExt, SeedableRng, rngs::StdRng};
 use std::{fmt, ops::Range};
 
+#[cfg(all(feature = "native-flex", feature = "autodiff"))]
+use crate::race::{
+    check_native_training_device, check_native_training_validity,
+    checked_native_training_dimensions, native_flex_training_context,
+};
 use crate::{
     cache::LayerSummary,
     config::{AttentionConfig, ConfigValidationError, ModelConfig, PaperBeta, RunConfig},
@@ -54,6 +59,10 @@ pub enum ModelError {
     },
     BufferOverflow(&'static str),
     Reference(ReferenceInputError),
+    #[cfg(all(feature = "native-flex", feature = "autodiff"))]
+    NativeTrainingRequiresRace,
+    #[cfg(all(feature = "native-flex", feature = "autodiff"))]
+    NativeTrainingRequiresAutodiff,
 }
 
 impl fmt::Display for ModelError {
@@ -96,6 +105,14 @@ impl fmt::Display for ModelError {
                 write!(f, "decoder {name} buffer size overflows FP32 storage")
             }
             Self::Reference(error) => error.fmt(f),
+            #[cfg(all(feature = "native-flex", feature = "autodiff"))]
+            Self::NativeTrainingRequiresRace => {
+                f.write_str("native training requires RACE attention")
+            }
+            #[cfg(all(feature = "native-flex", feature = "autodiff"))]
+            Self::NativeTrainingRequiresAutodiff => {
+                f.write_str("native training requires a Flex autodiff decoder")
+            }
         }
     }
 }
@@ -218,6 +235,69 @@ impl Decoder {
         Ok(visibility.zero_rows(self.project_logits(hidden)))
     }
 
+    /// Run a full RACE decoder forward using the native Flex training context.
+    ///
+    /// Token IDs, visibility, absolute positions, and logits follow [`Self::forward`]. The
+    /// decoder must use FP32 Flex autodiff with Burn gradient checkpointing disabled. The
+    /// configured budget applies to the native training workspace for each layer.
+    ///
+    /// # Panics
+    ///
+    /// May panic during embedding lookup if raw token IDs fall outside the decoder vocabulary.
+    #[cfg(all(feature = "native-flex", feature = "autodiff"))]
+    pub fn forward_native_training(
+        &self,
+        tokens: Tensor<2, Int>,
+        validity: Option<&Tensor<2, Bool>>,
+        start_position: usize,
+    ) -> Result<Tensor<3>, ModelError> {
+        let qkv = self.check_forward(&tokens, validity, start_position)?;
+        let device = self.device();
+        if !device.is_autodiff() {
+            return Err(ModelError::NativeTrainingRequiresAutodiff);
+        }
+        check_native_training_device("decoder", device).map_err(ModelError::Reference)?;
+        check_native_training_device("token indices", tokens.device())
+            .map_err(ModelError::Reference)?;
+        if let Some(mask) = validity {
+            check_native_training_validity(mask).map_err(ModelError::Reference)?;
+        }
+        let race = self.layers[0]
+            .attention
+            .race_parameters()
+            .ok_or(ModelError::NativeTrainingRequiresRace)?;
+        checked_native_training_dimensions(
+            qkv,
+            race.planes.lazy_shape().dims(),
+            race.theta.is_some(),
+            validity.is_some(),
+            race.budget,
+        )
+        .map_err(ModelError::Reference)?;
+
+        let visibility = Visibility::new(validity, false);
+        let hidden = self.encode_layers(
+            tokens,
+            RotaryPositions::Uniform(start_position),
+            &visibility,
+            |_, attention, ProjectedQkv { query, key, value }| {
+                attention
+                    .race_parameters()
+                    .ok_or(ModelError::NativeTrainingRequiresRace)?
+                    .with_readout(|planes, readout, budget| {
+                        native_flex_training_context(
+                            [query, key, value],
+                            planes,
+                            visibility.valid,
+                            readout,
+                            budget,
+                        )
+                    })
+            },
+        )?;
+        Ok(visibility.zero_rows(self.project_logits(hidden)))
+    }
+
     /// Run an unpadded batch-one RACE chunk, retaining only the final summaries.
     /// The sealed cache caller supplies checked token IDs and geometry.
     pub(crate) fn infer_chunk(
@@ -235,7 +315,9 @@ impl Decoder {
 
     /// Check the packed geometry and the carried-prefix reference budget before packing.
     pub(crate) fn check_race_batch_size(&self, shape: [usize; 2]) -> Result<(), ModelError> {
-        self.check_forward_buffers(shape, &self.layers[0].attention, true)
+        self.layers[0]
+            .attention
+            .check_size(self.check_activation_buffers(shape)?, true)
     }
 
     /// Run one traversal over admitted right-padded active rows and their packed summaries.
@@ -274,8 +356,9 @@ impl Decoder {
         mut context: impl FnMut(usize, [Tensor<4>; 3], f64) -> Tensor<4>,
     ) -> Result<Tensor<3>, ModelError> {
         let model = &self.config.model;
-        self.check_forward(&tokens, None, start, &self.layers[0].attention, false)?;
-        let [batch, length] = tokens.dims();
+        let qkv = self.check_forward(&tokens, None, start)?;
+        self.layers[0].attention.check_size(qkv, false)?;
+        let [batch, _, length, _] = qkv;
         check_buffer(
             "cached exact attention scores",
             [batch, model.heads, length, model.max_positions],
@@ -318,13 +401,8 @@ impl Decoder {
         capture: impl FnMut(Tensor<3>, Tensor<4>),
     ) -> Result<(Tensor<3>, Visibility<'a>), ModelError> {
         let strategy = &self.layers[0].attention;
-        self.check_forward(
-            &tokens,
-            validity,
-            start_position,
-            strategy,
-            previous.is_some(),
-        )?;
+        let qkv = self.check_forward(&tokens, validity, start_position)?;
+        strategy.check_size(qkv, previous.is_some())?;
         let visibility =
             Visibility::new(validity, matches!(strategy, LayerAttention::Exact { .. }));
         let hidden = self.encode_with_summaries(
@@ -387,9 +465,7 @@ impl Decoder {
         tokens: &Tensor<2, Int>,
         validity: Option<&Tensor<2, Bool>>,
         start: usize,
-        attention: &LayerAttention,
-        carries_prefix: bool,
-    ) -> Result<(), ModelError> {
+    ) -> Result<[usize; 4], ModelError> {
         let model = &self.config.model;
         let device = self.device();
         check_model_device(&device, model)?;
@@ -439,20 +515,18 @@ impl Decoder {
                 limit: model.max_positions,
             });
         }
-        self.check_forward_buffers([batch, length], attention, carries_prefix)
+        self.check_activation_buffers([batch, length])
     }
 
-    fn check_forward_buffers(
+    fn check_activation_buffers(
         &self,
         [batch, length]: [usize; 2],
-        attention: &LayerAttention,
-        carries_prefix: bool,
-    ) -> Result<(), ModelError> {
+    ) -> Result<[usize; 4], ModelError> {
         let model = &self.config.model;
         check_buffer("rotary activations", [batch, length, model.width, 2])?;
         check_buffer("FFN activations", [batch, length, model.ffn_width])?;
         check_buffer("vocabulary logits", [batch, length, model.vocab_size])?;
-        attention.check_size([batch, model.heads, length, model.head_dim], carries_prefix)
+        Ok([batch, model.heads, length, model.head_dim])
     }
 }
 
@@ -692,6 +766,28 @@ enum LayerAttention {
     },
 }
 
+struct RaceParameters<'a> {
+    planes: &'a Param<Tensor<3>>,
+    theta: Option<&'a Param<Tensor<1>>>,
+    mode: RaceMode,
+    budget: usize,
+}
+
+impl RaceParameters<'_> {
+    fn with_readout<T>(
+        self,
+        run: impl FnOnce(&Tensor<3>, ReferenceReadout<'_>, usize) -> Result<T, ReferenceInputError>,
+    ) -> Result<T, ModelError> {
+        let planes = self.planes.val();
+        let theta = self.theta.map(Param::val);
+        let readout = theta.as_ref().map_or(
+            ReferenceReadout::Fixed(self.mode),
+            ReferenceReadout::LearnedPaperRatio,
+        );
+        run(&planes, readout, self.budget).map_err(ModelError::Reference)
+    }
+}
+
 impl LayerAttention {
     fn init(config: &RunConfig, device: &Device, rng: &mut StdRng) -> Self {
         let plane_tensor = |tables, bits, rng: &mut StdRng| {
@@ -733,22 +829,41 @@ impl LayerAttention {
         }
     }
 
-    fn check_size(&self, qkv: [usize; 4], carries_prefix: bool) -> Result<(), ModelError> {
-        let (planes, mode, learned, budget) = match self {
-            Self::Exact { .. } => {
-                let [batch, heads, length, _] = qkv;
-                return check_buffer("exact attention scores", [batch, heads, length, length]);
-            }
+    fn race_parameters(&self) -> Option<RaceParameters<'_>> {
+        match self {
+            Self::Exact { .. } => None,
             Self::PaperRatio {
                 planes,
                 theta,
                 budget,
-            } => (planes, RaceMode::PaperRatio, theta.is_some(), *budget),
-            Self::RepoBucketMean { planes, budget } => {
-                (planes, RaceMode::RepoBucketMean, false, *budget)
-            }
+            } => Some(RaceParameters {
+                planes,
+                theta: theta.as_ref(),
+                mode: RaceMode::PaperRatio,
+                budget: *budget,
+            }),
+            Self::RepoBucketMean { planes, budget } => Some(RaceParameters {
+                planes,
+                theta: None,
+                mode: RaceMode::RepoBucketMean,
+                budget: *budget,
+            }),
+        }
+    }
+
+    fn check_size(&self, qkv: [usize; 4], carries_prefix: bool) -> Result<(), ModelError> {
+        let Some(RaceParameters {
+            planes,
+            theta,
+            mode,
+            budget,
+        }) = self.race_parameters()
+        else {
+            let [batch, heads, length, _] = qkv;
+            return check_buffer("exact attention scores", [batch, heads, length, length]);
         };
         let shape = planes.lazy_shape().dims();
+        let learned = theta.is_some();
         let dimensions = if carries_prefix {
             checked_append_dimensions(qkv, shape, mode, learned, budget)
         } else {
@@ -765,54 +880,39 @@ impl LayerAttention {
         capture: &mut impl FnMut(Tensor<3>, Tensor<4>),
     ) -> Result<Tensor<4>, ModelError> {
         let ProjectedQkv { query, key, value } = qkv;
-        let (planes, theta, mode, budget) = match self {
-            Self::Exact { scale } => {
-                let options = AttentionModuleOptions {
-                    scale: Some(*scale),
-                    is_causal: true,
-                    ..Default::default()
-                };
-                return Ok(attention(
-                    query,
-                    key,
-                    value,
-                    visibility.blocked_keys.clone(),
-                    None,
-                    None,
-                    options,
-                ));
-            }
-            Self::PaperRatio {
-                planes,
-                theta,
-                budget,
-            } => (
-                planes.val(),
-                theta.as_ref().map(Param::val),
-                RaceMode::PaperRatio,
-                *budget,
-            ),
-            Self::RepoBucketMean { planes, budget } => {
-                (planes.val(), None, RaceMode::RepoBucketMean, *budget)
-            }
-        };
-        let readout = theta.as_ref().map_or(
-            ReferenceReadout::Fixed(mode),
-            ReferenceReadout::LearnedPaperRatio,
-        );
-        let result = causal_forward(
-            [query, key, value],
-            &planes,
-            visibility.valid,
-            readout,
-            budget,
-            previous,
-        );
+        if let Self::Exact { scale } = self {
+            let options = AttentionModuleOptions {
+                scale: Some(*scale),
+                is_causal: true,
+                ..Default::default()
+            };
+            return Ok(attention(
+                query,
+                key,
+                value,
+                visibility.blocked_keys.clone(),
+                None,
+                None,
+                options,
+            ));
+        }
         let CausalOutput {
             context,
             final_mass,
             final_weighted_values,
-        } = result.map_err(ModelError::Reference)?;
+        } = self
+            .race_parameters()
+            .expect("RACE layer has attention parameters")
+            .with_readout(|planes, readout, budget| {
+                causal_forward(
+                    [query, key, value],
+                    planes,
+                    visibility.valid,
+                    readout,
+                    budget,
+                    previous,
+                )
+            })?;
         capture(final_mass, final_weighted_values);
         Ok(context)
     }
@@ -1224,5 +1324,164 @@ mod tests {
                 assert!(grad[0].is_finite() && grad[0] != 0.0);
             }
         }
+    }
+
+    #[cfg(all(feature = "native-flex", feature = "autodiff"))]
+    #[test]
+    fn native_training_matches_masked_decoder_logits_and_gradients_with_native_budget() {
+        const LENGTH: usize = 64;
+        const START: usize = 3;
+        let device = Device::flex().autodiff();
+        let mut config = config(PROFILES[2]);
+        config.model.width = 16;
+        config.model.head_dim = 8;
+        config.model.rotary_dim = 8;
+        config.model.ffn_width = 23;
+        config.model.max_positions = LENGTH + START;
+        let reference = Decoder::init(&config, &device, 123, 456).unwrap();
+
+        let composed_bytes = checked_reference_dimensions(
+            [2, 2, LENGTH, 8],
+            [2, 2, 8],
+            Some(RaceMode::PaperRatio),
+            true,
+            usize::MAX,
+        )
+        .unwrap()
+        .estimated_bytes;
+        let budget = composed_bytes - 1;
+        config.execution.reference_budget_bytes = Some(budget);
+        let native = Decoder::init(&config, &device, 123, 456).unwrap();
+
+        let ids: [i32; LENGTH] = std::array::from_fn(|index| (index % 31 + 1) as i32);
+        let valid = std::array::from_fn(|index| index % 5 != 0);
+        let tokens = Tensor::from_data([ids, [63; LENGTH]], &device);
+        let validity = Tensor::from_data([valid, [false; LENGTH]], &device);
+        assert!(matches!(
+            native.forward(tokens.clone(), Some(&validity), START),
+            Err(ModelError::Reference(ReferenceInputError::BudgetExceeded { budget_bytes, .. }))
+                if budget_bytes == budget
+        ));
+
+        let expected = reference
+            .forward(tokens.clone(), Some(&validity), START)
+            .unwrap();
+        let actual = native
+            .forward_native_training(tokens, Some(&validity), START)
+            .unwrap();
+        assert_eq!(actual.dims(), [2, LENGTH, config.model.vocab_size]);
+        let native_logits = fp32(actual.clone());
+        assert_close(&native_logits, &fp32(expected.clone()));
+        for (valid, row) in valid
+            .into_iter()
+            .chain([false; LENGTH])
+            .zip(native_logits.chunks_exact(config.model.vocab_size))
+        {
+            if !valid {
+                assert!(row.iter().all(|&value| value == 0.0));
+            }
+        }
+
+        let reference_grads = expected.square().mean().backward();
+        let native_grads = actual.square().mean().backward();
+        for (expected, actual) in reference.layers.iter().zip(&native.layers) {
+            for (expected, actual) in [
+                (&expected.query, &actual.query),
+                (&expected.key, &actual.key),
+                (&expected.value, &actual.value),
+            ] {
+                let expected = fp32(expected.weight.val().grad(&reference_grads).unwrap());
+                let actual = fp32(actual.weight.val().grad(&native_grads).unwrap());
+                assert!(actual.iter().any(|&value| value.abs() > 1e-5));
+                assert_close(&actual, &expected);
+            }
+            let expected = expected.attention.race_parameters().unwrap();
+            let actual = actual.attention.race_parameters().unwrap();
+            let expected_theta = fp32(
+                expected
+                    .theta
+                    .unwrap()
+                    .val()
+                    .grad(&reference_grads)
+                    .unwrap(),
+            );
+            let actual_theta = fp32(actual.theta.unwrap().val().grad(&native_grads).unwrap());
+            assert!(actual_theta[0].abs() > 1e-5);
+            assert_close(&actual_theta, &expected_theta);
+            assert!(actual.planes.val().grad(&native_grads).is_none());
+        }
+    }
+
+    #[cfg(all(feature = "native-flex", feature = "autodiff"))]
+    #[test]
+    fn native_training_rejects_unsupported_decoder_and_input_contexts() {
+        use burn::{
+            backend::{
+                Flex, FlexDevice,
+                flex::{FlexTensor, Layout},
+                ops::BoolTensorOps,
+            },
+            tensor::{BoolStore, Bytes, Shape},
+        };
+
+        let plain = Device::flex();
+        let device = plain.clone().autodiff();
+        let balanced = device.clone().gradient_checkpointing();
+        let tokens = Tensor::from_data([[1, 3]], &device);
+        let exact = Decoder::init(&config(PROFILES[0]), &device, 123, 456).unwrap();
+        assert!(matches!(
+            exact.forward_native_training(tokens.clone(), None, 0),
+            Err(ModelError::NativeTrainingRequiresRace)
+        ));
+        let valid = Decoder::init(&config(PROFILES[2]), &plain, 123, 456).unwrap();
+        assert!(matches!(
+            valid.forward_native_training(Tensor::from_data([[1, 3]], &plain), None, 0),
+            Err(ModelError::NativeTrainingRequiresAutodiff)
+        ));
+
+        let model = Decoder::init(&config(PROFILES[2]), &device, 123, 456).unwrap();
+        assert!(matches!(
+            model.forward_native_training(Tensor::from_data([[1, 3]], &balanced), None, 0),
+            Err(ModelError::Reference(
+                ReferenceInputError::UnsupportedNativeTrainingDevice {
+                    tensor: "token indices",
+                    ..
+                }
+            ))
+        ));
+        let mask = Tensor::from_data([[true, false]], &balanced);
+        assert!(matches!(
+            model.forward_native_training(tokens.clone(), Some(&mask), 0),
+            Err(ModelError::Reference(
+                ReferenceInputError::UnsupportedNativeTrainingDevice {
+                    tensor: "validity",
+                    ..
+                }
+            ))
+        ));
+
+        let u32_dtype = DType::Bool(BoolStore::U32);
+        let u32_mask = TensorData::from([[true, false]]).convert_dtype(u32_dtype);
+        let u32_mask =
+            Tensor::<2, Bool>::from_primitive::<Flex>(Flex::bool_from_data(u32_mask, &FlexDevice));
+        assert!(matches!(
+            model.forward_native_training(tokens.clone(), Some(&u32_mask), 0),
+            Err(ModelError::Reference(ReferenceInputError::DTypeMismatch {
+                tensor: "validity",
+                actual: DType::Bool(BoolStore::U32),
+                ..
+            }))
+        ));
+        let short_mask = Tensor::<2, Bool>::from_primitive::<Flex>(FlexTensor::new(
+            Bytes::from_elems(vec![1u8]),
+            Layout::contiguous(Shape::new([1, 2])),
+            DType::Bool(BoolStore::U8),
+        ));
+        assert!(matches!(
+            model.forward_native_training(tokens, Some(&short_mask), 0),
+            Err(ModelError::Reference(
+                ReferenceInputError::InvalidNativeStorage { tensor: "validity" }
+            ))
+        ));
     }
 }
