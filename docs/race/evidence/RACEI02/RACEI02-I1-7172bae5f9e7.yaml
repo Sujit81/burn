@@ -1,0 +1,38 @@
+schema_version: 1
+requirement_id: RACEI02
+stage: I1
+argv:
+- bash
+- -euc
+- 'cargo +stable build --release --offline --locked -p race-language-model --features
+  native-flex,autodiff --bin race-language-model --example race-train-bench --example
+  cache-comparator-bench
+
+  python3 -B race/scripts/race-g03-training-bench.py target/release/examples/race-train-bench
+  --output target/race-i02-training.yaml --tokens 64 128 256 512 1024 2048 --fit
+
+  python3 -B race/scripts/race-i02-cache-bench.py target/release/race-language-model
+  target/release/examples/cache-comparator-bench --output target/race-i02-cache-bench.yaml
+
+  python3 -B race/scripts/race-g03-training-bench.py target/release/examples/race-train-bench
+  --output target/race-i02-g03-compat.yaml --iterations 1
+
+  python3 -B -c "from pathlib import Path; import yaml; r=yaml.safe_load(Path(\"target/race-i02-g03-compat.yaml\").read_bytes());
+  assert \"fit\" not in r and [row[\"sequence_width\"] for row in r[\"cases\"]] ==
+  [64,256,1024]; print(\"Verified G03 legacy sweep and schema\")"'
+cwd: .
+started: '2026-12-04T21:05:51.850330+00:00'
+duration_seconds: 27.084
+candidate:
+  revision: ed6a31dd7f28be7b33a10ea0ae63ac6d4d2eff17
+  fingerprint: 3f7a6d36385698721044a37970a1e51bb2f58fb779f9286f4b4a7ab0894dbff8
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI02/RACEI02-I1-7172bae5f9e7.log
+log_sha256: 2847a3a5168484c3ceb79f9e6e7f08abb3709c13b84cc1484e5b1008a5a21610

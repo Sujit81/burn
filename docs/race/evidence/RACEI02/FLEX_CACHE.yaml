@@ -1,0 +1,2688 @@
+schema_version: 1
+execution:
+  backend: flex
+  dtype: f32
+  required_cargo_profile: release
+  binary_name: cache-comparator-bench
+  binary_sha256: a1e8cefdec6d121e573ac84a7f34dfc45eaf06f9e3189941bc956fa2d988f644
+  platform: Linux-6.18.64-x86_64-with-glibc2.41
+  machine: x86_64
+  cpu_model: AMD EPYC 9V45 96-Core Processor
+  logical_cpu_count: 5
+  available_affinity_cpus: 5
+  affinity_cpu_ids:
+  - 0
+  - 1
+  - 2
+  - 3
+  - 4
+  cgroup_cpu_max: 400000 100000
+  cgroup_cpu_quota_cpus: 4.0
+  cgroup_memory_max: '34359738368'
+  worker_count: 4
+  worker_environment:
+    CARGO_BUILD_JOBS: '4'
+    RAYON_NUM_THREADS: '4'
+    OMP_NUM_THREADS: '4'
+  training_binary_sha256: ff834f55f9ece470727e89cdb72e29380b6c450aee014166a520031aad8097b5
+method:
+  scope: Single-request checked Flex CPU FP32 cache inference. This comparison uses
+    different attention semantics for Exact and fixed PaperRatio.
+  artifacts: A seeded Exact smoke checkpoint is exported at each capacity from common
+    data and settings. The RACE bundle is an immediate D04 transfer from that Exact
+    export. Both RACE routes load the same verified immutable bundle.
+  processes: One fresh serial process per route, capacity, and prompt length. A new
+    batch-one cache session is allocated outside each timed trial. The route order
+    rotates by case.
+  workload: Each trial appends the same unpadded BOS-led cyclic prompt and then four
+    forced IDs one at a time. Every committed position is checked. The largest capacity
+    also has a 16-token prompt case.
+  timing: Time each checked call through returned logits, including its internal validation
+    and finite-value check. Excludes model load, session allocation, sampling, extra
+    host readback, and cutoff probes.
+  prefill_logits: Exact returns and checks logits for every appended row. Both RACE
+    routes return and check the last prompt row. Exact Flex attention composes over
+    its allocated K/V capacity and staging can copy full buffers.
+  warmup_repetitions: 2
+  measured_repetitions: 12
+  percentiles: Nearest rank in microseconds. Prefill has one sample per measured trial
+    and decode pools four width-one samples per trial.
+  throughput: Actually committed input tokens per phase divided by its summed measured
+    time. This measures forced decode kernel calls through the checked API, excluding
+    token generation and transport.
+  rss: Maximum of the Linux process VmHWM readings after warmup and after the final
+    timed trial. Includes startup, model, allocator, and workspaces. Readings are
+    approximate and cutoff probes occur after both snapshots.
+  context_cutoff: At full capacity, attempt to append one additional ordinary ID.
+    Observe the typed limit error and unchanged public cursor. RACE also verifies
+    the old stamp and bitwise-preserved A/U; Exact K/V is private to its session.
+  workspace: The 512 MiB configured RACE logical admission budget and logical persistent
+    cache bytes describe different quantities. These shapes and process peaks do not
+    establish a physical memory limit or an unmeasured crossover.
+prepared_manifest_sha256: 8f1789ad17b7cdb9cec52b9fccac26785f2b550fc9a401bc6853877507dfdbe4
+tokenizer_sha256: 36e964dea87ecbc7ffc0e94098e87581eb1d7068278260fe182330290ad7c61b
+training:
+  split_seed: 17
+  window: 4
+  epochs: 1
+  batch_size: 8
+  accumulation_steps: 4
+  data_seed: 29
+  weight_seed: 42
+  plane_seed: 99
+fixtures:
+- context_capacity: 64
+  artifacts:
+    exact:
+      config:
+        schema_version: 1
+        model: &id001
+          width: 64
+          heads: 4
+          kv_heads: 4
+          head_dim: 16
+          layers: 2
+          ffn_width: 128
+          vocab_size: 64
+          max_positions: 64
+          rotary_dim: 16
+          rotary_base: 10000.0
+        attention:
+          mode: exact
+        execution:
+          device: flex
+      digests:
+        model.bpk: 714a0dac06bddcc4f4e2a3f53abd98932d760bc93836232b87c04f24ef879b81
+        tokenizer.json: 36e964dea87ecbc7ffc0e94098e87581eb1d7068278260fe182330290ad7c61b
+        manifest.json: 2800cc3946bb302dd4508b40cc3b2be01fe5bab0b389f862b6810a8bee3f9e28
+        config.json: a5d05ce9aa5925a497c1104a94cc047d3ad8e2f7446ec8d2260a146b9ebefe63
+      initialization: null
+      logical_cache_bytes: 65536
+    race:
+      config:
+        schema_version: 1
+        model: *id001
+        attention: &id003
+          mode: race_paper_ratio
+          semantics_version: 1
+          tables: 3
+          planes_per_table: 3
+          beta:
+            kind: fixed
+        execution:
+          device: flex
+          reference_budget_bytes: 536870912
+      digests:
+        model.bpk: 60c410846c023d12187426fb3cbd1b735047d7799a66c64757ca244a82b629dd
+        tokenizer.json: 36e964dea87ecbc7ffc0e94098e87581eb1d7068278260fe182330290ad7c61b
+        manifest.json: 6a33c5ed4d423107ce9b88fd01af6ffcc784e20a3d63f7d8e999553862d5b94e
+        config.json: ac0276b05a913bfa2ffc90453aa750df1525d5cb1bd5a5a2fec2fe97cf54f689
+      initialization:
+        kind: from_exact
+        source_manifest_sha256: 2800cc3946bb302dd4508b40cc3b2be01fe5bab0b389f862b6810a8bee3f9e28
+        source_model_sha256: 714a0dac06bddcc4f4e2a3f53abd98932d760bc93836232b87c04f24ef879b81
+        plane_seed: 99
+      logical_cache_bytes: 13056
+  shared_projection_probe:
+    layers: 2
+    tokens: 3
+    start_position: 2
+    qkv_shape:
+    - 1
+    - 4
+    - 3
+    - 16
+    output_shape:
+    - 1
+    - 3
+    - 64
+    bitwise_equal: true
+  mapped_tensors:
+    count: 19
+    layout: row_major
+    dtype: f32
+- context_capacity: 512
+  artifacts:
+    exact:
+      config:
+        schema_version: 1
+        model: &id002
+          width: 64
+          heads: 4
+          kv_heads: 4
+          head_dim: 16
+          layers: 2
+          ffn_width: 128
+          vocab_size: 64
+          max_positions: 512
+          rotary_dim: 16
+          rotary_base: 10000.0
+        attention:
+          mode: exact
+        execution:
+          device: flex
+      digests:
+        model.bpk: 0d020a875a5a3770fd5de10d6e80571b53f4589314fa55ab1316d64a7cf0148e
+        tokenizer.json: 36e964dea87ecbc7ffc0e94098e87581eb1d7068278260fe182330290ad7c61b
+        manifest.json: c1d759b5736fcd6c79b9e91918830f6221b053d05fe08a8c4bc8dc831e77cec8
+        config.json: c6ba4e564e38aec1aa65b265abdfbfd357c9345e5622896517c113ce66cb91b4
+      initialization: null
+      logical_cache_bytes: 524288
+    race:
+      config:
+        schema_version: 1
+        model: *id002
+        attention: *id003
+        execution:
+          device: flex
+          reference_budget_bytes: 536870912
+      digests:
+        model.bpk: f8997906caf019625728ce7c308ae16aa9b77e9852a50419ea5adb006c2016a8
+        tokenizer.json: 36e964dea87ecbc7ffc0e94098e87581eb1d7068278260fe182330290ad7c61b
+        manifest.json: d05c6ee37519292d48769a7307555749c400dc5784f5e060b33ae0f959f8dd1a
+        config.json: c2f4481002c9f559e180bea687985f548aee39890e97529395b2ffcaa358706c
+      initialization:
+        kind: from_exact
+        source_manifest_sha256: c1d759b5736fcd6c79b9e91918830f6221b053d05fe08a8c4bc8dc831e77cec8
+        source_model_sha256: 0d020a875a5a3770fd5de10d6e80571b53f4589314fa55ab1316d64a7cf0148e
+        plane_seed: 99
+      logical_cache_bytes: 13056
+  shared_projection_probe:
+    layers: 2
+    tokens: 3
+    start_position: 2
+    qkv_shape:
+    - 1
+    - 4
+    - 3
+    - 16
+    output_shape:
+    - 1
+    - 3
+    - 64
+    bitwise_equal: true
+  mapped_tensors:
+    count: 19
+    layout: row_major
+    dtype: f32
+- context_capacity: 1024
+  artifacts:
+    exact:
+      config:
+        schema_version: 1
+        model: &id004
+          width: 64
+          heads: 4
+          kv_heads: 4
+          head_dim: 16
+          layers: 2
+          ffn_width: 128
+          vocab_size: 64
+          max_positions: 1024
+          rotary_dim: 16
+          rotary_base: 10000.0
+        attention:
+          mode: exact
+        execution:
+          device: flex
+      digests:
+        model.bpk: 370fb78d1a0fb97b3da0e1cbab8f66ad966d59e3ea556ed899d455748ff05a69
+        tokenizer.json: 36e964dea87ecbc7ffc0e94098e87581eb1d7068278260fe182330290ad7c61b
+        manifest.json: 2c9cc924f5552b1b781e4e198a017c34d50f51728257584d4b2ab6bc4a4440bb
+        config.json: 12489259d262543e5352559d789a3aaae3201dca4831e1e72600e3f81e204bc6
+      initialization: null
+      logical_cache_bytes: 1048576
+    race:
+      config:
+        schema_version: 1
+        model: *id004
+        attention: *id003
+        execution:
+          device: flex
+          reference_budget_bytes: 536870912
+      digests:
+        model.bpk: 292de373f80ab2b938d899cb4d6ce6ea19c645f10c487c6c804d5acf8b59a11d
+        tokenizer.json: 36e964dea87ecbc7ffc0e94098e87581eb1d7068278260fe182330290ad7c61b
+        manifest.json: e11fea289b8961bad0d2faf023ce65bb69e16b511ff7549e5f7a38d3a1b843b1
+        config.json: 6fc09fda2cf87a1d23c6c684e5e59cc51a7e2a725063d8cc770481045f9fa712
+      initialization:
+        kind: from_exact
+        source_manifest_sha256: 2c9cc924f5552b1b781e4e198a017c34d50f51728257584d4b2ab6bc4a4440bb
+        source_model_sha256: 370fb78d1a0fb97b3da0e1cbab8f66ad966d59e3ea556ed899d455748ff05a69
+        plane_seed: 99
+      logical_cache_bytes: 13056
+  shared_projection_probe:
+    layers: 2
+    tokens: 3
+    start_position: 2
+    qkv_shape:
+    - 1
+    - 4
+    - 3
+    - 16
+    output_shape:
+    - 1
+    - 3
+    - 64
+    bitwise_equal: true
+  mapped_tensors:
+    count: 19
+    layout: row_major
+    dtype: f32
+- context_capacity: 2048
+  artifacts:
+    exact:
+      config:
+        schema_version: 1
+        model: &id005
+          width: 64
+          heads: 4
+          kv_heads: 4
+          head_dim: 16
+          layers: 2
+          ffn_width: 128
+          vocab_size: 64
+          max_positions: 2048
+          rotary_dim: 16
+          rotary_base: 10000.0
+        attention:
+          mode: exact
+        execution:
+          device: flex
+      digests:
+        model.bpk: 40a7f6234369097c15872d8b40dd1689e6e4c491a1e67a458d9f78fbafec1b15
+        tokenizer.json: 36e964dea87ecbc7ffc0e94098e87581eb1d7068278260fe182330290ad7c61b
+        manifest.json: b457a8ff8423a2eda59cd093afa49c684922646a8e5ab7ffdad81f4726fa8a2a
+        config.json: 52a3822b7966e0692fb8809aa1a9e63fd6acfc5c7a3427e5f7381794f27e251c
+      initialization: null
+      logical_cache_bytes: 2097152
+    race:
+      config:
+        schema_version: 1
+        model: *id005
+        attention: *id003
+        execution:
+          device: flex
+          reference_budget_bytes: 536870912
+      digests:
+        model.bpk: c6c466d2b26c8c183d45fb40e7a16aa301a84e52bd3cb40709380697082466b8
+        tokenizer.json: 36e964dea87ecbc7ffc0e94098e87581eb1d7068278260fe182330290ad7c61b
+        manifest.json: e816911c0154e0012059846c3119f1a3aa01f063ffea96a7d162a6f65c03bf92
+        config.json: 38d16911a7e151f6eb09dc3b46cfc6a37c82c7f345e003ac56ec3831fc67e214
+      initialization:
+        kind: from_exact
+        source_manifest_sha256: b457a8ff8423a2eda59cd093afa49c684922646a8e5ab7ffdad81f4726fa8a2a
+        source_model_sha256: 40a7f6234369097c15872d8b40dd1689e6e4c491a1e67a458d9f78fbafec1b15
+        plane_seed: 99
+      logical_cache_bytes: 13056
+  shared_projection_probe:
+    layers: 2
+    tokens: 3
+    start_position: 2
+    qkv_shape:
+    - 1
+    - 4
+    - 3
+    - 16
+    output_shape:
+    - 1
+    - 3
+    - 64
+    bitwise_equal: true
+  mapped_tensors:
+    count: 19
+    layout: row_major
+    dtype: f32
+cases:
+- context_capacity: 64
+  prompt_tokens: 60
+  route_order:
+  - exact
+  - composed-race
+  - native-race
+  routes:
+    exact:
+      process_id: 194605
+      process_wall_ns: 11437235
+      source:
+        backend: flex
+        config:
+          attention:
+            mode: exact
+          execution:
+            device: flex
+          model:
+            ffn_width: 128
+            head_dim: 16
+            heads: 4
+            kv_heads: 4
+            layers: 2
+            max_positions: 64
+            rotary_base: 10000.0
+            rotary_dim: 16
+            vocab_size: 64
+            width: 64
+          schema_version: 1
+        config_sha256: a5d05ce9aa5925a497c1104a94cc047d3ad8e2f7446ec8d2260a146b9ebefe63
+        decode_steps: 4
+        dtype: f32
+        final_position: 64
+        initialization: null
+        input_ids_sha256: 22e36a55c3a9bdbfe55169da229a8400aced11b9e80a4dfb984c363905da753b
+        logical_cache_bytes: 65536
+        manifest_sha256: 2800cc3946bb302dd4508b40cc3b2be01fe5bab0b389f862b6810a8bee3f9e28
+        measured_repetitions: 12
+        measurement:
+          context_cutoff:
+            accepted_position: 64
+            kept_position: 64
+            proposed_end: 65
+            same_stamp_valid: null
+            summary_bits_unchanged: null
+            typed_error: ExactCacheError::PositionLimit
+          decode_one:
+            latency_us:
+              p50: 52.008
+              p95: 78.578
+              samples: 48
+            tokens: 48
+            tokens_per_second: 18064.44037492746
+          final_peak_rss_bytes: 6672384
+          observed_peak_rss_bytes: 6672384
+          prefill:
+            latency_us:
+              p50: 365.71500000000003
+              p95: 600.0340000000001
+              samples: 12
+            tokens: 720
+            tokens_per_second: 148914.72191623464
+          samples:
+          - decode_one_ns:
+            - 54942
+            - 52639
+            - 52708
+            - 51657
+            prefill_ns: 600034
+          - decode_one_ns:
+            - 82623
+            - 53750
+            - 59489
+            - 51997
+            prefill_ns: 360658
+          - decode_one_ns:
+            - 53329
+            - 52529
+            - 52017
+            - 51907
+            prefill_ns: 365715
+          - decode_one_ns:
+            - 54751
+            - 52017
+            - 52258
+            - 51567
+            prefill_ns: 553945
+          - decode_one_ns:
+            - 74711
+            - 55453
+            - 51747
+            - 51917
+            prefill_ns: 373376
+          - decode_one_ns:
+            - 52478
+            - 52017
+            - 51066
+            - 50915
+            prefill_ns: 359045
+          - decode_one_ns:
+            - 53009
+            - 51517
+            - 51577
+            - 51717
+            prefill_ns: 399455
+          - decode_one_ns:
+            - 52208
+            - 51917
+            - 51457
+            - 51226
+            prefill_ns: 356441
+          - decode_one_ns:
+            - 102103
+            - 56153
+            - 51447
+            - 51106
+            prefill_ns: 379164
+          - decode_one_ns:
+            - 52838
+            - 78578
+            - 51616
+            - 51176
+            prefill_ns: 359125
+          - decode_one_ns:
+            - 52008
+            - 51316
+            - 51897
+            - 50965
+            prefill_ns: 357472
+          - decode_one_ns:
+            - 52929
+            - 64787
+            - 51897
+            - 51226
+            prefill_ns: 370552
+          warm_peak_rss_bytes: 6656000
+        model_sha256: 714a0dac06bddcc4f4e2a3f53abd98932d760bc93836232b87c04f24ef879b81
+        prefill_logit_rows: all_appended_rows
+        prompt_tokens: 60
+        route: exact
+        schema_version: 1
+        token_ids:
+          bos: 1
+          forced_decode:
+          - 3
+          - 4
+          - 3
+          - 4
+          prompt_cycle:
+          - 3
+          - 4
+        tokenizer_sha256: 36e964dea87ecbc7ffc0e94098e87581eb1d7068278260fe182330290ad7c61b
+        warmup_repetitions: 2
+    composed-race:
+      process_id: 194606
+      process_wall_ns: 22501746
+      source:
+        backend: flex
+        config:
+          attention:
+            beta:
+              kind: fixed
+            mode: race_paper_ratio
+            planes_per_table: 3
+            semantics_version: 1
+            tables: 3
+          execution:
+            device: flex
+            reference_budget_bytes: 536870912
+          model:
+            ffn_width: 128
+            head_dim: 16
+            heads: 4
+            kv_heads: 4
+            layers: 2
+            max_positions: 64
+            rotary_base: 10000.0
+            rotary_dim: 16
+            vocab_size: 64
+            width: 64
+          schema_version: 1
+        config_sha256: ac0276b05a913bfa2ffc90453aa750df1525d5cb1bd5a5a2fec2fe97cf54f689
+        decode_steps: 4
+        dtype: f32
+        final_position: 64
+        initialization:
+          kind: from_exact
+          plane_seed: 99
+          source_manifest_sha256: 2800cc3946bb302dd4508b40cc3b2be01fe5bab0b389f862b6810a8bee3f9e28
+          source_model_sha256: 714a0dac06bddcc4f4e2a3f53abd98932d760bc93836232b87c04f24ef879b81
+        input_ids_sha256: 22e36a55c3a9bdbfe55169da229a8400aced11b9e80a4dfb984c363905da753b
+        logical_cache_bytes: 13056
+        manifest_sha256: 6a33c5ed4d423107ce9b88fd01af6ffcc784e20a3d63f7d8e999553862d5b94e
+        measured_repetitions: 12
+        measurement:
+          context_cutoff:
+            accepted_position: 64
+            kept_position: 64
+            proposed_end: 65
+            same_stamp_valid: true
+            summary_bits_unchanged: true
+            typed_error: PrefillError::Cache(CacheError::PositionLimit)
+          decode_one:
+            latency_us:
+              p50: 70.08500000000001
+              p95: 88.642
+              samples: 48
+            tokens: 48
+            tokens_per_second: 13518.914228403744
+          final_peak_rss_bytes: 7630848
+          observed_peak_rss_bytes: 7630848
+          prefill:
+            latency_us:
+              p50: 1088.171
+              p95: 1204.865
+              samples: 12
+            tokens: 720
+            tokens_per_second: 54331.134683109885
+          samples:
+          - decode_one_ns:
+            - 76915
+            - 69674
+            - 70245
+            - 68902
+            prefill_ns: 1110134
+          - decode_one_ns:
+            - 75573
+            - 69934
+            - 69934
+            - 70085
+            prefill_ns: 1077806
+          - decode_one_ns:
+            - 75322
+            - 70204
+            - 69494
+            - 85637
+            prefill_ns: 1088171
+          - decode_one_ns:
+            - 74291
+            - 69554
+            - 68923
+            - 69603
+            prefill_ns: 1115902
+          - decode_one_ns:
+            - 73971
+            - 68752
+            - 69073
+            - 88642
+            prefill_ns: 1058046
+          - decode_one_ns:
+            - 74691
+            - 83344
+            - 70836
+            - 68843
+            prefill_ns: 1029413
+          - decode_one_ns:
+            - 75272
+            - 69474
+            - 69844
+            - 69684
+            prefill_ns: 1204865
+          - decode_one_ns:
+            - 98607
+            - 69514
+            - 69663
+            - 85136
+            prefill_ns: 1080099
+          - decode_one_ns:
+            - 74772
+            - 115762
+            - 74171
+            - 69473
+            prefill_ns: 1075161
+          - decode_one_ns:
+            - 75803
+            - 68992
+            - 69694
+            - 70095
+            prefill_ns: 1169462
+          - decode_one_ns:
+            - 75853
+            - 71006
+            - 69924
+            - 69724
+            prefill_ns: 1108942
+          - decode_one_ns:
+            - 77386
+            - 70234
+            - 68853
+            - 69203
+            prefill_ns: 1134069
+          warm_peak_rss_bytes: 7630848
+        model_sha256: 60c410846c023d12187426fb3cbd1b735047d7799a66c64757ca244a82b629dd
+        prefill_logit_rows: last_prompt_row
+        prompt_tokens: 60
+        route: composed-race
+        schema_version: 1
+        token_ids:
+          bos: 1
+          forced_decode:
+          - 3
+          - 4
+          - 3
+          - 4
+          prompt_cycle:
+          - 3
+          - 4
+        tokenizer_sha256: 36e964dea87ecbc7ffc0e94098e87581eb1d7068278260fe182330290ad7c61b
+        warmup_repetitions: 2
+    native-race:
+      process_id: 194611
+      process_wall_ns: 25354555
+      source:
+        backend: flex
+        config:
+          attention:
+            beta:
+              kind: fixed
+            mode: race_paper_ratio
+            planes_per_table: 3
+            semantics_version: 1
+            tables: 3
+          execution:
+            device: flex
+            reference_budget_bytes: 536870912
+          model:
+            ffn_width: 128
+            head_dim: 16
+            heads: 4
+            kv_heads: 4
+            layers: 2
+            max_positions: 64
+            rotary_base: 10000.0
+            rotary_dim: 16
+            vocab_size: 64
+            width: 64
+          schema_version: 1
+        config_sha256: ac0276b05a913bfa2ffc90453aa750df1525d5cb1bd5a5a2fec2fe97cf54f689
+        decode_steps: 4
+        dtype: f32
+        final_position: 64
+        initialization:
+          kind: from_exact
+          plane_seed: 99
+          source_manifest_sha256: 2800cc3946bb302dd4508b40cc3b2be01fe5bab0b389f862b6810a8bee3f9e28
+          source_model_sha256: 714a0dac06bddcc4f4e2a3f53abd98932d760bc93836232b87c04f24ef879b81
+        input_ids_sha256: 22e36a55c3a9bdbfe55169da229a8400aced11b9e80a4dfb984c363905da753b
+        logical_cache_bytes: 13056
+        manifest_sha256: 6a33c5ed4d423107ce9b88fd01af6ffcc784e20a3d63f7d8e999553862d5b94e
+        measured_repetitions: 12
+        measurement:
+          context_cutoff:
+            accepted_position: 64
+            kept_position: 64
+            proposed_end: 65
+            same_stamp_valid: true
+            summary_bits_unchanged: true
+            typed_error: PrefillError::Cache(CacheError::PositionLimit)
+          decode_one:
+            latency_us:
+              p50: 182.652
+              p95: 232.626
+              samples: 48
+            tokens: 48
+            tokens_per_second: 5307.703612080289
+          final_peak_rss_bytes: 6934528
+          observed_peak_rss_bytes: 6934528
+          prefill:
+            latency_us:
+              p50: 814.383
+              p95: 1003.405
+              samples: 12
+            tokens: 720
+            tokens_per_second: 71687.64974131214
+          samples:
+          - decode_one_ns:
+            - 206407
+            - 185967
+            - 187910
+            - 179628
+            prefill_ns: 820602
+          - decode_one_ns:
+            - 182441
+            - 182652
+            - 182201
+            - 184064
+            prefill_ns: 779752
+          - decode_one_ns:
+            - 191034
+            - 185867
+            - 182432
+            - 182853
+            prefill_ns: 886841
+          - decode_one_ns:
+            - 186277
+            - 181139
+            - 203272
+            - 179808
+            prefill_ns: 1003405
+          - decode_one_ns:
+            - 200689
+            - 205065
+            - 205837
+            - 158867
+            prefill_ns: 773142
+          - decode_one_ns:
+            - 212046
+            - 177675
+            - 180238
+            - 193999
+            prefill_ns: 800983
+          - decode_one_ns:
+            - 181591
+            - 185106
+            - 194049
+            - 193398
+            prefill_ns: 788324
+          - decode_one_ns:
+            - 173719
+            - 178686
+            - 181360
+            - 172537
+            prefill_ns: 835575
+          - decode_one_ns:
+            - 177244
+            - 187569
+            - 180269
+            - 182341
+            prefill_ns: 794954
+          - decode_one_ns:
+            - 181320
+            - 175892
+            - 232626
+            - 182963
+            prefill_ns: 880291
+          - decode_one_ns:
+            - 240759
+            - 179988
+            - 188982
+            - 179317
+            prefill_ns: 814383
+          - decode_one_ns:
+            - 183453
+            - 160459
+            - 248931
+            - 182532
+            prefill_ns: 865319
+          warm_peak_rss_bytes: 6930432
+        model_sha256: 60c410846c023d12187426fb3cbd1b735047d7799a66c64757ca244a82b629dd
+        prefill_logit_rows: last_prompt_row
+        prompt_tokens: 60
+        route: native-race
+        schema_version: 1
+        token_ids:
+          bos: 1
+          forced_decode:
+          - 3
+          - 4
+          - 3
+          - 4
+          prompt_cycle:
+          - 3
+          - 4
+        tokenizer_sha256: 36e964dea87ecbc7ffc0e94098e87581eb1d7068278260fe182330290ad7c61b
+        warmup_repetitions: 2
+  ratios_to_composed_race:
+    exact:
+      observed_peak_rss_ratio: 0.8743961352657005
+      prefill_throughput_ratio: 2.7408726650895496
+      decode_one_throughput_ratio: 1.3362345577260484
+    native-race:
+      observed_peak_rss_ratio: 0.9087493290391842
+      prefill_throughput_ratio: 1.319457989593542
+      decode_one_throughput_ratio: 0.39261315830590926
+- context_capacity: 512
+  prompt_tokens: 508
+  route_order:
+  - composed-race
+  - native-race
+  - exact
+  routes:
+    composed-race:
+      process_id: 194619
+      process_wall_ns: 129996823
+      source:
+        backend: flex
+        config:
+          attention:
+            beta:
+              kind: fixed
+            mode: race_paper_ratio
+            planes_per_table: 3
+            semantics_version: 1
+            tables: 3
+          execution:
+            device: flex
+            reference_budget_bytes: 536870912
+          model:
+            ffn_width: 128
+            head_dim: 16
+            heads: 4
+            kv_heads: 4
+            layers: 2
+            max_positions: 512
+            rotary_base: 10000.0
+            rotary_dim: 16
+            vocab_size: 64
+            width: 64
+          schema_version: 1
+        config_sha256: c2f4481002c9f559e180bea687985f548aee39890e97529395b2ffcaa358706c
+        decode_steps: 4
+        dtype: f32
+        final_position: 512
+        initialization:
+          kind: from_exact
+          plane_seed: 99
+          source_manifest_sha256: c1d759b5736fcd6c79b9e91918830f6221b053d05fe08a8c4bc8dc831e77cec8
+          source_model_sha256: 0d020a875a5a3770fd5de10d6e80571b53f4589314fa55ab1316d64a7cf0148e
+        input_ids_sha256: 79353a65af25d9729bfc7cc9d1b0f3457d162a033e7c4ece33ced1bc4307c8d1
+        logical_cache_bytes: 13056
+        manifest_sha256: d05c6ee37519292d48769a7307555749c400dc5784f5e060b33ae0f959f8dd1a
+        measured_repetitions: 12
+        measurement:
+          context_cutoff:
+            accepted_position: 512
+            kept_position: 512
+            proposed_end: 513
+            same_stamp_valid: true
+            summary_bits_unchanged: true
+            typed_error: PrefillError::Cache(CacheError::PositionLimit)
+          decode_one:
+            latency_us:
+              p50: 70.30499999999999
+              p95: 100.81
+              samples: 48
+            tokens: 48
+            tokens_per_second: 13058.257511558599
+          final_peak_rss_bytes: 14327808
+          observed_peak_rss_bytes: 14327808
+          prefill:
+            latency_us:
+              p50: 6252.4130000000005
+              p95: 6528.723999999999
+              samples: 12
+            tokens: 6096
+            tokens_per_second: 80891.35800971802
+          samples:
+          - decode_one_ns:
+            - 87741
+            - 70595
+            - 70315
+            - 69574
+            prefill_ns: 6333704
+          - decode_one_ns:
+            - 82192
+            - 69874
+            - 69944
+            - 69464
+            prefill_ns: 6325422
+          - decode_one_ns:
+            - 81521
+            - 69683
+            - 69393
+            - 69504
+            prefill_ns: 6217001
+          - decode_one_ns:
+            - 100810
+            - 69884
+            - 69724
+            - 81892
+            prefill_ns: 6248858
+          - decode_one_ns:
+            - 83384
+            - 71396
+            - 69544
+            - 70235
+            prefill_ns: 6125533
+          - decode_one_ns:
+            - 83124
+            - 95102
+            - 76854
+            - 69353
+            prefill_ns: 6369798
+          - decode_one_ns:
+            - 81382
+            - 70685
+            - 69724
+            - 69994
+            prefill_ns: 6255587
+          - decode_one_ns:
+            - 113008
+            - 70305
+            - 69304
+            - 116363
+            prefill_ns: 6252413
+          - decode_one_ns:
+            - 82213
+            - 95702
+            - 70025
+            - 69533
+            prefill_ns: 6528724
+          - decode_one_ns:
+            - 80499
+            - 70445
+            - 69994
+            - 69243
+            prefill_ns: 6155658
+          - decode_one_ns:
+            - 84355
+            - 71086
+            - 69704
+            - 69945
+            prefill_ns: 6370819
+          - decode_one_ns:
+            - 82663
+            - 70746
+            - 69263
+            - 68552
+            prefill_ns: 6176820
+          warm_peak_rss_bytes: 14327808
+        model_sha256: f8997906caf019625728ce7c308ae16aa9b77e9852a50419ea5adb006c2016a8
+        prefill_logit_rows: last_prompt_row
+        prompt_tokens: 508
+        route: composed-race
+        schema_version: 1
+        token_ids:
+          bos: 1
+          forced_decode:
+          - 3
+          - 4
+          - 3
+          - 4
+          prompt_cycle:
+          - 3
+          - 4
+        tokenizer_sha256: 36e964dea87ecbc7ffc0e94098e87581eb1d7068278260fe182330290ad7c61b
+        warmup_repetitions: 2
+    native-race:
+      process_id: 194624
+      process_wall_ns: 58949003
+      source:
+        backend: flex
+        config:
+          attention:
+            beta:
+              kind: fixed
+            mode: race_paper_ratio
+            planes_per_table: 3
+            semantics_version: 1
+            tables: 3
+          execution:
+            device: flex
+            reference_budget_bytes: 536870912
+          model:
+            ffn_width: 128
+            head_dim: 16
+            heads: 4
+            kv_heads: 4
+            layers: 2
+            max_positions: 512
+            rotary_base: 10000.0
+            rotary_dim: 16
+            vocab_size: 64
+            width: 64
+          schema_version: 1
+        config_sha256: c2f4481002c9f559e180bea687985f548aee39890e97529395b2ffcaa358706c
+        decode_steps: 4
+        dtype: f32
+        final_position: 512
+        initialization:
+          kind: from_exact
+          plane_seed: 99
+          source_manifest_sha256: c1d759b5736fcd6c79b9e91918830f6221b053d05fe08a8c4bc8dc831e77cec8
+          source_model_sha256: 0d020a875a5a3770fd5de10d6e80571b53f4589314fa55ab1316d64a7cf0148e
+        input_ids_sha256: 79353a65af25d9729bfc7cc9d1b0f3457d162a033e7c4ece33ced1bc4307c8d1
+        logical_cache_bytes: 13056
+        manifest_sha256: d05c6ee37519292d48769a7307555749c400dc5784f5e060b33ae0f959f8dd1a
+        measured_repetitions: 12
+        measurement:
+          context_cutoff:
+            accepted_position: 512
+            kept_position: 512
+            proposed_end: 513
+            same_stamp_valid: true
+            summary_bits_unchanged: true
+            typed_error: PrefillError::Cache(CacheError::PositionLimit)
+          decode_one:
+            latency_us:
+              p50: 167.61
+              p95: 192.026
+              samples: 48
+            tokens: 48
+            tokens_per_second: 5870.263507568054
+          final_peak_rss_bytes: 7749632
+          observed_peak_rss_bytes: 7749632
+          prefill:
+            latency_us:
+              p50: 3176.402
+              p95: 3646.251
+              samples: 12
+            tokens: 6096
+            tokens_per_second: 155685.81529834302
+          samples:
+          - decode_one_ns:
+            - 170023
+            - 168250
+            - 192026
+            - 168551
+            prefill_ns: 3195880
+          - decode_one_ns:
+            - 157955
+            - 167489
+            - 181360
+            - 166938
+            prefill_ns: 3124424
+          - decode_one_ns:
+            - 173358
+            - 175391
+            - 165156
+            - 171065
+            prefill_ns: 3148509
+          - decode_one_ns:
+            - 172677
+            - 158046
+            - 167580
+            - 164815
+            prefill_ns: 3212275
+          - decode_one_ns:
+            - 160459
+            - 172637
+            - 167610
+            - 167129
+            prefill_ns: 3646251
+          - decode_one_ns:
+            - 165526
+            - 262261
+            - 169092
+            - 167239
+            prefill_ns: 3131354
+          - decode_one_ns:
+            - 161991
+            - 154140
+            - 166218
+            - 170674
+            prefill_ns: 3409839
+          - decode_one_ns:
+            - 162852
+            - 160089
+            - 165667
+            - 165797
+            prefill_ns: 3143122
+          - decode_one_ns:
+            - 166027
+            - 179327
+            - 173127
+            - 166307
+            prefill_ns: 3176402
+          - decode_one_ns:
+            - 148451
+            - 168711
+            - 197835
+            - 170774
+            prefill_ns: 3158484
+          - decode_one_ns:
+            - 169232
+            - 162873
+            - 172056
+            - 169623
+            prefill_ns: 3568826
+          - decode_one_ns:
+            - 155512
+            - 171505
+            - 171205
+            - 174179
+            prefill_ns: 3240417
+          warm_peak_rss_bytes: 7741440
+        model_sha256: f8997906caf019625728ce7c308ae16aa9b77e9852a50419ea5adb006c2016a8
+        prefill_logit_rows: last_prompt_row
+        prompt_tokens: 508
+        route: native-race
+        schema_version: 1
+        token_ids:
+          bos: 1
+          forced_decode:
+          - 3
+          - 4
+          - 3
+          - 4
+          prompt_cycle:
+          - 3
+          - 4
+        tokenizer_sha256: 36e964dea87ecbc7ffc0e94098e87581eb1d7068278260fe182330290ad7c61b
+        warmup_repetitions: 2
+    exact:
+      process_id: 194629
+      process_wall_ns: 131713799
+      source:
+        backend: flex
+        config:
+          attention:
+            mode: exact
+          execution:
+            device: flex
+          model:
+            ffn_width: 128
+            head_dim: 16
+            heads: 4
+            kv_heads: 4
+            layers: 2
+            max_positions: 512
+            rotary_base: 10000.0
+            rotary_dim: 16
+            vocab_size: 64
+            width: 64
+          schema_version: 1
+        config_sha256: c6ba4e564e38aec1aa65b265abdfbfd357c9345e5622896517c113ce66cb91b4
+        decode_steps: 4
+        dtype: f32
+        final_position: 512
+        initialization: null
+        input_ids_sha256: 79353a65af25d9729bfc7cc9d1b0f3457d162a033e7c4ece33ced1bc4307c8d1
+        logical_cache_bytes: 524288
+        manifest_sha256: c1d759b5736fcd6c79b9e91918830f6221b053d05fe08a8c4bc8dc831e77cec8
+        measured_repetitions: 12
+        measurement:
+          context_cutoff:
+            accepted_position: 512
+            kept_position: 512
+            proposed_end: 513
+            same_stamp_valid: null
+            summary_bits_unchanged: null
+            typed_error: ExactCacheError::PositionLimit
+          decode_one:
+            latency_us:
+              p50: 88.411
+              p95: 133.00900000000001
+              samples: 48
+            tokens: 48
+            tokens_per_second: 10517.947562772426
+          final_peak_rss_bytes: 14667776
+          observed_peak_rss_bytes: 14667776
+          prefill:
+            latency_us:
+              p50: 8177.861
+              p95: 10348.303
+              samples: 12
+            tokens: 6096
+            tokens_per_second: 60646.47712016144
+          samples:
+          - decode_one_ns:
+            - 101431
+            - 88793
+            - 87330
+            - 86980
+            prefill_ns: 8216528
+          - decode_one_ns:
+            - 100119
+            - 133009
+            - 87620
+            - 87010
+            prefill_ns: 8342947
+          - decode_one_ns:
+            - 97706
+            - 88231
+            - 87160
+            - 86249
+            prefill_ns: 8188297
+          - decode_one_ns:
+            - 96593
+            - 120629
+            - 87561
+            - 86639
+            prefill_ns: 8030541
+          - decode_one_ns:
+            - 95683
+            - 88411
+            - 86840
+            - 104105
+            prefill_ns: 8141317
+          - decode_one_ns:
+            - 107740
+            - 89343
+            - 89734
+            - 87670
+            prefill_ns: 10348303
+          - decode_one_ns:
+            - 100319
+            - 88692
+            - 87360
+            - 87560
+            prefill_ns: 8072844
+          - decode_one_ns:
+            - 102703
+            - 89273
+            - 86990
+            - 87621
+            prefill_ns: 8350698
+          - decode_one_ns:
+            - 143814
+            - 110565
+            - 91816
+            - 87149
+            prefill_ns: 8055809
+          - decode_one_ns:
+            - 137585
+            - 89523
+            - 87771
+            - 86329
+            prefill_ns: 8177861
+          - decode_one_ns:
+            - 100179
+            - 88292
+            - 87000
+            - 85657
+            prefill_ns: 8456065
+          - decode_one_ns:
+            - 93560
+            - 86589
+            - 99278
+            - 85417
+            prefill_ns: 8135758
+          warm_peak_rss_bytes: 14651392
+        model_sha256: 0d020a875a5a3770fd5de10d6e80571b53f4589314fa55ab1316d64a7cf0148e
+        prefill_logit_rows: all_appended_rows
+        prompt_tokens: 508
+        route: exact
+        schema_version: 1
+        token_ids:
+          bos: 1
+          forced_decode:
+          - 3
+          - 4
+          - 3
+          - 4
+          prompt_cycle:
+          - 3
+          - 4
+        tokenizer_sha256: 36e964dea87ecbc7ffc0e94098e87581eb1d7068278260fe182330290ad7c61b
+        warmup_repetitions: 2
+  ratios_to_composed_race:
+    exact:
+      observed_peak_rss_ratio: 1.0237278444825615
+      prefill_throughput_ratio: 0.7497275186414298
+      decode_one_throughput_ratio: 0.8054633287375745
+    native-race:
+      observed_peak_rss_ratio: 0.5408805031446541
+      prefill_throughput_ratio: 1.9246285280516546
+      decode_one_throughput_ratio: 0.4495441679237795
+- context_capacity: 1024
+  prompt_tokens: 1020
+  route_order:
+  - native-race
+  - exact
+  - composed-race
+  routes:
+    native-race:
+      process_id: 194637
+      process_wall_ns: 94505489
+      source:
+        backend: flex
+        config:
+          attention:
+            beta:
+              kind: fixed
+            mode: race_paper_ratio
+            planes_per_table: 3
+            semantics_version: 1
+            tables: 3
+          execution:
+            device: flex
+            reference_budget_bytes: 536870912
+          model:
+            ffn_width: 128
+            head_dim: 16
+            heads: 4
+            kv_heads: 4
+            layers: 2
+            max_positions: 1024
+            rotary_base: 10000.0
+            rotary_dim: 16
+            vocab_size: 64
+            width: 64
+          schema_version: 1
+        config_sha256: 6fc09fda2cf87a1d23c6c684e5e59cc51a7e2a725063d8cc770481045f9fa712
+        decode_steps: 4
+        dtype: f32
+        final_position: 1024
+        initialization:
+          kind: from_exact
+          plane_seed: 99
+          source_manifest_sha256: 2c9cc924f5552b1b781e4e198a017c34d50f51728257584d4b2ab6bc4a4440bb
+          source_model_sha256: 370fb78d1a0fb97b3da0e1cbab8f66ad966d59e3ea556ed899d455748ff05a69
+        input_ids_sha256: 254f333552240b2ccc91a8f5fc8cb5d99afe48a8596b04ab3136cfe63f563d8d
+        logical_cache_bytes: 13056
+        manifest_sha256: e11fea289b8961bad0d2faf023ce65bb69e16b511ff7549e5f7a38d3a1b843b1
+        measured_repetitions: 12
+        measurement:
+          context_cutoff:
+            accepted_position: 1024
+            kept_position: 1024
+            proposed_end: 1025
+            same_stamp_valid: true
+            summary_bits_unchanged: true
+            typed_error: PrefillError::Cache(CacheError::PositionLimit)
+          decode_one:
+            latency_us:
+              p50: 158.55599999999998
+              p95: 205.355
+              samples: 48
+            tokens: 48
+            tokens_per_second: 6132.871732520933
+          final_peak_rss_bytes: 9764864
+          observed_peak_rss_bytes: 9764864
+          prefill:
+            latency_us:
+              p50: 5756.915
+              p95: 5889.412
+              samples: 12
+            tokens: 12240
+            tokens_per_second: 178209.04625808905
+          samples:
+          - decode_one_ns:
+            - 159728
+            - 167480
+            - 164996
+            - 225906
+            prefill_ns: 5761692
+          - decode_one_ns:
+            - 177164
+            - 171846
+            - 168942
+            - 171445
+            prefill_ns: 5813139
+          - decode_one_ns:
+            - 204084
+            - 158776
+            - 168321
+            - 153328
+            prefill_ns: 5630456
+          - decode_one_ns:
+            - 146839
+            - 151275
+            - 205355
+            - 193037
+            prefill_ns: 5785738
+          - decode_one_ns:
+            - 162132
+            - 174059
+            - 152948
+            - 151836
+            prefill_ns: 5703756
+          - decode_one_ns:
+            - 202591
+            - 149612
+            - 189932
+            - 230563
+            prefill_ns: 5889412
+          - decode_one_ns:
+            - 169383
+            - 142853
+            - 164725
+            - 153739
+            prefill_ns: 5846057
+          - decode_one_ns:
+            - 171646
+            - 136624
+            - 144315
+            - 130544
+            prefill_ns: 5838026
+          - decode_one_ns:
+            - 147430
+            - 147339
+            - 148781
+            - 140530
+            prefill_ns: 5599650
+          - decode_one_ns:
+            - 145006
+            - 146408
+            - 140559
+            - 140730
+            prefill_ns: 5505630
+          - decode_one_ns:
+            - 140810
+            - 172838
+            - 150394
+            - 131987
+            prefill_ns: 5552911
+          - decode_one_ns:
+            - 203473
+            - 160529
+            - 135282
+            - 158556
+            prefill_ns: 5756915
+          warm_peak_rss_bytes: 9760768
+        model_sha256: 292de373f80ab2b938d899cb4d6ce6ea19c645f10c487c6c804d5acf8b59a11d
+        prefill_logit_rows: last_prompt_row
+        prompt_tokens: 1020
+        route: native-race
+        schema_version: 1
+        token_ids:
+          bos: 1
+          forced_decode:
+          - 3
+          - 4
+          - 3
+          - 4
+          prompt_cycle:
+          - 3
+          - 4
+        tokenizer_sha256: 36e964dea87ecbc7ffc0e94098e87581eb1d7068278260fe182330290ad7c61b
+        warmup_repetitions: 2
+    exact:
+      process_id: 194642
+      process_wall_ns: 418109459
+      source:
+        backend: flex
+        config:
+          attention:
+            mode: exact
+          execution:
+            device: flex
+          model:
+            ffn_width: 128
+            head_dim: 16
+            heads: 4
+            kv_heads: 4
+            layers: 2
+            max_positions: 1024
+            rotary_base: 10000.0
+            rotary_dim: 16
+            vocab_size: 64
+            width: 64
+          schema_version: 1
+        config_sha256: 12489259d262543e5352559d789a3aaae3201dca4831e1e72600e3f81e204bc6
+        decode_steps: 4
+        dtype: f32
+        final_position: 1024
+        initialization: null
+        input_ids_sha256: 254f333552240b2ccc91a8f5fc8cb5d99afe48a8596b04ab3136cfe63f563d8d
+        logical_cache_bytes: 1048576
+        manifest_sha256: 2c9cc924f5552b1b781e4e198a017c34d50f51728257584d4b2ab6bc4a4440bb
+        measured_repetitions: 12
+        measurement:
+          context_cutoff:
+            accepted_position: 1024
+            kept_position: 1024
+            proposed_end: 1025
+            same_stamp_valid: null
+            summary_bits_unchanged: null
+            typed_error: ExactCacheError::PositionLimit
+          decode_one:
+            latency_us:
+              p50: 143.053
+              p95: 224.644
+              samples: 48
+            tokens: 48
+            tokens_per_second: 6226.562828353899
+          final_peak_rss_bytes: 33476608
+          observed_peak_rss_bytes: 33476608
+          prefill:
+            latency_us:
+              p50: 27640.73
+              p95: 28977.071
+              samples: 12
+            tokens: 12240
+            tokens_per_second: 36895.41804755832
+          samples:
+          - decode_one_ns:
+            - 235741
+            - 144575
+            - 132908
+            - 128581
+            prefill_ns: 27955197
+          - decode_one_ns:
+            - 214880
+            - 143925
+            - 129533
+            - 128732
+            prefill_ns: 27367594
+          - decode_one_ns:
+            - 216573
+            - 140379
+            - 130365
+            - 143053
+            prefill_ns: 27966545
+          - decode_one_ns:
+            - 204815
+            - 141641
+            - 130194
+            - 126929
+            prefill_ns: 28228606
+          - decode_one_ns:
+            - 216553
+            - 161861
+            - 166589
+            - 131426
+            prefill_ns: 27640730
+          - decode_one_ns:
+            - 221640
+            - 211144
+            - 135441
+            - 130864
+            prefill_ns: 27476115
+          - decode_one_ns:
+            - 198716
+            - 145076
+            - 133499
+            - 131085
+            prefill_ns: 27769352
+          - decode_one_ns:
+            - 224644
+            - 148491
+            - 137314
+            - 132637
+            prefill_ns: 28977071
+          - decode_one_ns:
+            - 218766
+            - 147960
+            - 135291
+            - 129914
+            prefill_ns: 26466311
+          - decode_one_ns:
+            - 191975
+            - 145196
+            - 134761
+            - 129212
+            prefill_ns: 27494713
+          - decode_one_ns:
+            - 214038
+            - 147860
+            - 136193
+            - 150725
+            prefill_ns: 26680465
+          - decode_one_ns:
+            - 284583
+            - 151656
+            - 137445
+            - 133529
+            prefill_ns: 27725812
+          warm_peak_rss_bytes: 33460224
+        model_sha256: 370fb78d1a0fb97b3da0e1cbab8f66ad966d59e3ea556ed899d455748ff05a69
+        prefill_logit_rows: all_appended_rows
+        prompt_tokens: 1020
+        route: exact
+        schema_version: 1
+        token_ids:
+          bos: 1
+          forced_decode:
+          - 3
+          - 4
+          - 3
+          - 4
+          prompt_cycle:
+          - 3
+          - 4
+        tokenizer_sha256: 36e964dea87ecbc7ffc0e94098e87581eb1d7068278260fe182330290ad7c61b
+        warmup_repetitions: 2
+    composed-race:
+      process_id: 194647
+      process_wall_ns: 195871431
+      source:
+        backend: flex
+        config:
+          attention:
+            beta:
+              kind: fixed
+            mode: race_paper_ratio
+            planes_per_table: 3
+            semantics_version: 1
+            tables: 3
+          execution:
+            device: flex
+            reference_budget_bytes: 536870912
+          model:
+            ffn_width: 128
+            head_dim: 16
+            heads: 4
+            kv_heads: 4
+            layers: 2
+            max_positions: 1024
+            rotary_base: 10000.0
+            rotary_dim: 16
+            vocab_size: 64
+            width: 64
+          schema_version: 1
+        config_sha256: 6fc09fda2cf87a1d23c6c684e5e59cc51a7e2a725063d8cc770481045f9fa712
+        decode_steps: 4
+        dtype: f32
+        final_position: 1024
+        initialization:
+          kind: from_exact
+          plane_seed: 99
+          source_manifest_sha256: 2c9cc924f5552b1b781e4e198a017c34d50f51728257584d4b2ab6bc4a4440bb
+          source_model_sha256: 370fb78d1a0fb97b3da0e1cbab8f66ad966d59e3ea556ed899d455748ff05a69
+        input_ids_sha256: 254f333552240b2ccc91a8f5fc8cb5d99afe48a8596b04ab3136cfe63f563d8d
+        logical_cache_bytes: 13056
+        manifest_sha256: e11fea289b8961bad0d2faf023ce65bb69e16b511ff7549e5f7a38d3a1b843b1
+        measured_repetitions: 12
+        measurement:
+          context_cutoff:
+            accepted_position: 1024
+            kept_position: 1024
+            proposed_end: 1025
+            same_stamp_valid: true
+            summary_bits_unchanged: true
+            typed_error: PrefillError::Cache(CacheError::PositionLimit)
+          decode_one:
+            latency_us:
+              p50: 70.876
+              p95: 91.857
+              samples: 48
+            tokens: 48
+            tokens_per_second: 12870.037025487769
+          final_peak_rss_bytes: 21479424
+          observed_peak_rss_bytes: 21479424
+          prefill:
+            latency_us:
+              p50: 12201.844
+              p95: 12625.815999999999
+              samples: 12
+            tokens: 12240
+            tokens_per_second: 83451.04145911145
+          samples:
+          - decode_one_ns:
+            - 90254
+            - 70876
+            - 86609
+            - 70435
+            prefill_ns: 12625816
+          - decode_one_ns:
+            - 91857
+            - 91055
+            - 70705
+            - 68512
+            prefill_ns: 12523203
+          - decode_one_ns:
+            - 86349
+            - 70455
+            - 85518
+            - 70034
+            prefill_ns: 12212951
+          - decode_one_ns:
+            - 83314
+            - 70615
+            - 71196
+            - 69583
+            prefill_ns: 11988657
+          - decode_one_ns:
+            - 84636
+            - 70455
+            - 70084
+            - 69774
+            prefill_ns: 12268123
+          - decode_one_ns:
+            - 89694
+            - 115802
+            - 75051
+            - 70314
+            prefill_ns: 12223827
+          - decode_one_ns:
+            - 87881
+            - 71106
+            - 70085
+            - 69714
+            prefill_ns: 12201844
+          - decode_one_ns:
+            - 85187
+            - 70926
+            - 71116
+            - 70185
+            prefill_ns: 12143908
+          - decode_one_ns:
+            - 83465
+            - 83835
+            - 69283
+            - 69444
+            prefill_ns: 11960825
+          - decode_one_ns:
+            - 86569
+            - 70295
+            - 70014
+            - 88592
+            prefill_ns: 12354913
+          - decode_one_ns:
+            - 115231
+            - 71666
+            - 70035
+            - 69433
+            prefill_ns: 12081565
+          - decode_one_ns:
+            - 82353
+            - 70595
+            - 69743
+            - 69663
+            prefill_ns: 12087193
+          warm_peak_rss_bytes: 21479424
+        model_sha256: 292de373f80ab2b938d899cb4d6ce6ea19c645f10c487c6c804d5acf8b59a11d
+        prefill_logit_rows: last_prompt_row
+        prompt_tokens: 1020
+        route: composed-race
+        schema_version: 1
+        token_ids:
+          bos: 1
+          forced_decode:
+          - 3
+          - 4
+          - 3
+          - 4
+          prompt_cycle:
+          - 3
+          - 4
+        tokenizer_sha256: 36e964dea87ecbc7ffc0e94098e87581eb1d7068278260fe182330290ad7c61b
+        warmup_repetitions: 2
+  ratios_to_composed_race:
+    exact:
+      observed_peak_rss_ratio: 1.5585430968726164
+      prefill_throughput_ratio: 0.44212052243393496
+      decode_one_throughput_ratio: 0.48380302372268547
+    native-race:
+      observed_peak_rss_ratio: 0.45461479786422576
+      prefill_throughput_ratio: 2.135492177714837
+      decode_one_throughput_ratio: 0.47652323923974876
+- context_capacity: 2048
+  prompt_tokens: 2044
+  route_order:
+  - exact
+  - composed-race
+  - native-race
+  routes:
+    exact:
+      process_id: 194655
+      process_wall_ns: 1953894219
+      source:
+        backend: flex
+        config:
+          attention:
+            mode: exact
+          execution:
+            device: flex
+          model:
+            ffn_width: 128
+            head_dim: 16
+            heads: 4
+            kv_heads: 4
+            layers: 2
+            max_positions: 2048
+            rotary_base: 10000.0
+            rotary_dim: 16
+            vocab_size: 64
+            width: 64
+          schema_version: 1
+        config_sha256: 52a3822b7966e0692fb8809aa1a9e63fd6acfc5c7a3427e5f7381794f27e251c
+        decode_steps: 4
+        dtype: f32
+        final_position: 2048
+        initialization: null
+        input_ids_sha256: a95f7ea65e4da4f726d28b1695d5d8ab26230c7f87ef954293432f01f4e4382a
+        logical_cache_bytes: 2097152
+        manifest_sha256: b457a8ff8423a2eda59cd093afa49c684922646a8e5ab7ffdad81f4726fa8a2a
+        measured_repetitions: 12
+        measurement:
+          context_cutoff:
+            accepted_position: 2048
+            kept_position: 2048
+            proposed_end: 2049
+            same_stamp_valid: null
+            summary_bits_unchanged: null
+            typed_error: ExactCacheError::PositionLimit
+          decode_one:
+            latency_us:
+              p50: 264.464
+              p95: 450.57099999999997
+              samples: 48
+            tokens: 48
+            tokens_per_second: 3254.6424083702896
+          final_peak_rss_bytes: 102252544
+          observed_peak_rss_bytes: 102252544
+          prefill:
+            latency_us:
+              p50: 125229.78800000002
+              p95: 184622.161
+              samples: 12
+            tokens: 24528
+            tokens_per_second: 14913.75453821574
+          samples:
+          - decode_one_ns:
+            - 633764
+            - 319906
+            - 364593
+            - 230033
+            prefill_ns: 143992724
+          - decode_one_ns:
+            - 450571
+            - 328579
+            - 242901
+            - 339906
+            prefill_ns: 131249052
+          - decode_one_ns:
+            - 469700
+            - 297694
+            - 261569
+            - 209982
+            prefill_ns: 123095107
+          - decode_one_ns:
+            - 392805
+            - 269982
+            - 232467
+            - 218235
+            prefill_ns: 121937773
+          - decode_one_ns:
+            - 445724
+            - 257934
+            - 285706
+            - 250774
+            prefill_ns: 124436926
+          - decode_one_ns:
+            - 428688
+            - 257573
+            - 232115
+            - 313697
+            prefill_ns: 184622161
+          - decode_one_ns:
+            - 404763
+            - 261620
+            - 264464
+            - 222592
+            prefill_ns: 125166432
+          - decode_one_ns:
+            - 436800
+            - 254870
+            - 240588
+            - 261459
+            prefill_ns: 135302119
+          - decode_one_ns:
+            - 398804
+            - 291024
+            - 401488
+            - 222982
+            prefill_ns: 156386474
+          - decode_one_ns:
+            - 353467
+            - 230363
+            - 252146
+            - 221951
+            prefill_ns: 150491252
+          - decode_one_ns:
+            - 397281
+            - 301379
+            - 253928
+            - 217734
+            prefill_ns: 125229788
+          - decode_one_ns:
+            - 396761
+            - 276131
+            - 233027
+            - 217644
+            prefill_ns: 122746468
+          warm_peak_rss_bytes: 102121472
+        model_sha256: 40a7f6234369097c15872d8b40dd1689e6e4c491a1e67a458d9f78fbafec1b15
+        prefill_logit_rows: all_appended_rows
+        prompt_tokens: 2044
+        route: exact
+        schema_version: 1
+        token_ids:
+          bos: 1
+          forced_decode:
+          - 3
+          - 4
+          - 3
+          - 4
+          prompt_cycle:
+          - 3
+          - 4
+        tokenizer_sha256: 36e964dea87ecbc7ffc0e94098e87581eb1d7068278260fe182330290ad7c61b
+        warmup_repetitions: 2
+    composed-race:
+      process_id: 194660
+      process_wall_ns: 444314789
+      source:
+        backend: flex
+        config:
+          attention:
+            beta:
+              kind: fixed
+            mode: race_paper_ratio
+            planes_per_table: 3
+            semantics_version: 1
+            tables: 3
+          execution:
+            device: flex
+            reference_budget_bytes: 536870912
+          model:
+            ffn_width: 128
+            head_dim: 16
+            heads: 4
+            kv_heads: 4
+            layers: 2
+            max_positions: 2048
+            rotary_base: 10000.0
+            rotary_dim: 16
+            vocab_size: 64
+            width: 64
+          schema_version: 1
+        config_sha256: 38d16911a7e151f6eb09dc3b46cfc6a37c82c7f345e003ac56ec3831fc67e214
+        decode_steps: 4
+        dtype: f32
+        final_position: 2048
+        initialization:
+          kind: from_exact
+          plane_seed: 99
+          source_manifest_sha256: b457a8ff8423a2eda59cd093afa49c684922646a8e5ab7ffdad81f4726fa8a2a
+          source_model_sha256: 40a7f6234369097c15872d8b40dd1689e6e4c491a1e67a458d9f78fbafec1b15
+        input_ids_sha256: a95f7ea65e4da4f726d28b1695d5d8ab26230c7f87ef954293432f01f4e4382a
+        logical_cache_bytes: 13056
+        manifest_sha256: e816911c0154e0012059846c3119f1a3aa01f063ffea96a7d162a6f65c03bf92
+        measured_repetitions: 12
+        measurement:
+          context_cutoff:
+            accepted_position: 2048
+            kept_position: 2048
+            proposed_end: 2049
+            same_stamp_valid: true
+            summary_bits_unchanged: true
+            typed_error: PrefillError::Cache(CacheError::PositionLimit)
+          decode_one:
+            latency_us:
+              p50: 73.459
+              p95: 213.058
+              samples: 48
+            tokens: 48
+            tokens_per_second: 8435.443201700586
+          final_peak_rss_bytes: 37281792
+          observed_peak_rss_bytes: 37281792
+          prefill:
+            latency_us:
+              p50: 30070.454
+              p95: 36027.051
+              samples: 12
+            tokens: 24528
+            tokens_per_second: 66619.13824271604
+          samples:
+          - decode_one_ns:
+            - 213058
+            - 82122
+            - 70415
+            - 68922
+            prefill_ns: 30937241
+          - decode_one_ns:
+            - 142773
+            - 73319
+            - 70976
+            - 71056
+            prefill_ns: 29495293
+          - decode_one_ns:
+            - 152127
+            - 72818
+            - 71076
+            - 69874
+            prefill_ns: 29819576
+          - decode_one_ns:
+            - 165076
+            - 87700
+            - 73459
+            - 69494
+            prefill_ns: 28999374
+          - decode_one_ns:
+            - 145287
+            - 121020
+            - 73149
+            - 614665
+            prefill_ns: 31650823
+          - decode_one_ns:
+            - 140349
+            - 73249
+            - 71297
+            - 70735
+            prefill_ns: 30410455
+          - decode_one_ns:
+            - 560895
+            - 88121
+            - 76844
+            - 72228
+            prefill_ns: 36027051
+          - decode_one_ns:
+            - 124746
+            - 73369
+            - 70045
+            - 69804
+            prefill_ns: 30070454
+          - decode_one_ns:
+            - 149402
+            - 73589
+            - 69714
+            - 69694
+            prefill_ns: 30433746
+          - decode_one_ns:
+            - 152606
+            - 76033
+            - 73890
+            - 73148
+            prefill_ns: 29593289
+          - decode_one_ns:
+            - 192665
+            - 74861
+            - 72037
+            - 72467
+            prefill_ns: 31386747
+          - decode_one_ns:
+            - 149913
+            - 72918
+            - 138516
+            - 178755
+            prefill_ns: 29358438
+          warm_peak_rss_bytes: 37072896
+        model_sha256: c6c466d2b26c8c183d45fb40e7a16aa301a84e52bd3cb40709380697082466b8
+        prefill_logit_rows: last_prompt_row
+        prompt_tokens: 2044
+        route: composed-race
+        schema_version: 1
+        token_ids:
+          bos: 1
+          forced_decode:
+          - 3
+          - 4
+          - 3
+          - 4
+          prompt_cycle:
+          - 3
+          - 4
+        tokenizer_sha256: 36e964dea87ecbc7ffc0e94098e87581eb1d7068278260fe182330290ad7c61b
+        warmup_repetitions: 2
+    native-race:
+      process_id: 194665
+      process_wall_ns: 186994659
+      source:
+        backend: flex
+        config:
+          attention:
+            beta:
+              kind: fixed
+            mode: race_paper_ratio
+            planes_per_table: 3
+            semantics_version: 1
+            tables: 3
+          execution:
+            device: flex
+            reference_budget_bytes: 536870912
+          model:
+            ffn_width: 128
+            head_dim: 16
+            heads: 4
+            kv_heads: 4
+            layers: 2
+            max_positions: 2048
+            rotary_base: 10000.0
+            rotary_dim: 16
+            vocab_size: 64
+            width: 64
+          schema_version: 1
+        config_sha256: 38d16911a7e151f6eb09dc3b46cfc6a37c82c7f345e003ac56ec3831fc67e214
+        decode_steps: 4
+        dtype: f32
+        final_position: 2048
+        initialization:
+          kind: from_exact
+          plane_seed: 99
+          source_manifest_sha256: b457a8ff8423a2eda59cd093afa49c684922646a8e5ab7ffdad81f4726fa8a2a
+          source_model_sha256: 40a7f6234369097c15872d8b40dd1689e6e4c491a1e67a458d9f78fbafec1b15
+        input_ids_sha256: a95f7ea65e4da4f726d28b1695d5d8ab26230c7f87ef954293432f01f4e4382a
+        logical_cache_bytes: 13056
+        manifest_sha256: e816911c0154e0012059846c3119f1a3aa01f063ffea96a7d162a6f65c03bf92
+        measured_repetitions: 12
+        measurement:
+          context_cutoff:
+            accepted_position: 2048
+            kept_position: 2048
+            proposed_end: 2049
+            same_stamp_valid: true
+            summary_bits_unchanged: true
+            typed_error: PrefillError::Cache(CacheError::PositionLimit)
+          decode_one:
+            latency_us:
+              p50: 185.395
+              p95: 637.375
+              samples: 48
+            tokens: 48
+            tokens_per_second: 3934.5520061706893
+          final_peak_rss_bytes: 12234752
+          observed_peak_rss_bytes: 12234752
+          prefill:
+            latency_us:
+              p50: 11564.541
+              p95: 13375.952
+              samples: 12
+            tokens: 24528
+            tokens_per_second: 169359.3173206566
+          samples:
+          - decode_one_ns:
+            - 162932
+            - 159747
+            - 230232
+            - 196942
+            prefill_ns: 11478723
+          - decode_one_ns:
+            - 176673
+            - 158695
+            - 199336
+            - 194028
+            prefill_ns: 11493565
+          - decode_one_ns:
+            - 161009
+            - 201559
+            - 185395
+            - 185184
+            prefill_ns: 11393398
+          - decode_one_ns:
+            - 174308
+            - 208490
+            - 187878
+            - 206256
+            prefill_ns: 11324625
+          - decode_one_ns:
+            - 190823
+            - 148280
+            - 164875
+            - 155661
+            prefill_ns: 12021190
+          - decode_one_ns:
+            - 186436
+            - 235309
+            - 228109
+            - 160879
+            prefill_ns: 12294978
+          - decode_one_ns:
+            - 172255
+            - 977621
+            - 236565
+            - 456126
+            prefill_ns: 12142629
+          - decode_one_ns:
+            - 330400
+            - 138876
+            - 143583
+            - 148741
+            prefill_ns: 12838470
+          - decode_one_ns:
+            - 153738
+            - 129993
+            - 126247
+            - 126117
+            prefill_ns: 11564541
+          - decode_one_ns:
+            - 637375
+            - 256471
+            - 1946857
+            - 162220
+            prefill_ns: 11531181
+          - decode_one_ns:
+            - 170994
+            - 138476
+            - 234738
+            - 180027
+            prefill_ns: 13368918
+          - decode_one_ns:
+            - 247387
+            - 217643
+            - 204653
+            - 203471
+            prefill_ns: 13375952
+          warm_peak_rss_bytes: 12226560
+        model_sha256: c6c466d2b26c8c183d45fb40e7a16aa301a84e52bd3cb40709380697082466b8
+        prefill_logit_rows: last_prompt_row
+        prompt_tokens: 2044
+        route: native-race
+        schema_version: 1
+        token_ids:
+          bos: 1
+          forced_decode:
+          - 3
+          - 4
+          - 3
+          - 4
+          prompt_cycle:
+          - 3
+          - 4
+        tokenizer_sha256: 36e964dea87ecbc7ffc0e94098e87581eb1d7068278260fe182330290ad7c61b
+        warmup_repetitions: 2
+  ratios_to_composed_race:
+    exact:
+      observed_peak_rss_ratio: 2.7426939134256205
+      prefill_throughput_ratio: 0.22386591798710892
+      decode_one_throughput_ratio: 0.3858294496860762
+    native-race:
+      observed_peak_rss_ratio: 0.3281696330476818
+      prefill_throughput_ratio: 2.5422021627422344
+      decode_one_throughput_ratio: 0.4664309760721859
+- context_capacity: 2048
+  prompt_tokens: 16
+  route_order:
+  - composed-race
+  - native-race
+  - exact
+  routes:
+    composed-race:
+      process_id: 194670
+      process_wall_ns: 15882285
+      source:
+        backend: flex
+        config:
+          attention:
+            beta:
+              kind: fixed
+            mode: race_paper_ratio
+            planes_per_table: 3
+            semantics_version: 1
+            tables: 3
+          execution:
+            device: flex
+            reference_budget_bytes: 536870912
+          model:
+            ffn_width: 128
+            head_dim: 16
+            heads: 4
+            kv_heads: 4
+            layers: 2
+            max_positions: 2048
+            rotary_base: 10000.0
+            rotary_dim: 16
+            vocab_size: 64
+            width: 64
+          schema_version: 1
+        config_sha256: 38d16911a7e151f6eb09dc3b46cfc6a37c82c7f345e003ac56ec3831fc67e214
+        decode_steps: 4
+        dtype: f32
+        final_position: 20
+        initialization:
+          kind: from_exact
+          plane_seed: 99
+          source_manifest_sha256: b457a8ff8423a2eda59cd093afa49c684922646a8e5ab7ffdad81f4726fa8a2a
+          source_model_sha256: 40a7f6234369097c15872d8b40dd1689e6e4c491a1e67a458d9f78fbafec1b15
+        input_ids_sha256: a3ea8da4097001b50679f4d83eb18a98e511464bb7ad879ac0c1b17c2ea36879
+        logical_cache_bytes: 13056
+        manifest_sha256: e816911c0154e0012059846c3119f1a3aa01f063ffea96a7d162a6f65c03bf92
+        measured_repetitions: 12
+        measurement:
+          context_cutoff: null
+          decode_one:
+            latency_us:
+              p50: 72.378
+              p95: 118.74600000000001
+              samples: 48
+            tokens: 48
+            tokens_per_second: 11864.219934954415
+          final_peak_rss_bytes: 7274496
+          observed_peak_rss_bytes: 7274496
+          prefill:
+            latency_us:
+              p50: 419.061
+              p95: 1141.638
+              samples: 12
+            tokens: 192
+            tokens_per_second: 32409.87143915528
+          samples:
+          - decode_one_ns:
+            - 75893
+            - 111165
+            - 73249
+            - 96784
+            prefill_ns: 411049
+          - decode_one_ns:
+            - 74300
+            - 72378
+            - 71516
+            - 71266
+            prefill_ns: 441365
+          - decode_one_ns:
+            - 74130
+            - 71876
+            - 71426
+            - 71596
+            prefill_ns: 416928
+          - decode_one_ns:
+            - 106497
+            - 71205
+            - 71386
+            - 70885
+            prefill_ns: 509696
+          - decode_one_ns:
+            - 73208
+            - 71546
+            - 71456
+            - 118846
+            prefill_ns: 403930
+          - decode_one_ns:
+            - 111725
+            - 97434
+            - 115792
+            - 128481
+            prefill_ns: 415437
+          - decode_one_ns:
+            - 95172
+            - 72027
+            - 71205
+            - 71076
+            prefill_ns: 453402
+          - decode_one_ns:
+            - 95942
+            - 71576
+            - 72046
+            - 71115
+            prefill_ns: 448716
+          - decode_one_ns:
+            - 94921
+            - 118746
+            - 70434
+            - 70965
+            prefill_ns: 419061
+          - decode_one_ns:
+            - 95251
+            - 71976
+            - 70645
+            - 71006
+            prefill_ns: 405551
+          - decode_one_ns:
+            - 95242
+            - 71125
+            - 82142
+            - 71296
+            prefill_ns: 457348
+          - decode_one_ns:
+            - 95732
+            - 113388
+            - 76062
+            - 112648
+            prefill_ns: 1141638
+          warm_peak_rss_bytes: 7274496
+        model_sha256: c6c466d2b26c8c183d45fb40e7a16aa301a84e52bd3cb40709380697082466b8
+        prefill_logit_rows: last_prompt_row
+        prompt_tokens: 16
+        route: composed-race
+        schema_version: 1
+        token_ids:
+          bos: 1
+          forced_decode:
+          - 3
+          - 4
+          - 3
+          - 4
+          prompt_cycle:
+          - 3
+          - 4
+        tokenizer_sha256: 36e964dea87ecbc7ffc0e94098e87581eb1d7068278260fe182330290ad7c61b
+        warmup_repetitions: 2
+    native-race:
+      process_id: 194675
+      process_wall_ns: 20570748
+      source:
+        backend: flex
+        config:
+          attention:
+            beta:
+              kind: fixed
+            mode: race_paper_ratio
+            planes_per_table: 3
+            semantics_version: 1
+            tables: 3
+          execution:
+            device: flex
+            reference_budget_bytes: 536870912
+          model:
+            ffn_width: 128
+            head_dim: 16
+            heads: 4
+            kv_heads: 4
+            layers: 2
+            max_positions: 2048
+            rotary_base: 10000.0
+            rotary_dim: 16
+            vocab_size: 64
+            width: 64
+          schema_version: 1
+        config_sha256: 38d16911a7e151f6eb09dc3b46cfc6a37c82c7f345e003ac56ec3831fc67e214
+        decode_steps: 4
+        dtype: f32
+        final_position: 20
+        initialization:
+          kind: from_exact
+          plane_seed: 99
+          source_manifest_sha256: b457a8ff8423a2eda59cd093afa49c684922646a8e5ab7ffdad81f4726fa8a2a
+          source_model_sha256: 40a7f6234369097c15872d8b40dd1689e6e4c491a1e67a458d9f78fbafec1b15
+        input_ids_sha256: a3ea8da4097001b50679f4d83eb18a98e511464bb7ad879ac0c1b17c2ea36879
+        logical_cache_bytes: 13056
+        manifest_sha256: e816911c0154e0012059846c3119f1a3aa01f063ffea96a7d162a6f65c03bf92
+        measured_repetitions: 12
+        measurement:
+          context_cutoff: null
+          decode_one:
+            latency_us:
+              p50: 133.338
+              p95: 205.60500000000002
+              samples: 48
+            tokens: 48
+            tokens_per_second: 7304.236198303317
+          final_peak_rss_bytes: 7434240
+          observed_peak_rss_bytes: 7434240
+          prefill:
+            latency_us:
+              p50: 346.434
+              p95: 795.0989999999999
+              samples: 12
+            tokens: 192
+            tokens_per_second: 39329.92460330547
+          samples:
+          - decode_one_ns:
+            - 107019
+            - 104305
+            - 164204
+            - 136813
+            prefill_ns: 297841
+          - decode_one_ns:
+            - 105186
+            - 132656
+            - 105056
+            - 229821
+            prefill_ns: 314676
+          - decode_one_ns:
+            - 105367
+            - 103594
+            - 102732
+            - 144314
+            prefill_ns: 314967
+          - decode_one_ns:
+            - 109202
+            - 149792
+            - 113799
+            - 103413
+            prefill_ns: 333144
+          - decode_one_ns:
+            - 107729
+            - 137964
+            - 133338
+            - 205605
+            prefill_ns: 350630
+          - decode_one_ns:
+            - 139336
+            - 142641
+            - 147589
+            - 115572
+            prefill_ns: 346434
+          - decode_one_ns:
+            - 111335
+            - 151034
+            - 105246
+            - 118957
+            prefill_ns: 601062
+          - decode_one_ns:
+            - 120900
+            - 151695
+            - 148100
+            - 114249
+            prefill_ns: 352653
+          - decode_one_ns:
+            - 217943
+            - 172206
+            - 143853
+            - 119768
+            prefill_ns: 307095
+          - decode_one_ns:
+            - 162141
+            - 169481
+            - 111716
+            - 115552
+            prefill_ns: 505820
+          - decode_one_ns:
+            - 180958
+            - 125246
+            - 153989
+            - 192125
+            prefill_ns: 362358
+          - decode_one_ns:
+            - 156001
+            - 138476
+            - 107329
+            - 136182
+            prefill_ns: 795099
+          warm_peak_rss_bytes: 7434240
+        model_sha256: c6c466d2b26c8c183d45fb40e7a16aa301a84e52bd3cb40709380697082466b8
+        prefill_logit_rows: last_prompt_row
+        prompt_tokens: 16
+        route: native-race
+        schema_version: 1
+        token_ids:
+          bos: 1
+          forced_decode:
+          - 3
+          - 4
+          - 3
+          - 4
+          prompt_cycle:
+          - 3
+          - 4
+        tokenizer_sha256: 36e964dea87ecbc7ffc0e94098e87581eb1d7068278260fe182330290ad7c61b
+        warmup_repetitions: 2
+    exact:
+      process_id: 194680
+      process_wall_ns: 60819165
+      source:
+        backend: flex
+        config:
+          attention:
+            mode: exact
+          execution:
+            device: flex
+          model:
+            ffn_width: 128
+            head_dim: 16
+            heads: 4
+            kv_heads: 4
+            layers: 2
+            max_positions: 2048
+            rotary_base: 10000.0
+            rotary_dim: 16
+            vocab_size: 64
+            width: 64
+          schema_version: 1
+        config_sha256: 52a3822b7966e0692fb8809aa1a9e63fd6acfc5c7a3427e5f7381794f27e251c
+        decode_steps: 4
+        dtype: f32
+        final_position: 20
+        initialization: null
+        input_ids_sha256: a3ea8da4097001b50679f4d83eb18a98e511464bb7ad879ac0c1b17c2ea36879
+        logical_cache_bytes: 2097152
+        manifest_sha256: b457a8ff8423a2eda59cd093afa49c684922646a8e5ab7ffdad81f4726fa8a2a
+        measured_repetitions: 12
+        measurement:
+          context_cutoff: null
+          decode_one:
+            latency_us:
+              p50: 450.858
+              p95: 622.713
+              samples: 48
+            tokens: 48
+            tokens_per_second: 2225.4653227761587
+          final_peak_rss_bytes: 12865536
+          observed_peak_rss_bytes: 12865536
+          prefill:
+            latency_us:
+              p50: 1873.539
+              p95: 2370.1949999999997
+              samples: 12
+            tokens: 192
+            tokens_per_second: 8205.348767708329
+          samples:
+          - decode_one_ns:
+            - 622713
+            - 484078
+            - 406503
+            - 429016
+            prefill_ns: 2370195
+          - decode_one_ns:
+            - 603415
+            - 513001
+            - 288688
+            - 432121
+            prefill_ns: 2176187
+          - decode_one_ns:
+            - 631025
+            - 539900
+            - 285483
+            - 434705
+            prefill_ns: 2030851
+          - decode_one_ns:
+            - 544708
+            - 582714
+            - 282148
+            - 506722
+            prefill_ns: 2154235
+          - decode_one_ns:
+            - 632798
+            - 493411
+            - 281577
+            - 482376
+            prefill_ns: 1798548
+          - decode_one_ns:
+            - 592619
+            - 435135
+            - 343720
+            - 422386
+            prefill_ns: 1717557
+          - decode_one_ns:
+            - 520271
+            - 454073
+            - 276420
+            - 485460
+            prefill_ns: 1805587
+          - decode_one_ns:
+            - 502746
+            - 452601
+            - 279715
+            - 411009
+            prefill_ns: 1882402
+          - decode_one_ns:
+            - 537618
+            - 428496
+            - 273425
+            - 441756
+            prefill_ns: 1873539
+          - decode_one_ns:
+            - 580310
+            - 428996
+            - 387415
+            - 474674
+            prefill_ns: 1939306
+          - decode_one_ns:
+            - 500902
+            - 450858
+            - 268519
+            - 461574
+            prefill_ns: 1791977
+          - decode_one_ns:
+            - 542134
+            - 421445
+            - 304391
+            - 412753
+            prefill_ns: 1858987
+          warm_peak_rss_bytes: 12865536
+        model_sha256: 40a7f6234369097c15872d8b40dd1689e6e4c491a1e67a458d9f78fbafec1b15
+        prefill_logit_rows: all_appended_rows
+        prompt_tokens: 16
+        route: exact
+        schema_version: 1
+        token_ids:
+          bos: 1
+          forced_decode:
+          - 3
+          - 4
+          - 3
+          - 4
+          prompt_cycle:
+          - 3
+          - 4
+        tokenizer_sha256: 36e964dea87ecbc7ffc0e94098e87581eb1d7068278260fe182330290ad7c61b
+        warmup_repetitions: 2
+  ratios_to_composed_race:
+    exact:
+      observed_peak_rss_ratio: 1.7685810810810811
+      prefill_throughput_ratio: 0.253174369516172
+      decode_one_throughput_ratio: 0.18757788838855585
+    native-race:
+      observed_peak_rss_ratio: 1.0219594594594594
+      prefill_throughput_ratio: 1.2135168347440553
+      decode_one_throughput_ratio: 0.6156524607895666

@@ -114,6 +114,10 @@ cargo +stable run --release --locked -p race-language-model --features flex,auto
 
 The eight Flex runs each used 128 updates and 65,536 training targets. Test perplexity ranged from 4.2927 to 4.3609 for Exact and 4.2751 to 4.3939 for PaperRatio. Across all settings and contexts, one of 1,024 original-and-swap pairs was answered correctly in both versions. RACEI02 checks performance crossover and fit under measured CPU configurations. [Quality results](evidence/RACEI01/FLEX_QUALITY.yaml)
 
+**RACEW041** covers **RACEI02**, matched isolated training and cached inference measurements. The work records throughput, process peak RSS and typed admission failures at explicit workspace and context boundaries. [Measurement protocol](race_feasabilty.md#flex-crossover-and-fit-protocol)
+
+At 2,048 training positions, native PaperRatio took 91.83 ms per median AdamW step with 70.13 MiB peak RSS, versus 1,080.89 ms and 939.16 MiB for masked Exact. At the 2,044-token prefill within capacity 2,048, native PaperRatio had the fastest median prefill. Composed PaperRatio had the lower median one-token append among the two RACE routes at every sampled cache shape. The archived results include the adjacent logical-budget and position checks. [Training evidence](evidence/RACEI02/FLEX_TRAINING.yaml) · [Cache evidence](evidence/RACEI02/FLEX_CACHE.yaml)
+
 ## Keep the plan and trackers aligned
 
 | When | Update |

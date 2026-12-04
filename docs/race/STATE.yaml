@@ -27,10 +27,10 @@ current:
   status: Active
   refs:
     - file: STATE.yaml
-      id: RACEST125
+      id: RACEST128
       rel: head
     - file: IMPLEMENTATION_TRACKER.yaml
-      id: RACEI02
+      id: RACEI03
       rel: next
 trail:
   - id: RACEST001
@@ -1815,3 +1815,49 @@ trail:
         id: RACEI01
         rel: records
       - {file: DECISIONS.yaml, id: RACEDEC042, rel: related}
+  - id: RACEST126
+    date: '2026-12-05'
+    status: Active
+    summary: Opened RACEW041 for Flex crossover and fit limits on the sequential branch.
+    changes:
+      - requirement_id: RACEI02
+        status: In progress
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW041
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI02
+        rel: records
+      - {file: DECISIONS.yaml, id: RACEDEC043, rel: related}
+  - id: RACEST127
+    date: '2026-12-05'
+    status: Active
+    summary: Implemented RACEI02 and recorded its artifacts.
+    changes:
+      - requirement_id: RACEI02
+        status: Implemented
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW041
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI02
+        rel: records
+  - id: RACEST128
+    date: '2026-12-05'
+    status: Active
+    summary: Verified sampled Flex training and cache crossover, throughput, process peak RSS and typed workspace and context cutoffs. RACEI03 is next.
+    changes:
+      - requirement_id: RACEI02
+        status: Verified
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW041
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI02
+        rel: records
+      - {file: DECISIONS.yaml, id: RACEDEC043, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF055, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF056, rel: related}

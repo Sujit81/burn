@@ -10,12 +10,13 @@ use std::{
 use burn::{
     optim::{AdamWConfig, GradientsParams, ModuleOptimizer},
     serde::Serialize,
-    tensor::Device,
+    tensor::{DType, Device, Tensor},
 };
 use race_language_model::{
     batch::{InputMode, TokenBatch, TokenBatcher},
-    config::{AttentionConfig, PaperBeta, RunConfig},
-    model::Decoder,
+    config::{AttentionConfig, ConfigValidationError, PaperBeta, RunConfig},
+    model::{Decoder, ModelError},
+    race::ReferenceInputError,
     training::next_token_nll,
 };
 use serde_json::json;
@@ -88,9 +89,14 @@ struct Sample {
 
 fn main() -> Result<(), Box<dyn Error>> {
     let arguments: Vec<_> = env::args().skip(1).collect();
+    if let [flag, route, tokens, budget] = arguments.as_slice()
+        && flag == "--fit"
+    {
+        return fit(route, tokens.parse()?, budget.parse()?);
+    }
     let [route_name, tokens, warmups, iterations] = arguments.as_slice() else {
         return Err(
-            "usage: race-train-bench <exact|composed-race|native-race> <tokens> <warmups> <iterations>".into(),
+            "usage: race-train-bench <exact|composed-race|native-race> <tokens> <warmups> <iterations>\n       race-train-bench --fit <composed-race|native-race> <tokens> <budget-bytes>".into(),
         );
     };
     let route = Route::parse(route_name)?;
@@ -110,22 +116,8 @@ fn main() -> Result<(), Box<dyn Error>> {
     let config = route.config(tokens);
     let device = Device::flex().autodiff();
     let mut model = Decoder::init(&config, &device, WEIGHT_SEED, PLANE_SEED)?;
-    let lane_supervised_counts = [tokens, tokens - tokens / 8];
-    let windows = [
-        synthetic_window(0, lane_supervised_counts[0])?,
-        synthetic_window(1, lane_supervised_counts[1])?,
-    ];
-    let input_sha256 = window_sha256(&windows);
-    let batch = TokenBatcher {
-        width: tokens,
-        vocab_size: config.model.vocab_size,
-        pad_id: PAD,
-        input_mode: InputMode::Paired,
-    }
-    .collate(&windows, &device)?;
-    if batch.supervised_count != lane_supervised_counts.iter().sum::<usize>() {
-        return Err("paired synthetic windows have unexpected supervised counts".into());
-    }
+    let (batch, lane_supervised_counts, input_sha256) =
+        synthetic_batch(tokens, config.model.vocab_size, &device)?;
 
     let mut optimizer = AdamWConfig::new().init();
     let mut samples = Vec::new();
@@ -150,7 +142,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         "config": config,
         "weight_seed": WEIGHT_SEED,
         "plane_seed": PLANE_SEED,
-        "batch_size": windows.len(),
+        "batch_size": lane_supervised_counts.len(),
         "tokens": tokens,
         "lane_supervised_counts": lane_supervised_counts,
         "supervised_count": batch.supervised_count,
@@ -175,6 +167,89 @@ fn main() -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
+fn fit(route_name: &str, tokens: usize, budget: usize) -> Result<(), Box<dyn Error>> {
+    let route = Route::parse(route_name)?;
+    if matches!(route, Route::Exact) || !(1..=2048).contains(&tokens) || budget == 0 {
+        return Err(
+            "fit requires a RACE route, 1..=2048 tokens, and a positive byte budget".into(),
+        );
+    }
+    let mut config = route.config(tokens);
+    config.execution.reference_budget_bytes = Some(budget);
+    let device = Device::flex().autodiff();
+    let outcome = match Decoder::init(&config, &device, WEIGHT_SEED, PLANE_SEED) {
+        Err(ModelError::Config(ConfigValidationError::Reference(
+            ReferenceInputError::BudgetExceeded {
+                estimated_bytes,
+                budget_bytes,
+            },
+        ))) => fit_rejection("configuration", estimated_bytes, budget_bytes),
+        Err(error) => return Err(error.into()),
+        Ok(model) => {
+            let (batch, lane_supervised_counts, input_sha256) =
+                synthetic_batch(tokens, config.model.vocab_size, &device)?;
+            match decoder_logits(&model, &batch, route) {
+                Err(error) => match error.as_ref() {
+                    ModelError::Reference(ReferenceInputError::BudgetExceeded {
+                        estimated_bytes,
+                        budget_bytes,
+                    }) => fit_rejection("batched_forward", *estimated_bytes, *budget_bytes),
+                    _ => return Err(error),
+                },
+                Ok(logits) => {
+                    let shape = logits.dims();
+                    if shape != [2, tokens, config.model.vocab_size]
+                        || logits.dtype() != DType::F32
+                        || !logits
+                            .detach()
+                            .is_finite()
+                            .all()
+                            .try_into_scalar::<bool>()?
+                    {
+                        return Err(
+                            "fit forward must produce finite FP32 [2,T,vocab] logits".into()
+                        );
+                    }
+                    json!({
+                        "status": "accepted",
+                        "stage": "batched_forward",
+                        "logits_shape": shape,
+                        "finite": true,
+                        "lane_supervised_counts": lane_supervised_counts,
+                        "input_sha256": input_sha256,
+                    })
+                }
+            }
+        }
+    };
+    let report = json!({
+        "schema_version": 1,
+        "kind": "logical_budget_fit",
+        "backend": "flex",
+        "dtype": "f32",
+        "route": route_name,
+        "config": config,
+        "weight_seed": WEIGHT_SEED,
+        "plane_seed": PLANE_SEED,
+        "batch_size": 2,
+        "tokens": tokens,
+        "budget_bytes": budget,
+        "outcome": outcome,
+    });
+    println!("{}", serde_json::to_string(&report)?);
+    Ok(())
+}
+
+fn fit_rejection(stage: &str, estimated_bytes: usize, budget_bytes: usize) -> serde_json::Value {
+    json!({
+        "status": "rejected",
+        "stage": stage,
+        "error": "BudgetExceeded",
+        "estimated_bytes": estimated_bytes,
+        "budget_bytes": budget_bytes,
+    })
+}
+
 fn step(
     model: Decoder,
     optimizer: &mut ModuleOptimizer,
@@ -182,12 +257,7 @@ fn step(
     route: Route,
 ) -> Result<(Decoder, Sample), Box<dyn Error>> {
     let start = Instant::now();
-    let inputs = batch.inputs.clone();
-    let validity = Some(&batch.input_validity);
-    let logits = match route {
-        Route::Exact | Route::ComposedRace => model.forward(inputs, validity, 0)?,
-        Route::NativeRace => model.forward_native_training(inputs, validity, 0)?,
-    };
+    let logits = decoder_logits(&model, batch, route)?;
     let nll = next_token_nll(logits, batch)?;
     let forward_end = Instant::now();
     let grads = GradientsParams::from_grads(nll.mean.clone().backward(), &model);
@@ -217,6 +287,44 @@ fn step(
         gradient_tensors,
     };
     Ok((model, sample))
+}
+
+fn decoder_logits(
+    model: &Decoder,
+    batch: &TokenBatch,
+    route: Route,
+) -> Result<Tensor<3>, Box<ModelError>> {
+    let inputs = batch.inputs.clone();
+    let validity = Some(&batch.input_validity);
+    match route {
+        Route::Exact | Route::ComposedRace => model.forward(inputs, validity, 0),
+        Route::NativeRace => model.forward_native_training(inputs, validity, 0),
+    }
+    .map_err(Box::new)
+}
+
+fn synthetic_batch(
+    tokens: usize,
+    vocab_size: usize,
+    device: &Device,
+) -> Result<(TokenBatch, [usize; 2], String), Box<dyn Error>> {
+    let lanes = [tokens, tokens - tokens / 8];
+    let windows = [
+        synthetic_window(0, lanes[0])?,
+        synthetic_window(1, lanes[1])?,
+    ];
+    let input_sha256 = window_sha256(&windows);
+    let batch = TokenBatcher {
+        width: tokens,
+        vocab_size,
+        pad_id: PAD,
+        input_mode: InputMode::Paired,
+    }
+    .collate(&windows, device)?;
+    if batch.supervised_count != lanes.iter().sum::<usize>() {
+        return Err("paired synthetic windows have unexpected supervised counts".into());
+    }
+    Ok((batch, lanes, input_sha256))
 }
 
 fn synthetic_window(lane: u32, supervised: usize) -> Result<Vec<u32>, Box<dyn Error>> {

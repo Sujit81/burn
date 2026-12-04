@@ -16,7 +16,9 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 ROUTES = ("exact", "composed-race", "native-race")
-SEQUENCE_WIDTHS = (64, 256, 1024)
+DEFAULT_SEQUENCE_WIDTHS = (64, 256, 1024)
+SEQUENCE_WIDTHS = (64, 128, 256, 512, 1024, 2048)
+ROTATION_WIDTHS = (*DEFAULT_SEQUENCE_WIDTHS, 128, 512, 2048)
 PHASES = ("forward", "backward", "optimizer", "full_step")
 WORKERS = 4
 WARMUPS = 2
@@ -27,6 +29,7 @@ WEIGHT_SEED = 42
 PLANE_SEED = 99
 LEARNING_RATE = 0.001
 RACE_BUDGET_BYTES = 512 * 1024 * 1024
+FIT_BUDGETS = (512 * 1024, 16 * 1024 * 1024)
 MODEL = {
     "width": 64, "heads": 4, "kv_heads": 4, "head_dim": 16, "layers": 2,
     "ffn_width": 128, "vocab_size": 64, "rotary_dim": 16, "rotary_base": 10000,
@@ -235,7 +238,7 @@ def measure(binary, sequence_widths, iterations, execution, env):
     cases = []
     timing_boundaries = None
     for sequence_width in sequence_widths:
-        offset = SEQUENCE_WIDTHS.index(sequence_width)
+        offset = ROTATION_WIDTHS.index(sequence_width) % len(ROUTES)
         order = ROUTES[offset:] + ROUTES[:offset]
         routes = {route: run_route(binary, env, route, sequence_width, iterations) for route in order}
         comparisons = compare_routes(routes, sequence_width)
@@ -265,14 +268,77 @@ def measure(binary, sequence_widths, iterations, execution, env):
     }
 
 
+def fit_estimates(route, tokens):
+    """Independently calculate the logical bytes for the fixed learned sketch."""
+    # [B,H,T,D] = [2,4,T,16], L=3, P=3, S=24, masked training.
+    # RunConfig checks a composed B1 example even for the native model.
+    configuration = 26_800 * tokens + 7_232
+    if route == "composed-race":
+        batched = 53_600 * tokens + 13_760
+    else:
+        # Per-token assignments/readout/mask storage, fixed assignment storage,
+        # plus summary, suffix, row scratch, checkpoint and bounded replay.
+        chunks = (tokens + 15) // 16
+        batched = 19_460 * tokens + 696 + 32 * (832 + 408 * (chunks + min(tokens, 16)))
+    return {"configuration": configuration, "batched_forward": batched}
+
+
+def run_fit(binary, env, route, tokens, budget):
+    print(f"Probing {route}, sequence width {tokens}, logical cap {budget} bytes", flush=True)
+    command = [binary, "--fit", route, str(tokens), str(budget)]
+    process = subprocess.run(command, cwd=ROOT, env=env, capture_output=True, encoding="utf-8",
+                             timeout=TIMEOUT_SECONDS, check=False)
+    check(process.returncode == 0, f"fit probe failed ({process.returncode}): {process.stderr}")
+    source = json.loads(process.stdout)
+    check(source["schema_version"] == 1 and source["kind"] == "logical_budget_fit"
+          and source["backend"] == "flex" and source["dtype"] == "f32" and source["route"] == route
+          and source["tokens"] == tokens and source["budget_bytes"] == budget and source["batch_size"] == 2
+          and source["weight_seed"] == WEIGHT_SEED and source["plane_seed"] == PLANE_SEED,
+          "fit report identity or workload differs")
+    config = {"schema_version": 1, "model": {**MODEL, "max_positions": tokens}, "attention": RACE_ATTENTION,
+              "execution": {"device": "flex", "reference_budget_bytes": budget}}
+    check(source["config"] == config, "fit report model, attention or execution setting differs")
+    estimates = fit_estimates(route, tokens)
+    blocking = next(((stage, cost) for stage, cost in estimates.items() if cost > budget), None)
+    if blocking is None:
+        counts = [tokens, tokens - tokens // 8]
+        expected = {"status": "accepted", "stage": "batched_forward", "logits_shape": [2, tokens, MODEL["vocab_size"]],
+                    "finite": True, "lane_supervised_counts": counts, "input_sha256": workload_sha256(counts)}
+    else:
+        stage, estimated = blocking
+        expected = {"status": "rejected", "stage": stage, "error": "BudgetExceeded", "estimated_bytes": estimated,
+                    "budget_bytes": budget}
+    check(source["outcome"] == expected, f"fit outcome differs for {route}, T={tokens}, {budget} bytes: {source['outcome']}")
+    return {"source": source, "modeled_estimates_bytes": estimates}
+
+
+def measure_fit(binary, env):
+    cases = []
+    for budget in FIT_BUDGETS:
+        for route in ("composed-race", "native-race"):
+            rejected = next(tokens for tokens in range(1, max(SEQUENCE_WIDTHS) + 1)
+                            if max(fit_estimates(route, tokens).values()) > budget)
+            accepted = run_fit(binary, env, route, rejected - 1, budget)
+            failure = run_fit(binary, env, route, rejected, budget)
+            cases.append({"budget_bytes": budget, "route": route, "accepted": accepted, "rejected": failure})
+    return {
+        "method": "Each adjacent width runs in a fresh process with the same masked B2 FP32 Flex training inputs."
+                  " Admission calls public Decoder::init and the selected training forward. An admitted probe checks all"
+                  " logits for finiteness. Native includes its backward workspace in the forward admission estimate."
+                  " These are typed logical model guards, separate from physical memory or a completed training step.",
+        "cases": cases,
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("binary", type=Path, help="built release race-train-bench executable")
     parser.add_argument("--output", type=Path, required=True, help="new YAML report path")
-    parser.add_argument("--tokens", type=int, choices=SEQUENCE_WIDTHS, nargs="+", default=SEQUENCE_WIDTHS,
+    parser.add_argument("--tokens", type=int, choices=SEQUENCE_WIDTHS, nargs="+", default=DEFAULT_SEQUENCE_WIDTHS,
                         help="sequence widths to measure (default: 64 256 1024)")
     parser.add_argument("--iterations", type=int, default=DEFAULT_ITERATIONS,
                         help="measured updates per process after two warmups (default: 5)")
+    parser.add_argument("--fit", action="store_true", help="also verify adjacent RACE logical workspace cutoffs")
     args = parser.parse_args()
     if platform.system() != "Linux":
         parser.error("Linux is required for process resident high-water reporting")
@@ -296,6 +362,8 @@ def main():
     env = {**os.environ, **worker_environment}
     execution = execution_metadata(binary, worker_environment)
     report = measure(binary, args.tokens, args.iterations, execution, env)
+    if args.fit:
+        report["fit"] = measure_fit(binary, env)
     check(execution["binary_sha256"] == digest(binary), "benchmark executable changed during measurement")
 
     output.parent.mkdir(parents=True, exist_ok=True)

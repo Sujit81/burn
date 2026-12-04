@@ -562,6 +562,41 @@ The separate in-process comparison used immediate D04 transfer from the same tra
 
 ## 11. Kernel engineering details and capacity model
 
+### Flex crossover and fit protocol
+
+RACEI02 extends the matched training sweep to 64, 128, 256, 512, 1,024 and 2,048 positions. Exact, composed learned PaperRatio and native learned PaperRatio use the same two-lane training shape, geometry, masks, input IDs and optimizer. Record wall time, supervised tokens per second and the process RSS high-water mark in each fresh run. In separate runs, exercise adjacent shapes on either side of explicitly configured logical workspace limits. Record whether configuration validation or batched forward rejects the shape.
+
+For cached inference, use Exact exports and immediate PaperRatio transfers at capacity boundaries from 64 through 2,048. The composed and native routes reuse each capacity's same verified RACE export. Use one active checked request at a time and time prefill plus four forced single-token appends. Each cache process runs two warmup sessions and 12 measured sessions for one route and shape. Read process RSS separately from logical K/V or A/U bytes and verify the rejected extra append after reaching capacity. Exact prefill returns every prompt row and scores over the configured cache capacity. RACE prefill returns the last row. Serving concurrency remains covered by F05. [RACEDEC043](DECISIONS.yaml)
+
+#### Measured Flex crossover and fit
+
+The training median changed order between Exact and native PaperRatio at the sampled 64- and 128-position shapes, and between Exact and composed PaperRatio at 512 and 1,024. The five measured AdamW updates per process give the following median full-step time and observed process peak RSS. Each timed RACE run used a 512 MiB logical workspace budget. [Training measurements and raw samples](evidence/RACEI02/FLEX_TRAINING.yaml)
+
+| Positions | Exact ms / MiB | Composed PaperRatio ms / MiB | Native PaperRatio ms / MiB |
+| ---: | ---: | ---: | ---: |
+| 64 | 2.57 / 9.98 | 7.85 / 13.18 | 3.38 / 9.53 |
+| 128 | 7.56 / 13.72 | 15.99 / 18.80 | 6.82 / 12.07 |
+| 256 | 21.68 / 26.74 | 33.51 / 31.00 | 11.77 / 16.72 |
+| 512 | 57.73 / 74.20 | 61.43 / 50.53 | 20.28 / 25.48 |
+| 1,024 | 273.15 / 252.05 | 138.75 / 93.30 | 40.32 / 38.77 |
+| 2,048 | 1,080.89 / 939.16 | 279.16 / 177.39 | 91.83 / 70.13 |
+
+At 2,048 positions, Exact processed 3,517 supervised targets/s, composed PaperRatio 13,666 targets/s, and native PaperRatio 41,940 targets/s. The comparator uses masked Flex autodiff decomposition. It differs from the paper's GPU tiled baseline. The table reports sampled medians. The evidence also records p95, aggregate throughput and the composed/native loss comparison. [Training evidence](evidence/RACEI02/FLEX_TRAINING.yaml)
+
+The separate workspace probes ran real masked batched forwards and caught typed `BudgetExceeded` errors between adjacent shapes. At 512 KiB, composed admitted 9 positions and rejected 10 at 549,760 estimated bytes. Native admitted 14 and rejected 15 at 528,116 bytes. At 16 MiB, composed admitted 312 and rejected 313 at 16,790,560 bytes. Native admitted 625. At 626 the batch-one composed configuration estimate reached 16,784,032 bytes and rejected the configuration before native execution. Each admitted probe returned finite logits. These bounds describe logical admission under the quoted settings. [Workspace evidence](evidence/RACEI02/FLEX_TRAINING.yaml)
+
+The cache median prefill and checked one-token append measurements are in microseconds. Each row compares a matched transferred model pair at one capacity. [Cache measurements and raw samples](evidence/RACEI02/FLEX_CACHE.yaml)
+
+| Capacity / prompt | Exact prefill / append | Composed PaperRatio prefill / append | Native PaperRatio prefill / append |
+| ---: | ---: | ---: | ---: |
+| 64 / 60 | 365.72 / 52.01 | 1,088.17 / 70.09 | 814.38 / 182.65 |
+| 512 / 508 | 8,177.86 / 88.41 | 6,252.41 / 70.30 | 3,176.40 / 167.61 |
+| 1,024 / 1,020 | 27,640.73 / 143.05 | 12,201.84 / 70.88 | 5,756.91 / 158.56 |
+| 2,048 / 2,044 | 125,229.79 / 264.46 | 30,070.45 / 73.46 | 11,564.54 / 185.40 |
+| 2,048 / 16 | 1,873.54 / 450.86 | 419.06 / 72.38 | 346.43 / 133.34 |
+
+The near-capacity prefill median changed order between Exact and both PaperRatio routes at the sampled 64- and 512-capacity shapes. Composed PaperRatio had the lower append median of the two RACE routes at every shape. At the largest near-capacity shape, Exact, composed PaperRatio and native PaperRatio respectively recorded 97.52, 35.55 and 11.67 MiB observed peak RSS, with 14,914, 66,619 and 169,359 prefill tokens/s. The persistent logical cache was 2,097,152 bytes for Exact and 13,056 bytes for either RACE route. At each tested full capacity, every route rejected another token and preserved the cursor. Both RACE routes also preserved the append stamp and the complete A/U bits. The typed probes followed timing and RSS collection. [Cache evidence](evidence/RACEI02/FLEX_CACHE.yaml)
+
 ### 11.1 Flex path implementation order
 
 The `native-flex` feature exposes `race::native_flex_forward` for plain Flex FP32. It uses the existing fixed or learned PaperRatio or RepoBucketMean assignment pipeline. Each worker scans an independent batch/head stream in token order, using compact A/U as its running totals. A carried chunk adds the incoming state to the local prefix before readout and finalization. Native/U8 masks skip invalid rows before value accumulation. Checked Flex view bounds precede assignment execution, and strided readout inputs can be materialized within the native logical budget. The opted-in forward avoids expanded time-by-slot prefix arrays. [Native kernel](../../examples/race-language-model/src/race/native_flex.rs) · [RACEDEC034](DECISIONS.yaml)

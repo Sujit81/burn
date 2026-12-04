@@ -4497,3 +4497,115 @@ cards:
             date: '2026-12-05'
             summary: Closed after independent review and acceptance checks.
             fingerprint: 90f555233f605522032cc67b5f1e3f68a1861e18a3c0515212ef3970fb0d6798
+  - id: RACEW041
+    requirement_id: RACEI02
+    owner: main
+    base_revision: ed6a31dd7f28be7b33a10ea0ae63ac6d4d2eff17
+    brief:
+      goal: Measure bounded Flex FP32 training and checked cache prefill/decode crossover across matched shapes, with explicit
+        admission and context cutoffs.
+      context: dev/01_race at ed6a31dd7. Brief refreshed from current sources.
+      inputs:
+        - docs/race/race_feasabilty.md#11-kernel-engineering-details-and-capacity-model
+        - docs/race/evidence/RACEG03/FLEX_TRAINING.yaml
+        - docs/race/evidence/RACEF05/FLEX_SERVING.yaml
+        - docs/race/evidence/RACEH03/CAPABILITIES.yaml
+        - docs/race/evidence/RACEI01/FLEX_QUALITY.yaml
+        - examples/race-language-model/examples/race-train-bench.rs
+        - examples/race-language-model/examples/race-cache-bench.rs
+        - examples/race-language-model/src/cache.rs
+        - examples/race-language-model/src/exact_cache.rs
+        - examples/race-language-model/src/race.rs
+      scope:
+        - examples/race-language-model/examples/race-train-bench.rs
+        - examples/race-language-model/examples/race-cache-bench.rs
+        - race/scripts/race-g03-training-bench.py
+        - race/scripts/race-i02-cache-bench.py
+        - docs/race/evidence/RACEI02/
+      acceptance: Record shape-specific throughput and peak process RSS for Exact versus composed and native PaperRatio
+        training and checked single-request inference. Report logical cache size, accepted work, and verified typed logical-budget
+        and context cutoffs. Treat timing crossover as descriptive at sampled sizes.
+      constraints: Flex FP32 only with four workers, release offline locked. Keep F05 and G03 default commands compatible.
+        Use isolated clean processes and bounded shapes. Distinguish logical workspace guards from physical memory. H04
+        remains blocked; no GPU timing claims.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI02
+        rel: related
+      - file: STATE.yaml
+        id: RACEST126
+        rel: related
+      - {file: DECISIONS.yaml, id: RACEDEC043, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF055, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF056, rel: related}
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-05'
+            summary: Implemented compatible isolated CPU benchmark protocols with real typed training workspace and cached context
+              cutoffs. Release preflights exercised all four workspace pairs and all three cache routes at capacity 2048.
+            findings:
+              - RACEDEF055
+              - RACEDEF056
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Release strict Clippy in native and ordinary Flex/autodiff, Rust formatting, Python driver help and source
+              whitespace.
+            receipt: docs/race/evidence/RACEI02/RACEI02-Q1-43608eeb1d94.yaml
+          - stage: U1
+            result: Passed
+            actor: runner
+            date: '2026-12-05'
+            summary: Release native Flex/autodiff all-target test suite passed 131 library tests and the cache comparator test.
+            receipt: docs/race/evidence/RACEI02/RACEI02-U1-ef70f68c3e71.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Measured masked Flex training at six widths and checked cache prefill/decode in five cases. Verified adjacent
+              typed workspace cutoffs, full-context append guards and G03 legacy defaults.
+            receipt: docs/race/evidence/RACEI02/RACEI02-I1-7172bae5f9e7.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-05'
+            summary: Independent raw replay recomputed all 18 training and 15 cache cells, validated artifacts, eight logical budget
+              endpoints and 12 context guards, and replayed representative release shapes, typed boundaries and the legacy F05 command.
+            fingerprint: 3f7a6d36385698721044a37970a1e51bb2f58fb779f9286f4b4a7ab0894dbff8
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: RV2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Closed after independent review and acceptance checks.
+            fingerprint: 3f7a6d36385698721044a37970a1e51bb2f58fb779f9286f4b4a7ab0894dbff8

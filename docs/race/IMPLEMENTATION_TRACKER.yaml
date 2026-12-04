@@ -1904,18 +1904,53 @@ phases:
         requirement: Crossover and fit limits
         acceptance_evidence_required: Publish supported shapes, throughput and peak memory with failure cutoffs.
           Add GPU results only when the corresponding G/H requirements are verified.
-        status: Planned
+        status: Verified
         sources:
           - race_feasabilty.md#12-delivery-sequence-evidence-and-gono-go-points
+          - race_feasabilty.md#measured-flex-crossover-and-fit
         refs:
+          - {file: WORK_LOG.yaml, id: RACEW041, rel: related}
+          - {file: DECISIONS.yaml, id: RACEDEC043, rel: related}
+          - {file: DEFECTS.yaml, id: RACEDEF055, rel: defect}
+          - {file: DEFECTS.yaml, id: RACEDEF056, rel: defect}
           - file: IMPLEMENTATION_TRACKER.yaml
             id: RACEG03
             rel: depends_on
           - file: IMPLEMENTATION_TRACKER.yaml
             id: RACEI01
             rel: depends_on
-        implementation: []
-        verification: []
+        implementation:
+          - ref: examples/race-language-model/examples/race-train-bench.rs
+            summary: Real masked batched forward and typed logical-workspace probes.
+          - ref: race/scripts/race-g03-training-bench.py
+            summary: Expanded training sweep and independently validated adjacent admissions.
+          - ref: examples/race-language-model/examples/race-cache-bench.rs
+            summary: Isolated checked cache benchmark with raw timing and separate transactional context checks.
+          - ref: race/scripts/race-i02-cache-bench.py
+            summary: Matched transferred exports, fresh-process samples, memory, throughput and cutoff validation.
+        verification:
+          - ref: docs/race/evidence/RACEI02/RACEI02-U1-ef70f68c3e71.yaml
+            command: Command recorded in U1 receipt
+            result: Passed
+            scope: 131 library tests and one comparator test passed in release native Flex/autodiff. Cache parity, guards and
+              the paired comparison contract passed.
+          - ref: docs/race/evidence/RACEI02/RACEI02-Q1-43608eeb1d94.yaml
+            command: Release strict Clippy in native and ordinary Flex, formatting and script checks.
+            result: Passed
+          - ref: docs/race/evidence/RACEI02/RACEI02-I1-7172bae5f9e7.yaml
+            command: Build and measure both release benchmarks, then verify G03 compatibility.
+            result: Passed
+            scope: Eighteen training process cells, eight adjacent budget probes, and fifteen isolated cache process cells with twelve capacity overflow checks.
+          - ref: evidence/RACEI02/FLEX_TRAINING.yaml
+            command: Recompute latency, supervised throughput, peak process RSS and typed logical budget probes from the recorded inputs and samples.
+            result: Passed
+          - ref: evidence/RACEI02/FLEX_CACHE.yaml
+            command: Recompute prefill and append metrics, cache payload and typed capacity boundaries for all tested routes.
+            result: Passed
+          - ref: WORK_LOG.yaml
+            command: python3 -B docs/race/workflow.py gate RACEI02
+            result: Passed
+            scope: Independent review and closure gate.
       - id: RACEI03
         requirement: Feature expansion decision
         acceptance_evidence_required: Record evidence and next steps for GQA/MQA, packing, windows, reduced precision,

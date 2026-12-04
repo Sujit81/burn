@@ -756,3 +756,23 @@ decisions:
     refs:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI01, rel: governs}
       - {file: WORK_LOG.yaml, id: RACEW040, rel: related}
+  - id: RACEDEC043
+    status: Accepted
+    level: Routine
+    title: Measure Flex crossover and separate logical cutoffs from physical RSS
+    decision: Extend the existing matched CPU training sweep and independently time Exact, composed PaperRatio and native PaperRatio cache calls. Record actual budget rejection and fixed-context cache rejection beside the observed process memory.
+    rationale: A typed workspace budget or cache context rejection identifies a reproducible boundary for that configuration. Process high-water RSS measures the whole workload on the current host. Different cache APIs materialize different prefill logits and Exact works over its configured K/V capacity.
+    alternatives:
+      - Treat a logical estimate as the process's measured allocation.
+      - Attempt host memory exhaustion to infer a deployment limit.
+    consequences: Report supported sampled shapes and measured timing per route. Scope crossover to the tested release Flex FP32 paths. Leave hardware-dependent GPU acceptance under RACEH04.
+    sources:
+      - evidence/RACEG03/FLEX_TRAINING.yaml
+      - evidence/RACEF05/FLEX_SERVING.yaml
+      - evidence/RACEH03/CAPABILITIES.yaml
+      - evidence/RACEI02/FLEX_TRAINING.yaml
+      - evidence/RACEI02/FLEX_CACHE.yaml
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI02, rel: governs}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH04, rel: related}
+      - {file: WORK_LOG.yaml, id: RACEW041, rel: related}

@@ -1257,3 +1257,47 @@ defects:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH04, rel: affects}
       - {file: DECISIONS.yaml, id: RACEDEC041, rel: related}
       - {file: WORK_LOG.yaml, id: RACEW039, rel: related}
+  - id: RACEDEF055
+    summary: Strict Clippy rejects the large inline Exact variant of the isolated cache benchmark.
+    status: Verified
+    severity: Low
+    owner: main
+    reported_on: '2026-12-05'
+    affected_revision: ed6a31dd7f28be7b33a10ea0ae63ac6d4d2eff17
+    steps_to_reproduce:
+      - Run release Clippy with native-flex,autodiff on the I02 cache comparator before boxing its Exact model variant.
+    expected: The isolated comparator passes strict Clippy with both cache types.
+    observed: large_enum_variant reports the inline Exact payload at 1,216 bytes and the RACE payload at 8 bytes.
+    diagnosis: VerifiedExactModel is stored inline in an enum whose RACE alternative contains an Arc.
+    fix_ref: examples/race-language-model/examples/race-cache-bench.rs
+    regression_test: Strict release Clippy and isolated Exact comparator at supported capacities.
+    verification:
+      - {ref: evidence/RACEI02/STRICT_CLIPPY_PREFLIGHT.log, result: Failed}
+      - {ref: evidence/RACEI02/RACEI02-Q1-43608eeb1d94.yaml, result: Passed}
+      - {ref: evidence/RACEI02/RACEI02-I1-7172bae5f9e7.yaml, result: Passed}
+    resolution: Box the Exact model after loading, outside each measured append interval.
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI02, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW041, rel: related}
+  - id: RACEDEF056
+    summary: Strict Clippy rejects the large training dispatcher error in the fit benchmark.
+    status: Verified
+    severity: Low
+    owner: main
+    reported_on: '2026-12-05'
+    affected_revision: ed6a31dd7f28be7b33a10ea0ae63ac6d4d2eff17
+    steps_to_reproduce:
+      - Run release Clippy with native-flex,autodiff on the I02 training example before boxing its dispatch error.
+    expected: The training example passes strict Clippy and preserves typed workspace failures.
+    observed: result_large_err reports a ModelError of at least 128 bytes on the shared dispatcher result.
+    diagnosis: The timing and fit paths share a local helper that returned the full ModelError by value.
+    fix_ref: examples/race-language-model/examples/race-train-bench.rs
+    regression_test: Strict release Clippy and adjacent composed and native logical workspace probes.
+    verification:
+      - {ref: evidence/RACEI02/STRICT_CLIPPY_PREFLIGHT.log, result: Failed}
+      - {ref: evidence/RACEI02/RACEI02-Q1-43608eeb1d94.yaml, result: Passed}
+      - {ref: evidence/RACEI02/RACEI02-I1-7172bae5f9e7.yaml, result: Passed}
+    resolution: Box the error path locally and match the typed budget rejection through the borrowed error.
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI02, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW041, rel: related}

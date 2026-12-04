@@ -1,0 +1,35 @@
+schema_version: 1
+requirement_id: RACEI02
+stage: Q1
+argv:
+- bash
+- -euc
+- 'cargo +stable fmt --check -p race-language-model
+
+  cargo +stable clippy --release --offline --locked -p race-language-model --features
+  native-flex,autodiff --all-targets -- -D warnings
+
+  cargo +stable clippy --release --offline --locked -p race-language-model --features
+  flex,autodiff --all-targets -- -D warnings
+
+  python3 -B race/scripts/race-g03-training-bench.py --help
+
+  python3 -B race/scripts/race-i02-cache-bench.py --help
+
+  git diff --check'
+cwd: .
+started: '2026-12-04T21:04:54.251334+00:00'
+duration_seconds: 3.072
+candidate:
+  revision: ed6a31dd7f28be7b33a10ea0ae63ac6d4d2eff17
+  fingerprint: 3f7a6d36385698721044a37970a1e51bb2f58fb779f9286f4b4a7ab0894dbff8
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI02/RACEI02-Q1-43608eeb1d94.log
+log_sha256: d2cfd39867d4019ff0b7ee68549541f96569b895dfb2a81820cfe22f639d45a5
