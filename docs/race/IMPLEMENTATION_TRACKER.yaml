@@ -554,21 +554,58 @@ phases:
         requirement: Decoder block and attention strategy seam
         acceptance_evidence_required: Trace embedding, RoPE, Q/K/V, exact or RACE context, output projection, MLP
           and logits. Compare padding and positional behavior without dense RACE weights.
-        status: Planned
+        status: Verified
         sources:
           - race_feasabilty.md#8-data-model-forward-and-training-work-packages
         refs:
+          - {file: WORK_LOG.yaml, id: RACEW013, rel: related}
+          - {file: DECISIONS.yaml, id: RACEDEC015, rel: related}
+          - {file: DECISIONS.yaml, id: RACEDEC016, rel: related}
+          - {file: DEFECTS.yaml, id: RACEDEF018, rel: defect}
+          - {file: DEFECTS.yaml, id: RACEDEF019, rel: defect}
+          - {file: DEFECTS.yaml, id: RACEDEF020, rel: defect}
           - file: IMPLEMENTATION_TRACKER.yaml
             id: RACEB03
             rel: depends_on
           - file: IMPLEMENTATION_TRACKER.yaml
             id: RACEC01
             rel: depends_on
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEB04
+            rel: depends_on
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEB05
+            rel: depends_on
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEC03
+            rel: depends_on
           - file: DECISIONS.yaml
             id: RACEDEC002
             rel: related
-        implementation: []
-        verification: []
+        implementation:
+          - ref: examples/race-language-model/src/model.rs
+            summary: Shared embedding and decoder blocks with checked full-sequence positions, causal context routing, compact
+              RACE validity and frozen plane parameters.
+          - ref: examples/race-language-model/src/data.rs
+            summary: Extend the prepared fixture and checked collation test through decoder logits.
+        verification:
+          - ref: evidence/RACEC04/RACEC04-Q1-75c35c2995db.yaml
+            command: Command recorded in Q1 receipt
+            result: Passed
+            scope: Package formatting, strict release Clippy and no-default-features compilation.
+          - ref: evidence/RACEC04/RACEC04-U1-f25e28857821.yaml
+            command: Command recorded in U1 receipt
+            result: Passed
+            scope: 48 Flex and autodiff library tests passed, including RoPE, causality, mask isolation, shared initialization,
+              snapshot visitation, gradients and the prepared fixture through logits.
+          - ref: evidence/RACEC04/RACEC04-I1-a88b37fefdc0.yaml
+            command: Command recorded in I1 receipt
+            result: Passed
+            scope: Locked Flex release build, offline CLI fixture replay and 42 Flex-only tests including the verified split through decoder logits.
+          - ref: WORK_LOG.yaml
+            command: python3 -B docs/race/workflow.py gate RACEC04
+            result: Passed
+            scope: Independent review and closure gate.
       - id: RACEC05
         requirement: Train step and optimizer
         acceptance_evidence_required: Show finite loss and gradient flow, real parameter updates and unchanged planes.

@@ -27,10 +27,10 @@ current:
   status: Active
   refs:
     - file: STATE.yaml
-      id: RACEST042
+      id: RACEST045
       rel: head
     - file: IMPLEMENTATION_TRACKER.yaml
-      id: RACEC04
+      id: RACEC05
       rel: next
 trail:
   - id: RACEST001
@@ -590,3 +590,51 @@ trail:
         rel: records
       - {file: DECISIONS.yaml, id: RACEDEC014, rel: related}
       - {file: DEFECTS.yaml, id: RACEDEF017, rel: related}
+  - id: RACEST043
+    date: '2026-12-04'
+    status: Active
+    summary: Opened RACEW013 for the shared decoder block and attention routing on the sequential branch.
+    changes:
+      - requirement_id: RACEC04
+        status: In progress
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW013
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEC04
+        rel: records
+      - {file: DECISIONS.yaml, id: RACEDEC015, rel: related}
+      - {file: DECISIONS.yaml, id: RACEDEC016, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF018, rel: related}
+  - id: RACEST044
+    date: '2026-12-04'
+    status: Active
+    summary: Implemented RACEC04 and recorded its artifacts.
+    changes:
+      - requirement_id: RACEC04
+        status: Implemented
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW013
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEC04
+        rel: records
+  - id: RACEST045
+    date: '2026-12-04'
+    status: Active
+    summary: Verified causal decoder routing, prepared-data logits, frozen plane visitation, and masked autodiff. RACEC05 is next.
+    changes:
+      - requirement_id: RACEC04
+        status: Verified
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW013
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEC04
+        rel: records
+      - {file: DEFECTS.yaml, id: RACEDEF018, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF019, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF020, rel: related}

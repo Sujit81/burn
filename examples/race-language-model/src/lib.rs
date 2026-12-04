@@ -5,4 +5,6 @@ pub mod batch;
 pub mod config;
 #[cfg(feature = "flex")]
 pub mod data;
+#[cfg(feature = "flex")]
+pub mod model;
 pub mod race;

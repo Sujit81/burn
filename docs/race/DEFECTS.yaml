@@ -437,3 +437,73 @@ defects:
     refs:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEC03, rel: affects}
       - {file: WORK_LOG.yaml, id: RACEW012, rel: related}
+  - id: RACEDEF018
+    summary: The decoder draft stores RACE planes in fields that Burn parameter visitors skip.
+    status: Verified
+    severity: High
+    owner: coder
+    reported_on: '2026-12-04'
+    affected_revision: 1d86776a4617f4502721b170b4c6d44a36fd660b
+    environment:
+      backend: Flex
+      dtype: FP32
+      mode: PaperRatio and RepoBucketMean
+    impact: Standard Burn snapshots would omit per-layer plane values. Restoring parameters into a model initialized with different planes could change its logits.
+    steps_to_reproduce:
+      - Initialize the draft RACE decoder and visit its float parameters using Burn's ModuleVisitor as Burn Store does.
+      - Check for one plane parameter shaped as tables by bits by head width in each layer.
+    expected: Each layer exposes one persistent plane parameter with gradient tracking disabled.
+    observed: The draft exposes no plane parameters in either RACE mode.
+    diagnosis: Both strategy variants store planes as bare Tensor fields. Burn implements an empty Module::visit for those fields, while its snapshot collector visits Param fields.
+    fix_ref: examples/race-language-model/src/model.rs
+    regression_test: frozen_planes_are_visitable_and_preserved_through_valid_and_train
+    verification:
+      - ref: evidence/RACEC04/RACEC04-U1-f25e28857821.yaml
+        result: Passed
+        scope: The visitor sees each layer's original plane values and parameter ID before and after validation and training transitions. Masked backward leaves planes without gradients.
+    resolution: Store both modes' planes as inactive FP32 Params so Burn can collect the values without enabling gradients.
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEC04, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW013, rel: related}
+      - {file: DECISIONS.yaml, id: RACEDEC015, rel: related}
+  - id: RACEDEF019
+    summary: The first decoder draft did not compile against the current Burn Module and Tensor APIs.
+    status: Verified
+    severity: Low
+    owner: coder
+    reported_on: '2026-12-04'
+    affected_revision: 1d86776a4617f4502721b170b4c6d44a36fd660b
+    steps_to_reproduce:
+      - Use a fieldless Exact variant in the Module-derived strategy and pass a device-and-dtype tuple to Tensor::eye in the projection fixture.
+      - Run the model tests in the locked Flex and autodiff release build.
+    expected: The decoder strategies and projection fixture compile.
+    observed: The draft compilation exited 101. Module derive rejected the unit variant, and Tensor::eye expected a device reference.
+    fix_ref: examples/race-language-model/src/model.rs
+    regression_test: projection_splits_heads_and_rotates_only_query_and_key_at_the_absolute_offset
+    verification:
+      - ref: evidence/RACEC04/RACEC04-Q1-75c35c2995db.yaml
+        result: Passed
+      - ref: evidence/RACEC04/RACEC04-U1-f25e28857821.yaml
+        result: Passed
+    resolution: Keep the exact scale as a strategy field and use the checked FP32 device when constructing the identity projection fixture.
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEC04, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW013, rel: related}
+  - id: RACEDEF020
+    summary: Main dispatched the unit check before recording the completed quality stage.
+    status: Closed
+    severity: Low
+    owner: main
+    reported_on: '2026-12-04'
+    affected_revision: 1d86776a4617f4502721b170b4c6d44a36fd660b
+    steps_to_reproduce:
+      - Run the C04 Q1 command, leave its passing receipt unrecorded, and dispatch U1.
+    expected: Record the Q1 result before dispatching U1.
+    observed: The workflow rejected the U1 command with expected Q1, got U1. Cargo did not run and no U1 receipt was produced.
+    verification:
+      - ref: evidence/RACEC04/RACEC04-U1-f25e28857821.yaml
+        result: Passed
+    resolution: Record the passing Q1 receipt, then dispatch the same U1 command against the same candidate.
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEC04, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW013, rel: related}

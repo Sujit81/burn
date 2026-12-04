@@ -280,3 +280,36 @@ decisions:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEC05, rel: related}
       - {file: WORK_LOG.yaml, id: RACEW012, rel: related}
       - {file: STATE.yaml, id: RACEST040, rel: related}
+  - id: RACEDEC015
+    status: Accepted
+    level: Routine
+    title: Isolate common decoder initialization from RACE plane draws
+    decision: Sample common parameters and per-layer RACE planes from separately seeded local streams using Burn's tensor-data sampler and the workspace-pinned rand crate.
+    rationale: Changing attention mode must preserve common starting weights for matched comparisons. Burn's backend RNG is shared, and lazy parameter initialization can move common draws relative to plane draws.
+    alternatives:
+      - Seed the backend before each initialization and enforce a shared parameter materialization order globally.
+      - Implement a private random sampler for this example.
+    consequences: Keep the same common initialization across attention modes, keep sampled planes frozen in the model, and persist actual plane values in the later artifact work.
+    sources:
+      - race_feasabilty.md#8-data-model-forward-and-training-work-packages
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEC04, rel: governs}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEC06, rel: related}
+      - {file: WORK_LOG.yaml, id: RACEW013, rel: related}
+      - {file: STATE.yaml, id: RACEST043, rel: related}
+  - id: RACEDEC016
+    status: Accepted
+    level: Routine
+    title: Validate token values before constructing decoder inputs
+    decision: Validate host token IDs against the decoder vocabulary during collation or request admission. The full device forward validates tensor metadata and position bounds and assumes all IDs are in range.
+    rationale: The checked batcher already validates exactly the token slices it collates. A second device-to-host check in every forward would synchronize training and evaluation.
+    alternatives:
+      - Reduce a device-side token-range check and read its result back on every forward.
+    consequences: Before collation, the training entry point must agree with the prepared vocabulary size and tokenizer identity. Raw tensor callers must supply in-range IDs, including for masked positions.
+    sources:
+      - race_feasabilty.md#8-data-model-forward-and-training-work-packages
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEC03, rel: related}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEC04, rel: governs}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEC05, rel: governs}
+      - {file: WORK_LOG.yaml, id: RACEW013, rel: related}

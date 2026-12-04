@@ -1346,3 +1346,114 @@ cards:
             date: '2026-12-04'
             summary: Closed after independent review and acceptance checks.
             fingerprint: 2c568ba51cb65920900f54d3dcccc65739835bd5662edf32b60ecd6a61d1a577
+  - id: RACEW013
+    requirement_id: RACEC04
+    owner: main
+    base_revision: 1d86776a4617f4502721b170b4c6d44a36fd660b
+    brief:
+      goal: Implement a small Burn decoder with a shared full-prefix forward path and explicit exact, fixed or learned PaperRatio,
+        and RepoBucketMean routing.
+      context: dev/01_race at 1d86776a4. Brief refreshed from current sources.
+      inputs:
+        - docs/race/race_feasabilty.md#82-implement-the-model-in-execution-order
+        - examples/race-language-model/src/config.rs
+        - examples/race-language-model/src/batch.rs
+        - examples/race-language-model/src/race/readout.rs
+        - crates/burn-nn/src/modules/rope_encoding.rs
+        - crates/burn-tensor/src/tensor/module.rs
+        - crates/burn-backend/src/backend/ops/modules/attention.rs
+        - crates/burn-flex/src/ops/attention.rs
+        - crates/burn-std/src/data/tensor/base.rs
+      scope:
+        - examples/race-language-model/src/model.rs
+        - examples/race-language-model/src/lib.rs
+        - examples/race-language-model/src/data.rs
+        - examples/race-language-model/Cargo.toml
+        - Cargo.lock
+      acceptance: Trace shared embedding, pre-norm, Q/K/V and absolute-position RoPE, mode-specific context, output projection,
+        GELU FFN, and vocabulary logits. Verify causal and padding isolation, checked positions, configured mode selection,
+        and matched common initialization. RACE must use its compact validity and context path.
+      constraints: Use the current branch and one checkout. Use Flex FP32, supported config and existing operators. Release
+        Cargo commands only, four effective CPU workers. Scope is model forward; loss, artifacts and cache follow on their
+        own cards.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEC04
+        rel: related
+      - file: STATE.yaml
+        id: RACEST043
+        rel: related
+      - {file: DECISIONS.yaml, id: RACEDEC015, rel: related}
+      - {file: DECISIONS.yaml, id: RACEDEC016, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF018, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF019, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF020, rel: related}
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-04'
+            summary: Implemented the Flex FP32 decoder, four configured execution profiles, matching seeded trunk, frozen visitor-visible
+              planes and absolute RoPE. Seven focused release tests passed before the full gates.
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Package formatting, strict release Flex+autodiff Clippy, no-default-features release check, and whitespace
+              checks all passed.
+            receipt: docs/race/evidence/RACEC04/RACEC04-Q1-75c35c2995db.yaml
+          - stage: U1
+            result: Passed
+            actor: runner
+            date: '2026-12-04'
+            summary: All 48 library tests passed with Flex and autodiff, including matched initialization, frozen plane visitation,
+              causal masking, RoPE, and finite gradients. Binary and doc targets contain zero tests.
+            receipt: docs/race/evidence/RACEC04/RACEC04-U1-f25e28857821.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Locked release Flex build, independent offline data replay, prepared-split to decoder logits, and the plain
+              Flex model suite.
+            receipt: docs/race/evidence/RACEC04/RACEC04-I1-a88b37fefdc0.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-04'
+            summary: Independent review approved the matching candidate and validated source routing, seed isolation, frozen plane
+              snapshots, token and mask contracts, and all release receipts.
+            fingerprint: 2c72cd3653cf294889f1ad7aaa663169702a0338354efd00e6f781016f0b73e6
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: RV2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Closed after independent review and acceptance checks.
+            fingerprint: 2c72cd3653cf294889f1ad7aaa663169702a0338354efd00e6f781016f0b73e6

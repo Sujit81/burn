@@ -756,6 +756,7 @@ fn write_synced(file: &mut File, path: &Path, bytes: &[u8]) -> Result<(), Box<dy
 mod tests {
     use super::*;
     use crate::batch::{InputMode, TokenBatcher};
+    use crate::{config::RunConfig, model::Decoder};
     use burn::tensor::Device;
     use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -818,6 +819,7 @@ mod tests {
     fn prepared_fixture_loads_and_collates() {
         let fixture = PreparedFixture::create();
         let split = fixture.load_test().unwrap();
+        let device = Device::flex();
         assert_eq!(split.tokenizer_sha256, sha256(TOKENIZER_FIXTURE));
         assert_eq!(split.vocab_size, 64);
         assert_eq!(
@@ -839,7 +841,7 @@ mod tests {
             pad_id: split.special_ids.pad,
             input_mode: InputMode::Paired,
         }
-        .collate(&split.windows, &Device::flex())
+        .collate(&split.windows, &device)
         .unwrap();
         assert_eq!(batch.inputs.dims(), [4, 4]);
         assert_eq!((batch.input_count, batch.supervised_count), (11, 11));
@@ -849,6 +851,20 @@ mod tests {
         assert_eq!(&targets[4..8], &[5, 6, 5, 6]);
         assert_eq!(&inputs[12..], &[1, 5, 0, 0]);
         assert_eq!(&targets[12..], &[5, 2, 0, 0]);
+
+        let config = RunConfig::default();
+        assert_eq!(config.model.vocab_size, split.vocab_size);
+        let decoder = Decoder::init(&config, &device, 42, 99).unwrap();
+        let logits = decoder
+            .forward(batch.inputs, Some(&batch.input_validity), 0)
+            .unwrap();
+        assert_eq!(logits.dims(), [4, 4, split.vocab_size]);
+        let values = logits.to_data().try_to_vec::<f32>().unwrap();
+        let validity = batch.input_validity.to_data().try_to_vec::<bool>().unwrap();
+        for (row, valid) in values.chunks_exact(split.vocab_size).zip(validity) {
+            assert!(row.iter().all(|value| value.is_finite()));
+            assert_eq!(row.iter().any(|value| *value != 0.0), valid);
+        }
     }
 
     #[test]
