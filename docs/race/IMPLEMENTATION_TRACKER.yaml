@@ -1352,18 +1352,56 @@ phases:
         requirement: Service adapter and streaming
         acceptance_evidence_required: Verify CLI/service parity, streaming reconstruction, stop strings, backpressure
           and disconnect handling.
-        status: Planned
+        status: Verified
         sources:
           - race_feasabilty.md#10-end-to-end-inference-implementation
         refs:
+          - {file: WORK_LOG.yaml, id: RACEW030, rel: related}
+          - {file: DECISIONS.yaml, id: RACEDEC032, rel: related}
+          - {file: DEFECTS.yaml, id: RACEDEF034, rel: defect}
+          - {file: DEFECTS.yaml, id: RACEDEF035, rel: defect}
           - file: IMPLEMENTATION_TRACKER.yaml
             id: RACEE05
             rel: depends_on
           - file: IMPLEMENTATION_TRACKER.yaml
             id: RACEF03
             rel: depends_on
-        implementation: []
-        verification: []
+        implementation:
+          - ref: examples/race-language-model/src/service.rs
+            summary: Expose loopback health and scheduled JSON or SSE generation with bounded ingress, reserved event capacity
+              and disconnect cancellation.
+          - ref: examples/race-language-model/src/inference.rs
+            summary: Share sampling, UTF-8-safe stop buffering and terminal cursor semantics between CLI and service.
+          - ref: examples/race-language-model/src/data.rs
+            summary: Read generated words from the verified tokenizer by ID.
+          - ref: examples/race-language-model/src/main.rs
+            summary: Add the feature-gated serve command with loopback binding and bounded defaults.
+          - ref: examples/race-language-model/src/lib.rs
+            summary: Expose the optional service adapter.
+          - ref: examples/race-language-model/Cargo.toml
+            summary: Gate transport dependencies under an optional service feature.
+          - ref: Cargo.lock
+            summary: Reuse the existing locked versions of the HTTP and async dependencies.
+          - ref: race/scripts/race-f04-service-smoke.py
+            summary: Exercise a fresh loopback service against ordinary CLI output and SSE reconstruction.
+        verification:
+          - ref: evidence/RACEF04/RACEF04-Q1-d7c7977773f1.yaml
+            command: Command recorded in Q1 receipt
+            result: Passed
+            scope: Format, strict release Clippy in all scoped Flex and service profiles, no-default release check, Python verifier syntax and whitespace.
+          - ref: docs/race/evidence/RACEF04/RACEF04-U1-f7c76407ee12.yaml
+            command: Command recorded in U1 receipt
+            result: Passed
+            scope: 108 service+autodiff release tests with shared cursor stops, exact EOS and cursor rules, slow-stream isolation,
+              bounded ingress and error/disconnect slot ownership.
+          - ref: evidence/RACEF04/RACEF04-I1-ee27b9ac0303.yaml
+            command: Command recorded in I1 receipt
+            result: Passed
+            scope: 92 service release tests and fresh loopback CLI parity in JSON and SSE, cross-token stop suppression, oversized 413, reconnect and listener recovery under descriptor pressure.
+          - ref: WORK_LOG.yaml
+            command: python3 -B docs/race/workflow.py gate RACEF04
+            result: Passed
+            scope: Independent review and closure gate.
       - id: RACEF05
         requirement: Serving workload measurements
         acceptance_evidence_required: Record first-token and inter-token latency, batch throughput, tail latency

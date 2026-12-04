@@ -479,7 +479,7 @@ A CLI invocation that closes the request can omit the final decode computation. 
 
 For each decode step, produce Q/K/V for `[B,1]` inputs, update A/U at every layer using the token's K/V, and read with the token's query. RACE state and attention work per current token are independent of prefix length for fixed sketch parameters. End-to-end compute still includes per-token projections, FFN and vocabulary head. Profile sampler readback separately from model compute. Begin with CPU greedy decode and a consistent tie break by token ID. Add temperature, top-k and top-p with stable sorting, deterministic per-sequence RNG, and tests for invalid requests and pathological logits. CPU sampler readback is acceptable initially for the last logits only. Evaluate a device sampler when sampling becomes a measured bottleneck.
 
-Prepare stop handling before introducing streaming. Check EOS by token ID, budget by generated-token count, and stop strings in incrementally decoded text. Buffer enough undecided text to avoid emitting a partial stop marker. Do not emit malformed UTF-8 when a token piece splits a byte sequence. On cancellation, publish a terminal event once and release the state after in-flight device work no longer owns its buffers.
+The shared generation cursor checks EOS by verified ID and applies stop strings to generated text. It keeps only a proper suffix that could become a stop marker and emits stable text on UTF-8 character boundaries. A completed marker is omitted from text, while `generated_ids` includes its completing token and the committed cursor stays at the last consumed input. If generation ends naturally, the cursor flushes any incomplete marker. [Shared cursor](../../examples/race-language-model/src/inference.rs)
 
 ### 10.4 Worked position and state example
 
@@ -520,7 +520,14 @@ Queued cancellation frees the slot. In-flight cancellation suppresses that reque
 
 ### 10.7 Service adapter and runtime acceptance
 
-Expose a local CLI first, then add a thin service adapter if remote clients are part of the deployment. The existing Burn `examples/server` is an execution-backend example, so implement a model-service handler over the new session API. A minimal HTTP API has a health/readiness signal, a POST generation endpoint accepting a prevalidated prompt/config, and streaming events for token text, completion reason and request failure. Keep admission separate from device execution. Route requests to a preloaded model's executor and enforce queue length, prompt limit, request token budget and maximum simultaneous sessions from config. Use a bounded streaming channel with cancellation on client disconnect. [Existing Burn remote server](../../examples/server/Cargo.toml)
+The optional `service` feature adds a loopback HTTP adapter backed by the scheduler and one preloaded verified RACE model. `GET /health` reports readiness. `POST /generate` accepts a JSON prompt or token IDs, a positive token budget, optional seeded sampling, and optional stop strings. It returns a generation report or, with `stream: true`, SSE `delta` events and one terminal `done` or `error` event. Successful `done` carries the final text delta and full report. Axum bounds the body, the worker bounds ingress and admitted sessions, and each stream has its own bounded event channel.
+
+~~~sh
+cargo +stable run --release --offline --locked -p race-language-model --features service -- \
+  serve --model target/race-demo-export --listen 127.0.0.1:3000
+~~~
+
+The worker reserves output capacity before queuing another model step. A full stream stays parked while other requests continue. Receiver closure cancels its request and the scheduler retains in-flight ownership until work returns. [Service adapter](../../examples/race-language-model/src/service.rs) · [Loopback verifier](../../race/scripts/race-f04-service-smoke.py) · [RACEDEC032](DECISIONS.yaml)
 
 Test the transport with local integration requests, including one non-streamed response, streaming reconstruction, cancellation, queue saturation and reload. Compare text/IDs against the CLI with the same checkpoint and seed. Measure first-token latency from admission to emission, inter-token latency, prefill throughput, aggregate decode throughput, p50/p95 latency and allocated cache/workspace bytes. Run concurrency and prompt/decode mixtures defined by the chosen use case. Single-request generation closes the first inference deliverable. The distributed or multi-request runtime remains a separate gate.
 

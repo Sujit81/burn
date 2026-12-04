@@ -11,6 +11,7 @@ workspace = true
 [features]
 autodiff = ["burn/optim"]
 flex = ["burn/flex", "burn/rayon", "dep:burn-pack", "dep:clap", "dep:rand", "dep:serde_json", "dep:sha2"]
+service = ["flex", "dep:axum", "dep:futures-util", "dep:tokio"]
 
 [[bin]]
 name = "race-language-model"
@@ -18,12 +19,15 @@ path = "src/main.rs"
 required-features = ["flex"]
 
 [dependencies]
+axum = { workspace = true, optional = true }
 burn = { workspace = true, features = ["std"] }
 burn-pack = { workspace = true, features = ["std"], optional = true }
 clap = { workspace = true, optional = true }
+futures-util = { workspace = true, optional = true }
 rand = { workspace = true, optional = true }
 serde_json = { workspace = true, features = ["std", "float_roundtrip"], optional = true }
 sha2 = { version = "0.10.9", optional = true }
+tokio = { workspace = true, features = ["net", "sync"], optional = true }
 
 [dev-dependencies]
 burn = { workspace = true, features = ["extension"] }

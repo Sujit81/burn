@@ -3226,3 +3226,148 @@ cards:
             date: '2026-12-05'
             summary: Closed after independent review and acceptance checks.
             fingerprint: e428d5e8528eb034d3f49cada9ca4ce3807a8c384d14a4e904689c301db22757
+  - id: RACEW030
+    requirement_id: RACEF04
+    owner: main
+    base_revision: f1b8b7362b682c502c87a84ec258d9a8387b5a76
+    brief:
+      goal: Expose verified scheduled RACE generation over a local HTTP interface, keeping text, IDs, seed and terminal
+        semantics aligned with the CLI.
+      context: dev/01_race at f1b8b7362. Brief refreshed from current sources.
+      inputs:
+        - docs/race/race_feasabilty.md#103-decode-and-stream-tokens
+        - docs/race/race_feasabilty.md#107-service-adapter-and-runtime-acceptance
+        - examples/race-language-model/src/inference.rs
+        - examples/race-language-model/src/data.rs
+        - examples/race-language-model/src/scheduler.rs
+        - examples/race-language-model/src/main.rs
+        - Cargo.toml
+        - Cargo.lock
+        - race/scripts/race-e05-generate-smoke.py
+      scope:
+        - examples/race-language-model/src/service.rs
+        - examples/race-language-model/src/inference.rs
+        - examples/race-language-model/src/data.rs
+        - examples/race-language-model/src/main.rs
+        - examples/race-language-model/src/lib.rs
+        - examples/race-language-model/Cargo.toml
+        - Cargo.lock
+        - race/scripts/race-f04-service-smoke.py
+      acceptance: Verify health and admission on a loopback process, CLI/HTTP and streamed reconstruction parity for greedy
+        and seeded prompts, suppression of cross-token stop prefixes, bounded pending/output queues, and slot release for
+        disconnected or failed requests.
+      constraints: Reuse verified generation behavior and F03 ownership, isolate transport in an optional feature with existing
+        workspace deps and locally scoped lock change, keep default loopback and no deployment. Release only, locked/offline
+        for validation, four workers.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEF04
+        rel: related
+      - file: STATE.yaml
+        id: RACEST094
+        rel: related
+      - {file: DECISIONS.yaml, id: RACEDEC032, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF034, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF035, rel: related}
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-05'
+            summary: Implemented shared generation cursor and stop matching plus optional bounded loopback HTTP and SSE service.
+              Core generation and 92 service-feature release tests passed locally.
+            findings:
+              - RACEDEF034
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Scoped format, strict release Clippy in service+AD, service and plain Flex, release no-default check, verifier
+              syntax and whitespace.
+            receipt: docs/race/evidence/RACEF04/RACEF04-Q1-d30fbddd08f1.yaml
+          - stage: U1
+            result: Passed
+            actor: runner
+            date: '2026-12-05'
+            summary: 108 service+autodiff release tests, including UTF-8 stop buffering, one terminal stream error, bounded ingress,
+              slow-stream isolation and in-flight disconnect.
+            receipt: docs/race/evidence/RACEF04/RACEF04-U1-b52a13a19a7c.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Build separate training and service release binaries, run 92 service-feature tests and check a fresh loopback
+              process for CLI parity, SSE reconstruction, limits and disconnect.
+            receipt: docs/race/evidence/RACEF04/RACEF04-I1-74fb76a4ef8a.yaml
+      - number: 2
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Enabled Tokio timers for recoverable Axum listener errors and added a child-only descriptor-pressure regression
+              to the loopback smoke.
+            findings:
+              - RACEDEF035
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Scoped format, strict release Clippy in service+AD, service and plain Flex, release no-default check, verifier
+              syntax and whitespace after enabling listener recovery timers.
+            receipt: docs/race/evidence/RACEF04/RACEF04-Q1-d7c7977773f1.yaml
+          - stage: U1
+            result: Passed
+            actor: runner
+            date: '2026-12-05'
+            summary: 108 service+autodiff release tests passed after enabling the listener recovery timer, including all stop and
+              backpressure cases.
+            receipt: docs/race/evidence/RACEF04/RACEF04-U1-f7c76407ee12.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Build current separate release training and service binaries, run 92 service tests and fresh loopback parity,
+              streaming, admission, disconnect and listener recovery checks.
+            receipt: docs/race/evidence/RACEF04/RACEF04-I1-ee27b9ac0303.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-05'
+            summary: Independently verified all final offline receipts, replayed seven focused tests in each service release profile,
+              and reran live loopback parity, interruption and descriptor recovery. No findings.
+            fingerprint: 85bc651e46cfc3e6387bc4957941ce253feadf8f2f8cd71be94f369cfd1862b3
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: RV2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Closed after independent review and acceptance checks.
+            fingerprint: 85bc651e46cfc3e6387bc4957941ce253feadf8f2f8cd71be94f369cfd1862b3

@@ -1,0 +1,30 @@
+schema_version: 1
+requirement_id: RACEF04
+stage: Q1
+argv:
+- bash
+- -euc
+- cargo +stable fmt --check -p race-language-model && cargo +stable clippy --release
+  --offline --locked -p race-language-model --features service,autodiff --all-targets
+  -- -D warnings && cargo +stable clippy --release --offline --locked -p race-language-model
+  --features service --all-targets -- -D warnings && cargo +stable clippy --release
+  --offline --locked -p race-language-model --features flex --all-targets -- -D warnings
+  && cargo +stable check --release --offline --locked -p race-language-model --no-default-features
+  && python3 -B -c "import ast; from pathlib import Path; path = Path(\"race/scripts/race-f04-service-smoke.py\");
+  ast.parse(path.read_text(), filename=str(path))" && git diff --check
+cwd: .
+started: '2026-12-04T18:43:46.780569+00:00'
+duration_seconds: 28.688
+candidate:
+  revision: f1b8b7362b682c502c87a84ec258d9a8387b5a76
+  fingerprint: 6c711322b1c829557d49a5753812a9ffca2ba7a8e73e09b5615c150072dcdf86
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEF04/RACEF04-Q1-d30fbddd08f1.log
+log_sha256: 013d0b3a6631f20f6bd6de3ff5ef38d9f4fa0eaef90e28788a92898290c8fd96

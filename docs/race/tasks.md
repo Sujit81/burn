@@ -84,6 +84,8 @@ cargo +stable run --release --locked -p race-language-model --features flex,auto
 
 **RACEW029** covers **RACEF03**, the [bounded request scheduler](../../examples/race-language-model/src/scheduler.rs). It validates admissions, isolates completion and cancellation by slot generation, and retains each active request's verified model across reload.
 
+**RACEW030** covers **RACEF04**, the [loopback HTTP and SSE adapter](../../examples/race-language-model/src/service.rs). Build with `--features service` and use `serve --model <export>`. The [loopback verifier](../../race/scripts/race-f04-service-smoke.py) compares reports and streamed text with the CLI and exercises cross-token stops, request limits and slot reuse after disconnect.
+
 ## Keep the plan and trackers aligned
 
 | When | Update |

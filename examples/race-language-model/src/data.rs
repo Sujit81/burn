@@ -142,18 +142,14 @@ impl Tokenizer {
         Ok(tokens)
     }
 
-    pub(crate) fn decode_completion(&self, tokens: &[u32]) -> Result<String, Box<dyn Error>> {
-        let mut text = String::new();
-        for &id in tokens.iter().filter(|&&id| id != self.special_ids.eos) {
-            let word = self.vocabulary.get(id as usize).ok_or_else(|| {
-                format!("generated token ID {id} is outside the tokenizer vocabulary")
-            })?;
-            if !text.is_empty() {
-                text.push(' ');
-            }
-            text.push_str(word);
-        }
-        Ok(text)
+    /// Resolve the text of an already selected, non-EOS token.
+    pub(crate) fn completion_word(&self, id: u32) -> Result<&str, Box<dyn Error>> {
+        self.vocabulary
+            .get(id as usize)
+            .map(AsRef::as_ref)
+            .ok_or_else(|| {
+                format!("generated token ID {id} is outside the tokenizer vocabulary").into()
+            })
     }
 }
 

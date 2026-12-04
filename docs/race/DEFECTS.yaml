@@ -805,3 +805,48 @@ defects:
     refs:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEF03, rel: affects}
       - {file: WORK_LOG.yaml, id: RACEW029, rel: related}
+  - id: RACEDEF034
+    summary: The new optional service build needs registry sources that were absent from the local cache.
+    status: Verified
+    severity: Low
+    owner: main
+    reported_on: '2026-12-05'
+    affected_revision: f1b8b7362b682c502c87a84ec258d9a8387b5a76
+    environment:
+      backend: Plain Flex release with service feature
+    steps_to_reproduce:
+      - Enable the optional service dependency list and run cargo build --release --offline --locked -j 4 -p race-language-model --features service before warming the registry cache.
+    expected: Locked offline build finds all service dependencies locally.
+    observed: Cargo exits 101 while trying to download atomic-waker v1.1.2 in offline mode.
+    fix_ref: examples/race-language-model/Cargo.toml
+    verification:
+      - {ref: evidence/RACEF04/RACEF04-Q1-d30fbddd08f1.yaml, result: Passed}
+      - {ref: evidence/RACEF04/RACEF04-I1-74fb76a4ef8a.yaml, result: Passed}
+    resolution: Run one targeted online build with the locked service dependency graph to populate the cache, then repeat verification offline.
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEF04, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW030, rel: related}
+  - id: RACEDEF035
+    summary: A recoverable loopback listener descriptor error panics because Tokio timers are disabled.
+    status: Verified
+    severity: Medium
+    owner: main
+    reported_on: '2026-12-05'
+    affected_revision: f1b8b7362b682c502c87a84ec258d9a8387b5a76
+    environment:
+      backend: Release loopback Axum service
+    steps_to_reproduce:
+      - Start the service with a soft child-process file descriptor limit of 24 and observe a healthy endpoint.
+      - Hold 28 loopback connections open to trigger a recoverable listener resource error.
+    expected: The service retries after Axum's backoff and accepts requests after connections are closed.
+    observed: The initial release process exits 101 in Axum's listener error handler with a Tokio timers-disabled panic.
+    diagnosis: Axum's recovery sleeps on the Tokio timer driver, and the runtime builder only enabled its I/O driver.
+    fix_ref: examples/race-language-model/src/service.rs
+    regression_test: race/scripts/race-f04-service-smoke.py
+    verification:
+      - {ref: evidence/RACEF04/RACEF04-Q1-d7c7977773f1.yaml, result: Passed}
+      - {ref: evidence/RACEF04/RACEF04-I1-ee27b9ac0303.yaml, result: Passed}
+    resolution: Enable the Tokio timer driver and verify health after bounded descriptor pressure subsides.
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEF04, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW030, rel: related}

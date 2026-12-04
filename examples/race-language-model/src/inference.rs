@@ -1,15 +1,15 @@
-//! Checked logits and one-shot generation from verified Flex model bundles.
+//! Checked logits and generation from verified Flex model bundles.
 
 use burn::{
     serde::Serialize,
     tensor::{DType, Device, Int, Tensor, TensorData},
 };
 use rand::{RngExt, SeedableRng, rngs::StdRng};
-use std::{cmp::Ordering, error::Error, fs, path::Path};
+use std::{borrow::Cow, cmp::Ordering, error::Error, fs, mem, path::Path};
 
 use crate::{
     artifact::load_model_bundle,
-    cache::{SessionId, VerifiedRaceModel},
+    cache::{CacheError, PrefillError, SessionId, VerifiedRaceModel},
     config::{AttentionConfig, PaperBeta},
     data::{SpecialIds, Tokenizer},
     model::Decoder,
@@ -71,11 +71,12 @@ pub enum SamplingPolicy {
     },
 }
 
-/// The first terminal condition in EOS, token-limit and context-limit order.
+/// The first terminal condition in EOS, stop-sequence, token-limit and context-limit order.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(crate = "burn::serde", rename_all = "snake_case")]
 pub enum StopReason {
     Eos,
+    StopSequence,
     TokenLimit,
     ContextLimit,
 }
@@ -87,7 +88,9 @@ pub struct GenerationReport {
     pub mode: InferenceMode,
     pub manifest_sha256: String,
     pub tokenizer_sha256: String,
+    /// All sampled IDs, including EOS or the token that completed a stop sequence.
     pub generated_ids: Vec<u32>,
+    /// Generated text up to the first stop sequence, excluding the sequence itself.
     pub text: String,
     pub prompt_token_count: usize,
     pub stop_reason: StopReason,
@@ -105,60 +108,258 @@ pub fn generate_model_bundle(
     max_new_tokens: usize,
     policy: SamplingPolicy,
 ) -> Result<GenerationReport, Box<dyn Error>> {
+    let sampler = generation_sampler(max_new_tokens, policy)?;
+    let model = VerifiedRaceModel::load(directory)?;
+    let (mut cursor, tokens) =
+        GenerationCursor::with_sampler(&model, prompt, max_new_tokens, sampler, Vec::new())?;
+    let mut session = model.open_session(SessionId(0))?;
+    let stamp = session.stamp();
+    let mut logits = model.prefill(&mut session, &stamp, &tokens, BosPolicy::AsProvided)?;
+    loop {
+        match cursor.advance(logits, session.position())? {
+            GenerationStep::Continue {
+                token,
+                delta: _delta,
+            } => {
+                let stamp = session.stamp();
+                logits = model.decode_one(&mut session, &stamp, token)?;
+            }
+            GenerationStep::Done {
+                report,
+                delta: _delta,
+            } => return Ok(report),
+        }
+    }
+}
+
+fn generation_sampler(
+    max_new_tokens: usize,
+    policy: SamplingPolicy,
+) -> Result<Option<StochasticSampler>, Box<dyn Error>> {
     if max_new_tokens == 0 {
         return Err("max-new-tokens must be positive".into());
     }
-    let mut sampler = StochasticSampler::from_policy(policy)?;
-    let model = VerifiedRaceModel::load(directory)?;
-    let tokenizer = Tokenizer::parse(model.tokenizer_bytes())?;
-    let special_ids = tokenizer.special_ids();
-    let encoded;
-    let (tokens, bos) = match prompt {
-        GenerationPrompt::Tokens { ids, bos } => (ids, bos),
-        GenerationPrompt::Text(text) => {
-            encoded = tokenizer.encode_prompt(text)?;
-            (encoded.as_slice(), BosPolicy::AsProvided)
-        }
-    };
+    StochasticSampler::from_policy(policy)
+}
 
-    let mut session = model.open_session(SessionId(0))?;
-    let stamp = session.stamp();
-    let mut logits = model.prefill(&mut session, &stamp, tokens, bos)?;
-    let prompt_token_count = session.position();
-    let remaining_context = model.run_config().model.max_positions - prompt_token_count;
-    let mut generated_ids = Vec::new();
-    let stop_reason = if remaining_context == 0 {
-        StopReason::ContextLimit
-    } else {
-        loop {
-            let scores = logits.try_into_data()?.try_to_vec::<f32>()?;
-            let token = select_token(&scores, special_ids, sampler.as_mut())?;
-            generated_ids.push(token);
-            if token == special_ids.eos {
-                break StopReason::Eos;
-            }
-            if generated_ids.len() == max_new_tokens {
-                break StopReason::TokenLimit;
-            }
-            if generated_ids.len() == remaining_context {
-                break StopReason::ContextLimit;
-            }
-            let stamp = session.stamp();
-            logits = model.decode_one(&mut session, &stamp, token)?;
+pub(crate) enum GenerationStep {
+    Continue {
+        token: u32,
+        delta: String,
+    },
+    Done {
+        delta: String,
+        report: GenerationReport,
+    },
+}
+
+/// Request-local sampling and text state shared by one-shot and scheduled generation.
+pub(crate) struct GenerationCursor {
+    model: VerifiedRaceModel,
+    tokenizer: Tokenizer,
+    sampler: Option<StochasticSampler>,
+    max_new_tokens: usize,
+    prompt_token_count: usize,
+    generated_ids: Vec<u32>,
+    text: String,
+    stop_text: StopText,
+    finished: bool,
+}
+
+impl GenerationCursor {
+    /// Validate a request and return the encoded prompt ready for submission.
+    #[cfg(any(feature = "service", test))]
+    pub(crate) fn new(
+        model: &VerifiedRaceModel,
+        prompt: GenerationPrompt<'_>,
+        max_new_tokens: usize,
+        policy: SamplingPolicy,
+        stops: Vec<String>,
+    ) -> Result<(Self, Vec<u32>), Box<dyn Error>> {
+        let sampler = generation_sampler(max_new_tokens, policy)?;
+        Self::with_sampler(model, prompt, max_new_tokens, sampler, stops)
+    }
+
+    fn with_sampler(
+        model: &VerifiedRaceModel,
+        prompt: GenerationPrompt<'_>,
+        max_new_tokens: usize,
+        sampler: Option<StochasticSampler>,
+        stops: Vec<String>,
+    ) -> Result<(Self, Vec<u32>), Box<dyn Error>> {
+        let stop_text = StopText::new(stops)?;
+        let tokenizer = Tokenizer::parse(model.tokenizer_bytes())?;
+        let (tokens, bos_policy) = match prompt {
+            GenerationPrompt::Tokens { ids, bos } => (Cow::Borrowed(ids), bos),
+            GenerationPrompt::Text(text) => (
+                Cow::Owned(tokenizer.encode_prompt(text)?),
+                BosPolicy::AsProvided,
+            ),
+        };
+        let bos = tokenizer.special_ids().bos;
+        let prepend = bos_policy == BosPolicy::PrependIfMissing && tokens.first() != Some(&bos);
+        let prompt_token_count = tokens
+            .len()
+            .checked_add(usize::from(prepend))
+            .ok_or(PrefillError::Cache(CacheError::PositionOverflow))?;
+        let limit = model.run_config().model.max_positions;
+        if prompt_token_count > limit {
+            return Err(PrefillError::Cache(CacheError::PositionLimit {
+                end: prompt_token_count,
+                limit,
+            })
+            .into());
         }
-    };
-    let text = tokenizer.decode_completion(&generated_ids)?;
-    Ok(GenerationReport {
-        mode: model.run_config().attention.into(),
-        manifest_sha256: model.identity().manifest_sha256.clone(),
-        tokenizer_sha256: model.identity().tokenizer_sha256.clone(),
-        generated_ids,
-        text,
-        prompt_token_count,
-        stop_reason,
-        committed_position: session.position(),
-        logical_cache_bytes: model.layout().logical_bytes,
-    })
+        if prompt_token_count == 0 {
+            return Err(PrefillError::EmptyPrompt.into());
+        }
+        model.check_tokens(&tokens)?;
+        let mut tokens = tokens.into_owned();
+        if prepend {
+            tokens.insert(0, bos);
+        }
+
+        let cursor = Self {
+            model: model.clone(),
+            tokenizer,
+            sampler,
+            max_new_tokens,
+            prompt_token_count,
+            generated_ids: Vec::new(),
+            text: String::new(),
+            stop_text,
+            finished: false,
+        };
+        Ok((cursor, tokens))
+    }
+
+    /// Sample from final-prompt or post-decode logits. A terminal token is never sent to decode.
+    pub(crate) fn advance(
+        &mut self,
+        logits: Tensor<2>,
+        committed_position: usize,
+    ) -> Result<GenerationStep, Box<dyn Error>> {
+        if self.finished {
+            return Err("generation has already finished".into());
+        }
+        if committed_position != self.prompt_token_count + self.generated_ids.len() {
+            return Err("generation logits do not match the committed token position".into());
+        }
+        let limit = self.model.run_config().model.max_positions;
+        if committed_position == limit {
+            return Ok(self.finish(String::new(), StopReason::ContextLimit, committed_position));
+        }
+
+        let special_ids = self.tokenizer.special_ids();
+        let scores = logits.try_into_data()?.try_to_vec::<f32>()?;
+        let token = select_token(&scores, special_ids, self.sampler.as_mut())?;
+        let (delta, reason) = if token == special_ids.eos {
+            (String::new(), Some(StopReason::Eos))
+        } else {
+            let word = self.tokenizer.completion_word(token)?;
+            let (delta, matched) = self.stop_text.push(word, !self.generated_ids.is_empty());
+            let reason = if matched {
+                Some(StopReason::StopSequence)
+            } else if self.generated_ids.len() + 1 == self.max_new_tokens {
+                Some(StopReason::TokenLimit)
+            } else if committed_position + 1 == limit {
+                Some(StopReason::ContextLimit)
+            } else {
+                None
+            };
+            (delta, reason)
+        };
+        self.generated_ids.push(token);
+        match reason {
+            Some(reason) => Ok(self.finish(delta, reason, committed_position)),
+            None => {
+                self.text.push_str(&delta);
+                Ok(GenerationStep::Continue { token, delta })
+            }
+        }
+    }
+
+    fn finish(
+        &mut self,
+        mut delta: String,
+        stop_reason: StopReason,
+        committed_position: usize,
+    ) -> GenerationStep {
+        // A complete match has already discarded its suffix. Other endings release it.
+        delta.push_str(&mem::take(&mut self.stop_text.pending));
+        self.text.push_str(&delta);
+        self.finished = true;
+        GenerationStep::Done {
+            delta,
+            report: GenerationReport {
+                mode: self.model.run_config().attention.into(),
+                manifest_sha256: self.model.identity().manifest_sha256.clone(),
+                tokenizer_sha256: self.model.identity().tokenizer_sha256.clone(),
+                generated_ids: mem::take(&mut self.generated_ids),
+                text: mem::take(&mut self.text),
+                prompt_token_count: self.prompt_token_count,
+                stop_reason,
+                committed_position,
+                logical_cache_bytes: self.model.layout().logical_bytes,
+            },
+        }
+    }
+}
+
+struct StopText {
+    stops: Vec<String>,
+    max_stop_bytes: usize,
+    pending: String,
+}
+
+impl StopText {
+    fn new(stops: Vec<String>) -> Result<Self, Box<dyn Error>> {
+        if stops.iter().any(String::is_empty) {
+            return Err("stop sequences must be nonempty".into());
+        }
+        let max_stop_bytes = stops.iter().map(String::len).max().unwrap_or(0);
+        Ok(Self {
+            stops,
+            max_stop_bytes,
+            pending: String::new(),
+        })
+    }
+
+    fn push(&mut self, word: &str, separator: bool) -> (String, bool) {
+        if separator {
+            self.pending.push(' ');
+        }
+        self.pending.push_str(word);
+
+        // Stop on the first decoding step with a complete match, at the earliest matching byte.
+        if let Some(start) = self
+            .stops
+            .iter()
+            .filter_map(|stop| self.pending.find(stop))
+            .min()
+        {
+            self.pending.truncate(start);
+            return (mem::take(&mut self.pending), true);
+        }
+
+        // A future match can only start in the longest suffix that is a proper stop prefix.
+        // Use character boundaries both when retaining the suffix and when emitting it later.
+        let keep_from = self
+            .pending
+            .char_indices()
+            .rev()
+            .map(|(start, _)| start)
+            .take_while(|&start| self.pending.len() - start < self.max_stop_bytes)
+            .filter(|&start| {
+                self.stops
+                    .iter()
+                    .any(|stop| stop.starts_with(&self.pending[start..]))
+            })
+            .last()
+            .unwrap_or(self.pending.len());
+        let suffix = self.pending.split_off(keep_from);
+        (mem::replace(&mut self.pending, suffix), false)
+    }
 }
 
 struct StochasticSampler {
@@ -761,6 +962,99 @@ mod tests {
         assert!(eos.text.is_empty());
         assert_eq!(eos.stop_reason, StopReason::Eos);
         assert_eq!(eos.committed_position, 7);
+    }
+
+    #[test]
+    fn stop_text_holds_cross_word_prefixes_until_they_resolve() {
+        let mut text = StopText::new(vec![" red blue".into(), " red black".into()]).unwrap();
+        assert_eq!(text.push("bright", false), ("bright".into(), false));
+        assert_eq!(text.push("red", true), (String::new(), false));
+        assert_eq!(text.push("blue", true), (String::new(), true));
+        assert!(text.pending.is_empty());
+    }
+
+    #[test]
+    fn stop_text_preserves_utf8_and_truncates_at_the_earliest_complete_match() {
+        let mut text = StopText::new(vec!["glé".into(), "é glé".into()]).unwrap();
+        assert_eq!(text.push("café", false), ("caf".into(), false));
+        assert_eq!(text.push("noir", true), ("é noir".into(), false));
+        assert_eq!(text.push("café", true), (" caf".into(), false));
+        assert_eq!(text.push("glé", true), (String::new(), true));
+        assert!(text.pending.is_empty());
+    }
+
+    #[test]
+    fn cursor_excludes_prompt_from_stops_and_preserves_terminal_order() {
+        let scratch = Scratch::create("f04");
+        let device = Device::flex();
+        let source = Decoder::init(&model_config(), &device, 23, 56).unwrap();
+        let directory = scratch.0.join("cursor");
+        save_model_bundle(
+            &directory,
+            &source,
+            include_bytes!("../fixtures/tokenizer.json"),
+        )
+        .unwrap();
+        let model = VerifiedRaceModel::load(&directory).unwrap();
+        let new_cursor = |prompt, budget| {
+            GenerationCursor::new(
+                &model,
+                GenerationPrompt::Text(prompt),
+                budget,
+                SamplingPolicy::Greedy,
+                vec!["red blue".into()],
+            )
+            .unwrap()
+        };
+        let logits = |id| {
+            let mut scores = vec![0.0f32; 64];
+            scores[id] = 1.0;
+            Tensor::from_data(TensorData::new(scores, [1, 64]), &device)
+        };
+
+        // The prompt already contains the marker. The generated match lands on both budgets.
+        let (mut cursor, prompt) = new_cursor("red blue red blue red", 2);
+        assert_eq!(prompt, [1, 3, 4, 3, 4, 3]);
+        let GenerationStep::Continue { token, delta } = cursor.advance(logits(3), 6).unwrap()
+        else {
+            panic!("generation stopped before the marker was complete");
+        };
+        assert_eq!(token, 3);
+        assert!(delta.is_empty());
+        let GenerationStep::Done { delta, report } = cursor.advance(logits(4), 7).unwrap() else {
+            panic!("generation continued after a complete stop marker");
+        };
+        assert_eq!(report.stop_reason, StopReason::StopSequence);
+        assert_eq!(report.generated_ids, [3, 4]);
+        assert_eq!(report.committed_position, 7);
+        assert!(delta.is_empty() && report.text.is_empty());
+
+        let (mut cursor, _) = new_cursor("red blue red blue red", 2);
+        assert!(matches!(
+            cursor.advance(logits(3), 6).unwrap(),
+            GenerationStep::Continue { delta, .. } if delta.is_empty()
+        ));
+        let GenerationStep::Done { delta, report } = cursor.advance(logits(2), 7).unwrap() else {
+            panic!("generation continued after EOS");
+        };
+        assert_eq!(report.stop_reason, StopReason::Eos);
+        assert_eq!(report.generated_ids, [3, 2]);
+        assert_eq!(report.committed_position, 7);
+        assert_eq!(delta, "red");
+        assert_eq!(report.text, "red");
+
+        for (budget, reason) in [(1, StopReason::TokenLimit), (2, StopReason::ContextLimit)] {
+            let (mut cursor, _) = new_cursor("red blue red blue red blue", budget);
+            let GenerationStep::Done { delta, report } = cursor.advance(logits(3), 7).unwrap()
+            else {
+                panic!("generation continued past its budget");
+            };
+            assert_eq!(report.stop_reason, reason);
+            assert_eq!(report.generated_ids, [3]);
+            assert_eq!(report.committed_position, 7);
+            assert_eq!(delta, "red");
+            assert_eq!(report.text, "red");
+        }
     }
 
     #[cfg(feature = "autodiff")]

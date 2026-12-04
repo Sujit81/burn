@@ -564,3 +564,20 @@ decisions:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEF03, rel: governs}
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEF04, rel: related}
       - {file: WORK_LOG.yaml, id: RACEW029, rel: related}
+  - id: RACEDEC032
+    status: Accepted
+    level: Routine
+    title: Share generation semantics across a bounded loopback service and CLI
+    decision: Put the HTTP adapter behind an optional service feature using the versions of Axum and Tokio already locked by Burn. Drive both output modes through the shared generation cursor and the HTTP worker through the verified scheduler. Bound ingress and stream buffers, and retain an undecided UTF-8 suffix until a stop prefix resolves.
+    rationale: The CLI and service need the same tokenizer, sampler, consumed cursor and report semantics. A slow or disconnected stream must not block dispatch for other sessions.
+    alternatives:
+      - Start a separate blocking generation loop for each HTTP request.
+      - Publish each decoded word immediately, including a possible stop prefix.
+    consequences: The adapter listens only on loopback. Streaming reconstructs the same text as the JSON response. Stop strings truncate emitted text, while the report accounts for the sampled token that completed the stop.
+    sources:
+      - race_feasabilty.md#103-decode-and-stream-tokens
+      - race_feasabilty.md#107-service-adapter-and-runtime-acceptance
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEF04, rel: governs}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEF05, rel: related}
+      - {file: WORK_LOG.yaml, id: RACEW030, rel: related}

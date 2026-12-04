@@ -1,0 +1,29 @@
+schema_version: 1
+requirement_id: RACEF04
+stage: I1
+argv:
+- bash
+- -euc
+- cargo +stable build --release --offline --locked -p race-language-model --features
+  flex,autodiff && cp target/release/race-language-model target/race-f04-training-bin
+  && cargo +stable build --release --offline --locked -p race-language-model --features
+  service && cp target/release/race-language-model target/race-f04-service-bin &&
+  cargo +stable test --release --offline --locked -p race-language-model --features
+  service --lib -- --test-threads=4 && python3 -B race/scripts/race-f04-service-smoke.py
+  target/race-f04-training-bin target/race-f04-service-bin
+cwd: .
+started: '2026-12-04T18:45:20.610477+00:00'
+duration_seconds: 15.658
+candidate:
+  revision: f1b8b7362b682c502c87a84ec258d9a8387b5a76
+  fingerprint: 6c711322b1c829557d49a5753812a9ffca2ba7a8e73e09b5615c150072dcdf86
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEF04/RACEF04-I1-74fb76a4ef8a.log
+log_sha256: 67745ba466fa88b23e5c084059aff7a4f4e3a1f1eefd83309d3474d0ee4428e7

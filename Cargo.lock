@@ -8725,12 +8725,15 @@ dependencies = [
 name = "race-language-model"
 version = "0.23.0-pre.2"
 dependencies = [
+ "axum",
  "burn",
  "burn-pack",
  "clap",
+ "futures-util",
  "rand 0.10.3",
  "serde_json",
  "sha2 0.10.9",
+ "tokio",
 ]
 
 [[package]]

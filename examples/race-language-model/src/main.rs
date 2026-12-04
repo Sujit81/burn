@@ -183,6 +183,25 @@ enum Command {
         #[arg(long)]
         prepend_bos: bool,
     },
+    /// Serve scheduled RACE generation on loopback.
+    #[cfg(feature = "service")]
+    Serve {
+        /// Directory containing a complete RACE model export.
+        #[arg(long, value_name = "DIR")]
+        model: PathBuf,
+        /// Loopback address. Use port zero to select an unused port.
+        #[arg(long, default_value = "127.0.0.1:3000")]
+        listen: std::net::SocketAddr,
+        /// Maximum number of admitted requests.
+        #[arg(long, default_value_t = 8)]
+        max_sessions: usize,
+        /// Number of HTTP requests waiting for slot admission.
+        #[arg(long, default_value_t = 8)]
+        queue_capacity: usize,
+        /// Number of buffered SSE events per request.
+        #[arg(long, default_value_t = 4)]
+        stream_capacity: usize,
+    },
     /// Initialize a compatible RACE bundle from the shared weights of an Exact export.
     InitFromExact {
         /// Directory containing a verified model-only Exact export.
@@ -436,6 +455,26 @@ fn run(args: Args) -> Result<String, Box<dyn Error>> {
             let report = generate_model_bundle(&model, prompt, max_new_tokens, policy)?;
             Ok(serde_json::to_string(&report)?)
         }
+        #[cfg(feature = "service")]
+        Some(Command::Serve {
+            model,
+            listen,
+            max_sessions,
+            queue_capacity,
+            stream_capacity,
+        }) => {
+            use race_language_model::service::{ServiceLimits, serve};
+            serve(
+                &model,
+                listen,
+                ServiceLimits {
+                    max_sessions,
+                    queue_capacity,
+                    stream_capacity,
+                },
+            )?;
+            Ok(String::new())
+        }
         Some(Command::InitFromExact {
             source,
             config,
@@ -457,7 +496,9 @@ fn run(args: Args) -> Result<String, Box<dyn Error>> {
 fn main() -> ExitCode {
     match run(Args::parse()) {
         Ok(output) => {
-            println!("{output}");
+            if !output.is_empty() {
+                println!("{output}");
+            }
             ExitCode::SUCCESS
         }
         Err(error) => {
