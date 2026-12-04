@@ -581,3 +581,21 @@ decisions:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEF04, rel: governs}
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEF05, rel: related}
       - {file: WORK_LOG.yaml, id: RACEW030, rel: related}
+  - id: RACEDEC033
+    status: Accepted
+    level: Routine
+    title: Separate loopback serving measurements from the Exact cache comparison
+    decision: Measure client-observed SSE latency and aggregate throughput by request mix on the fixed PaperRatio service. Separately time warmed in-process Exact and RACE cache APIs using sequential forced tokens and exports whose shared weights match. Record server process RSS and logical cache bytes as separate quantities.
+    rationale: HTTP serving includes admission, scheduling, text emission and client overhead. The in-process Exact comparator uses the current composed Flex cache and different prefill projection work. Separate observations preserve what each measure means.
+    alternatives:
+      - Attribute the loopback and in-process timing differences to the attention algorithm alone.
+      - Treat logical cache payload as measured peak memory.
+    consequences: Report actual configuration, sample counts, warmup, context limits and implementation routes. Small local fixtures establish a repeatable baseline for later benchmarks and leave target-device and quality claims to their own gates.
+    sources:
+      - race_feasabilty.md#107-service-adapter-and-runtime-acceptance
+      - race_feasabilty.md#11-kernel-engineering-details-and-capacity-model
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEF05, rel: governs}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEG03, rel: related}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI02, rel: related}
+      - {file: WORK_LOG.yaml, id: RACEW031, rel: related}

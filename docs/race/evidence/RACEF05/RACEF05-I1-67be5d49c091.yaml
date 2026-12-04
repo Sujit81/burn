@@ -1,0 +1,30 @@
+schema_version: 1
+requirement_id: RACEF05
+stage: I1
+argv:
+- bash
+- -euc
+- cargo +stable build --release --offline --locked -p race-language-model --features
+  flex,autodiff && cp target/release/race-language-model target/race-f05-training-bin
+  && cargo +stable build --release --offline --locked -p race-language-model --features
+  service && cp target/release/race-language-model target/race-f05-service-bin &&
+  cargo +stable build --release --offline --locked -p race-language-model --features
+  flex --example cache-comparator-bench && python3 -B race/scripts/race-f05-serving-bench.py
+  target/race-f05-training-bin target/race-f05-service-bin target/release/examples/cache-comparator-bench
+  --output target/race-f05-serving.yaml --rounds 24 && sha256sum target/race-f05-serving.yaml
+cwd: .
+started: '2026-12-04T18:58:23.013062+00:00'
+duration_seconds: 1.97
+candidate:
+  revision: 62ff86e0a653387c4a12575b94896935d7e426e3
+  fingerprint: 3886b23a8ab4fd8c31581954ec83c2f29a0a33fd3abf0e01717892057ce5f114
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEF05/RACEF05-I1-67be5d49c091.log
+log_sha256: cabd93fdfdb5c775260d54847857d95806e6c7598681b8a197a0f5475943d835

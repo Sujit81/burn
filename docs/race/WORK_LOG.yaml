@@ -3371,3 +3371,107 @@ cards:
             date: '2026-12-05'
             summary: Closed after independent review and acceptance checks.
             fingerprint: 85bc651e46cfc3e6387bc4957941ce253feadf8f2f8cd71be94f369cfd1862b3
+  - id: RACEW031
+    requirement_id: RACEF05
+    owner: main
+    base_revision: 62ff86e0a653387c4a12575b94896935d7e426e3
+    brief:
+      goal: Measure the verified RACE loopback service under documented request mixes and compare fixed-cache in-process
+        decode with matched-weight Exact.
+      context: dev/01_race at 62ff86e0a. Brief refreshed from current sources.
+      inputs:
+        - docs/race/race_feasabilty.md#107-service-adapter-and-runtime-acceptance
+        - examples/race-language-model/src/service.rs
+        - examples/race-language-model/src/exact_cache.rs
+        - examples/race-language-model/src/cache.rs
+        - examples/race-language-model/src/transfer.rs
+        - race/scripts/race-f04-service-smoke.py
+      scope:
+        - race/scripts/race-f05-serving-bench.py
+        - examples/race-language-model/examples/race-cache-bench.rs
+        - examples/race-language-model/Cargo.toml
+      acceptance: Record p50/p95 first-token, inter-token and finish latencies, actual token and request counts, aggregate
+        wall throughput and peak process RSS by request mix. Report logical cache payload separately, and warmed in-process
+        Exact and RACE measurements on shared weights with clear boundaries and backend limitations.
+      constraints: Use loopback only, release/offline/locked and the full four-worker CPU quota. Warm outside measurements,
+        validate metrics and context accounting, keep runtime RSS separate from logical cache bytes, and make no target-device
+        or model-quality claims from this small smoke geometry. Store reviewed benchmark results in docs/race.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEF05
+        rel: related
+      - file: STATE.yaml
+        id: RACEST097
+        rel: related
+      - {file: DECISIONS.yaml, id: RACEDEC033, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF036, rel: related}
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-05'
+            summary: Implemented warmed direct Exact/RACE comparator and loopback serving workload driver. Two-round smoke validated
+              three mixes, 18 HTTP 200 replies, transfer lineage, cache bytes and all requested metrics.
+            findings:
+              - RACEDEF036
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Scoped Rust format, strict release service+AD and Flex Clippy including example, no-default release check and
+              Python driver syntax.
+            receipt: docs/race/evidence/RACEF05/RACEF05-Q1-461e0945749a.yaml
+          - stage: U1
+            result: Passed
+            actor: runner
+            date: '2026-12-05'
+            summary: 108 service+autodiff package tests and the comparator nearest-rank unit test passed; no drift.
+            receipt: docs/race/evidence/RACEF05/RACEF05-U1-a2aa400d1822.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Produce matched native Exact and RACE exports, measure three warmed loopback mixes and paired direct latencies,
+              validate and hash the YAML result on four effective CPU workers.
+            receipt: docs/race/evidence/RACEF05/RACEF05-I1-67be5d49c091.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-05'
+            summary: Independently verified exact release receipts, raw YAML/binary digests and samples, replayed two rounds in
+              all mixes and verified terminal EOS timestamp accounting. No findings.
+            fingerprint: 3886b23a8ab4fd8c31581954ec83c2f29a0a33fd3abf0e01717892057ce5f114
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: RV2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Closed after independent review and acceptance checks.
+            fingerprint: 3886b23a8ab4fd8c31581954ec83c2f29a0a33fd3abf0e01717892057ce5f114

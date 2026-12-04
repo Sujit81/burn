@@ -1,0 +1,457 @@
+schema_version: 1
+fixture:
+  model:
+    width: 64
+    heads: 4
+    kv_heads: 4
+    head_dim: 16
+    layers: 2
+    ffn_width: 128
+    vocab_size: 64
+    max_positions: 64
+    rotary_dim: 16
+    rotary_base: 10000.0
+  training:
+    split_seed: 17
+    window: 4
+    epochs: 1
+    batch_size: 8
+    accumulation_steps: 4
+    data_seed: 29
+    weight_seed: 42
+    prepared_manifest_sha256: 8f1789ad17b7cdb9cec52b9fccac26785f2b550fc9a401bc6853877507dfdbe4
+  tokenizer_sha256: 36e964dea87ecbc7ffc0e94098e87581eb1d7068278260fe182330290ad7c61b
+  initialization:
+    kind: from_exact
+    source_manifest_sha256: 2a5d70a356376395deb2cb447325e37a21684e07ddaa6f89f3075a328db69a77
+    source_model_sha256: d4e39fc0cf605b2ab61f73c142ee6764b82891b0fcd4acfc327ef2ef754ba1b7
+    plane_seed: 99
+  shared_projection_probe:
+    layers: 2
+    tokens: 3
+    start_position: 2
+    qkv_shape:
+    - 1
+    - 4
+    - 3
+    - 16
+    output_shape:
+    - 1
+    - 3
+    - 64
+    bitwise_equal: true
+  mapped_tensors:
+    count: 19
+    dtype: f32
+    layout: row_major
+  exact:
+    manifest_sha256: 2a5d70a356376395deb2cb447325e37a21684e07ddaa6f89f3075a328db69a77
+    config_sha256: a5d05ce9aa5925a497c1104a94cc047d3ad8e2f7446ec8d2260a146b9ebefe63
+    model_sha256: d4e39fc0cf605b2ab61f73c142ee6764b82891b0fcd4acfc327ef2ef754ba1b7
+    attention:
+      mode: exact
+    logical_cache_bytes: 65536
+  race:
+    manifest_sha256: e6d7ddb7067800d516e9600edc2d2171b36ae2ce0dde0331a7cacfdb803ae2bc
+    config_sha256: e715ad07044e269a3060aa051b8b6bd4e9cef8fdce8648bdb6d20c6d6a680b0d
+    model_sha256: 89d981e075942e83fe83a6988a09beed793a46ac47db548c4f85beca77174a90
+    attention:
+      mode: race_paper_ratio
+      semantics_version: 1
+      tables: 3
+      planes_per_table: 3
+      beta:
+        kind: fixed
+    logical_cache_bytes: 13056
+execution:
+  backend: flex
+  dtype: f32
+  worker_count: 4
+  http_transport: loopback SSE
+  platform: Linux-6.18.64-x86_64-with-glibc2.41
+  available_affinity_cpus: 5
+  cgroup_cpu_max: 400000 100000
+  cgroup_memory_max: '34359738368'
+  binary_sha256:
+    training: 34d27a70ea0bcdd9a000c9ff3ed17c18300f7b009b29223f5c944241107c1c17
+    service: 5aa858eaa484797e6267c9733e0081d90267c6c39331f5c0442ad416abbc763f
+    comparator: 0a5293b1df1acb225dca712bfb5daf5b49a9c66676ebac204fbb9a3317932c15
+method:
+  scope: Descriptive results for this small Flex smoke model and loopback host.
+  prompt: Verified BOS followed by cyclic repetition of each lane's recorded pattern
+    to its prompt length.
+  first_token: Monotonic client time just before request send to the first complete
+    SSE frame corresponding to an emitted token. TCP is preconnected.
+  inter_token: Successive complete SSE frames corresponding to emitted tokens. Deltas
+    contain text only. The terminal report carries all IDs and its frame is timed
+    for the final emitted token, including EOS.
+  finish: Request send to the complete terminal SSE frame. Reads through EOF verify
+    completion outside this timestamp.
+  concurrent_wall: Sum of each measured round's earliest send to latest terminal arrival;
+    excludes warmup, setup and inter-round gaps.
+  throughput: Offered concurrent client load over the summed active-round wall. The
+    driver does not collect scheduler batch occupancy telemetry.
+  http_completion: Only HTTP 200 responses with a successful verified SSE terminal
+    event are counted. Any HTTP, service or verification failure aborts the run.
+  latency_percentiles: Nearest rank over pooled event samples in each mix. Warm round
+    excluded.
+  memory: Linux server-process VmRSS sampled after warmup and during measured rounds.
+    VmHWM includes startup and warmup. RSS includes allocator and workspace; Python
+    client and comparator memory are outside the service PID.
+  memory_poll_interval_ms: 10.0
+  logical_cache: Sum of independently reported persistent summary bytes for one round.
+    It is distinct from process memory and does not assert simultaneous slot residency.
+  direct_comparator: In-process warmed cached Exact and RACE on the matched native
+    exports, with boundaries reported by the comparator.
+serving:
+- mix: short_solo
+  requests_per_round: 1
+  request_specifications:
+  - prompt_tokens: 8
+    max_new_tokens: 8
+    prompt_pattern_ids:
+    - 3
+    - 4
+    - 5
+    - 6
+    temperature: 0.9
+    top_k: 16
+    seed: 41
+  warm_requests_excluded: 1
+  measured_rounds: 24
+  http_200_responses: 24
+  completed_requests: 24
+  emitted_tokens: 192
+  stop_counts:
+    token_limit: 24
+  latency_ms:
+    first_token:
+      samples: 24
+      p50: 0.387878
+      p95: 0.614436
+    inter_token:
+      samples: 168
+      p50: 0.094631
+      p95: 0.149673
+    finish:
+      samples: 24
+      p50: 1.084145
+      p95: 1.399305
+  concurrent_wall_seconds: 0.027602269
+  throughput:
+    emitted_tokens_per_second: 6955.949889
+    requests_per_second: 869.493736
+  server_memory_kib:
+    after_warmup:
+      VmHWM: 8112
+      VmRSS: 8112
+    end_of_measurement:
+      VmHWM: 8364
+      VmRSS: 8364
+    peak_sampled_VmRSS: 8364
+    process_VmHWM: 8364
+    samples: 5
+  logical_cache_bytes:
+    per_request: 13056
+    sum_reported_per_round: 13056
+- mix: heterogeneous_four_way
+  requests_per_round: 4
+  request_specifications:
+  - prompt_tokens: 8
+    max_new_tokens: 8
+    prompt_pattern_ids:
+    - 3
+    - 4
+    - 5
+    - 6
+    temperature: 0.9
+    top_k: 16
+    seed: 41
+  - prompt_tokens: 13
+    max_new_tokens: 12
+    prompt_pattern_ids:
+    - 7
+    - 8
+    - 9
+    - 10
+    temperature: 0.9
+    top_k: 16
+    seed: 43
+  - prompt_tokens: 18
+    max_new_tokens: 16
+    prompt_pattern_ids:
+    - 11
+    - 12
+    - 13
+    - 14
+    temperature: 0.9
+    top_k: 16
+    seed: 47
+  - prompt_tokens: 23
+    max_new_tokens: 20
+    prompt_pattern_ids:
+    - 15
+    - 16
+    - 17
+    - 18
+    temperature: 0.9
+    top_k: 16
+    seed: 53
+  warm_requests_excluded: 4
+  measured_rounds: 24
+  http_200_responses: 96
+  completed_requests: 96
+  emitted_tokens: 1344
+  stop_counts:
+    token_limit: 96
+  latency_ms:
+    first_token:
+      samples: 96
+      p50: 1.984717
+      p95: 2.566774
+    inter_token:
+      samples: 1248
+      p50: 0.199117
+      p95: 0.425875
+    finish:
+      samples: 96
+      p50: 4.951637
+      p95: 7.149382
+  concurrent_wall_seconds: 0.142731675
+  throughput:
+    emitted_tokens_per_second: 9416.270075
+    requests_per_second: 672.59072
+  server_memory_kib:
+    after_warmup:
+      VmHWM: 8776
+      VmRSS: 8076
+    end_of_measurement:
+      VmHWM: 10112
+      VmRSS: 9004
+    peak_sampled_VmRSS: 9928
+    process_VmHWM: 10112
+    samples: 17
+  logical_cache_bytes:
+    per_request: 13056
+    sum_reported_per_round: 52224
+- mix: near_context_four_way
+  requests_per_round: 4
+  request_specifications:
+  - prompt_tokens: 44
+    max_new_tokens: 12
+    prompt_pattern_ids:
+    - 3
+    - 4
+    - 5
+    - 6
+    temperature: 0.9
+    top_k: 16
+    seed: 41
+  - prompt_tokens: 49
+    max_new_tokens: 16
+    prompt_pattern_ids:
+    - 7
+    - 8
+    - 9
+    - 10
+    temperature: 0.9
+    top_k: 16
+    seed: 43
+  - prompt_tokens: 53
+    max_new_tokens: 16
+    prompt_pattern_ids:
+    - 11
+    - 12
+    - 13
+    - 14
+    temperature: 0.9
+    top_k: 16
+    seed: 47
+  - prompt_tokens: 59
+    max_new_tokens: 12
+    prompt_pattern_ids:
+    - 15
+    - 16
+    - 17
+    - 18
+    temperature: 0.9
+    top_k: 16
+    seed: 53
+  warm_requests_excluded: 4
+  measured_rounds: 24
+  http_200_responses: 96
+  completed_requests: 96
+  emitted_tokens: 1032
+  stop_counts:
+    context_limit: 72
+    token_limit: 24
+  latency_ms:
+    first_token:
+      samples: 96
+      p50: 3.776156
+      p95: 4.713653
+    inter_token:
+      samples: 936
+      p50: 0.204725
+      p95: 0.50327
+    finish:
+      samples: 96
+      p50: 6.195525
+      p95: 7.508887
+  concurrent_wall_seconds: 0.164171931
+  throughput:
+    emitted_tokens_per_second: 6286.09284
+    requests_per_second: 584.752822
+  server_memory_kib:
+    after_warmup:
+      VmHWM: 11468
+      VmRSS: 8744
+    end_of_measurement:
+      VmHWM: 14288
+      VmRSS: 11700
+    peak_sampled_VmRSS: 14380
+    process_VmHWM: 14380
+    samples: 19
+  logical_cache_bytes:
+    per_request: 13056
+    sum_reported_per_round: 52224
+direct_comparator:
+  backend: flex
+  decode_steps: 4
+  dtype: f32
+  exact:
+    attention:
+      mode: exact
+    cache_implementation: Fixed-capacity K/V with composed Flex attention over capacity
+      and possible full-buffer copy-on-write during staging.
+    config_sha256: a5d05ce9aa5925a497c1104a94cc047d3ad8e2f7446ec8d2260a146b9ebefe63
+    logical_cache_bytes: 65536
+    manifest_sha256: 2a5d70a356376395deb2cb447325e37a21684e07ddaa6f89f3075a328db69a77
+    model_sha256: d4e39fc0cf605b2ab61f73c142ee6764b82891b0fcd4acfc327ef2ef754ba1b7
+    prefill_logit_rows: all_appended_rows
+  latency_unit: microseconds
+  measured_repetitions: 32
+  measurements:
+  - exact:
+      decode_one:
+        p50: 51.11600000000001
+        p95: 85.788
+        samples: 128
+      prefill:
+        p50: 71.406
+        p95: 119.178
+        samples: 32
+    prompt_tokens: 4
+    race:
+      decode_one:
+        p50: 67.331
+        p95: 109.823
+        samples: 128
+      prefill:
+        p50: 98.497
+        p95: 181.481
+        samples: 32
+  - exact:
+      decode_one:
+        p50: 51.547
+        p95: 99.478
+        samples: 128
+      prefill:
+        p50: 146.148
+        p95: 368.108
+        samples: 32
+    prompt_tokens: 16
+    race:
+      decode_one:
+        p50: 68.14099999999999
+        p95: 111.306
+        samples: 128
+      prefill:
+        p50: 368.029
+        p95: 468.028
+        samples: 32
+  - exact:
+      decode_one:
+        p50: 51.607
+        p95: 77.866
+        samples: 128
+      prefill:
+        p50: 223.773
+        p95: 349.44
+        samples: 32
+    prompt_tokens: 32
+    race:
+      decode_one:
+        p50: 68.622
+        p95: 121.441
+        samples: 128
+      prefill:
+        p50: 578.1220000000001
+        p95: 782.696
+        samples: 32
+  - exact:
+      decode_one:
+        p50: 51.667
+        p95: 96.313
+        samples: 128
+      prefill:
+        p50: 357.593
+        p95: 452.033
+        samples: 32
+    prompt_tokens: 56
+    race:
+      decode_one:
+        p50: 69.26400000000001
+        p95: 117.475
+        samples: 128
+      prefill:
+        p50: 933.351
+        p95: 4771.058
+        samples: 32
+  model:
+    ffn_width: 128
+    head_dim: 16
+    heads: 4
+    kv_heads: 4
+    layers: 2
+    max_positions: 64
+    rotary_base: 10000.0
+    rotary_dim: 16
+    vocab_size: 64
+    width: 64
+  percentile_method: nearest_rank
+  race:
+    attention:
+      beta:
+        kind: fixed
+      mode: race_paper_ratio
+      planes_per_table: 3
+      semantics_version: 1
+      tables: 3
+    cache_implementation: Fixed-size mass and weighted-value summaries with the Flex
+      reference readout.
+    config_sha256: e715ad07044e269a3060aa051b8b6bd4e9cef8fdce8648bdb6d20c6d6a680b0d
+    initialization:
+      kind: from_exact
+      plane_seed: 99
+      source_manifest_sha256: 2a5d70a356376395deb2cb447325e37a21684e07ddaa6f89f3075a328db69a77
+      source_model_sha256: d4e39fc0cf605b2ab61f73c142ee6764b82891b0fcd4acfc327ef2ef754ba1b7
+    logical_cache_bytes: 13056
+    manifest_sha256: e6d7ddb7067800d516e9600edc2d2171b36ae2ce0dde0331a7cacfdb803ae2bc
+    model_sha256: 89d981e075942e83fe83a6988a09beed793a46ac47db548c4f85beca77174a90
+    prefill_logit_rows: last_prompt_row
+  schema_version: 1
+  timing_boundary: Checked append through returned logits after session allocation,
+    without sampling or extra host readback.
+  token_ids:
+    bos: 1
+    forced_decode:
+    - 3
+    - 4
+    - 3
+    - 4
+    prompt_cycle:
+    - 3
+    - 4
+  tokenizer_sha256: 36e964dea87ecbc7ffc0e94098e87581eb1d7068278260fe182330290ad7c61b
+  warmup_repetitions: 4

@@ -24,13 +24,13 @@ current:
   branch: dev/01_race
   baseline_revision: 656169cb1
   phase: F
-  status: Active
+  status: Phase F verified
   refs:
     - file: STATE.yaml
-      id: RACEST096
+      id: RACEST099
       rel: head
     - file: IMPLEMENTATION_TRACKER.yaml
-      id: RACEF05
+      id: RACEG01
       rel: next
 trail:
   - id: RACEST001
@@ -1386,3 +1386,47 @@ trail:
       - {file: DECISIONS.yaml, id: RACEDEC032, rel: related}
       - {file: DEFECTS.yaml, id: RACEDEF034, rel: related}
       - {file: DEFECTS.yaml, id: RACEDEF035, rel: related}
+  - id: RACEST097
+    date: '2026-12-05'
+    status: Active
+    summary: Opened RACEW031 for measure serving workloads and cached compute on the sequential branch.
+    changes:
+      - requirement_id: RACEF05
+        status: In progress
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW031
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEF05
+        rel: records
+  - id: RACEST098
+    date: '2026-12-05'
+    status: Active
+    summary: Implemented RACEF05 and recorded its artifacts.
+    changes:
+      - requirement_id: RACEF05
+        status: Implemented
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW031
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEF05
+        rel: records
+  - id: RACEST099
+    date: '2026-12-05'
+    status: Phase F verified
+    summary: Completed the five Phase F requirements. The verified serving benchmark covers three Flex loopback mixes and matched-weight Exact and RACE reference measurements. RACEG01 is next.
+    changes:
+      - requirement_id: RACEF05
+        status: Verified
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW031
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEF05
+        rel: records
+      - {file: DEFECTS.yaml, id: RACEDEF036, rel: related}
+      - {file: DECISIONS.yaml, id: RACEDEC033, rel: related}

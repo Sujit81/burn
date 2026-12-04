@@ -850,3 +850,24 @@ defects:
     refs:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEF04, rel: affects}
       - {file: WORK_LOG.yaml, id: RACEW030, rel: related}
+  - id: RACEDEF036
+    summary: The initial direct benchmark cannot infer the percentile helper's integer type.
+    status: Verified
+    severity: Low
+    owner: coder
+    reported_on: '2026-12-05'
+    affected_revision: 62ff86e0a653387c4a12575b94896935d7e426e3
+    steps_to_reproduce:
+      - Compile the first cache-comparator-bench draft in a locked offline Flex release test.
+    expected: The direct benchmark compiles and its nearest-rank test runs.
+    observed: Rust reports E0282 on the percentile rank expression before executing the test.
+    diagnosis: The helper's percent argument lacks a concrete type for the integer division method.
+    fix_ref: examples/race-language-model/examples/race-cache-bench.rs
+    regression_test: latencies_sort_and_use_nearest_rank_in_microseconds
+    verification:
+      - {ref: evidence/RACEF05/RACEF05-U1-a2aa400d1822.yaml, result: Passed}
+      - {ref: evidence/RACEF05/RACEF05-I1-67be5d49c091.yaml, result: Passed}
+    resolution: Type the percent argument as usize and verify nearest-rank results using known samples.
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEF05, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW031, rel: related}

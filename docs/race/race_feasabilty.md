@@ -529,7 +529,15 @@ cargo +stable run --release --offline --locked -p race-language-model --features
 
 The worker reserves output capacity before queuing another model step. A full stream stays parked while other requests continue. Receiver closure cancels its request and the scheduler retains in-flight ownership until work returns. [Service adapter](../../examples/race-language-model/src/service.rs) · [Loopback verifier](../../race/scripts/race-f04-service-smoke.py) · [RACEDEC032](DECISIONS.yaml)
 
-Test the transport with local integration requests, including one non-streamed response, streaming reconstruction, cancellation, queue saturation and reload. Compare text/IDs against the CLI with the same checkpoint and seed. Measure first-token latency from admission to emission, inter-token latency, prefill throughput, aggregate decode throughput, p50/p95 latency and allocated cache/workspace bytes. Run concurrency and prompt/decode mixtures defined by the chosen use case. Single-request generation closes the first inference deliverable. The distributed or multi-request runtime remains a separate gate.
+The context-64 CPU fixture used width 64, four heads, two layers and fixed PaperRatio with three tables and three planes per table. On the AMD EPYC 9V45 host with a four-CPU cgroup quota, the benchmark completed 216 HTTP 200 requests and emitted 2,568 tokens. It timed 24 rounds of each mix after one warm round. Event latencies start at the client and use complete SSE frames, including the terminal frame when it carries an emitted token. The four-way mixes report offered concurrency.
+
+| Loopback mix | HTTP 200 / emitted tokens | First token p50 / p95 (ms) | Inter-token p50 / p95 (ms) | Finish p95 (ms) | Emitted tokens/s | Peak observed server VmHWM (KiB) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Short solo | 24 / 192 | 0.388 / 0.614 | 0.095 / 0.150 | 1.399 | 6,956 | 8,364 |
+| Heterogeneous four-way | 96 / 1,344 | 1.985 / 2.567 | 0.199 / 0.426 | 7.149 | 9,416 | 10,112 |
+| Near-context four-way | 96 / 1,032 | 3.776 / 4.714 | 0.205 / 0.503 | 7.509 | 6,286 | 14,380 |
+
+The separate in-process comparison used immediate D04 transfer from the same trained Exact export. Across prompt lengths 4, 16, 32 and 56, Exact median checked one-token latency ranged from 51.1 to 51.7 µs and RACE from 67.3 to 69.3 µs. The persistent logical payload was 65,536 bytes for Exact K/V and 13,056 bytes for RACE A/U. Server RSS includes model, workspace and allocator costs. Exact prefill projects every row and cached Flex attention composes over its full capacity, with possible copy-on-write during staging. The benchmark reports these reference paths on a small local fixture. [Measured YAML](evidence/RACEF05/FLEX_SERVING.yaml) · [Workload driver](../../race/scripts/race-f05-serving-bench.py) · [Comparator](../../examples/race-language-model/examples/race-cache-bench.rs) · [RACEDEC033](DECISIONS.yaml)
 
 ## 11. Kernel engineering details and capacity model
 

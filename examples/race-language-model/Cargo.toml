@@ -18,6 +18,11 @@ name = "race-language-model"
 path = "src/main.rs"
 required-features = ["flex"]
 
+[[example]]
+name = "cache-comparator-bench"
+path = "examples/race-cache-bench.rs"
+required-features = ["flex"]
+
 [dependencies]
 axum = { workspace = true, optional = true }
 burn = { workspace = true, features = ["std"] }
