@@ -41,7 +41,7 @@ roles:
 delegation_profiles:
   implementer: {model: gpt-6.2-sol, reasoning_effort: xhigh}
   reviewer: {model: gpt-6.2-sol, reasoning_effort: xhigh}
-  researcher: {model: gpt-6.1-terra, reasoning_effort: high}
+  researcher: {model: gpt-6.2-sol, reasoning_effort: xhigh}
   runner: {model: gpt-6-luna, reasoning_effort: low}
 stages:
   - {id: IM, purpose: Implement and self-check in the selected scope}

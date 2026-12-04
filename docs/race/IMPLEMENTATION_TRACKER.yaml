@@ -121,15 +121,27 @@ phases:
         requirement: Assignment and plane conventions
         acceptance_evidence_required: Record corner order, table-softmax axis, plane shape/sharing, Q/K preprocessing
           and beta policy. Fixed-plane fixtures cover soft assignments and their sums.
-        status: Planned
+        status: Verified
         sources:
           - race_feasabilty.md#1-define-the-operator
         refs:
           - file: IMPLEMENTATION_TRACKER.yaml
             id: RACEA01
             rel: depends_on
-        implementation: []
-        verification: []
+        implementation:
+          - ref: docs/race/assignment_contract.md
+            summary: Pins v1 plane layout and ownership, corner order, per-table softmax, preprocessing and beta.
+          - ref: docs/race/fixtures/assignment_contract_v1.yaml
+            summary: Fixed-plane expected assignments for both causal mode profiles.
+        verification:
+          - ref: docs/race/evidence/RACEA02/RACEA02-U1-c58fa6cde6c8.yaml
+            command: Independent factored-corner probability check recorded inline in the U1 receipt.
+            result: Passed
+            scope: CPU Python and PyYAML with fixed-plane assignments for both modes.
+          - ref: WORK_LOG.yaml
+            command: python3 -B docs/race/workflow.py gate RACEA02
+            result: Passed
+            scope: Closure with independent review and validated receipts.
       - id: RACEA03
         requirement: Independent numerical oracles
         acceptance_evidence_required: Store source revisions, input arrays, expected contexts and final summaries.

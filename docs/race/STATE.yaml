@@ -27,10 +27,10 @@ current:
   status: Active
   refs:
     - file: STATE.yaml
-      id: RACEST007
+      id: RACEST010
       rel: head
     - file: IMPLEMENTATION_TRACKER.yaml
-      id: RACEA02
+      id: RACEA03
       rel: next
 trail:
   - id: RACEST001
@@ -115,3 +115,30 @@ trail:
       - {file: STATE.yaml, id: RACEST006, rel: related}
       - {file: WORKFLOW.yaml, id: RACEWORKFLOW, rel: related}
       - {file: WORK_LOG.yaml, id: RACEWORKLOG, rel: related}
+  - id: RACEST008
+    date: '2026-12-04'
+    status: Active
+    summary: Opened RACEW002 on dev/01_race and switched to sequential cards in one checkout.
+    changes:
+      - {requirement_id: RACEA02, status: In progress}
+    refs:
+      - {file: WORK_LOG.yaml, id: RACEW002, rel: records}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEA02, rel: records}
+  - id: RACEST009
+    date: '2026-12-04'
+    status: Active
+    summary: Implemented the v1 assignment and plane contract and fixed-plane fixtures on dev/01_race.
+    changes:
+      - {requirement_id: RACEA02, status: Implemented}
+    refs:
+      - {file: WORK_LOG.yaml, id: RACEW002, rel: records}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEA02, rel: records}
+  - id: RACEST010
+    date: '2026-12-04'
+    status: Active
+    summary: Verified RACEA02 and closed RACEW002. RACEA03 numerical oracles are next.
+    changes:
+      - {requirement_id: RACEA02, status: Verified}
+    refs:
+      - {file: WORK_LOG.yaml, id: RACEW002, rel: records}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEA02, rel: records}

@@ -21,11 +21,11 @@ Deliver a Burn decoder-only model that trains with PaperRatio on Flex CPU, expor
 | H. Native inference and backend coverage | Port prefill and decode, validate execution capabilities, and measure the target device. | RACEH01–RACEH04 | After cache correctness and a qualifying native backend. Require cache and logit parity before making speed or capacity claims. |
 | I. Quality and release scope | Compare matched model quality, measure performance crossover, decide on features, and document supported configurations. | RACEI01–RACEI04 | Begin quality evaluation after runnable training and reproducible artifacts. Cite serving and kernel results only for configurations that passed those gates. |
 
-Phase summaries show delivery order. Use each requirement's dependencies in the tracker to choose work that is ready. Use the [worktree dispatch procedure](worktrees.md) for parallel cards with verified dependencies and disjoint file scopes.
+Phase summaries show delivery order. Use each requirement's dependencies in the tracker to choose work that is ready. Deliver one requirement at a time on `dev/01_race`. Agents may work on disjoint subtasks of that requirement in the same checkout.
 
 ## Phase A
 
-The first work card is **RACEW001**, covering **RACEA01**. Its deliverable is the [versioned operator contract](operator_contract.md) and [exact readout fixtures](fixtures/mode_contract_v1.yaml). Write the versioned causal semantics for PaperRatio and RepoBucketMean and pin the unequal-bucket-mass and multi-table expectations. Then use **RACEA02** to freeze the assignment and plane conventions, **RACEA03** to create independent forward and summary oracles, and **RACEA04** to add visibility and gradient fixtures. The current selection is recorded in [STATE.yaml](STATE.yaml).
+The first work card is **RACEW001**, covering **RACEA01**. Its deliverable is the [versioned operator contract](operator_contract.md) and [exact readout fixtures](fixtures/mode_contract_v1.yaml). Write the versioned causal semantics for PaperRatio and RepoBucketMean and pin the unequal-bucket-mass and multi-table expectations. **RACEW002** covers **RACEA02** and delivers the [assignment and plane contract](assignment_contract.md) and [fixed-plane fixtures](fixtures/assignment_contract_v1.yaml). **RACEA03** adds independent forward and summary oracles, followed by visibility and gradient fixtures in **RACEA04**. The current selection is recorded in [STATE.yaml](STATE.yaml).
 
 ```sh
 python3 -B docs/race/workflow.py status

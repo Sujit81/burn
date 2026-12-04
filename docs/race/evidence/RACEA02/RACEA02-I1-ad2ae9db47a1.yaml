@@ -1,0 +1,19 @@
+schema_version: 1
+requirement_id: RACEA02
+stage: I1
+argv:
+- python3
+- -B
+- docs/race/workflow.py
+- check
+cwd: .
+started: '2026-12-04T13:58:03.639371+00:00'
+duration_seconds: 0.215
+candidate:
+  revision: 1a98191513bf421c245e4940148c6518c7abed62
+  fingerprint: 53f3dbcf90b3598e2cbd3b7f7b31325fce71e0d60527b27fe24381ee795d13f8
+changed_during_run: false
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEA02/RACEA02-I1-ad2ae9db47a1.log
+log_sha256: a8ee8147e9b8c8a1950ef3b063e216027b400fd81175cfe4f7f00134f05bded9

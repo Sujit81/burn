@@ -24,17 +24,17 @@ The tracker, defect log, decision ledger, state trail and work log are the canon
 - Start or resume with `python3 -B docs/race/workflow.py status`. Use
   `python3 -B docs/race/workflow.py show <ID>` for the requirement, its design links, prerequisites
   and incoming references. Use `brief <ID>` for the focused handoff and source line ranges. Use `list requirements --phase A --status Planned` to narrow the queue.
-  Use [worktree dispatch](docs/race/worktrees.md) for independent ready cards with disjoint scopes.
-  Keep canonical YAML records and check receipts in the main checkout. Use at most four subagents concurrently.
-- Work on one ready requirement at a time by default. For parallel work, register each card's checkout
-  and branch in the main work log before dispatch. Record the brief in
+  Work through requirements sequentially on `dev/01_race`. Agents may work in parallel on disjoint
+  subtasks of the current card in this checkout, with at most four subagents concurrently. Use
+  [worktree dispatch](docs/race/worktrees.md) only if the user re-enables worktrees.
+- Keep canonical YAML records and receipts in this checkout. Record the brief in
   `docs/race/WORK_LOG.yaml` with goal, revision/context, inputs, scope, acceptance, constraints
   and requested handoff. Verify prerequisites and review only the linked design and affected code
   needed for that requirement. Update the tracker and state trail together when status changes.
 - Follow **IM → Q1/U1/I1 → RV → FX/RV2/Q2/U2/I2 when needed → CL**.
   Record a reason for an inapplicable stage. The main session can implement and run checks.
   For an independent review use a distinct reviewer when authorized and available.
-  Delegation pins use `gpt-6.2-sol` (xhigh) for coding/review, `gpt-6.1-terra` (high) for research, and `gpt-6-luna` (low) for routine runs, tests, and training.
+  Delegation pins use `gpt-6.2-sol` (xhigh) for coding, review, and research, and `gpt-6-luna` (low) for routine runs, tests, and training.
   For handoff, record the candidate revision, changed files, checks, defects, deviations,
   decisions needed and exact next commands. Main verifies evidence, inspects findings at source,
   checks the root cause and weighs alternatives before making a recommendation.

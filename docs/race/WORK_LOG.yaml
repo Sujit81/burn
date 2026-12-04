@@ -158,3 +158,107 @@ cards:
             summary: Closed the card after stage-gate success and comparison of the reviewed document and fixture SHA-256
               digests.
             fingerprint: 07114e86ba8acf658dd63fe319d96a9b16550be9566b18eb2cdc60da8accf845
+  - id: RACEW002
+    requirement_id: RACEA02
+    owner: main
+    base_revision: 1a98191513bf421c245e4940148c6518c7abed62
+    brief:
+      goal: Freeze versioned RACE assignments and plane conventions for both modes.
+      context: Sequential Phase A implementation on dev/01_race after RACEA01 verification.
+      inputs:
+        - operator_contract.md
+        - race_feasabilty.md#1-define-the-operator
+        - RACEDEC001
+        - https://arxiv.org/html/2510.04008v5#alg2
+        - https://github.com/sahiljoshi515/RACE_Attention/blob/87219986b515ad77a865709186c8888f9a7a17b3/scaling/race_common.py#L14-L73
+      scope: [docs/race/assignment_contract.md, docs/race/fixtures/assignment_contract_v1.yaml]
+      acceptance: Fixed-plane expected assignments cover both profiles, per-table normalization and corner ordering. Record layout, sharing, persistence, Q/K preprocessing and beta.
+      constraints: Use this checkout. Keep tensor implementation and gradient oracles for later cards.
+      handoff: Return files, checks, evidence by criterion, defects or decisions, and recommended next status.
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEA02, rel: related}
+      - {file: STATE.yaml, id: RACEST008, rel: related}
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-04'
+            summary: Wrote the v1 assignment contract and fixed-plane fixture for both profiles. Read-only source research
+              confirmed layout, corner order and the pinned preprocessing and scale distinctions.
+            handoff:
+              revision: 1a98191513bf421c245e4940148c6518c7abed62
+              files: [docs/race/assignment_contract.md, docs/race/fixtures/assignment_contract_v1.yaml]
+              checks:
+                - {cmd: 'python3 -B docs/race/workflow.py check', result: Passed, scope: CPU Python and PyYAML}
+              acceptance_evidence:
+                - 'Plane layout, persistence, and corner order: assignment_contract.md lines 8–26.'
+                - 'Mode preprocessing, beta, FP32 per-table softmax: assignment_contract.md lines 28–60.'
+                - 'Fixed-plane output arrays distinguish both modes and normalize each table: assignment_contract_v1.yaml.'
+              defects: []
+              deviations: []
+              decisions_needed: []
+              open_issues: []
+              proposed_status: Implemented
+              roadmap_impact: None.
+              next_requirement_id: RACEA03
+              next_commands:
+                - python3 -B docs/race/workflow.py gate RACEA02
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Checked fixture schema, shape, corner order, Q/K preparation, beta and per-table probability sums.
+            receipt: docs/race/evidence/RACEA02/RACEA02-Q1-baf49ce6593d.yaml
+          - stage: U1
+            result: Passed
+            actor: runner
+            date: '2026-12-04'
+            summary: Independent binary-factorization calculation matched both fixture profiles at f64 tolerance and distinguished
+              them on non-unit vectors.
+            receipt: docs/race/evidence/RACEA02/RACEA02-U1-c58fa6cde6c8.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Tracked contract and fixture passed canonical workflow validation with linked receipts and state transition.
+            receipt: docs/race/evidence/RACEA02/RACEA02-I1-ad2ae9db47a1.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-04'
+            summary: Verified conventions against the paper and pinned source. Independent 80-digit calculation matched all
+              64 fixture probabilities, with maximum error below 5e-17. No findings and reviewed SHA-256 digests match U1.
+            fingerprint: 53f3dbcf90b3598e2cbd3b7f7b31325fce71e0d60527b27fe24381ee795d13f8
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: Review found no repairs. Reviewed contract and fixture digests are unchanged.
+          - stage: RV2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: Review found no repairs. Reviewed contract and fixture digests are unchanged.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: Review found no repairs. Reviewed contract and fixture digests are unchanged.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: Review found no repairs. Reviewed contract and fixture digests are unchanged.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: Review found no repairs. Reviewed contract and fixture digests are unchanged.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Closed after acceptance checks, source review, and independent matching SHA-256 digests.
+            fingerprint: 53f3dbcf90b3598e2cbd3b7f7b31325fce71e0d60527b27fe24381ee795d13f8
