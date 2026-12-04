@@ -1,16 +1,27 @@
-//! Per-request summary state for verified plain-Flex RACE models.
+//! Per-request summary state for verified RACE models.
 
 use std::{collections::TryReserveError, error::Error, fmt, ops::Range, path::Path, sync::Arc};
 
+#[cfg(feature = "native-cubecl-cuda")]
+use burn::module::Module;
 use burn::tensor::{Bool, DType, Device, FloatDType, Int, Tensor, TensorData, TensorReadError};
+#[cfg(feature = "native-cubecl-cuda")]
+use burn_cubecl::CubeDevice;
+#[cfg(feature = "native-cubecl-cuda")]
+use cubecl::device::DeviceUnavailable;
 
+#[cfg(feature = "native-cubecl-cuda")]
+use crate::model::check_cuda_model_device;
 use crate::{
-    artifact::load_model_bundle,
+    artifact::{LoadedModel, load_model_bundle},
     config::{AttentionConfig, RunConfig},
     data::SpecialIds,
     inference::BosPolicy,
     model::{CacheReadout, Decoder, ModelError},
 };
+
+#[cfg(all(test, feature = "native-cubecl-cuda"))]
+mod cuda_tests;
 
 /// Exact file identities from the verified model export.
 #[derive(Debug, PartialEq, Eq)]
@@ -76,6 +87,15 @@ pub enum CacheError {
     UnsupportedAttention,
     UnsupportedDevice,
     NativeFlexUnavailable,
+    #[cfg(feature = "native-cubecl-cuda")]
+    CudaDeviceUnavailable {
+        index: usize,
+        reason: DeviceUnavailable,
+    },
+    #[cfg(feature = "native-cubecl-cuda")]
+    UnsupportedCudaBatch {
+        active: usize,
+    },
     SummarySize,
     LayerAllocation(TryReserveError),
     WrongModel,
@@ -84,7 +104,10 @@ pub enum CacheError {
     StalePosition,
     GenerationOverflow,
     PositionOverflow,
-    PositionLimit { end: usize, limit: usize },
+    PositionLimit {
+        end: usize,
+        limit: usize,
+    },
 }
 
 impl fmt::Display for CacheError {
@@ -99,6 +122,15 @@ impl fmt::Display for CacheError {
             Self::NativeFlexUnavailable => {
                 formatter.write_str("native Flex cache readout requires the native-flex feature")
             }
+            #[cfg(feature = "native-cubecl-cuda")]
+            Self::CudaDeviceUnavailable { index, reason } => {
+                write!(formatter, "CUDA device {index} is unavailable ({reason})")
+            }
+            #[cfg(feature = "native-cubecl-cuda")]
+            Self::UnsupportedCudaBatch { active } => write!(
+                formatter,
+                "CUDA summary cache supports one active request, got {active}"
+            ),
             Self::SummarySize => formatter.write_str("invalid or overflowing RACE summary size"),
             Self::LayerAllocation(error) => {
                 write!(formatter, "cannot reserve RACE cache layers: {error}")
@@ -238,6 +270,32 @@ impl VerifiedRaceModel {
         Self::load_with_readout(directory, CacheReadout::NativeFlex)
     }
 
+    /// Load a verified bundle for single-request CUDA prefill, append and decode.
+    ///
+    /// The bundle is verified on Flex before transferring its decoder to the selected
+    /// CUDA device. The original bundle digests and run configuration are retained.
+    /// A carried one-token step must fit the CUDA workspace and summary limits to load.
+    /// CUDA execution and numerical parity are pending device verification.
+    #[cfg(feature = "native-cubecl-cuda")]
+    pub fn load_cuda(directory: &Path, index: usize) -> Result<Self, Box<dyn Error>> {
+        let (mut bundle, layout) = Self::verified_bundle(directory)?;
+        bundle
+            .decoder
+            .check_race_batch_size([1, 1], CacheReadout::Cuda)?;
+        // Check device metadata, including its representable index, before CubeCL discovery.
+        let requested = Device::cuda(index);
+        check_cuda_model_device(&requested, bundle.decoder.model_config())?;
+        let device = Device::new(
+            CubeDevice::cuda(index)
+                .map_err(|reason| CacheError::CudaDeviceUnavailable { index, reason })?,
+        );
+        bundle.decoder = bundle.decoder.to_device(&device);
+        if bundle.decoder.device() != device {
+            return Err(ModelError::DeviceMismatch("model").into());
+        }
+        Ok(Self::from_bundle(bundle, layout, CacheReadout::Cuda))
+    }
+
     /// Load and verify a bundle with the requested readout for all sessions on this handle.
     ///
     /// `Auto` resolves from the build's features before the bundle is opened. The chosen
@@ -266,6 +324,11 @@ impl VerifiedRaceModel {
     }
 
     fn load_with_readout(directory: &Path, readout: CacheReadout) -> Result<Self, Box<dyn Error>> {
+        let (bundle, layout) = Self::verified_bundle(directory)?;
+        Ok(Self::from_bundle(bundle, layout, readout))
+    }
+
+    fn verified_bundle(directory: &Path) -> Result<(LoadedModel, SummaryLayout), Box<dyn Error>> {
         let bundle = load_model_bundle(directory)?;
         let config = bundle.decoder.run_config();
         let device = bundle.decoder.device();
@@ -296,7 +359,11 @@ impl VerifiedRaceModel {
             config.model.head_dim,
         )
         .ok_or(CacheError::SummarySize)?;
-        Ok(Self(Arc::new(CacheModel {
+        Ok((bundle, layout))
+    }
+
+    fn from_bundle(bundle: LoadedModel, layout: SummaryLayout, readout: CacheReadout) -> Self {
+        Self(Arc::new(CacheModel {
             decoder: bundle.decoder,
             readout,
             identity: CacheModelIdentity {
@@ -307,7 +374,7 @@ impl VerifiedRaceModel {
             special_ids: bundle.manifest.tokenizer.special_ids,
             tokenizer_bytes: bundle.tokenizer_bytes,
             layout,
-        })))
+        }))
     }
 
     /// Verified manifest, configuration and tokenizer digests.
@@ -447,6 +514,7 @@ impl VerifiedRaceModel {
     /// Output slots follow the input order and contain `[1,V]` next-token logits for active
     /// rows. Empty rows still check their stamps and yield `None`. A failure leaves every
     /// session intact. Decoding starts at each session's committed absolute position.
+    /// A CUDA handle accepts at most one active row.
     pub fn append_batch(
         &self,
         chunks: &mut [BatchChunk<'_>],
@@ -557,11 +625,17 @@ impl VerifiedRaceModel {
     }
 
     pub(crate) fn check_packed_batch(&self, shape: [usize; 2]) -> Result<usize, PrefillError> {
+        let [batch, width] = shape;
+        #[cfg(feature = "native-cubecl-cuda")]
+        if matches!(self.0.readout, CacheReadout::Cuda) && batch > 1 {
+            return Err(PrefillError::Cache(CacheError::UnsupportedCudaBatch {
+                active: batch,
+            }));
+        }
         self.0
             .decoder
             .check_race_batch_size(shape, self.0.readout)
             .map_err(|error| PrefillError::Model(Box::new(error)))?;
-        let [batch, width] = shape;
         let cells = batch
             .checked_mul(width)
             .filter(|&cells| cells <= isize::MAX as usize / DType::I64.size())
@@ -826,29 +900,29 @@ mod tests {
     use super::*;
     use crate::{artifact::save_model_bundle, config::PaperBeta, data::sha256};
 
-    const TOKENIZER: &[u8] = include_bytes!("../fixtures/tokenizer.json");
-    const FIXED: AttentionConfig = AttentionConfig::RacePaperRatio {
+    pub(super) const TOKENIZER: &[u8] = include_bytes!("../fixtures/tokenizer.json");
+    pub(super) const FIXED: AttentionConfig = AttentionConfig::RacePaperRatio {
         semantics_version: 1,
         tables: 2,
         planes_per_table: 2,
         beta: PaperBeta::Fixed {},
     };
-    const LEARNED: AttentionConfig = AttentionConfig::RacePaperRatio {
+    pub(super) const LEARNED: AttentionConfig = AttentionConfig::RacePaperRatio {
         semantics_version: 1,
         tables: 2,
         planes_per_table: 2,
         beta: PaperBeta::Learned {},
     };
-    const REPO: AttentionConfig = AttentionConfig::RaceRepoBucketMean {
+    pub(super) const REPO: AttentionConfig = AttentionConfig::RaceRepoBucketMean {
         semantics_version: 1,
         tables: 2,
         planes_per_table: 2,
     };
 
-    struct Scratch(PathBuf);
+    pub(super) struct Scratch(pub(super) PathBuf);
 
     impl Scratch {
-        fn create() -> Self {
+        pub(super) fn create() -> Self {
             static NEXT: AtomicUsize = AtomicUsize::new(0);
             loop {
                 let index = NEXT.fetch_add(1, Ordering::Relaxed);
@@ -874,7 +948,7 @@ mod tests {
         save_model_bundle(path, &source, TOKENIZER).unwrap();
     }
 
-    fn fixture_decoder(attention: AttentionConfig, max_positions: usize) -> Decoder {
+    pub(super) fn fixture_decoder(attention: AttentionConfig, max_positions: usize) -> Decoder {
         let config = fixture_config(attention, max_positions);
         let device = Device::flex();
         #[cfg(feature = "autodiff")]
@@ -882,7 +956,7 @@ mod tests {
         Decoder::init(&config, &device, 46, 91).unwrap()
     }
 
-    fn fixture_config(attention: AttentionConfig, max_positions: usize) -> RunConfig {
+    pub(super) fn fixture_config(attention: AttentionConfig, max_positions: usize) -> RunConfig {
         let mut config = RunConfig {
             attention,
             ..RunConfig::default()
@@ -1100,7 +1174,7 @@ mod tests {
         assert!(SummaryLayout::checked(1, 1, 1, 1, isize::MAX as usize / 8).is_none());
     }
 
-    fn fp32<const RANK: usize>(tensor: &Tensor<RANK>) -> Vec<f32> {
+    pub(super) fn fp32<const RANK: usize>(tensor: &Tensor<RANK>) -> Vec<f32> {
         tensor.to_data().try_to_vec::<f32>().unwrap()
     }
 
@@ -1385,7 +1459,7 @@ mod tests {
             .fold(0.0, f32::max)
     }
 
-    struct SetTheta;
+    pub(super) struct SetTheta;
 
     impl ModuleMapper for SetTheta {
         fn map_float<const D: usize>(&mut self, param: Param<Tensor<D>>) -> Param<Tensor<D>> {
@@ -1557,11 +1631,11 @@ mod tests {
         assert_eq!(session.position(), 10);
     }
 
-    fn fp32_bits<const RANK: usize>(tensor: &Tensor<RANK>) -> Vec<u32> {
+    pub(super) fn fp32_bits<const RANK: usize>(tensor: &Tensor<RANK>) -> Vec<u32> {
         fp32(tensor).into_iter().map(f32::to_bits).collect()
     }
 
-    fn prefilled(model: &VerifiedRaceModel, id: u64, tokens: &[u32]) -> CacheSession {
+    pub(super) fn prefilled(model: &VerifiedRaceModel, id: u64, tokens: &[u32]) -> CacheSession {
         let mut session = model.open_session(SessionId(id)).unwrap();
         let stamp = session.stamp();
         model
@@ -2147,7 +2221,7 @@ mod tests {
         bits
     }
 
-    struct PoisonToken(usize);
+    pub(super) struct PoisonToken(pub(super) usize);
 
     impl ModuleMapper for PoisonToken {
         fn map_float<const D: usize>(&mut self, param: Param<Tensor<D>>) -> Param<Tensor<D>> {

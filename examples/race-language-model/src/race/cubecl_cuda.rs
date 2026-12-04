@@ -93,7 +93,7 @@ impl Geometry {
     }
 }
 
-pub(super) fn checked_forward_dimensions(
+pub(crate) fn checked_forward_dimensions(
     qkv: [usize; 4],
     planes: [usize; 3],
     learned_scale: bool,
@@ -133,7 +133,7 @@ struct ReadoutBuffers {
 ///
 /// This opt-in source path is pending compilation and parity verification on CUDA.
 pub fn cubecl_cuda_forward(
-    [query, key, value]: [Tensor<4>; 3],
+    qkv: [Tensor<4>; 3],
     planes: &Tensor<3>,
     validity: Option<&Tensor<2, Bool>>,
     readout: ReferenceReadout<'_>,
@@ -144,6 +144,17 @@ pub fn cubecl_cuda_forward(
         mass,
         weighted_values,
     });
+    cubecl_cuda_forward_with_prefix(qkv, planes, validity, readout, budget_bytes, previous)
+}
+
+pub(crate) fn cubecl_cuda_forward_with_prefix(
+    [query, key, value]: [Tensor<4>; 3],
+    planes: &Tensor<3>,
+    validity: Option<&Tensor<2, Bool>>,
+    readout: ReferenceReadout<'_>,
+    budget_bytes: usize,
+    previous: Option<PrefixInput<'_>>,
+) -> Result<CausalOutput, ReferenceInputError> {
     let dims = validate_inputs(
         &query,
         &key,

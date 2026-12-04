@@ -27,6 +27,10 @@ pub use assignment::{Assignments, RaceMode, projected_assignments};
 pub use cubecl_cpu::cubecl_cpu_training_context;
 #[cfg(feature = "native-cubecl-cuda")]
 pub use cubecl_cuda::cubecl_cuda_forward;
+#[cfg(all(feature = "flex", feature = "native-cubecl-cuda"))]
+pub(crate) use cubecl_cuda::{
+    checked_forward_dimensions as checked_cuda_forward_dimensions, cubecl_cuda_forward_with_prefix,
+};
 #[cfg(all(feature = "native-flex", feature = "autodiff"))]
 pub use native_flex_autodiff::native_flex_training_context;
 #[cfg(all(feature = "native-flex", feature = "autodiff"))]

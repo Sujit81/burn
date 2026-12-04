@@ -866,3 +866,20 @@ decisions:
     refs:
       - {file: WORKFLOW.yaml, id: RACEWORKFLOW, rel: governs}
       - {file: WORK_LOG.yaml, id: RACEWORKLOG, rel: related}
+  - id: RACEDEC049
+    status: Accepted
+    level: Routine
+    title: Admit CUDA cache state and device before uploading the decoder
+    decision: Verify the native export on Flex, require one carried CUDA token to fit, then discover the explicit compatible CUDA device before transfer. Preserve the CPU-authored manifest and configuration on the live handle.
+    rationale: The manifest describes artifact provenance. A carried token provides the minimum useful rolling cache, and CUDA discovery resolves invalid indices before lazy transfer initialization. Longer chunks are checked when requested.
+    alternatives:
+      - Defer workspace and device checks until first session use.
+      - Require a single full-context prefill to fit before loading the bundle.
+    consequences: Load rejects incompatible geometry or unavailable indices before allocating CUDA cache state. Source review validates ordering and the address bound. Device, driver and numerical acceptance require CUDA verification.
+    sources:
+      - race_feasabilty.md#cuda-single-request-cache-source
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ02, rel: governs}
+      - {file: DEFECTS.yaml, id: RACEDEF063, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF064, rel: related}
+      - {file: WORK_LOG.yaml, id: RACEW046, rel: related}

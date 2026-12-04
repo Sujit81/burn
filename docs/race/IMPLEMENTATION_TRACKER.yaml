@@ -2126,14 +2126,46 @@ phases:
       - id: RACEJ02
         requirement: Verified-bundle CUDA cache source for one request
         acceptance_evidence_required: Wire an explicit opt-in CUDA model loader and source-level single-request prefill, chunked append and decode through the existing verified artifact and session ownership checks. Provide deferred end-to-end parity and rollback fixtures. CUDA runtime acceptance remains pending.
+        status: Implemented
+        sources:
+          - tasks.md#phase-j
+          - race_feasabilty.md#113-engine-compatibility-progression
+        refs:
+          - {file: WORK_LOG.yaml, id: RACEW046, rel: related}
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEE01, rel: depends_on}
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH01, rel: depends_on}
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ01, rel: related}
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH04, rel: related}
+          - {file: DECISIONS.yaml, id: RACEDEC047, rel: related}
+          - {file: DECISIONS.yaml, id: RACEDEC048, rel: related}
+          - {file: DECISIONS.yaml, id: RACEDEC049, rel: related}
+          - {file: DEFECTS.yaml, id: RACEDEF063, rel: defect}
+          - {file: DEFECTS.yaml, id: RACEDEF064, rel: defect}
+        implementation:
+          - ref: examples/race-language-model/src/cache.rs
+            summary: Explicit verified CUDA loader, isolated single-request state and typed multi-request rejection.
+          - ref: examples/race-language-model/src/model.rs
+            summary: Shared decoder input checks and immutable CUDA projected dispatch.
+          - ref: examples/race-language-model/src/race/cubecl_cuda.rs
+            summary: Checked reuse of the carried CUDA operator from the decoder.
+          - ref: examples/race-language-model/src/cache/cuda_tests.rs
+            summary: Deferred end-to-end parity, rollback and admission fixtures.
+        verification:
+          - {ref: evidence/RACEJ02/CUDA_CACHE_SOURCE.yaml, command: Independent static source review, result: Passed, scope: CUDA compilation and device checks are deferred.}
+          - {ref: evidence/RACEJ02/RACEJ02-Q1-87b1a9f3bb27.yaml, command: Formatting and strict release Clippy, result: Passed, scope: Flex CPU feature set.}
+          - {ref: evidence/RACEJ02/RACEJ02-U1-e0a4c7cf3bea.yaml, command: No-default release check and 136 tests, result: Passed, scope: CPU only.}
+          - {ref: evidence/RACEJ02/RACEJ02-I1-571d8ad25c68.yaml, command: Release CLI and loopback integration, result: Passed, scope: CPU composed and native Flex.}
+      - id: RACEJ03
+        requirement: Explicit single-request CUDA generation source
+        acceptance_evidence_required: Route a verified CUDA model through the shared generation loop on explicit library and CLI selection. Keep CPU behavior and report contracts, validate option compatibility, and add deferred stable-output GPU generation fixtures. GPU acceptance remains pending.
         status: Planned
         sources:
           - tasks.md#phase-j
           - race_feasabilty.md#113-engine-compatibility-progression
         refs:
-          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEE01, rel: depends_on}
-          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH01, rel: depends_on}
-          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ01, rel: related}
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEE05, rel: depends_on}
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH03, rel: depends_on}
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ02, rel: related}
           - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH04, rel: related}
           - {file: DECISIONS.yaml, id: RACEDEC047, rel: related}
         implementation: []

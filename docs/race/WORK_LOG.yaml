@@ -5085,3 +5085,113 @@ cards:
             summary: Independent static review approved the repaired carry macro, address and device-service guards and exact source.
               CUDA feature compilation and runtime parity are pending.
             fingerprint: 8a18098c5c8c062d5f49d69d752044f1a87f6e830201c297fa52c14616348bbc
+  - id: RACEW046
+    requirement_id: RACEJ02
+    owner: main
+    base_revision: 3c3c283ad8f6479629847312e7348b830e576498
+    brief:
+      goal: Wire the reviewed projected CUDA operator to an explicit verified-bundle loader and the transactional single-request
+        cache.
+      context: dev/01_race source base 3c3c283ad. Checks used 8202c97f4 after the separate workflow policy commit.
+      inputs:
+        - examples/race-language-model/src/model.rs
+        - examples/race-language-model/src/cache.rs
+        - examples/race-language-model/src/artifact.rs
+        - examples/race-language-model/src/race.rs
+        - examples/race-language-model/src/race/cubecl_cuda.rs
+        - docs/race/evidence/RACEJ01/CUDA_SOURCE.yaml
+        - docs/race/evidence/RACEH01/RACEH01-I1-4755dba4b736.yaml
+        - docs/race/evidence/RACEH02/RACEH02-I1-2d2f083e89fb.yaml
+      scope:
+        - examples/race-language-model/src/model.rs
+        - examples/race-language-model/src/cache.rs
+        - examples/race-language-model/src/cache/
+        - examples/race-language-model/src/race.rs
+        - examples/race-language-model/src/race/cubecl_cuda.rs
+        - docs/race/evidence/RACEJ02/
+      acceptance: Implement explicit CUDA loading from verified CPU-authored RACE weights and immutable device dispatch
+        through single-request prefill, staged append/decode, and reset. Add ignored parity/rejection fixtures, preserve
+        CPU readout selection and fail early on multi-request CUDA batches.
+      constraints: CUDA compilation and execution are deferred. Run source checks and CPU regressions only. Do not add a
+        CUDA CLI/service switch or verify runtime without hardware.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+      analysis:
+        agent: step_analysis
+        candidate_fingerprint: 373d74a78bd155181c8d82c82caa8d19713fb7c26d8d0e9ba8c6b8db99737d10
+        accepted:
+          - Verify bundle, rolled workspace and actual index before transfer, with per-call limits and finite commits.
+          - Preserve artifact provenance and keep sampler, service and Exact comparison outside this card.
+          - Capture positive CPU release regressions and leave CUDA compiler, device, parity and performance evidence pending.
+          - Sequence explicit single-request CUDA generation next. Compare matched prefill vocabulary work and device memory before GPU timing claims.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEJ02
+        rel: related
+      - file: STATE.yaml
+        id: RACEST142
+        rel: related
+      - {file: DECISIONS.yaml, id: RACEDEC048, rel: related}
+      - {file: DECISIONS.yaml, id: RACEDEC049, rel: related}
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-05'
+            summary: Wired verified bundle migration and immutable CUDA cache dispatch. Author inspection and rustfmt completed;
+              CUDA compilation and execution deferred.
+          - stage: Q1
+            result: Passed
+            actor: runner
+            date: '2026-12-05'
+            summary: Formatting and strict CPU release Clippy passed for native Flex, autodiff and service.
+            receipt: docs/race/evidence/RACEJ02/RACEJ02-Q1-87b1a9f3bb27.yaml
+          - stage: U1
+            result: Passed
+            actor: runner
+            date: '2026-12-05'
+            summary: No-default release check and 136 CPU tests passed across Flex, autodiff and service targets.
+            receipt: docs/race/evidence/RACEJ02/RACEJ02-U1-e0a4c7cf3bea.yaml
+          - stage: I1
+            result: Passed
+            actor: runner
+            date: '2026-12-05'
+            summary: CPU release CLI and loopback service passed for composed/native dispatch, all profiles, corrupt bundles, streaming
+              and listener recovery.
+            receipt: docs/race/evidence/RACEJ02/RACEJ02-I1-571d8ad25c68.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-05'
+            summary: Approved exact source, including fallible device discovery and pre-allocation carried-state limit, and verified
+              all reviewed CPU receipts. CUDA compilation, parity and the device reproducers are pending.
+            fingerprint: 373d74a78bd155181c8d82c82caa8d19713fb7c26d8d0e9ba8c6b8db99737d10
+            findings:
+              - RACEDEF063
+              - RACEDEF064
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Both preflight findings were fixed before the reviewed candidate. Final source review requested no changes.
+          - stage: RV2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: No post-review source changes.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The reviewed candidate already passed Q1.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The reviewed candidate already passed U1. CUDA verification is deferred.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The reviewed candidate already passed CPU I1. CUDA verification is deferred.

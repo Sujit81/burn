@@ -1,0 +1,31 @@
+schema_version: 1
+requirement_id: RACEJ02
+stage: I1
+argv:
+- bash
+- -euc
+- cargo build --release --offline --locked -p race-language-model --features flex,service
+  --bin race-language-model && install -D -m 0755 target/release/race-language-model
+  target/race-j02-release/composed && cargo build --release --offline --locked -p
+  race-language-model --features native-flex,autodiff,service --bin race-language-model
+  && install -D -m 0755 target/release/race-language-model target/race-j02-release/native
+  && python3 -B race/scripts/race-h03-dispatch-smoke.py target/race-j02-release/native
+  target/race-j02-release/composed target/race-j02-release/native && python3 -B race/scripts/race-f04-service-smoke.py
+  target/race-j02-release/native target/race-j02-release/composed && sha256sum target/race-j02-release/composed
+  target/race-j02-release/native
+cwd: .
+started: '2026-12-04T23:56:14.001154+00:00'
+duration_seconds: 24.424
+candidate:
+  revision: 8202c97f40add9eae1901cd4fed88476de6a5e61
+  fingerprint: 373d74a78bd155181c8d82c82caa8d19713fb7c26d8d0e9ba8c6b8db99737d10
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEJ02/RACEJ02-I1-571d8ad25c68.log
+log_sha256: f58ef652a8157b37a333293fbe712f9fa8023cf6cce43bec470a3b71e06cf5b9

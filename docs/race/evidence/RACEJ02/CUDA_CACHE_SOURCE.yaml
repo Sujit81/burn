@@ -1,0 +1,42 @@
+schema_version: 1
+requirement_id: RACEJ02
+source_base_revision: 3c3c283ad8f6479629847312e7348b830e576498
+checked_head: 8202c97f40add9eae1901cd4fed88476de6a5e61
+reviewed_fingerprint: 373d74a78bd155181c8d82c82caa8d19713fb7c26d8d0e9ba8c6b8db99737d10
+status: Implemented
+features: [flex, native-cubecl-cuda]
+scope:
+  loader: Verify an original CPU-authored RACE bundle, bound one carried token, discover a valid unfused CUDA device and transfer the decoder including rotary tensors.
+  provenance: Preserve digest identity, tokenizer and resolved run configuration. Each load creates a separate immutable owner on the selected device.
+  cache: Single-request prefill, carried append, one-token decode and reset. Validate ownership and positions. Check staged logits and summaries for finite values before committing.
+  batch: Two active CUDA lanes return a typed error before packing. Empty or singleton active submissions use the existing paths.
+  boundary: The public CUDA cache route is explicit. CPU CLI and service options retain their existing device selection.
+source_sha256:
+  examples/race-language-model/src/cache.rs: d5d7d91f1fc6ce2f74934eac8b88b294b9ccca3ad43624f4c63183e819996aa8
+  examples/race-language-model/src/cache/cuda_tests.rs: 79a0b5f34a12b0d0c8146f46db8ca54d44d7f97258ed83f9a68363fbe8a86f40
+  examples/race-language-model/src/model.rs: 600536eae56defe12333f567cfbf5279f597172218409ec3b039510bb13cbbbf
+  examples/race-language-model/src/race.rs: 31ff2ae4b08ff66a4d9ceabc23fe88cbba63544dd6f2486f4439e81f7240ed07
+  examples/race-language-model/src/race/cubecl_cuda.rs: bc02deb1d960bffcee1de54984b31468f112994e0dba50280986084dda63a804
+verification:
+  independent_static_review: Passed
+  formatting_and_strict_cpu_release_clippy: RACEJ02-Q1-87b1a9f3bb27.yaml
+  no_default_release_check_and_cpu_tests: RACEJ02-U1-e0a4c7cf3bea.yaml
+  cpu_tests_passed: 136
+  cpu_release_cli_and_service: RACEJ02-I1-571d8ad25c68.yaml
+  cuda_feature_compilation: Deferred
+  cuda_numerical_parity_and_runtime_verification: Deferred
+  close_gate: RACEDEF063 and RACEDEF064 are fixed in source and their CUDA-feature regression verdicts are pending.
+  deferred_fixtures:
+    - cuda_cache_matches_flex_for_all_profiles_through_capacity_and_reset
+    - cuda_cache_rejects_multiple_active_requests_and_rolls_back_a_poisoned_append
+    - cuda_loader_rejects_exact_and_corrupt_exports_before_device_selection
+    - cuda_loader_rejects_an_unavailable_index_for_a_valid_export
+    - cuda_loader_rejects_an_oversized_rolling_summary_before_device_selection
+  remaining_runtime_risk: CUDA driver initialization and allocator failures require runtime qualification beyond the typed index and logical-workspace guards.
+refs:
+  - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ02, rel: records}
+  - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH04, rel: related}
+  - {file: WORK_LOG.yaml, id: RACEW046, rel: records}
+  - {file: DECISIONS.yaml, id: RACEDEC049, rel: related}
+  - {file: DEFECTS.yaml, id: RACEDEF063, rel: related}
+  - {file: DEFECTS.yaml, id: RACEDEF064, rel: related}

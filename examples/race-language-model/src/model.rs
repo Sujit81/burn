@@ -18,6 +18,8 @@ use crate::race::{
     check_native_training_device, check_native_training_validity,
     checked_native_training_dimensions, native_flex_training_context,
 };
+#[cfg(feature = "native-cubecl-cuda")]
+use crate::race::{checked_cuda_forward_dimensions, cubecl_cuda_forward_with_prefix};
 #[cfg(feature = "native-flex")]
 use crate::race::{checked_native_dimensions, native_flex_forward_with_prefix};
 use crate::{
@@ -39,6 +41,8 @@ pub(crate) enum CacheReadout {
     Composed,
     #[cfg(feature = "native-flex")]
     NativeFlex,
+    #[cfg(feature = "native-cubecl-cuda")]
+    Cuda,
 }
 
 /// Failure to initialize the decoder or admit a full-sequence forward.
@@ -79,7 +83,7 @@ impl fmt::Display for ModelError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Config(error) => error.fmt(f),
-            Self::DeviceMismatch(name) => write!(f, "{name} must use the decoder's Flex device"),
+            Self::DeviceMismatch(name) => write!(f, "{name} must use the decoder's device"),
             Self::DeviceDefaults { float, int } => write!(
                 f,
                 "decoder requires default FP32 and I32 or I64, got {float:?} and {int:?}"
@@ -437,7 +441,15 @@ impl Decoder {
         capture: impl FnMut(Tensor<3>, Tensor<4>),
     ) -> Result<(Tensor<3>, Visibility<'a>), ModelError> {
         let strategy = &self.layers[0].attention;
-        let qkv = self.check_forward(&tokens, validity, start_position)?;
+        let qkv = match readout {
+            #[cfg(feature = "native-cubecl-cuda")]
+            CacheReadout::Cuda => {
+                let device = self.device();
+                check_cuda_model_device(&device, self.model_config())?;
+                self.check_forward_inputs(&tokens, validity, start_position, &device)?
+            }
+            _ => self.check_forward(&tokens, validity, start_position)?,
+        };
         strategy.check_size(qkv, readout, validity.is_some(), previous.is_some())?;
         let visibility =
             Visibility::new(validity, matches!(strategy, LayerAttention::Exact { .. }));
@@ -504,16 +516,26 @@ impl Decoder {
         validity: Option<&Tensor<2, Bool>>,
         start: usize,
     ) -> Result<[usize; 4], ModelError> {
-        let model = &self.config.model;
         let device = self.device();
-        check_model_device(&device, model)?;
+        check_model_device(&device, self.model_config())?;
+        self.check_forward_inputs(tokens, validity, start, &device)
+    }
+
+    fn check_forward_inputs(
+        &self,
+        tokens: &Tensor<2, Int>,
+        validity: Option<&Tensor<2, Bool>>,
+        start: usize,
+        device: &Device,
+    ) -> Result<[usize; 4], ModelError> {
+        let model = self.model_config();
         if tokens.rank() != 2 {
             return Err(ModelError::Rank {
                 name: "token indices",
                 actual: tokens.rank(),
             });
         }
-        if tokens.device() != device {
+        if tokens.device() != *device {
             return Err(ModelError::DeviceMismatch("token indices"));
         }
         if !matches!(tokens.dtype(), DType::I32 | DType::I64) {
@@ -530,7 +552,7 @@ impl Decoder {
                     actual: mask.rank(),
                 });
             }
-            if mask.device() != device {
+            if mask.device() != *device {
                 return Err(ModelError::DeviceMismatch("input validity"));
             }
             if !mask.dtype().is_bool() {
@@ -572,6 +594,34 @@ fn check_model_device(device: &Device, model: &ModelConfig) -> Result<(), ModelE
     if device != &Device::flex() {
         return Err(ModelError::DeviceMismatch("model"));
     }
+    check_decoder_defaults(device, model)
+}
+
+#[cfg(feature = "native-cubecl-cuda")]
+pub(crate) fn check_cuda_model_device(
+    device: &Device,
+    model: &ModelConfig,
+) -> Result<(), ModelError> {
+    use burn::backend::DispatchDevice;
+    use burn_cubecl::{CubeDevice, FUSED};
+
+    if FUSED
+        || !matches!(
+            device.as_dispatch(),
+            DispatchDevice::Cube(CubeDevice::Cuda(cuda)) if u16::try_from(cuda.index).is_ok()
+        )
+    {
+        return Err(ModelError::Reference(
+            ReferenceInputError::UnsupportedCudaDevice {
+                tensor: "model",
+                actual: Box::new(device.clone()),
+            },
+        ));
+    }
+    check_decoder_defaults(device, model)
+}
+
+fn check_decoder_defaults(device: &Device, model: &ModelConfig) -> Result<(), ModelError> {
     let settings = device.settings();
     if settings.float_dtype != FloatDType::F32
         || !matches!(settings.int_dtype, IntDType::I32 | IntDType::I64)
@@ -919,6 +969,10 @@ impl LayerAttention {
             (CacheReadout::NativeFlex, masked, carries_prefix) => {
                 checked_native_dimensions(qkv, shape, learned, masked, carries_prefix, budget)
             }
+            #[cfg(feature = "native-cubecl-cuda")]
+            (CacheReadout::Cuda, _, carries_prefix) => {
+                checked_cuda_forward_dimensions(qkv, shape, learned, carries_prefix, budget)
+            }
         };
         dimensions.map(|_| ()).map_err(ModelError::Reference)
     }
@@ -952,6 +1006,8 @@ impl LayerAttention {
             CacheReadout::Composed => causal_forward,
             #[cfg(feature = "native-flex")]
             CacheReadout::NativeFlex => native_flex_forward_with_prefix,
+            #[cfg(feature = "native-cubecl-cuda")]
+            CacheReadout::Cuda => cubecl_cuda_forward_with_prefix,
         };
         let CausalOutput {
             context,

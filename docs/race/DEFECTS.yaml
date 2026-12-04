@@ -1421,3 +1421,39 @@ defects:
     refs:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ01, rel: affects}
       - {file: WORK_LOG.yaml, id: RACEW045, rel: related}
+  - id: RACEDEF063
+    summary: The draft CUDA loader could start a transfer to an unavailable device index.
+    status: Fixed pending verification
+    severity: High
+    owner: main
+    reported_on: '2026-12-05'
+    affected_revision: 8202c97f40add9eae1901cd4fed88476de6a5e61
+    steps_to_reproduce:
+      - Trace a valid RACE export and a CUDA index within u16 that the runtime does not expose through the draft loader.
+    expected: The loader reports an unavailable CUDA index before transferring verified weights.
+    observed: Static review found the unchecked Burn device constructor could reach lazy CUDA initialization during transfer.
+    diagnosis: The device value represents an index and does not enumerate the devices exposed by the driver.
+    fix_ref: examples/race-language-model/src/cache.rs
+    regression_test: cuda_loader_rejects_an_unavailable_index_for_a_valid_export
+    resolution: Check representability and supported defaults, then use fallible CubeCL device discovery before transfer. CUDA validation remains deferred.
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ02, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW046, rel: related}
+  - id: RACEDEF064
+    summary: The draft CUDA cache could allocate an oversized rolling summary before readout admission.
+    status: Fixed pending verification
+    severity: High
+    owner: main
+    reported_on: '2026-12-05'
+    affected_revision: 8202c97f40add9eae1901cd4fed88476de6a5e61
+    steps_to_reproduce:
+      - Trace a valid small-width bundle with one table, 28 planes, two heads, and head width two through the draft CUDA loader and session open.
+    expected: An oversized carried one-token summary is rejected before device selection and zero-state allocation.
+    observed: Static review found the weighted state could require 2^32 bytes and reach allocation before the U32 operator admission check.
+    diagnosis: Platform summary size checks did not enforce the CUDA indexing bound when opening a session.
+    fix_ref: examples/race-language-model/src/cache.rs
+    regression_test: cuda_loader_rejects_an_oversized_rolling_summary_before_device_selection
+    resolution: Require a carried one-token step to pass the CUDA shape and workspace check before loading the decoder on CUDA. CUDA validation remains deferred.
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ02, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW046, rel: related}
