@@ -1,0 +1,18 @@
+[package]
+edition.workspace = true
+license.workspace = true
+name = "race-language-model"
+publish = false
+version.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+flex = ["burn/flex", "burn/rayon"]
+
+[dependencies]
+burn = { workspace = true, features = ["std"] }
+
+[dev-dependencies]
+burn = { workspace = true, features = ["extension"] }

@@ -154,8 +154,12 @@ decisions:
     title: Use the full effective CPU allocation for runs
     decision: Set Cargo, Rayon and OpenMP worker limits to the effective CPU allocation and record them in each receipt.
     rationale: The current environment exposes four vCPUs under its quota. Parallel runs should use the available CPU capacity.
-    consequences: Worker settings adapt to the active checkout environment. Serial commands retain their own execution behavior.
+    consequences: Worker settings adapt to the active checkout environment. Runtime builds enable the corresponding parallel
+      backend features. The Flex example explicitly enables Rayon. Kernels choose parallel paths according to workload size.
     refs:
       - {file: WORKFLOW.yaml, id: RACEWORKFLOW, rel: governs}
       - {file: WORK_LOG.yaml, id: RACEW003, rel: related}
+      - {file: WORK_LOG.yaml, id: RACEW005, rel: related}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEB01, rel: governs}
+      - {file: DEFECTS.yaml, id: RACEDEF003, rel: related}
       - {file: STATE.yaml, id: RACEST015, rel: related}

@@ -1,0 +1,33 @@
+schema_version: 1
+requirement_id: RACEB01
+stage: I1
+argv:
+- bash
+- -euo
+- pipefail
+- -c
+- 'features=$(cargo +stable tree --offline --locked -p race-language-model --features
+  flex -e features -i burn-flex --depth 2)
+
+  printf "%s\n" "$features"
+
+  grep -F "burn-flex feature \"rayon\"" <<< "$features"
+
+  cargo +stable test --locked --release -p burn-flex --features std,rayon test_attention_parallel_multihead_parity
+  -- --test-threads=4'
+cwd: .
+started: '2026-12-04T14:27:41.323825+00:00'
+duration_seconds: 77.619
+candidate:
+  revision: 2382b92ba6f8344f89bb4770c9b9f07db43589f0
+  fingerprint: fb0dc2339545a9fe88920e2e22b0bd123a2f01b37930e174639c7fd579b6b77d
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEB01/RACEB01-I1-9367729fd929.log
+log_sha256: 5943ebdd71b9c362534583b07e159ae792c2ade25d7efd37b549aae8a78bb2e0

@@ -454,3 +454,117 @@ cards:
             date: '2026-12-04'
             summary: Closed after independent review and acceptance checks.
             fingerprint: 94e04fc6cfd4c88cfe51c9f477813d59bfbd3978951e2184cd320bcc308fc8c3
+  - id: RACEW005
+    requirement_id: RACEB01
+    owner: main
+    base_revision: 2382b92ba6f8344f89bb4770c9b9f07db43589f0
+    brief:
+      goal: Establish the RACE example package and reject incompatible metadata and excessive reference allocations before
+        tensor operations.
+      context: dev/01_race at 2382b92ba. Brief refreshed from current sources.
+      inputs:
+        - race_feasabilty.md#1-define-the-operator
+        - operator_contract.md
+        - assignment_contract.md
+        - crates/burn-tensor/src/tensor/api/base.rs
+        - crates/burn-tensor/src/device.rs
+        - Cargo.toml
+      scope:
+        - examples/race-language-model/Cargo.toml
+        - examples/race-language-model/src/lib.rs
+        - examples/race-language-model/src/race.rs
+        - Cargo.lock
+      acceptance: Reject incompatible Q/K/V, mask and planes, invalid head dimensions, dtype, hardware and exceeded reference
+        allocation budget. Cover positive and negative Flex CPU cases.
+      constraints: Use workspace Burn and Flex only, with no new external dependencies or runtime computation. Keep Cargo.lock
+        diff limited to the local package. Enable Rayon in the Flex build for the effective CPU worker budget. Device
+        equality compares hardware identity. RACEDEF002 tracks cross-device testing on a configuration with two device IDs.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEB01
+        rel: related
+      - file: STATE.yaml
+        id: RACEST019
+        rel: related
+      - {file: DEFECTS.yaml, id: RACEDEF001, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF002, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF003, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF004, rel: related}
+      - {file: DECISIONS.yaml, id: RACEDEC006, rel: related}
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-04'
+            summary: Implemented strict metadata and checked-byte validation, malformed-rank regression, and explicit Flex Rayon
+              wiring.
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Package formatting and scoped diff whitespace checks passed.
+            receipt: docs/race/evidence/RACEB01/RACEB01-Q1-f8f05b7d2c2a.yaml
+          - stage: U1
+            result: Passed
+            actor: runner
+            date: '2026-12-04'
+            summary: Six locked release tests passed, including runtime rank, dtype, shape, empty input, overflow, and byte-budget
+              cases.
+            receipt: docs/race/evidence/RACEB01/RACEB01-U1-f6af40e77d83.yaml
+          - stage: I1
+            result: Failed
+            actor: runner
+            date: '2026-12-04'
+            summary: Broken shell quoting stopped the test command despite a feature graph that included Rayon.
+            receipt: docs/race/evidence/RACEB01/RACEB01-I1-d0ae4facbee6.yaml
+            findings:
+              - RACEDEF004
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Verified Rayon propagation in the example and passed the Flex parallel multihead parity smoke with four configured
+              workers.
+            receipt: docs/race/evidence/RACEB01/RACEB01-I1-9367729fd929.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-04'
+            summary: Sol xhigh reviewed the final manifest, crate entry point, validator, and Cargo.lock. Confirmed rank regression,
+              physical-device metadata check, buffer estimate, and Rayon feature chain. RACEDEF002 remains an open backend-coverage
+              gap. Main checked the passing I1 retry on this fingerprint.
+            fingerprint: fb0dc2339545a9fe88920e2e22b0bd123a2f01b37930e174639c7fd579b6b77d
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: RV2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Closed after independent review and acceptance checks.
+            fingerprint: fb0dc2339545a9fe88920e2e22b0bd123a2f01b37930e174639c7fd579b6b77d

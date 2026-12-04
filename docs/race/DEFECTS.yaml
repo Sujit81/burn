@@ -79,4 +79,96 @@ refs:
   - file: STATE.yaml
     id: RACESTATE
     rel: related
-defects: []
+defects:
+  - id: RACEDEF001
+    summary: RACE validation can misread the rank of a tensor constructed through an extension API.
+    status: Verified
+    severity: Medium
+    owner: coder
+    reported_on: '2026-12-04'
+    affected_revision: 2382b92ba6f8344f89bb4770c9b9f07db43589f0
+    impact: A caller using a rank-erasing extension API can trigger a panic or bypass a shape check in the B01 draft.
+    steps_to_reproduce:
+      - With Burn's tensor extension API enabled, call into_bridge on a rank-three or rank-five float tensor.
+      - Construct a Tensor<4> with from_bridge and pass it as Q to the draft validate_reference_inputs boundary.
+    expected: Validation reports the tensor name, expected rank, and actual rank before reading dimensions.
+    observed: In the B01 draft based on the affected revision, dims can panic for lower rank and discard axes for higher rank.
+    diagnosis: The extension constructors check tensor kind and preserve the incoming shape. The typed dims accessor assumes the compile-time rank.
+    fix_ref: examples/race-language-model/src/race.rs
+    regression_test: rejects_malformed_actual_ranks_from_extension_wrappers
+    verification:
+      - ref: evidence/RACEB01/RACEB01-U1-f6af40e77d83.yaml
+        result: Passed
+    resolution: Check the actual rank before reading dimensions for each input and return RankMismatch for malformed tensors.
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEB01, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW005, rel: related}
+  - id: RACEDEF002
+    summary: Cross-device rejection needs a test configuration with two distinct Burn device identities.
+    status: Open
+    severity: Low
+    owner: main
+    reported_on: '2026-12-04'
+    affected_revision: 2382b92ba6f8344f89bb4770c9b9f07db43589f0
+    environment:
+      backend: Flex
+      device: Flex device ID (0, 0)
+      dtype: FP32
+    impact: Same-device CPU tests exercise admission. They cannot exercise rejection of tensors placed on separately addressable devices.
+    steps_to_reproduce:
+      - Use only the B01 Flex feature and try to place otherwise compatible Q and K on two distinct devices.
+      - Compare the two Device::flex() handles using Burn device equality.
+    expected: On a configuration with two distinct supported devices, validation returns DeviceMismatch before dispatch.
+    observed: Both Flex handles identify the same CPU device, so the test cannot reach the mismatch branch with real tensors.
+    diagnosis: FlexDevice is a unit struct and the backend returns one device ID. This device count is independent of CPU worker parallelism.
+    resolution: Track a real mismatched-device regression under RACEH03 when a qualifying configuration is available.
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEB01, rel: affects}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH03, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW005, rel: related}
+  - id: RACEDEF003
+    summary: The B01 draft's Flex feature omitted Rayon in Burn's default-features-off configuration.
+    status: Verified
+    severity: Medium
+    owner: coder
+    reported_on: '2026-12-04'
+    affected_revision: 2382b92ba6f8344f89bb4770c9b9f07db43589f0
+    environment:
+      backend: Flex
+      device: Flex CPU with four effective CPU workers
+    impact: The configured Rayon worker count cannot enable parallel Flex tensor kernels when the backend lacks the Rayon feature.
+    steps_to_reproduce:
+      - Run cargo tree -p race-language-model --features flex -e features -i burn-flex on the original B01 draft.
+    expected: The feature graph includes burn-flex/rayon, so parallel kernels can use the workflow's worker budget.
+    observed: The original feature graph included burn-flex/std. It omitted burn-flex/rayon.
+    diagnosis: The workspace dependency disables Burn defaults and the draft activated only burn/flex.
+    fix_ref: examples/race-language-model/Cargo.toml
+    regression_test: Resolve the example's Flex feature graph, then run test_attention_parallel_multihead_parity with Rayon.
+    verification:
+      - ref: evidence/RACEB01/RACEB01-I1-9367729fd929.yaml
+        result: Passed
+    resolution: Enable burn/rayon with burn/flex. The locked graph and parallel backend parity test pass with four configured workers.
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEB01, rel: affects}
+      - {file: DECISIONS.yaml, id: RACEDEC006, rel: related}
+      - {file: WORK_LOG.yaml, id: RACEW005, rel: related}
+  - id: RACEDEF004
+    summary: Shell quoting split the B01 integration check before the backend test.
+    status: Verified
+    severity: Low
+    owner: main
+    reported_on: '2026-12-04'
+    affected_revision: 2382b92ba6f8344f89bb4770c9b9f07db43589f0
+    steps_to_reproduce:
+      - Replay the recorded argv from RACEB01-I1-d0ae4facbee6.yaml.
+    expected: Assert that the Flex feature enables Rayon, then run Flex's parallel multihead parity test.
+    observed: The feature graph showed Rayon but grep exited before the backend test ran.
+    diagnosis: The original invocation split the script after grep's first argument instead of passing a single script to Bash.
+    fix_ref: evidence/RACEB01/RACEB01-I1-9367729fd929.yaml
+    verification:
+      - ref: evidence/RACEB01/RACEB01-I1-9367729fd929.yaml
+        result: Passed
+    resolution: Pass the entire script as a single argument. The predicate and backend test both succeeded on retry.
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEB01, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW005, rel: related}

@@ -1,0 +1,526 @@
+//! Input boundary for the v1 composed RACE reference.
+
+use burn::tensor::{Bool, DType, Device, Shape, Tensor, kind::Basic};
+use std::fmt;
+
+/// Shapes and checked sketch sizes for an admitted reference call.
+#[derive(Debug, PartialEq, Eq)]
+pub struct ReferenceDimensions {
+    /// Common projected tensor shape `[B, H, T, D]`.
+    pub qkv: [usize; 4],
+    /// Canonical plane tensor shape `[L, P, D]`.
+    pub planes: [usize; 3],
+    /// Buckets per table, `2^P`.
+    pub buckets_per_table: usize,
+    /// Flattened buckets across tables, `L * 2^P`.
+    pub slots: usize,
+    /// Sum of the logical FP32 buffer sizes estimated by [`validate_reference_inputs`].
+    pub estimated_bytes: usize,
+}
+
+/// Why an input cannot be used by the composed v1 reference.
+#[derive(Debug, PartialEq, Eq)]
+pub enum ReferenceInputError {
+    EmptySequence,
+    RankMismatch {
+        tensor: &'static str,
+        expected: usize,
+        actual: usize,
+    },
+    ZeroDimension {
+        tensor: &'static str,
+        actual: Shape,
+    },
+    ShapeMismatch {
+        tensor: &'static str,
+        expected: Shape,
+        actual: Shape,
+    },
+    DTypeMismatch {
+        tensor: &'static str,
+        expected: &'static str,
+        actual: DType,
+    },
+    DeviceMismatch {
+        tensor: &'static str,
+        expected: Device,
+        actual: Device,
+    },
+    SizeOverflow,
+    BudgetExceeded {
+        estimated_bytes: usize,
+        budget_bytes: usize,
+    },
+}
+
+impl fmt::Display for ReferenceInputError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::EmptySequence => write!(
+                f,
+                "RACE full forward requires T > 0. Empty sequences use the prefill no-op."
+            ),
+            Self::RankMismatch {
+                tensor,
+                expected,
+                actual,
+            } => write!(f, "RACE {tensor} has rank {actual}, expected {expected}"),
+            Self::ZeroDimension { tensor, actual } => {
+                write!(f, "RACE {tensor} has a zero dimension in {actual:?}")
+            }
+            Self::ShapeMismatch {
+                tensor,
+                expected,
+                actual,
+            } => write!(
+                f,
+                "RACE {tensor} has shape {actual:?}, expected {expected:?}"
+            ),
+            Self::DTypeMismatch {
+                tensor,
+                expected,
+                actual,
+            } => write!(f, "RACE {tensor} has dtype {actual:?}, expected {expected}"),
+            Self::DeviceMismatch {
+                tensor,
+                expected,
+                actual,
+            } => write!(f, "RACE {tensor} is on {actual:?}, expected {expected:?}"),
+            Self::SizeOverflow => write!(f, "RACE sketch or reference buffer size overflows"),
+            Self::BudgetExceeded {
+                estimated_bytes,
+                budget_bytes,
+            } => write!(
+                f,
+                "RACE reference estimates {estimated_bytes} bytes, exceeding its {budget_bytes}-byte budget"
+            ),
+        }
+    }
+}
+
+impl std::error::Error for ReferenceInputError {}
+
+/// Validate the projected inputs before any reference tensor operations.
+///
+/// All Q/K/V tensors must share an FP32 `[B, H, T, D]` shape. Planes are FP32 `[L, P, D]`.
+/// The optional Boolean validity tensor has shape `[B, T]` and true marks a valid token.
+/// Tensor metadata is inspected without reading values, so the caller supplies right padding.
+/// All inputs must share the query's physical device, as defined by [`Device`] equality.
+///
+/// The byte budget uses the sum of the logical sizes of the corner and packed plane matrices,
+/// two projections, two logits and two assignments, the mass prefix, the weighted values and
+/// their prefix, one expanded readout buffer, and the output context. This forward estimate
+/// excludes existing inputs, backend temporaries, allocator overhead, and autodiff storage.
+pub fn validate_reference_inputs(
+    query: &Tensor<4>,
+    key: &Tensor<4>,
+    value: &Tensor<4>,
+    planes: &Tensor<3>,
+    validity: Option<&Tensor<2, Bool>>,
+    budget_bytes: usize,
+) -> Result<ReferenceDimensions, ReferenceInputError> {
+    let qkv = checked_dims("query", query)?;
+    let [batch, _, tokens, width] = qkv;
+    if tokens == 0 {
+        return Err(ReferenceInputError::EmptySequence);
+    }
+    check_nonzero("query", qkv)?;
+    check_shape("key", checked_dims("key", key)?, qkv)?;
+    check_shape("value", checked_dims("value", value)?, qkv)?;
+
+    let plane_shape = checked_dims("planes", planes)?;
+    let [tables, bits, _] = plane_shape;
+    check_nonzero("planes", plane_shape)?;
+    check_shape("planes", plane_shape, [tables, bits, width])?;
+
+    let device = query.device();
+    check_fp32("query", query.dtype())?;
+    for (name, tensor) in [("key", key), ("value", value)] {
+        check_fp32(name, tensor.dtype())?;
+        check_device(name, tensor.device(), &device)?;
+    }
+    check_fp32("planes", planes.dtype())?;
+    check_device("planes", planes.device(), &device)?;
+
+    if let Some(mask) = validity {
+        check_shape("validity", checked_dims("validity", mask)?, [batch, tokens])?;
+        let actual = mask.dtype();
+        if !actual.is_bool() {
+            return Err(ReferenceInputError::DTypeMismatch {
+                tensor: "validity",
+                expected: "Boolean",
+                actual,
+            });
+        }
+        check_device("validity", mask.device(), &device)?;
+    }
+
+    checked_reference_dimensions(qkv, plane_shape, budget_bytes)
+}
+
+fn checked_dims<const D: usize, K: Basic>(
+    name: &'static str,
+    tensor: &Tensor<D, K>,
+) -> Result<[usize; D], ReferenceInputError> {
+    // Extension wrappers can preserve the element kind while supplying a different rank.
+    let actual = tensor.rank();
+    if actual != D {
+        return Err(ReferenceInputError::RankMismatch {
+            tensor: name,
+            expected: D,
+            actual,
+        });
+    }
+    Ok(tensor.dims())
+}
+
+fn check_nonzero<const D: usize>(
+    tensor: &'static str,
+    dims: [usize; D],
+) -> Result<(), ReferenceInputError> {
+    if dims.contains(&0) {
+        return Err(ReferenceInputError::ZeroDimension {
+            tensor,
+            actual: Shape::new(dims),
+        });
+    }
+    Ok(())
+}
+
+fn check_shape<const D: usize>(
+    tensor: &'static str,
+    actual: [usize; D],
+    expected: [usize; D],
+) -> Result<(), ReferenceInputError> {
+    if actual != expected {
+        return Err(ReferenceInputError::ShapeMismatch {
+            tensor,
+            expected: Shape::new(expected),
+            actual: Shape::new(actual),
+        });
+    }
+    Ok(())
+}
+
+fn check_fp32(tensor: &'static str, actual: DType) -> Result<(), ReferenceInputError> {
+    if actual != DType::F32 {
+        return Err(ReferenceInputError::DTypeMismatch {
+            tensor,
+            expected: "FP32",
+            actual,
+        });
+    }
+    Ok(())
+}
+
+fn check_device(
+    tensor: &'static str,
+    actual: Device,
+    expected: &Device,
+) -> Result<(), ReferenceInputError> {
+    if &actual != expected {
+        return Err(ReferenceInputError::DeviceMismatch {
+            tensor,
+            expected: expected.clone(),
+            actual,
+        });
+    }
+    Ok(())
+}
+
+fn checked_reference_dimensions(
+    qkv: [usize; 4],
+    planes: [usize; 3],
+    budget_bytes: usize,
+) -> Result<ReferenceDimensions, ReferenceInputError> {
+    let [batch, heads, tokens, width] = qkv;
+    let [tables, bits, _] = planes;
+    let buckets_per_table = u32::try_from(bits)
+        .ok()
+        .and_then(|shift| 1usize.checked_shl(shift))
+        .ok_or(ReferenceInputError::SizeOverflow)?;
+    let slots = checked_product([tables, buckets_per_table])?;
+    let token_heads = checked_product([batch, heads, tokens])?;
+    let plane_columns = checked_product([tables, bits])?;
+
+    let buffers = [
+        checked_product([bits, buckets_per_table])?,
+        checked_product([width, plane_columns])?,
+        checked_product([2, token_heads, plane_columns])?,
+        checked_product([5, token_heads, slots])?,
+        checked_product([3, token_heads, slots, width])?,
+        checked_product([token_heads, width])?,
+    ];
+    let estimated_bytes = buffers
+        .into_iter()
+        .try_fold(0usize, usize::checked_add)
+        .and_then(|elements| elements.checked_mul(DType::F32.size()))
+        .filter(|&bytes| bytes <= isize::MAX as usize)
+        .ok_or(ReferenceInputError::SizeOverflow)?;
+    if estimated_bytes > budget_bytes {
+        return Err(ReferenceInputError::BudgetExceeded {
+            estimated_bytes,
+            budget_bytes,
+        });
+    }
+
+    Ok(ReferenceDimensions {
+        qkv,
+        planes,
+        buckets_per_table,
+        slots,
+        estimated_bytes,
+    })
+}
+
+fn checked_product<const N: usize>(sizes: [usize; N]) -> Result<usize, ReferenceInputError> {
+    sizes
+        .into_iter()
+        .try_fold(1usize, usize::checked_mul)
+        .ok_or(ReferenceInputError::SizeOverflow)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rejects_sketch_and_buffer_overflow_without_allocating_tensors() {
+        let shapes = [
+            ([1; 4], [1, usize::BITS as usize, 1]),
+            ([1; 4], [usize::MAX, 1, 1]),
+            ([usize::MAX, 2, 1, 1], [1, 1, 1]),
+            ([1, 1, usize::MAX / 100, 1], [1, 1, 1]),
+        ];
+        for (qkv, planes) in shapes {
+            assert_eq!(
+                checked_reference_dimensions(qkv, planes, usize::MAX),
+                Err(ReferenceInputError::SizeOverflow)
+            );
+        }
+    }
+
+    #[cfg(feature = "flex")]
+    mod flex {
+        use super::*;
+        use burn::tensor::FloatDType;
+
+        const QKV: [usize; 4] = [2, 3, 4, 8];
+        const PLANES: [usize; 3] = [2, 3, 8];
+
+        #[test]
+        fn validates_fp32_inputs_with_and_without_a_mask_and_enforces_the_budget() {
+            let device = Device::flex();
+            let qkv = Tensor::zeros(QKV, &device);
+            let planes = Tensor::zeros(PLANES, &device);
+            let validity = Tensor::from_data([[true, true, true, false], [true; 4]], &device);
+            let estimated_bytes = 46_752;
+            for mask in [None, Some(&validity)] {
+                let dimensions =
+                    validate_reference_inputs(&qkv, &qkv, &qkv, &planes, mask, estimated_bytes);
+                assert_eq!(
+                    dimensions,
+                    Ok(ReferenceDimensions {
+                        qkv: QKV,
+                        planes: PLANES,
+                        buckets_per_table: 8,
+                        slots: 16,
+                        estimated_bytes,
+                    })
+                );
+            }
+
+            assert_eq!(
+                validate_reference_inputs(
+                    &qkv,
+                    &qkv,
+                    &qkv,
+                    &planes,
+                    Some(&validity),
+                    estimated_bytes - 1
+                ),
+                Err(ReferenceInputError::BudgetExceeded {
+                    estimated_bytes,
+                    budget_bytes: estimated_bytes - 1,
+                })
+            );
+        }
+
+        #[test]
+        fn rejects_incompatible_heads_widths_and_mask_shape() {
+            let device = Device::flex();
+            let qkv = Tensor::zeros(QKV, &device);
+            let planes = Tensor::zeros(PLANES, &device);
+            let key = Tensor::zeros([2, 1, 4, 8], &device);
+            let value = Tensor::zeros([2, 3, 4, 7], &device);
+            let wrong_planes = Tensor::zeros([2, 3, 7], &device);
+            let wrong_mask = Tensor::from_data([[true; 4]], &device);
+            for (tensor, result) in [
+                (
+                    "key",
+                    validate_reference_inputs(&qkv, &key, &qkv, &planes, None, usize::MAX),
+                ),
+                (
+                    "value",
+                    validate_reference_inputs(&qkv, &qkv, &value, &planes, None, usize::MAX),
+                ),
+                (
+                    "planes",
+                    validate_reference_inputs(&qkv, &qkv, &qkv, &wrong_planes, None, usize::MAX),
+                ),
+                (
+                    "validity",
+                    validate_reference_inputs(
+                        &qkv,
+                        &qkv,
+                        &qkv,
+                        &planes,
+                        Some(&wrong_mask),
+                        usize::MAX,
+                    ),
+                ),
+            ] {
+                assert!(
+                    matches!(result, Err(ReferenceInputError::ShapeMismatch { tensor: bad, .. }) if bad == tensor)
+                );
+            }
+        }
+
+        #[test]
+        fn rejects_malformed_actual_ranks_from_extension_wrappers() {
+            let device = Device::flex();
+            let qkv = Tensor::zeros(QKV, &device);
+            let planes = Tensor::zeros(PLANES, &device);
+            let rank_three =
+                Tensor::<4>::from_bridge(Tensor::<3>::zeros([2, 3, 4], &device).into_bridge());
+            let rank_five = Tensor::<4>::from_bridge(
+                Tensor::<5>::zeros([2, 3, 4, 8, 1], &device).into_bridge(),
+            );
+            let wrong_planes =
+                Tensor::<3>::from_bridge(Tensor::<2>::zeros([2, 3], &device).into_bridge());
+            let wrong_mask = Tensor::<2, Bool>::from_bridge(
+                Tensor::<1, Bool>::from_data([true, false], &device).into_bridge(),
+            );
+
+            for (tensor, expected, actual, result) in [
+                (
+                    "query",
+                    4,
+                    3,
+                    validate_reference_inputs(&rank_three, &qkv, &qkv, &planes, None, usize::MAX),
+                ),
+                (
+                    "key",
+                    4,
+                    5,
+                    validate_reference_inputs(&qkv, &rank_five, &qkv, &planes, None, usize::MAX),
+                ),
+                (
+                    "value",
+                    4,
+                    3,
+                    validate_reference_inputs(&qkv, &qkv, &rank_three, &planes, None, usize::MAX),
+                ),
+                (
+                    "planes",
+                    3,
+                    2,
+                    validate_reference_inputs(&qkv, &qkv, &qkv, &wrong_planes, None, usize::MAX),
+                ),
+                (
+                    "validity",
+                    2,
+                    1,
+                    validate_reference_inputs(
+                        &qkv,
+                        &qkv,
+                        &qkv,
+                        &planes,
+                        Some(&wrong_mask),
+                        usize::MAX,
+                    ),
+                ),
+            ] {
+                assert_eq!(
+                    result,
+                    Err(ReferenceInputError::RankMismatch {
+                        tensor,
+                        expected,
+                        actual
+                    })
+                );
+            }
+        }
+
+        #[test]
+        fn rejects_non_fp32_qkv_and_planes() {
+            let device = Device::flex();
+            let qkv = Tensor::<4>::zeros(QKV, &device);
+            let planes = Tensor::<3>::zeros(PLANES, &device);
+            let wide_qkv = qkv.clone().cast(FloatDType::F64);
+            let wide_planes = planes.clone().cast(FloatDType::F64);
+            for (tensor, result) in [
+                (
+                    "query",
+                    validate_reference_inputs(&wide_qkv, &qkv, &qkv, &planes, None, usize::MAX),
+                ),
+                (
+                    "key",
+                    validate_reference_inputs(&qkv, &wide_qkv, &qkv, &planes, None, usize::MAX),
+                ),
+                (
+                    "value",
+                    validate_reference_inputs(&qkv, &qkv, &wide_qkv, &planes, None, usize::MAX),
+                ),
+                (
+                    "planes",
+                    validate_reference_inputs(&qkv, &qkv, &qkv, &wide_planes, None, usize::MAX),
+                ),
+            ] {
+                assert_eq!(
+                    result,
+                    Err(ReferenceInputError::DTypeMismatch {
+                        tensor,
+                        expected: "FP32",
+                        actual: DType::F64,
+                    })
+                );
+            }
+        }
+
+        #[test]
+        fn rejects_empty_full_forward_and_zero_head_or_sketch_dimensions() {
+            let device = Device::flex();
+            let planes = Tensor::zeros(PLANES, &device);
+            let empty = Tensor::empty([2, 3, 0, 8], &device);
+            let no_heads = Tensor::empty([2, 0, 4, 8], &device);
+            let qkv = Tensor::zeros(QKV, &device);
+            let no_planes = Tensor::empty([2, 0, 8], &device);
+            assert_eq!(
+                validate_reference_inputs(&empty, &empty, &empty, &planes, None, usize::MAX),
+                Err(ReferenceInputError::EmptySequence)
+            );
+            assert!(matches!(
+                validate_reference_inputs(
+                    &no_heads,
+                    &no_heads,
+                    &no_heads,
+                    &planes,
+                    None,
+                    usize::MAX
+                ),
+                Err(ReferenceInputError::ZeroDimension {
+                    tensor: "query",
+                    ..
+                })
+            ));
+            assert!(matches!(
+                validate_reference_inputs(&qkv, &qkv, &qkv, &no_planes, None, usize::MAX),
+                Err(ReferenceInputError::ZeroDimension {
+                    tensor: "planes",
+                    ..
+                })
+            ));
+        }
+    }
+}

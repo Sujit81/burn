@@ -216,10 +216,16 @@ phases:
         requirement: Runtime shape, dtype and device validation
         acceptance_evidence_required: Reject incompatible Q/K/V, head counts, invalid dimensions and allocations
           over the reference budget before dispatch.
-        status: Planned
+        status: Verified
         sources:
           - race_feasabilty.md#1-define-the-operator
         refs:
+          - {file: WORK_LOG.yaml, id: RACEW005, rel: related}
+          - {file: DEFECTS.yaml, id: RACEDEF001, rel: defect}
+          - {file: DEFECTS.yaml, id: RACEDEF002, rel: defect}
+          - {file: DEFECTS.yaml, id: RACEDEF003, rel: defect}
+          - {file: DEFECTS.yaml, id: RACEDEF004, rel: defect}
+          - {file: DECISIONS.yaml, id: RACEDEC006, rel: related}
           - file: IMPLEMENTATION_TRACKER.yaml
             id: RACEA01
             rel: depends_on
@@ -229,8 +235,28 @@ phases:
           - file: DECISIONS.yaml
             id: RACEDEC002
             rel: related
-        implementation: []
-        verification: []
+        implementation:
+          - ref: examples/race-language-model/Cargo.toml
+            summary: Defines the reference package, Flex/Rayon feature and dev-only tensor extensions.
+          - ref: examples/race-language-model/src/race.rs
+            summary: Validates rank, Q/K/V and plane shape, dtype, device identity, mask metadata and checked forward allocation
+              budget.
+          - ref: Cargo.lock
+            summary: Records the local workspace package without dependency version updates.
+        verification:
+          - ref: docs/race/evidence/RACEB01/RACEB01-U1-f6af40e77d83.yaml
+            command: Command recorded in U1 receipt
+            result: Passed
+            scope: Six Flex release tests with four configured workers. Covers rank, Q/K/V and plane shape, dtype, empty and zero
+              dimensions, overflow, and allocation budget. Real cross-device rejection remains tracked in RACEDEF002.
+          - ref: docs/race/evidence/RACEB01/RACEB01-I1-9367729fd929.yaml
+            command: Feature graph and Flex backend test recorded in the I1 receipt
+            result: Passed
+            scope: Resolved burn-flex/rayon in the example and passed the backend's parallel multihead parity smoke.
+          - ref: WORK_LOG.yaml
+            command: python3 -B docs/race/workflow.py gate RACEB01
+            result: Passed
+            scope: Independent review and closure gate.
       - id: RACEB02
         requirement: Projected Q/K soft hashing
         acceptance_evidence_required: Burn assignment tensors match fixed-plane fixtures, including per-table normalization
@@ -827,6 +853,7 @@ phases:
         sources:
           - race_feasabilty.md#11-kernel-engineering-details-and-capacity-model
         refs:
+          - {file: DEFECTS.yaml, id: RACEDEF002, rel: defect}
           - file: IMPLEMENTATION_TRACKER.yaml
             id: RACEH01
             rel: depends_on

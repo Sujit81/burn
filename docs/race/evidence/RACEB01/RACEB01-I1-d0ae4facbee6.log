@@ -1,0 +1,67 @@
+burn-flex v0.23.0-pre.2 (/workspace/burn/crates/burn-flex)
+└── burn-dispatch v0.23.0-pre.2 (/workspace/burn/crates/burn-dispatch)
+    ├── burn-core v0.23.0-pre.2 (/workspace/burn/crates/burn-core)
+    │   ├── burn v0.23.0-pre.2 (/workspace/burn/crates/burn)
+    │   │   ├── burn feature "extension"
+    │   │   │   [dev-dependencies]
+    │   │   │   └── race-language-model v0.23.0-pre.2 (/workspace/burn/examples/race-language-model)
+    │   │   │       ├── race-language-model feature "default" (command-line)
+    │   │   │       └── race-language-model feature "flex" (command-line)
+    │   │   ├── burn feature "flex"
+    │   │   │   └── race-language-model feature "flex" (command-line)
+    │   │   ├── burn feature "rayon"
+    │   │   │   └── race-language-model feature "flex" (command-line)
+    │   │   └── burn feature "std"
+    │   │       └── race-language-model v0.23.0-pre.2 (/workspace/burn/examples/race-language-model) (*)
+    │   └── burn-nn v0.23.0-pre.2 (/workspace/burn/crates/burn-nn)
+    │       └── burn v0.23.0-pre.2 (/workspace/burn/crates/burn) (*)
+    │       └── burn-nn feature "std"
+    │           └── burn feature "std" (*)
+    │   ├── burn-core feature "burn-backend"
+    │   │   └── burn-core feature "extension"
+    │   │       └── burn feature "extension" (*)
+    │   ├── burn-core feature "burn-backend-extension"
+    │   │   └── burn-core feature "extension" (*)
+    │   ├── burn-core feature "burn-dispatch"
+    │   │   └── burn-core feature "extension" (*)
+    │   ├── burn-core feature "extension" (*)
+    │   ├── burn-core feature "flex"
+    │   │   └── burn feature "flex" (*)
+    │   ├── burn-core feature "log"
+    │   │   └── burn-core feature "std"
+    │   │       ├── burn feature "std" (*)
+    │   │       └── burn-nn feature "std" (*)
+    │   ├── burn-core feature "rayon"
+    │   │   └── burn feature "rayon" (*)
+    │   └── burn-core feature "std" (*)
+    └── burn-tensor v0.23.0-pre.2 (/workspace/burn/crates/burn-tensor)
+        ├── burn-core v0.23.0-pre.2 (/workspace/burn/crates/burn-core) (*)
+        └── burn-instrument v0.23.0-pre.2 (/workspace/burn/crates/burn-instrument)
+            └── burn-core v0.23.0-pre.2 (/workspace/burn/crates/burn-core) (*)
+            ├── burn-instrument feature "serde"
+            │   └── burn-instrument feature "std"
+            │       └── burn-core feature "std" (*)
+            ├── burn-instrument feature "serde_json"
+            │   └── burn-instrument feature "std" (*)
+            └── burn-instrument feature "std" (*)
+        ├── burn-tensor feature "colored"
+        │   └── burn-tensor feature "std"
+        │       ├── burn-core feature "std" (*)
+        │       └── burn-instrument feature "std" (*)
+        ├── burn-tensor feature "extension"
+        │   └── burn-core feature "extension" (*)
+        ├── burn-tensor feature "flex"
+        │   └── burn-core feature "flex" (*)
+        ├── burn-tensor feature "rayon"
+        │   └── burn-core feature "rayon" (*)
+        └── burn-tensor feature "std" (*)
+    ├── burn-dispatch feature "flex"
+    │   └── burn-tensor feature "flex" (*)
+    ├── burn-dispatch feature "rayon"
+    │   └── burn-tensor feature "rayon" (*)
+    └── burn-dispatch feature "std"
+        └── burn-tensor feature "std" (*)
+├── burn-flex feature "rayon"
+│   └── burn-dispatch feature "rayon" (*)
+└── burn-flex feature "std"
+    └── burn-dispatch feature "std" (*)

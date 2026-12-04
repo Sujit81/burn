@@ -1,0 +1,23 @@
+schema_version: 1
+requirement_id: RACEB01
+stage: Q1
+argv:
+- bash
+- -euc
+- cargo +stable fmt -p race-language-model --check && git diff --check
+cwd: .
+started: '2026-12-04T14:26:16.692259+00:00'
+duration_seconds: 0.064
+candidate:
+  revision: 2382b92ba6f8344f89bb4770c9b9f07db43589f0
+  fingerprint: fb0dc2339545a9fe88920e2e22b0bd123a2f01b37930e174639c7fd579b6b77d
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEB01/RACEB01-Q1-f8f05b7d2c2a.log
+log_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855

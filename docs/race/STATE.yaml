@@ -23,14 +23,14 @@ refs:
 current:
   branch: dev/01_race
   baseline_revision: 656169cb1
-  phase: A
+  phase: B
   status: Active
   refs:
     - file: STATE.yaml
-      id: RACEST018
+      id: RACEST021
       rel: head
     - file: IMPLEMENTATION_TRACKER.yaml
-      id: RACEB01
+      id: RACEB02
       rel: next
 trail:
   - id: RACEST001
@@ -228,3 +228,52 @@ trail:
       - file: IMPLEMENTATION_TRACKER.yaml
         id: RACEA04
         rel: records
+  - id: RACEST019
+    date: '2026-12-04'
+    status: Active
+    summary: Opened RACEW005 for runtime input validation on the sequential branch.
+    changes:
+      - requirement_id: RACEB01
+        status: In progress
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW005
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEB01
+        rel: records
+  - id: RACEST020
+    date: '2026-12-04'
+    status: Active
+    summary: Implemented RACEB01 with runtime rank guards and Rayon-enabled Flex. The cross-device test remains tracked under backend coverage.
+    changes:
+      - requirement_id: RACEB01
+        status: Implemented
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW005
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEB01
+        rel: records
+      - {file: DEFECTS.yaml, id: RACEDEF001, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF002, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF003, rel: related}
+      - {file: DECISIONS.yaml, id: RACEDEC006, rel: related}
+  - id: RACEST021
+    date: '2026-12-04'
+    status: Active
+    summary: Verified and closed RACEB01 after six Flex tests, a Rayon backend smoke, and independent review. RACEB02 is next.
+    changes:
+      - requirement_id: RACEB01
+        status: Verified
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW005
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEB01
+        rel: records
+      - {file: DEFECTS.yaml, id: RACEDEF002, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF003, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF004, rel: related}
