@@ -163,3 +163,22 @@ decisions:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEB01, rel: governs}
       - {file: DEFECTS.yaml, id: RACEDEF003, rel: related}
       - {file: STATE.yaml, id: RACEST015, rel: related}
+  - id: RACEDEC007
+    status: Accepted
+    level: Routine
+    title: Budget hashing separately from the causal readout
+    decision: Share metadata validation. Charge the standalone Q/K assignment call for hashing and the full reference for hashing plus causal readout.
+    rationale: Assignment verification needs clear limits without supplying a dummy value tensor or budgeting for prefix buffers it will never allocate.
+    alternatives:
+      - Charge the full reference estimate for every assignment call, including calls that never allocate readout buffers.
+    consequences: Both modes reserve the logical FP32 assignment buffers required by the PaperRatio normalization path. Full-reference
+      estimates now include the additional normalization and projection buffers. Backend and autodiff overhead remain outside these estimates.
+    sources:
+      - assignment_contract.md#preprocessing-and-scale
+      - race_feasabilty.md#1-define-the-operator
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEB01, rel: related}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEB02, rel: governs}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEB03, rel: governs}
+      - {file: WORK_LOG.yaml, id: RACEW006, rel: related}
+      - {file: STATE.yaml, id: RACEST022, rel: related}

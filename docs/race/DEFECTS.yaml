@@ -172,3 +172,23 @@ defects:
     refs:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEB01, rel: affects}
       - {file: WORK_LOG.yaml, id: RACEW005, rel: related}
+  - id: RACEDEF005
+    summary: The assignment fixture helper fails strict Clippy on constant-size chunks.
+    status: Verified
+    severity: Low
+    owner: coder
+    reported_on: '2026-12-04'
+    affected_revision: 79a28e46125a927c5127f4ad0f32896a668188b8
+    steps_to_reproduce:
+      - Run the strict Flex Clippy command in RACEB02-Q1-f30496542fcd.yaml against its B02 candidate.
+    expected: The RACE example and its test targets pass with warnings denied.
+    observed: Clippy reports chunks_exact_to_as_chunks in two places in the assignment fixture helper.
+    diagnosis: Both row and table chunk sizes are compile-time constants.
+    fix_ref: examples/race-language-model/src/race/assignment.rs
+    verification:
+      - ref: evidence/RACEB02/RACEB02-Q1-9a449bee33a7.yaml
+        result: Passed
+    resolution: Use fixed-size array chunks and keep explicit checks for incomplete, missing, or extra rows.
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEB02, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW006, rel: related}

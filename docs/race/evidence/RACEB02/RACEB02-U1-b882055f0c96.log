@@ -1,0 +1,162 @@
+warning: unused workspace dependency `burn-tensor-testgen`
+   --> Cargo.toml:221:1
+    |
+221 | burn-tensor-testgen = { path = "crates/burn-tensor-testgen", version = "0.23.0-pre.2", default-features = false }
+    | ^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `burn-tensor-testgen`
+warning: unused workspace dependency `cfg-if`
+   --> Cargo.toml:146:1
+    |
+146 | cfg-if = "1.0.5"
+    | ^^^^^^
+    |
+help: consider removing the workspace dependency `cfg-if`
+warning: unused workspace dependency `dashmap`
+  --> Cargo.toml:44:1
+   |
+44 | dashmap = "6.2.1"
+   | ^^^^^^^
+   |
+help: consider removing the workspace dependency `dashmap`
+warning: unused workspace dependency `float-cmp`
+  --> Cargo.toml:53:1
+   |
+53 | float-cmp = "0.10.0"
+   | ^^^^^^^^^
+   |
+help: consider removing the workspace dependency `float-cmp`
+warning: unused workspace dependency `insta`
+  --> Cargo.toml:63:1
+   |
+63 | insta = "1.48.0"
+   | ^^^^^
+   |
+help: consider removing the workspace dependency `insta`
+warning: unused workspace dependency `js-sys`
+  --> Cargo.toml:66:1
+   |
+66 | js-sys = "0.3.106"
+   | ^^^^^^
+   |
+help: consider removing the workspace dependency `js-sys`
+warning: unused workspace dependency `libc`
+   --> Cargo.toml:172:1
+    |
+172 | libc = "0.2.189"
+    | ^^^^
+    |
+help: consider removing the workspace dependency `libc`
+warning: unused workspace dependency `lzma-rust2`
+  --> Cargo.toml:69:1
+   |
+69 | lzma-rust2 = "0.21.0"
+   | ^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `lzma-rust2`
+warning: unused workspace dependency `opentelemetry`
+  --> Cargo.toml:70:1
+   |
+70 | opentelemetry = "0.33.0"
+   | ^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `opentelemetry`
+warning: unused workspace dependency `opentelemetry-aws`
+  --> Cargo.toml:71:1
+   |
+71 | opentelemetry-aws = "0.21.0"
+   | ^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `opentelemetry-aws`
+warning: unused workspace dependency `opentelemetry-otlp`
+  --> Cargo.toml:72:1
+   |
+72 | opentelemetry-otlp = "0.33.0"
+   | ^^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `opentelemetry-otlp`
+warning: unused workspace dependency `opentelemetry_sdk`
+  --> Cargo.toml:73:1
+   |
+73 | opentelemetry_sdk = "0.33.0"
+   | ^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `opentelemetry_sdk`
+warning: unused workspace dependency `portable-atomic-util`
+   --> Cargo.toml:181:1
+    |
+181 | portable-atomic-util = { version = "0.2.8", features = ["alloc"] }
+    | ^^^^^^^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `portable-atomic-util`
+warning: unused workspace dependency `pretty_assertions`
+  --> Cargo.toml:80:1
+   |
+80 | pretty_assertions = "1.4.1"
+   | ^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `pretty_assertions`
+warning: unused workspace dependency `tracing-opentelemetry`
+   --> Cargo.toml:116:1
+    |
+116 | tracing-opentelemetry = "0.34.0"
+    | ^^^^^^^^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `tracing-opentelemetry`
+warning: workspace (manifest) generated 15 warnings
+warning: missing `[lints]` to inherit `[workspace.lints]`
+  --> crates/burn-store/safetensors-tests/Cargo.toml
+   = note: `cargo::missing_lints_inheritance` is set to `warn` by default
+help: to inherit `workspace.lints, add:
+   |
+12 ~ serde = { workspace = true }
+13 + [lints]
+14 + workspace = true
+   |
+help: to clarify your intent to not inherit, add:
+   |
+12 ~ serde = { workspace = true }
+13 + [lints]
+   |
+warning: `safetensors-tests` (manifest) generated 1 warning
+warning: missing `[lints]` to inherit `[workspace.lints]`
+  --> crates/burn-store/pytorch-tests/Cargo.toml
+   = note: `cargo::missing_lints_inheritance` is set to `warn` by default
+help: to inherit `workspace.lints, add:
+   |
+10 ~ serde = { workspace = true }
+11 + [lints]
+12 + workspace = true
+   |
+help: to clarify your intent to not inherit, add:
+   |
+10 ~ serde = { workspace = true }
+11 + [lints]
+   |
+warning: `pytorch-tests` (manifest) generated 1 warning
+   Compiling race-language-model v0.23.0-pre.2 (/workspace/burn/examples/race-language-model)
+    Finished `release` profile [optimized] target(s) in 1.20s
+     Running unittests src/lib.rs (target/release/build/race-language-model/c0f34b510376ec44/out/race_language_model-c0f34b510376ec44)
+
+running 11 tests
+test race::assignment::tests::assignment_api_rejects_rank_shape_and_dtype_errors_before_projecting ... ok
+test race::assignment::tests::masked_nan_payloads_produce_uniform_rows_in_both_modes ... ok
+test race::assignment::tests::preserves_batch_head_and_token_order_for_transposed_inputs ... ok
+test race::assignment::tests::paper_unit_l2_preserves_direction_when_naive_squaring_overflows_or_underflows ... ok
+test race::assignment::tests::matches_fixed_plane_fixture_for_both_modes ... ok
+test race::tests::flex::rejects_empty_full_forward_and_zero_head_or_sketch_dimensions ... ok
+test race::tests::flex::rejects_incompatible_heads_widths_and_mask_shape ... ok
+test race::tests::flex::rejects_malformed_actual_ranks_from_extension_wrappers ... ok
+test race::tests::flex::rejects_non_fp32_qkv_and_planes ... ok
+test race::tests::rejects_sketch_and_buffer_overflow_without_allocating_tensors ... ok
+test race::tests::flex::validates_fp32_inputs_with_and_without_a_mask_and_enforces_the_budget ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests race_language_model
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

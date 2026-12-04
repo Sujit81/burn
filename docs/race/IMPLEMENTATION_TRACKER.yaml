@@ -261,18 +261,39 @@ phases:
         requirement: Projected Q/K soft hashing
         acceptance_evidence_required: Burn assignment tensors match fixed-plane fixtures, including per-table normalization
           and nontrivial layouts.
-        status: Planned
+        status: Verified
         sources:
           - race_feasabilty.md#1-define-the-operator
         refs:
+          - {file: WORK_LOG.yaml, id: RACEW006, rel: related}
+          - {file: DECISIONS.yaml, id: RACEDEC007, rel: related}
+          - {file: DEFECTS.yaml, id: RACEDEF005, rel: defect}
           - file: IMPLEMENTATION_TRACKER.yaml
             id: RACEA02
             rel: depends_on
           - file: IMPLEMENTATION_TRACKER.yaml
             id: RACEB01
             rel: depends_on
-        implementation: []
-        verification: []
+        implementation:
+          - ref: examples/race-language-model/src/race/assignment.rs
+            summary: Projects Q/K against shared planes, applies v1 transforms and independently normalizes each table in table-major
+              order.
+          - ref: examples/race-language-model/src/race.rs
+            summary: Shares admission and distinguishes assignment-only and full-reference logical budgets.
+        verification:
+          - ref: docs/race/evidence/RACEB02/RACEB02-U1-b882055f0c96.yaml
+            command: Command recorded in U1 receipt
+            result: Passed
+            scope: Eleven Flex release tests with four workers, including both modes at absolute tolerance 1e-6, total probability
+              by table, noncontiguous layouts, masked NaNs, extreme finite magnitudes, and Q/K-only budget admission.
+          - ref: docs/race/evidence/RACEB02/RACEB02-I1-50d10248e0bf.yaml
+            command: Python comparison recorded in the I1 receipt
+            result: Passed
+            scope: Both mode fixture arrays match all 64 stored probabilities along with Q/K input rows and planes.
+          - ref: WORK_LOG.yaml
+            command: python3 -B docs/race/workflow.py gate RACEB02
+            result: Passed
+            scope: Independent review and closure gate.
       - id: RACEB03
         requirement: Causal PaperRatio context and final summaries
         acceptance_evidence_required: Compare against the independent oracle for inclusive update, padded rows,

@@ -568,3 +568,114 @@ cards:
             date: '2026-12-04'
             summary: Closed after independent review and acceptance checks.
             fingerprint: fb0dc2339545a9fe88920e2e22b0bd123a2f01b37930e174639c7fd579b6b77d
+  - id: RACEW006
+    requirement_id: RACEB02
+    owner: main
+    base_revision: 79a28e46125a927c5127f4ad0f32896a668188b8
+    brief:
+      goal: Implement the shared v1 FP32 hash projection and per-table probabilities for both modes on the verified tensor
+        boundary.
+      context: dev/01_race at 79a28e461. Brief refreshed from current sources.
+      inputs:
+        - assignment_contract.md
+        - operator_contract.md
+        - fixtures/assignment_contract_v1.yaml
+        - race_feasabilty.md#1-define-the-operator
+        - examples/race-language-model/src/race.rs
+        - crates/burn-tensor/src/tensor/api/numeric.rs
+        - crates/burn-tensor/src/tensor/activation/base.rs
+        - evidence/RACEB01/RACEB01-U1-f6af40e77d83.yaml
+      scope:
+        - examples/race-language-model/src/race.rs
+        - examples/race-language-model/src/race/assignment.rs
+      acceptance: Match v1 Q/K fixed-plane rows in both modes, sum probabilities within each table, preserve table-major
+        slots and cover nontrivial batched/head layouts and zero vectors.
+      constraints: Keep FP32 Burn tensor ops, admitted shapes and size budget, no data readback in the operator, no new
+        dependencies or causal readouts. Select masked Q/K payloads before arithmetic and leave visibility gating of assignments
+        and values to the next card. Use four workers when available.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEB02
+        rel: related
+      - file: STATE.yaml
+        id: RACEST022
+        rel: related
+      - {file: DECISIONS.yaml, id: RACEDEC007, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF005, rel: related}
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-04'
+            summary: Implemented validated FP32 soft assignments for both v1 modes, updated the logical allocation estimate, and
+              added fixed-plane, layout and masked-input regressions.
+          - stage: Q1
+            result: Failed
+            actor: main
+            date: '2026-12-04'
+            summary: Strict Clippy rejected constant-size chunks_exact in the assignment test helper.
+            receipt: docs/race/evidence/RACEB02/RACEB02-Q1-f30496542fcd.yaml
+            findings:
+              - RACEDEF005
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Scoped formatting, strict Clippy for the Rayon-enabled Flex package, and diff checks passed after the test
+              helper fix.
+            receipt: docs/race/evidence/RACEB02/RACEB02-Q1-9a449bee33a7.yaml
+          - stage: U1
+            result: Passed
+            actor: runner
+            date: '2026-12-04'
+            summary: Eleven Flex release tests passed. Both modes match the fixed-plane probabilities and table sums across fixture,
+              strided and masked inputs.
+            receipt: docs/race/evidence/RACEB02/RACEB02-U1-b882055f0c96.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Independently matched the Rust test input arrays, 64 expected probabilities and table layout to the pinned
+              semantic fixture.
+            receipt: docs/race/evidence/RACEB02/RACEB02-I1-50d10248e0bf.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-04'
+            summary: Sol xhigh audited the final assignment and admission sources, independently matched 64 fixture values, checked
+              budgets, and confirmed the RACEDEF005 test-only fix. Main checked final Q1, U1 and I1.
+            fingerprint: 2d8e5d872b66c9f37371df446c5b6b17b1ce62553a223b8e68eb1dd2cd6ed6c1
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: RV2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Closed after independent review and acceptance checks.
+            fingerprint: 2d8e5d872b66c9f37371df446c5b6b17b1ce62553a223b8e68eb1dd2cd6ed6c1

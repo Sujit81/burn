@@ -1,7 +1,11 @@
-//! Input boundary for the v1 composed RACE reference.
+//! Input boundary and soft assignments for the v1 composed RACE reference.
 
 use burn::tensor::{Bool, DType, Device, Shape, Tensor, kind::Basic};
 use std::fmt;
+
+mod assignment;
+
+pub use assignment::{Assignments, RaceMode, projected_assignments};
 
 /// Shapes and checked sketch sizes for an admitted reference call.
 #[derive(Debug, PartialEq, Eq)]
@@ -107,14 +111,25 @@ impl std::error::Error for ReferenceInputError {}
 /// Tensor metadata is inspected without reading values, so the caller supplies right padding.
 /// All inputs must share the query's physical device, as defined by [`Device`] equality.
 ///
-/// The byte budget uses the sum of the logical sizes of the corner and packed plane matrices,
-/// two projections, two logits and two assignments, the mass prefix, the weighted values and
-/// their prefix, one expanded readout buffer, and the output context. This forward estimate
-/// excludes existing inputs, backend temporaries, allocator overhead, and autodiff storage.
+/// The byte budget includes the logical assignment buffers described by [`projected_assignments`]
+/// plus the mass prefix, weighted values and their prefix, one expanded readout buffer, and the
+/// output context. The estimate sums logical forward buffers. It excludes existing inputs,
+/// Boolean buffers, host and backend temporaries, allocator overhead, and autodiff storage.
 pub fn validate_reference_inputs(
     query: &Tensor<4>,
     key: &Tensor<4>,
     value: &Tensor<4>,
+    planes: &Tensor<3>,
+    validity: Option<&Tensor<2, Bool>>,
+    budget_bytes: usize,
+) -> Result<ReferenceDimensions, ReferenceInputError> {
+    validate_inputs(query, key, Some(value), planes, validity, budget_bytes)
+}
+
+fn validate_inputs(
+    query: &Tensor<4>,
+    key: &Tensor<4>,
+    value: Option<&Tensor<4>>,
     planes: &Tensor<3>,
     validity: Option<&Tensor<2, Bool>>,
     budget_bytes: usize,
@@ -125,20 +140,23 @@ pub fn validate_reference_inputs(
         return Err(ReferenceInputError::EmptySequence);
     }
     check_nonzero("query", qkv)?;
-    check_shape("key", checked_dims("key", key)?, qkv)?;
-    check_shape("value", checked_dims("value", value)?, qkv)?;
+
+    let device = query.device();
+    check_fp32("query", query.dtype())?;
+    for (name, tensor) in [("key", key)]
+        .into_iter()
+        .chain(value.map(|v| ("value", v)))
+    {
+        check_shape(name, checked_dims(name, tensor)?, qkv)?;
+        check_fp32(name, tensor.dtype())?;
+        check_device(name, tensor.device(), &device)?;
+    }
 
     let plane_shape = checked_dims("planes", planes)?;
     let [tables, bits, _] = plane_shape;
     check_nonzero("planes", plane_shape)?;
     check_shape("planes", plane_shape, [tables, bits, width])?;
 
-    let device = query.device();
-    check_fp32("query", query.dtype())?;
-    for (name, tensor) in [("key", key), ("value", value)] {
-        check_fp32(name, tensor.dtype())?;
-        check_device(name, tensor.device(), &device)?;
-    }
     check_fp32("planes", planes.dtype())?;
     check_device("planes", planes.device(), &device)?;
 
@@ -155,7 +173,7 @@ pub fn validate_reference_inputs(
         check_device("validity", mask.device(), &device)?;
     }
 
-    checked_reference_dimensions(qkv, plane_shape, budget_bytes)
+    checked_reference_dimensions(qkv, plane_shape, value.is_some(), budget_bytes)
 }
 
 fn checked_dims<const D: usize, K: Basic>(
@@ -231,6 +249,7 @@ fn check_device(
 fn checked_reference_dimensions(
     qkv: [usize; 4],
     planes: [usize; 3],
+    include_readout: bool,
     budget_bytes: usize,
 ) -> Result<ReferenceDimensions, ReferenceInputError> {
     let [batch, heads, tokens, width] = qkv;
@@ -243,16 +262,30 @@ fn checked_reference_dimensions(
     let token_heads = checked_product([batch, heads, tokens])?;
     let plane_columns = checked_product([tables, bits])?;
 
-    let buffers = [
+    let assignment_buffers = [
+        // Corners and packed planes.
         checked_product([bits, buckets_per_table])?,
         checked_product([width, plane_columns])?,
-        checked_product([2, token_heads, plane_columns])?,
-        checked_product([5, token_heads, slots])?,
-        checked_product([3, token_heads, slots, width])?,
-        checked_product([token_heads, width])?,
+        // Per Q/K: sanitized, absolute, scaled, squared, normalized, zero-selected, packed rows.
+        checked_product([14, token_heads, width])?,
+        // Per Q/K: max magnitude, safe magnitude, squared norm, safe squared norm, norm.
+        checked_product([10, token_heads])?,
+        // Per Q/K: projections, tanh values, scaled values, corner logits, probabilities.
+        checked_product([6, token_heads, plane_columns])?,
+        checked_product([4, token_heads, slots])?,
     ];
-    let estimated_bytes = buffers
+    let readout_buffers = if include_readout {
+        [
+            checked_product([token_heads, slots])?,
+            checked_product([3, token_heads, slots, width])?,
+            checked_product([token_heads, width])?,
+        ]
+    } else {
+        [0; 3]
+    };
+    let estimated_bytes = assignment_buffers
         .into_iter()
+        .chain(readout_buffers)
         .try_fold(0usize, usize::checked_add)
         .and_then(|elements| elements.checked_mul(DType::F32.size()))
         .filter(|&bytes| bytes <= isize::MAX as usize)
@@ -294,7 +327,7 @@ mod tests {
         ];
         for (qkv, planes) in shapes {
             assert_eq!(
-                checked_reference_dimensions(qkv, planes, usize::MAX),
+                checked_reference_dimensions(qkv, planes, true, usize::MAX),
                 Err(ReferenceInputError::SizeOverflow)
             );
         }
@@ -314,7 +347,7 @@ mod tests {
             let qkv = Tensor::zeros(QKV, &device);
             let planes = Tensor::zeros(PLANES, &device);
             let validity = Tensor::from_data([[true, true, true, false], [true; 4]], &device);
-            let estimated_bytes = 46_752;
+            let estimated_bytes = 60_768;
             for mask in [None, Some(&validity)] {
                 let dimensions =
                     validate_reference_inputs(&qkv, &qkv, &qkv, &planes, mask, estimated_bytes);

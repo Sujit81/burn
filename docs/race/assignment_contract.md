@@ -59,6 +59,8 @@ head, position, and table. Each table's probabilities sum to one. A zero query o
 uniform distribution in each table before visibility gating. When producing `[B,H,T,L*R]`,
 flatten in table-major order at slot `l*R+r`.
 
+The Burn reference rescales PaperRatio rows by their maximum absolute component before squaring, so finite large and small rows can preserve their direction in FP32. For masked positions, it selects zero Q/K values before arithmetic. Their raw per-table probabilities are uniform. The causal readout applies token visibility when updating summaries and producing context. [Burn assignment implementation](../../examples/race-language-model/src/race/assignment.rs)
+
 ## Fixed-plane fixture
 
 The [v1 fixture](fixtures/assignment_contract_v1.yaml) uses one batch item and head, two tokens,

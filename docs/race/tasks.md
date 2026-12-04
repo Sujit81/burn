@@ -34,7 +34,7 @@ python3 -B docs/race/workflow.py brief RACEA01
 
 ## Phase B
 
-**RACEW005** covers **RACEB01** and establishes the [reference input boundary](../../examples/race-language-model/src/race.rs) for FP32 projected tensors. The Flex reference enables Rayon for eligible operations. Flex exposes one device ID in this checkout, and [RACEDEF002](DEFECTS.yaml) tracks cross-device validation under backend coverage. **RACEB02** implements both modes' soft assignments against the [fixed-plane fixture](fixtures/assignment_contract_v1.yaml). **RACEB03–RACEB05** add the causal readouts and exercise forward and gradient parity.
+**RACEW005** covers **RACEB01** and establishes the [reference input boundary](../../examples/race-language-model/src/race.rs) for FP32 projected tensors. The Flex reference enables Rayon for eligible operations. Flex exposes one device ID in this checkout, and [RACEDEF002](DEFECTS.yaml) tracks cross-device validation under backend coverage. **RACEW006** covers **RACEB02** and implements both modes' [soft assignments](../../examples/race-language-model/src/race/assignment.rs) against the [fixed-plane fixture](fixtures/assignment_contract_v1.yaml). **RACEB03–RACEB05** add the causal readouts and exercise forward and gradient parity.
 
 ## Keep the plan and trackers aligned
 

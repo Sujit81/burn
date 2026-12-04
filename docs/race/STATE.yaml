@@ -27,10 +27,10 @@ current:
   status: Active
   refs:
     - file: STATE.yaml
-      id: RACEST021
+      id: RACEST024
       rel: head
     - file: IMPLEMENTATION_TRACKER.yaml
-      id: RACEB02
+      id: RACEB03
       rel: next
 trail:
   - id: RACEST001
@@ -277,3 +277,47 @@ trail:
       - {file: DEFECTS.yaml, id: RACEDEF002, rel: related}
       - {file: DEFECTS.yaml, id: RACEDEF003, rel: related}
       - {file: DEFECTS.yaml, id: RACEDEF004, rel: related}
+  - id: RACEST022
+    date: '2026-12-04'
+    status: Active
+    summary: Opened RACEW006 for projected Q/K soft hashing on the sequential branch.
+    changes:
+      - requirement_id: RACEB02
+        status: In progress
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW006
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEB02
+        rel: records
+  - id: RACEST023
+    date: '2026-12-04'
+    status: Active
+    summary: Implemented RACEB02 and recorded its artifacts.
+    changes:
+      - requirement_id: RACEB02
+        status: Implemented
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW006
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEB02
+        rel: records
+  - id: RACEST024
+    date: '2026-12-04'
+    status: Active
+    summary: Verified RACEB02 on eleven Flex tests with four workers, an independent fixture comparison, and independent review. RACEB03 is next.
+    changes:
+      - requirement_id: RACEB02
+        status: Verified
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW006
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEB02
+        rel: records
+      - {file: DECISIONS.yaml, id: RACEDEC007, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF005, rel: related}
