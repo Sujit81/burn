@@ -27,10 +27,10 @@ current:
   status: Active
   refs:
     - file: STATE.yaml
-      id: RACEST108
+      id: RACEST111
       rel: head
     - file: IMPLEMENTATION_TRACKER.yaml
-      id: RACEG04
+      id: RACEH01
       rel: next
 trail:
   - id: RACEST001
@@ -1566,3 +1566,52 @@ trail:
       - {file: DECISIONS.yaml, id: RACEDEC036, rel: related}
       - {file: DEFECTS.yaml, id: RACEDEF006, rel: related}
       - {file: DEFECTS.yaml, id: RACEDEF042, rel: related}
+  - id: RACEST109
+    date: '2026-12-05'
+    status: Active
+    summary: Opened RACEW035 for CubeCL CPU FP32 training. The pinned LLVM bundle and four cross-backend autodiff transfer tests passed before native kernel integration.
+    changes:
+      - requirement_id: RACEG04
+        status: In progress
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW035
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEG04
+        rel: records
+      - {file: DECISIONS.yaml, id: RACEDEC037, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF043, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF044, rel: related}
+  - id: RACEST110
+    date: '2026-12-05'
+    status: Active
+    summary: Implemented RACEG04 and recorded its artifacts.
+    changes:
+      - requirement_id: RACEG04
+        status: Implemented
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW035
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEG04
+        rel: records
+  - id: RACEST111
+    date: '2026-12-05'
+    status: Active
+    summary: Verified the direct CubeCL CPU FP32 training context and gradients, native worker mapping, mixed-device rejection and fused capability error. Phase G is complete. RACEH01 is next.
+    changes:
+      - requirement_id: RACEG04
+        status: Verified
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW035
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEG04
+        rel: records
+      - {file: DECISIONS.yaml, id: RACEDEC037, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF002, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF046, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF051, rel: related}

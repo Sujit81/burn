@@ -96,6 +96,8 @@ cargo +stable run --release --locked -p race-language-model --features flex,auto
 
 **RACEW034** covers **RACEG03**, [matched Flex CPU training measurements](evidence/RACEG03/FLEX_TRAINING.yaml). At 1,024 positions the median native step took 40.41 ms with 38.84 MiB observed peak process RSS. Composed PaperRatio took 139.78 ms with 93.07 MiB, and masked Exact took 274.84 ms with 251.80 MiB. RACEI02 covers additional shapes and fit limits.
 
+**RACEW035** covers **RACEG04**, the [opt-in CubeCL CPU FP32 projected training context](../../examples/race-language-model/src/race/cubecl_cpu.rs). The linked release tests check contexts and gradients across both readouts, learned scale, masked replay, storage, workspace and distinct Burn device identities. [CPU verification evidence](evidence/RACEG04/CUBECL_CPU.yaml)
+
 ## Keep the plan and trackers aligned
 
 | When | Update |

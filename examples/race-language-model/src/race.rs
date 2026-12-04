@@ -4,6 +4,8 @@ use burn::tensor::{Bool, DType, Device, Shape, Tensor, kind::Basic};
 use std::fmt;
 
 mod assignment;
+#[cfg(feature = "native-cubecl-cpu")]
+mod cubecl_cpu;
 #[cfg(all(test, feature = "flex", feature = "autodiff"))]
 mod gradients;
 #[cfg(feature = "native-flex")]
@@ -17,6 +19,8 @@ mod native_flex_tests;
 mod readout;
 
 pub use assignment::{Assignments, RaceMode, projected_assignments};
+#[cfg(feature = "native-cubecl-cpu")]
+pub use cubecl_cpu::cubecl_cpu_training_context;
 #[cfg(all(feature = "native-flex", feature = "autodiff"))]
 pub use native_flex_autodiff::native_flex_training_context;
 #[cfg(all(feature = "native-flex", feature = "autodiff"))]
@@ -60,6 +64,8 @@ struct ReadoutInput<'a> {
 #[derive(Clone, Copy)]
 enum ReadoutWorkspace {
     Composed,
+    #[cfg(feature = "native-cubecl-cpu")]
+    CubeclCpuTraining,
     #[cfg(feature = "native-flex")]
     NativeFlex,
     #[cfg(all(feature = "native-flex", feature = "autodiff"))]
@@ -118,6 +124,15 @@ pub enum ReferenceInputError {
         expected: Box<Device>,
         actual: Box<Device>,
     },
+    #[cfg(feature = "native-cubecl-cpu")]
+    UnsupportedCubeclCpuDevice {
+        tensor: &'static str,
+        actual: Box<Device>,
+    },
+    #[cfg(feature = "native-cubecl-cpu")]
+    InvalidCubeclCpuStorage {
+        tensor: &'static str,
+    },
     #[cfg(feature = "native-flex")]
     UnsupportedNativeDevice {
         tensor: &'static str,
@@ -172,6 +187,15 @@ impl fmt::Display for ReferenceInputError {
                 expected,
                 actual,
             } => write!(f, "RACE {tensor} is on {actual:?}, expected {expected:?}"),
+            #[cfg(feature = "native-cubecl-cpu")]
+            Self::UnsupportedCubeclCpuDevice { tensor, actual } => write!(
+                f,
+                "RACE CubeCL CPU {tensor} is on {actual:?}, expected unfused CubeCL CPU with gradient checkpointing disabled"
+            ),
+            #[cfg(feature = "native-cubecl-cpu")]
+            Self::InvalidCubeclCpuStorage { tensor } => {
+                write!(f, "RACE CubeCL CPU {tensor} has incompatible storage")
+            }
             #[cfg(feature = "native-flex")]
             Self::UnsupportedNativeDevice { tensor, actual } => write!(
                 f,
@@ -300,6 +324,10 @@ fn validate_inputs(
             budget_bytes,
             previous.is_some(),
         ),
+        #[cfg(feature = "native-cubecl-cpu")]
+        Some(ReadoutWorkspace::CubeclCpuTraining) => {
+            cubecl_cpu::checked_training_dimensions(qkv, plane_shape, learned_scale, budget_bytes)
+        }
         #[cfg(feature = "native-flex")]
         Some(ReadoutWorkspace::NativeFlex) => checked_native_dimensions(
             qkv,

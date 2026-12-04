@@ -1,0 +1,59 @@
+schema_version: 1
+requirement_id: RACEG04
+base_revision: 87189700fd75a7ceaac564054ec66fc1cd6a98fb
+candidate_fingerprint: 5ef39c46d809e8b3e261d7b867e24c4426aaaf834ff93725455605e7b79960d3
+runtime:
+  backend: CubeCL CPU
+  cubecl_version: 0.12.0-pre.2
+  cubek_version: 0.4.0-pre.2
+  feature: native-cubecl-cpu
+  dtype: FP32
+  host: AMD EPYC 9V45
+  runtime_affinity: [0, 1, 2, 3]
+  workers: 4
+  gradient_checkpointing: disabled
+  operation: Projected training context forward and backward
+  workspace: FP32 prefix state, exclusive checkpoints, 16-token replay and suffix adjoints
+toolchain:
+  bundle_version: 23.1.0-4
+  llvm_config_version: 23.1.0
+  source: https://github.com/tracel-ai/tracel-llvm/releases/tag/v23.1.0-4
+  archive_sha256: c394bb1b10ac785f16d3d92d688a9343ba869f720e9cf9ca3f1abf2f401f165f
+  content_sha256: d1b44f818d17fd882d938a625017b31234fc8b726c190b2a5c324e2be3551bbf
+  verified_by: Locked bundler checks both the archive and the installed file tree against its official sidecar.
+parity:
+  reference: Composed Flex forward and autodiff
+  qkv_shape: [2, 3, 21, 3]
+  slots: 8
+  stream_count: 6
+  visibility: All-invalid first batch and valid rows with an interior hole and suffix padding in the second batch.
+  forward_max_absolute_error: 2.384e-7
+  qkv_gradient_max_absolute_error: 8.940697e-8
+  learned_theta_gradient_max_absolute_error: 5.9604645e-8
+  profiles:
+    - mode: fixed PaperRatio
+      context_error: 2.384e-7
+      qkv_errors: [3.3527613e-8, 3.7252903e-8, 2.9802322e-8]
+    - mode: learned PaperRatio
+      context_error: 2.384e-7
+      qkv_errors: [5.3551048e-8, 4.4703484e-8, 2.9802322e-8]
+      theta_error: 5.9604645e-8
+    - mode: RepoBucketMean
+      context_error: 2.384e-7
+      qkv_errors: [3.9115548e-8, 1.8626451e-8, 8.940697e-8]
+admission:
+  logical_budget_boundary_bytes: 92792
+  visibility_storage: [U8, U32]
+  mixed_backend_inputs: DeviceMismatch for a Flex key with CubeCL CPU query, values and planes.
+  malformed_physical_strides: InvalidCubeclCpuStorage
+  unsupported_checkpointing: UnsupportedCubeclCpuDevice
+  unsupported_projected_dtype: DTypeMismatch
+  fused_cpu: UnsupportedCubeclCpuDevice in the linked release binary with CubeCL fusion confirmed by Cargo feature resolution.
+checks:
+  quality: RACEG04-Q1-6bd8c7f429c2.yaml
+  unit: RACEG04-U1-ce2c0a1d65ad.yaml
+  integration: RACEG04-I1-3fa868b1b234.yaml
+  integration_tests:
+    native_cubecl_cpu: 6
+    cross_backend_autodiff_transfer: 4
+    fused_route_rejection: 1

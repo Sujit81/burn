@@ -1,0 +1,32 @@
+schema_version: 1
+requirement_id: RACEG04
+stage: I1
+argv:
+- bash
+- -euc
+- set -o pipefail; export XDG_DATA_HOME=/workspace/.burn-toolchain/xdg-data; taskset
+  -c 0-3 cargo +stable test --release --offline --locked -p race-language-model --features
+  native-cubecl-cpu --lib race::cubecl_cpu::tests -- --test-threads=4 --show-output
+  && taskset -c 0-3 cargo +stable test --release --offline --locked -p burn-backend-tests
+  --no-default-features --features flex,cpu,std --test autodiff_transfer -- --test-threads=4
+  --show-output && cargo +stable tree --offline --locked -p race-language-model --features
+  native-cubecl-cpu,burn/fusion -e features -i burn-cubecl | rg -F "burn-cubecl feature
+  \"fusion\"" && taskset -c 0-3 cargo +stable test --release --offline --locked -p
+  race-language-model --features native-cubecl-cpu,burn/fusion --lib race::cubecl_cpu::tests::rejects_incompatible_devices_and_dtype_before_launch
+  -- --test-threads=4 --show-output
+cwd: .
+started: '2026-12-04T20:04:34.357218+00:00'
+duration_seconds: 446.747
+candidate:
+  revision: 87189700fd75a7ceaac564054ec66fc1cd6a98fb
+  fingerprint: 5ef39c46d809e8b3e261d7b867e24c4426aaaf834ff93725455605e7b79960d3
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEG04/RACEG04-I1-3fa868b1b234.log
+log_sha256: f686df687d5fc5636d8e3dc9e1efff3139fd761a0e12c1e6a127c6c405cb3693

@@ -1,0 +1,28 @@
+schema_version: 1
+requirement_id: RACEG04
+stage: Q1
+argv:
+- bash
+- -euc
+- export XDG_DATA_HOME=/workspace/.burn-toolchain/xdg-data; cargo +stable fmt --check
+  -p race-language-model && cargo +stable clippy --release --offline --locked -p race-language-model
+  --features native-cubecl-cpu --all-targets -- -D warnings && cargo +stable check
+  --release --offline --locked -p race-language-model --no-default-features && cargo
+  +stable check --release --offline --locked -p race-language-model --features native-cubecl-cpu,burn/fusion
+  && git diff --check
+cwd: .
+started: '2026-12-04T19:57:23.159987+00:00'
+duration_seconds: 52.796
+candidate:
+  revision: 87189700fd75a7ceaac564054ec66fc1cd6a98fb
+  fingerprint: b24dd279f9c1aaa64e6dad2c7cba98fe5113b4521ae59580d8c7338a43d2fb22
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 101
+result: Failed
+log: docs/race/evidence/RACEG04/RACEG04-Q1-38b0cede0d75.log
+log_sha256: a7a4644d7aa63261cb3f28783cb154174c4478dc1573d0128056e91b0ffb4567

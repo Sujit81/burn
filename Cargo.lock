@@ -8727,8 +8727,10 @@ version = "0.23.0-pre.2"
 dependencies = [
  "axum",
  "burn",
+ "burn-cubecl",
  "burn-pack",
  "clap",
+ "cubecl",
  "futures-util",
  "rand 0.10.3",
  "rayon",

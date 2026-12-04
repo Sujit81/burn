@@ -652,3 +652,20 @@ decisions:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI02, rel: related}
       - {file: DEFECTS.yaml, id: RACEDEF006, rel: related}
       - {file: WORK_LOG.yaml, id: RACEW034, rel: related}
+  - id: RACEDEC037
+    status: Accepted
+    level: Routine
+    title: Select CubeCL CPU FP32 for the first native CubeCL training route
+    decision: Qualify the locked CubeCL CPU runtime on the current Cloud CPU and provide a separate opt-in projected training context. Keep the tracked Burn assignments and run the inclusive readout and chunk-replay backward on CPU device buffers.
+    rationale: The current machine exposes four effective CPU workers and has access to the locked Tracel LLVM release assets. The G02 context contract and fixtures let the project compare the new runtime with verified gradients and both readouts.
+    alternatives:
+      - Use the composed CPU operator without a native readout extension.
+      - Start with a CUDA, fusion, or reduced-precision claim before collecting device evidence.
+    consequences: The capability applies to the actual validated CPU runtime. G04 verifies projected training context with FP32 state and direct autodiff. Decoder backend integration, GPU hardware, and further decorators have separate scope and evidence.
+    sources:
+      - race_feasabilty.md#112-cubecl-schedule-and-lowering
+      - https://github.com/tracel-ai/tracel-llvm/releases/tag/v23.1.0-4
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEG04, rel: governs}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH01, rel: related}
+      - {file: WORK_LOG.yaml, id: RACEW035, rel: related}

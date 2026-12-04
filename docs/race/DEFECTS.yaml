@@ -105,7 +105,7 @@ defects:
       - {file: WORK_LOG.yaml, id: RACEW005, rel: related}
   - id: RACEDEF002
     summary: Cross-device rejection needs a test configuration with two distinct Burn device identities.
-    status: Open
+    status: Verified
     severity: Low
     owner: main
     reported_on: '2026-12-04'
@@ -121,11 +121,17 @@ defects:
     expected: On a configuration with two distinct supported devices, validation returns DeviceMismatch before dispatch.
     observed: Both Flex handles identify the same CPU device, so the test cannot reach the mismatch branch with real tensors.
     diagnosis: FlexDevice is a unit struct and the backend returns one device ID. This device count is independent of CPU worker parallelism.
-    resolution: Track a real mismatched-device regression under RACEH03 when a qualifying configuration is available.
+    fix_ref: examples/race-language-model/src/race/cubecl_cpu/tests.rs
+    regression_test: rejects_incompatible_devices_and_dtype_before_launch
+    verification:
+      - {ref: evidence/RACEG04/RACEG04-U1-ce2c0a1d65ad.yaml, result: Passed}
+    resolution: Verify both native and composed operator boundaries with an actual Flex key and otherwise CubeCL CPU tensors.
     refs:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEB01, rel: affects}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEG04, rel: affects}
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH03, rel: affects}
       - {file: WORK_LOG.yaml, id: RACEW005, rel: related}
+      - {file: WORK_LOG.yaml, id: RACEW035, rel: related}
   - id: RACEDEF003
     summary: The B01 draft's Flex feature omitted Rayon in Burn's default-features-off configuration.
     status: Verified
@@ -1001,3 +1007,213 @@ defects:
     refs:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEG03, rel: affects}
       - {file: WORK_LOG.yaml, id: RACEW034, rel: related}
+  - id: RACEDEF043
+    summary: The pinned CubeCL CPU LLVM bundle installer needs a writable cache outside the default sandbox roots.
+    status: Verified
+    severity: Medium
+    owner: main
+    reported_on: '2026-12-05'
+    affected_revision: 87189700fd75a7ceaac564054ec66fc1cd6a98fb
+    steps_to_reproduce:
+      - On the selected Cloud checkout without the installed Tracel LLVM 23.1.0-4 bundle, run the locked offline release autodiff_transfer target in burn-backend-tests with flex,cpu,std.
+      - Set XDG_DATA_HOME to /workspace/.burn-toolchain/xdg-data and trace the locked tracel-llvm-bundler build script with strace for mkdir and openat.
+    expected: The locked CubeCL CPU runtime can acquire and verify its LLVM bundle before linking.
+    observed: The build script exits with read-only file system error 30. Its mkdir at /home/agent/.cache/tracel receives EROFS while the configured data destination is writable.
+    diagnosis: The upstream bundler resolves the install destination through XDG_DATA_HOME and the download cache through the user's home directory.
+    fix_ref: docs/race/evidence/RACEG04/CUBECL_CPU.yaml
+    regression_test: Linked CubeCL CPU release verification after bundle setup
+    verification:
+      - {ref: evidence/RACEG04/CUBECL_CPU.yaml, result: Passed}
+      - {ref: evidence/RACEG04/RACEG04-U1-ce2c0a1d65ad.yaml, result: Passed}
+    resolution: Use a task-local bundle installation directory and provision the official package's fixed cache with the two approved files.
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEG04, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW035, rel: related}
+  - id: RACEDEF044
+    summary: The Tracel LLVM build script's HTTPS client rejects the Cloud certificate issuer.
+    status: Verified
+    severity: Medium
+    owner: main
+    reported_on: '2026-12-05'
+    affected_revision: 87189700fd75a7ceaac564054ec66fc1cd6a98fb
+    steps_to_reproduce:
+      - Run the pinned tracel-llvm-bundler 23.1.0-4 build script with permission to create its cache and with the LLVM bundle absent.
+    expected: The bundler downloads the official checksum sidecar using valid HTTPS and verifies the archive and installed tree.
+    observed: The build script aborts in ureq with InvalidCertificate(UnknownIssuer). curl with the Cloud trust store reaches the same official checksum and archive URLs with HTTP 200.
+    diagnosis: The bundler's rustls client and the Cloud curl client use different trust roots.
+    fix_ref: docs/race/evidence/RACEG04/CUBECL_CPU.yaml
+    regression_test: Locked LLVM installer verifies the archive and extracted content
+    verification:
+      - {ref: evidence/RACEG04/CUBECL_CPU.yaml, result: Passed}
+      - {ref: evidence/RACEG04/RACEG04-U1-ce2c0a1d65ad.yaml, result: Passed}
+    resolution: Fetch the official sidecar and archive with the Cloud trust store, validate the download, then let the pinned bundler verify the local archive and file tree.
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEG04, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW035, rel: related}
+  - id: RACEDEF045
+    summary: The first offline checks of the native CubeCL CPU and fused feature graphs need uncached locked registry dependencies.
+    status: Verified
+    severity: Low
+    owner: main
+    reported_on: '2026-12-05'
+    affected_revision: 87189700fd75a7ceaac564054ec66fc1cd6a98fb
+    steps_to_reproduce:
+      - Enable native-cubecl-cpu on the initial RACEG04 candidate and run a locked offline release library build before warming its dependency graph.
+      - Run the fused alias check with native-cubecl-cpu,burn/fusion before warming that feature graph.
+    expected: The local registry cache contains the crate set selected by the locked native CubeCL CPU graph.
+    observed: Cargo exits 101 for the uncached cubek-fft 0.4.0-pre.2 archive in the ordinary CPU graph and rmp 0.8.15 in the fused graph.
+    fix_ref: examples/race-language-model/Cargo.toml
+    regression_test: Ordinary and fused release checks use only locked offline dependencies
+    verification:
+      - {ref: evidence/RACEG04/RACEG04-Q1-6cfc253a3b9e.yaml, result: Failed}
+      - {ref: evidence/RACEG04/RACEG04-Q1-6bd8c7f429c2.yaml, result: Passed}
+      - {ref: evidence/RACEG04/RACEG04-U1-ce2c0a1d65ad.yaml, result: Passed}
+    resolution: Warm the two selected feature graphs through the normal Cargo registry and verify both with the pinned lockfile offline.
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEG04, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW035, rel: related}
+  - id: RACEDEF046
+    summary: The CubeCL CPU draft storage check accepts shape and stride metadata with mismatched ranks.
+    status: Verified
+    severity: Medium
+    owner: model_wire
+    reported_on: '2026-12-05'
+    affected_revision: 87189700fd75a7ceaac564054ec66fc1cd6a98fb
+    steps_to_reproduce:
+      - Prepare a valid projected FP32 CubeCL CPU tensor and use the safe extension API to attach shorter physical stride metadata while preserving its shape.
+      - Submit the tensor to the draft native CubeCL CPU entry point and inspect the initial storage extent calculation.
+    expected: The native wrapper detects the mismatched physical ranks before assignments or layout normalization.
+    observed: Independent source review found that the extent check zipped dimensions with strides, allowing an extent computed using fewer axes than the logical shape.
+    diagnosis: The wrapper trusted physical layout rank equivalence even though the upstream metadata constructor's rank assertion is debug-only.
+    fix_ref: examples/race-language-model/src/race/cubecl_cpu.rs
+    regression_test: rejects_shape_correct_cube_input_with_short_stride_metadata
+    verification:
+      - {ref: evidence/RACEG04/RACEG04-U1-ce2c0a1d65ad.yaml, result: Passed}
+    resolution: Reject unequal physical shape and stride ranks before computing a storage extent.
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEG04, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW035, rel: related}
+  - id: RACEDEF047
+    summary: The initial CubeCL training kernels use scalar and borrow expressions the pinned expansion does not support.
+    status: Verified
+    severity: Low
+    owner: main
+    reported_on: '2026-12-05'
+    affected_revision: 87189700fd75a7ceaac564054ec66fc1cd6a98fb
+    steps_to_reproduce:
+      - Compile the first native-cubecl-cpu library draft with the source-pinned CubeCL release.
+    expected: The pinned macro expands the forward denominator and the backward helper calls.
+    observed: Rust reports E0308 for a CubeCL expanded scalar paired with a host FP32 literal and E0277 for forwarding mutable expanded scratch references to immutable helper parameters.
+    diagnosis: The generated CubeCL frontend types retain the expression branch and reference distinctions at these boundaries.
+    fix_ref: examples/race-language-model/src/race/cubecl_cpu/backward.rs
+    regression_test: all_profiles_match_flex_through_masked_multistream_chunk_replay
+    verification:
+      - {ref: evidence/RACEG04/RACEG04-Q1-6bd8c7f429c2.yaml, result: Passed}
+      - {ref: evidence/RACEG04/RACEG04-U1-ce2c0a1d65ad.yaml, result: Passed}
+    resolution: Use a single expanded denominator variable and keep the mutable scratch reference types through CubeCL helper calls.
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEG04, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW035, rel: related}
+  - id: RACEDEF048
+    summary: The first CubeCL zero-overlap fixture uses an unavailable owned array flattening method.
+    status: Verified
+    severity: Low
+    owner: main
+    reported_on: '2026-12-05'
+    affected_revision: 87189700fd75a7ceaac564054ec66fc1cd6a98fb
+    steps_to_reproduce:
+      - Compile the initial zero-overlap kernel regression with the pinned stable release toolchain.
+    expected: The fixture constructs Q/K primitive tensors from the flattened literal rows.
+    observed: The release test build reports E0599 for into_flattened on the two nested arrays.
+    fix_ref: examples/race-language-model/src/race/cubecl_cpu/tests.rs
+    regression_test: zero_overlap_skips_local_adjoint_and_carries_later_chunk_suffix
+    verification:
+      - {ref: evidence/RACEG04/RACEG04-U1-ce2c0a1d65ad.yaml, result: Passed}
+    resolution: Flatten the borrowed literal rows and copy the resulting slice into tensor input storage.
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEG04, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW035, rel: related}
+  - id: RACEDEF049
+    summary: The first CubeCL workspace fixture creates a default U8 mask while attempting to test explicit U32 storage.
+    status: Verified
+    severity: Low
+    owner: model_wire
+    reported_on: '2026-12-05'
+    affected_revision: 87189700fd75a7ceaac564054ec66fc1cd6a98fb
+    steps_to_reproduce:
+      - Run the initial native CubeCL CPU release workspace test with explicit U8 and U32 visibility expectations.
+    expected: The fixture supplies both physical Boolean storage types to the checked native boundary.
+    observed: The focused test reports U8 when it expects U32. Five other tests, including all numerical parity cases, pass.
+    diagnosis: The high-level constructor normalizes Boolean tensor data to CubeCL CPU's default storage.
+    fix_ref: examples/race-language-model/src/race/cubecl_cpu/tests.rs
+    regression_test: checks_workspace_and_flattened_indices_before_launch
+    verification:
+      - {ref: evidence/RACEG04/RACEG04-U1-ce2c0a1d65ad.yaml, result: Passed}
+    resolution: Create and verify explicit U8 and U32 storage through the CubeCL primitive before calling the native boundary.
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEG04, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW035, rel: related}
+  - id: RACEDEF050
+    summary: Strict Clippy in the first G04 quality run applies warning-as-error to pre-existing CubeCL backend warnings.
+    status: Verified
+    severity: Low
+    owner: main
+    reported_on: '2026-12-05'
+    affected_revision: 87189700fd75a7ceaac564054ec66fc1cd6a98fb
+    steps_to_reproduce:
+      - Run the G04 Clippy check without dependency lint scoping on candidate b24dd279f9c1aaa64e6dad2c7cba98fe5113b4521ae59580d8c7338a43d2fb22.
+    expected: The quality check applies strict lints to the changed race-language-model package.
+    observed: Clippy elevates 41 warnings in the existing burn-cubecl library to errors and exits before checking the changed package.
+    diagnosis: The selected native CPU feature links an additional local workspace library, which receives the unscoped Clippy lint flags.
+    fix_ref: docs/race/WORK_LOG.yaml
+    regression_test: Scoped strict Clippy checks race-language-model
+    verification:
+      - {ref: evidence/RACEG04/RACEG04-Q1-38b0cede0d75.yaml, result: Failed}
+      - {ref: evidence/RACEG04/RACEG04-Q1-6bd8c7f429c2.yaml, result: Passed}
+    resolution: Use Clippy's no-deps mode to enforce strict linting on the example. The logs retain the underlying workspace dependency warnings.
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEG04, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW035, rel: related}
+  - id: RACEDEF051
+    summary: The first native CubeCL CPU launch uses one worker even with several independent streams.
+    status: Verified
+    severity: Medium
+    owner: main
+    reported_on: '2026-12-05'
+    affected_revision: 87189700fd75a7ceaac564054ec66fc1cd6a98fb
+    steps_to_reproduce:
+      - Follow an initial forward or backward launch with multiple batch/head streams and one CPU unit per cube.
+      - Inspect the pinned CubeCL CPU scheduler and LLVM entry point that loop over cubes within a unit task.
+    expected: Independent streams can occupy the available CubeCL CPU units up to the runtime's worker capacity.
+    observed: Independent review found that the one-unit launch schedules one worker task even when the cube count is larger.
+    diagnosis: CPU runtime parallelism follows cube units, while each unit loops over its assigned cube coordinates.
+    fix_ref: examples/race-language-model/src/race/cubecl_cpu.rs
+    regression_test: all_profiles_match_flex_through_masked_multistream_chunk_replay
+    verification:
+      - {ref: evidence/RACEG04/RACEG04-U1-ce2c0a1d65ad.yaml, result: Passed}
+      - {ref: evidence/RACEG04/CUBECL_CPU.yaml, result: Passed}
+    resolution: Use available CubeCL CPU units across independent streams and guard the rounded final group. The six-stream fixture places active queries and keys in both groups.
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEG04, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW035, rel: related}
+  - id: RACEDEF052
+    summary: Strict Clippy rejects manual assignment expressions in the CubeCL forward prefix update.
+    status: Verified
+    severity: Low
+    owner: main
+    reported_on: '2026-12-05'
+    affected_revision: 87189700fd75a7ceaac564054ec66fc1cd6a98fb
+    steps_to_reproduce:
+      - Run scoped strict G04 Clippy on candidate 77f05f4e14e366393ccdcaa6ec3f26ed76f2c16edae77179ecfe46c6b5c6ddee.
+    expected: The native CubeCL CPU package passes strict scoped Clippy.
+    observed: Clippy denies two assign_op_pattern instances in the mass and weighted-value updates.
+    fix_ref: examples/race-language-model/src/race/cubecl_cpu/forward.rs
+    regression_test: all_profiles_match_flex_through_masked_multistream_chunk_replay
+    verification:
+      - {ref: evidence/RACEG04/RACEG04-Q1-1ee54a947230.yaml, result: Failed}
+      - {ref: evidence/RACEG04/RACEG04-Q1-6bd8c7f429c2.yaml, result: Passed}
+      - {ref: evidence/RACEG04/RACEG04-U1-ce2c0a1d65ad.yaml, result: Passed}
+    resolution: Update prefix cells with compound addition while preserving their token order.
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEG04, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW035, rel: related}

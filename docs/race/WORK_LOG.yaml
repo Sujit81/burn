@@ -3843,3 +3843,186 @@ cards:
             date: '2026-12-05'
             summary: Closed after independent review and acceptance checks.
             fingerprint: a80eb65d447ce27f12238a7b63ecb5f0d22facb9441dee246f3ace5875bdc0e7
+  - id: RACEW035
+    requirement_id: RACEG04
+    owner: main
+    base_revision: 87189700fd75a7ceaac564054ec66fc1cd6a98fb
+    brief:
+      goal: Qualify the pinned CubeCL CPU runtime and validate an explicit native FP32 projected-context training route
+        with matching gradients.
+      context: dev/01_race at 87189700f. The pinned LLVM 23.1.0-4 bundle was verified and installed in the task data directory. The linked release autodiff_transfer target passed four tests across Flex and CubeCL CPU on CPUs 0-3.
+      inputs:
+        - docs/race/race_feasabilty.md#112-cubecl-schedule-and-lowering
+        - docs/race/evidence/RACEG02/RACEG02-I1-10312007d158.yaml
+        - docs/race/evidence/RACEG03/FLEX_TRAINING.yaml
+        - examples/custom-cubecl-kernel/src/forward.rs
+        - examples/custom-cubecl-kernel/src/backward.rs
+        - examples/race-language-model/src/race/native_flex_autodiff.rs
+        - examples/race-language-model/src/race/native_flex_backward.rs
+        - crates/burn-cubecl/src/tensor/base.rs
+        - crates/burn-cpu/Cargo.toml
+      scope:
+        - Cargo.lock
+        - examples/race-language-model/Cargo.toml
+        - examples/race-language-model/src/race.rs
+        - examples/race-language-model/src/race/readout.rs
+        - examples/race-language-model/src/race/cubecl_cpu.rs
+        - examples/race-language-model/src/race/cubecl_cpu
+      acceptance: Run a real linked CubeCL CPU forward and backward with FP32 state, matching the composed reference for
+        all readout modes and learned beta. Check masks, non-aligned shape and replay, typed unsupported device or strategy
+        and bounded logical workspace. Verify explicit feature and capability selection.
+      constraints: One sequential branch and release/offline/locked Cargo. Use the four effective CPU workers and run the CPU
+        runtime with affinity 0-3 on this host. Use the source-pinned Tracel LLVM bundle. Keep CPU buffers on the runtime and
+        derive assignments through existing Burn operations. Admit the direct, unfused CPU FP32 route.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEG04
+        rel: related
+      - file: STATE.yaml
+        id: RACEST109
+        rel: related
+      - {file: DECISIONS.yaml, id: RACEDEC037, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF002, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF043, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF044, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF045, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF046, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF047, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF048, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF049, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF050, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF051, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF052, rel: related}
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-05'
+            summary: Implemented the opt-in CubeCL CPU FP32 context and on-device replay, with shared tracked assignments and typed
+              admission. Repaired provisioning, compile and fixture findings. Six focused release tests pass on the actual CPU runtime.
+            findings:
+              - RACEDEF043
+              - RACEDEF044
+              - RACEDEF045
+              - RACEDEF046
+              - RACEDEF047
+              - RACEDEF048
+              - RACEDEF049
+          - stage: Q1
+            result: Failed
+            actor: main
+            date: '2026-12-05'
+            summary: Strict Clippy fails in upstream burn-cubecl with existing warnings under the native CPU graph.
+            receipt: docs/race/evidence/RACEG04/RACEG04-Q1-38b0cede0d75.yaml
+            findings:
+              - RACEDEF050
+      - number: 2
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Distribute independent native streams by CPU unit position using the runtime capacity, and check a partial
+              final group. Scope strict Clippy to the changed package.
+            findings:
+              - RACEDEF050
+              - RACEDEF051
+          - stage: Q1
+            result: Failed
+            actor: main
+            date: '2026-12-05'
+            summary: Scoped strict Clippy reaches the changed package and flags two manual assignments in the forward kernel.
+            receipt: docs/race/evidence/RACEG04/RACEG04-Q1-1ee54a947230.yaml
+            findings:
+              - RACEDEF052
+      - number: 3
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Use compound addition in native forward and exercise active streams across the first and rounded final cube
+              groups.
+            findings:
+              - RACEDEF051
+              - RACEDEF052
+          - stage: Q1
+            result: Failed
+            actor: main
+            date: '2026-12-05'
+            summary: Strict package Clippy and the no-default check pass. The additional fused alias check requires the locked rmp
+              archive in the offline cache.
+            receipt: docs/race/evidence/RACEG04/RACEG04-Q1-6cfc253a3b9e.yaml
+            findings:
+              - RACEDEF045
+      - number: 4
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Warm the locked fused feature graph through the registry. Retain the exact implementation source for the offline
+              rerun.
+            findings:
+              - RACEDEF045
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Format, strict release Clippy for the changed package, feature isolation and fused alias compile checks.
+            receipt: docs/race/evidence/RACEG04/RACEG04-Q1-6bd8c7f429c2.yaml
+          - stage: U1
+            result: Passed
+            actor: runner
+            date: '2026-12-05'
+            summary: 110 library tests and one cache comparator test pass; all three native CubeCL CPU profiles ran actual kernels
+              on the 6-stream mask/layout fixture.
+            receipt: docs/race/evidence/RACEG04/RACEG04-U1-ce2c0a1d65ad.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Replay actual CubeCL CPU native kernels, verify cross-backend autodiff transfer and exercise typed rejection
+              in a fusion build.
+            receipt: docs/race/evidence/RACEG04/RACEG04-I1-3fa868b1b234.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-05'
+            summary: Independent reviewer verified the LLVM bundle, all six direct CPU tests, four cross-backend transfer tests
+              and real fused typed rejection. Replayed the two release binaries and checked all receipts, source, defects and evidence.
+            fingerprint: 5ef39c46d809e8b3e261d7b867e24c4426aaaf834ff93725455605e7b79960d3
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: RV2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Closed after independent review and acceptance checks.
+            fingerprint: 5ef39c46d809e8b3e261d7b867e24c4426aaaf834ff93725455605e7b79960d3

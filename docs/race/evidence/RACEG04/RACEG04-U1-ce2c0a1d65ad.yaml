@@ -1,0 +1,39 @@
+schema_version: 1
+requirement_id: RACEG04
+stage: U1
+argv:
+- env
+- XDG_DATA_HOME=/workspace/.burn-toolchain/xdg-data
+- taskset
+- -c
+- 0-3
+- cargo
+- +stable
+- test
+- --release
+- --offline
+- --locked
+- -p
+- race-language-model
+- --features
+- native-cubecl-cpu
+- --all-targets
+- --
+- --test-threads=4
+- --show-output
+cwd: .
+started: '2026-12-04T20:03:40.132337+00:00'
+duration_seconds: 19.642
+candidate:
+  revision: 87189700fd75a7ceaac564054ec66fc1cd6a98fb
+  fingerprint: 5ef39c46d809e8b3e261d7b867e24c4426aaaf834ff93725455605e7b79960d3
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEG04/RACEG04-U1-ce2c0a1d65ad.log
+log_sha256: 9daf0c833780780f5849e93e4df61a93f90fdde9e83017073f03fb254a2751d7
