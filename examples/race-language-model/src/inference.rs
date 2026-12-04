@@ -1,14 +1,17 @@
-//! Checked final-position logits from a model-only Flex bundle.
+//! Checked logits and one-shot generation from verified Flex model bundles.
 
 use burn::{
     serde::Serialize,
     tensor::{DType, Device, Int, Tensor, TensorData},
 };
-use std::{error::Error, fs, path::Path};
+use rand::{RngExt, SeedableRng, rngs::StdRng};
+use std::{cmp::Ordering, error::Error, fs, path::Path};
 
 use crate::{
     artifact::load_model_bundle,
+    cache::{SessionId, VerifiedRaceModel},
     config::{AttentionConfig, PaperBeta},
+    data::{SpecialIds, Tokenizer},
     model::Decoder,
 };
 #[cfg(feature = "autodiff")]
@@ -48,6 +51,221 @@ pub enum BosPolicy {
     AsProvided,
     /// Insert BOS before a prompt with no leading BOS. Empty input becomes BOS-only.
     PrependIfMissing,
+}
+
+/// Pretokenized IDs or raw completion text for the bundle's whitespace tokenizer.
+pub enum GenerationPrompt<'a> {
+    Tokens { ids: &'a [u32], bos: BosPolicy },
+    Text(&'a str),
+}
+
+/// Select the next token by score or a seeded filtered distribution.
+#[derive(Clone, Copy, Debug)]
+pub enum SamplingPolicy {
+    Greedy,
+    Temperature {
+        temperature: f64,
+        top_k: Option<usize>,
+        top_p: Option<f64>,
+        seed: u64,
+    },
+}
+
+/// The first terminal condition in EOS, token-limit and context-limit order.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(crate = "burn::serde", rename_all = "snake_case")]
+pub enum StopReason {
+    Eos,
+    TokenLimit,
+    ContextLimit,
+}
+
+/// One-shot completion and actual number of tokens consumed by the discarded session.
+#[derive(Debug, Serialize)]
+#[serde(crate = "burn::serde")]
+pub struct GenerationReport {
+    pub mode: InferenceMode,
+    pub manifest_sha256: String,
+    pub tokenizer_sha256: String,
+    pub generated_ids: Vec<u32>,
+    pub text: String,
+    pub prompt_token_count: usize,
+    pub stop_reason: StopReason,
+    pub committed_position: usize,
+    pub logical_cache_bytes: usize,
+}
+
+/// Generate one completion using the bundle's own tokenizer and sealed RACE cache.
+///
+/// Sampling excludes the verified PAD and BOS IDs. The last emitted token, including EOS,
+/// is returned with the completion. Only tokens needed to produce later logits are consumed.
+pub fn generate_model_bundle(
+    directory: &Path,
+    prompt: GenerationPrompt<'_>,
+    max_new_tokens: usize,
+    policy: SamplingPolicy,
+) -> Result<GenerationReport, Box<dyn Error>> {
+    if max_new_tokens == 0 {
+        return Err("max-new-tokens must be positive".into());
+    }
+    let mut sampler = StochasticSampler::from_policy(policy)?;
+    let model = VerifiedRaceModel::load(directory)?;
+    let tokenizer = Tokenizer::parse(model.tokenizer_bytes())?;
+    let special_ids = tokenizer.special_ids();
+    let encoded;
+    let (tokens, bos) = match prompt {
+        GenerationPrompt::Tokens { ids, bos } => (ids, bos),
+        GenerationPrompt::Text(text) => {
+            encoded = tokenizer.encode_prompt(text)?;
+            (encoded.as_slice(), BosPolicy::AsProvided)
+        }
+    };
+
+    let mut session = model.open_session(SessionId(0))?;
+    let stamp = session.stamp();
+    let mut logits = model.prefill(&mut session, &stamp, tokens, bos)?;
+    let prompt_token_count = session.position();
+    let remaining_context = model.run_config().model.max_positions - prompt_token_count;
+    let mut generated_ids = Vec::new();
+    let stop_reason = if remaining_context == 0 {
+        StopReason::ContextLimit
+    } else {
+        loop {
+            let scores = logits.try_into_data()?.try_to_vec::<f32>()?;
+            let token = select_token(&scores, special_ids, sampler.as_mut())?;
+            generated_ids.push(token);
+            if token == special_ids.eos {
+                break StopReason::Eos;
+            }
+            if generated_ids.len() == max_new_tokens {
+                break StopReason::TokenLimit;
+            }
+            if generated_ids.len() == remaining_context {
+                break StopReason::ContextLimit;
+            }
+            let stamp = session.stamp();
+            logits = model.decode_one(&mut session, &stamp, token)?;
+        }
+    };
+    let text = tokenizer.decode_completion(&generated_ids)?;
+    Ok(GenerationReport {
+        mode: model.run_config().attention.into(),
+        manifest_sha256: model.identity().manifest_sha256.clone(),
+        tokenizer_sha256: model.identity().tokenizer_sha256.clone(),
+        generated_ids,
+        text,
+        prompt_token_count,
+        stop_reason,
+        committed_position: session.position(),
+        logical_cache_bytes: model.layout().logical_bytes,
+    })
+}
+
+struct StochasticSampler {
+    temperature: f64,
+    top_k: Option<usize>,
+    top_p: Option<f64>,
+    rng: StdRng,
+}
+
+impl StochasticSampler {
+    fn from_policy(policy: SamplingPolicy) -> Result<Option<Self>, Box<dyn Error>> {
+        let SamplingPolicy::Temperature {
+            temperature,
+            top_k,
+            top_p,
+            seed,
+        } = policy
+        else {
+            return Ok(None);
+        };
+        if !temperature.is_finite() || temperature <= 0.0 {
+            return Err("temperature must be finite and positive".into());
+        }
+        if top_k == Some(0) {
+            return Err("top-k must be positive".into());
+        }
+        if top_p.is_some_and(|p| !(p > 0.0 && p <= 1.0)) {
+            return Err("top-p must be finite and in (0, 1]".into());
+        }
+        Ok(Some(Self {
+            temperature,
+            top_k,
+            top_p,
+            rng: StdRng::seed_from_u64(seed),
+        }))
+    }
+
+    fn choose(&mut self, mut candidates: Vec<(u32, f64)>) -> u32 {
+        candidates.sort_unstable_by(score_order);
+        if let Some(k) = self.top_k {
+            candidates.truncate(k);
+        }
+        let maximum = candidates[0].1;
+        for (_, weight) in &mut candidates {
+            *weight = ((*weight - maximum) / self.temperature).exp();
+        }
+        if let Some(p) = self.top_p {
+            let threshold = p * candidates.iter().map(|(_, weight)| weight).sum::<f64>();
+            let mut cumulative = 0.0;
+            let crossing = candidates.iter().position(|(_, weight)| {
+                cumulative += weight;
+                cumulative >= threshold
+            });
+            if let Some(index) = crossing {
+                candidates.truncate(index + 1);
+            }
+        }
+
+        let total = candidates.iter().map(|(_, weight)| weight).sum::<f64>();
+        let target = self.rng.random::<f64>() * total;
+        let mut cumulative = 0.0;
+        let mut last_positive = candidates[0].0;
+        for (id, weight) in candidates {
+            cumulative += weight;
+            if cumulative > target {
+                return id;
+            }
+            if weight > 0.0 {
+                last_positive = id;
+            }
+        }
+        // A draw can round up to the total at the last representable boundary.
+        last_positive
+    }
+}
+
+fn score_order(left: &(u32, f64), right: &(u32, f64)) -> Ordering {
+    // Scores are finite. Numeric equality includes both signed zeros.
+    right
+        .1
+        .partial_cmp(&left.1)
+        .unwrap()
+        .then_with(|| left.0.cmp(&right.0))
+}
+
+fn select_token(
+    logits: &[f32],
+    special_ids: SpecialIds,
+    sampler: Option<&mut StochasticSampler>,
+) -> Result<u32, Box<dyn Error>> {
+    if logits.iter().any(|score| !score.is_finite()) {
+        return Err("model produced non-finite generation logits".into());
+    }
+    let candidates = logits
+        .iter()
+        .copied()
+        .enumerate()
+        .map(|(id, score)| (id as u32, f64::from(score)))
+        .filter(|&(id, _)| id != special_ids.pad && id != special_ids.bos);
+    match sampler {
+        None => candidates.min_by(score_order).map(|(id, _)| id),
+        Some(sampler) => {
+            let candidates: Vec<_> = candidates.collect();
+            (!candidates.is_empty()).then(|| sampler.choose(candidates))
+        }
+    }
+    .ok_or_else(|| "generation requires at least one eligible token".into())
 }
 
 /// Finite FP32 next-token logits in vocabulary index order.
@@ -221,8 +439,39 @@ pub fn export_checkpoint(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::config::{ModelConfig, RunConfig};
+    use crate::{
+        artifact::save_model_bundle,
+        config::{ModelConfig, RunConfig},
+    };
     use burn::module::{Module, ModuleMapper, Param};
+    use std::{
+        path::PathBuf,
+        sync::atomic::{AtomicUsize, Ordering},
+    };
+
+    struct Scratch(PathBuf);
+
+    impl Scratch {
+        fn create(label: &str) -> Self {
+            static NEXT: AtomicUsize = AtomicUsize::new(0);
+            loop {
+                let index = NEXT.fetch_add(1, Ordering::Relaxed);
+                let path = std::env::temp_dir()
+                    .join(format!("race-{label}-{}-{index}", std::process::id()));
+                match fs::create_dir(&path) {
+                    Ok(()) => return Self(path),
+                    Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
+                    Err(error) => panic!("cannot create fixture directory: {error}"),
+                }
+            }
+        }
+    }
+
+    impl Drop for Scratch {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
 
     fn model_config() -> RunConfig {
         RunConfig {
@@ -301,6 +550,219 @@ mod tests {
         );
     }
 
+    #[test]
+    fn greedy_uses_numeric_ties_and_excludes_only_pad_and_bos() {
+        let special_ids = SpecialIds {
+            pad: 4,
+            bos: 2,
+            eos: 1,
+        };
+        assert_eq!(
+            select_token(&[-0.0, 0.0, 10.0, -1.0, 12.0], special_ids, None).unwrap(),
+            0
+        );
+        assert_eq!(
+            select_token(&[-0.0, 1.0, 10.0, -1.0, 12.0], special_ids, None).unwrap(),
+            1
+        );
+        assert!(select_token(&[0.0, 0.0, 0.0, 0.0, f32::INFINITY], special_ids, None).is_err());
+        assert!(select_token(&[0.0, f32::NAN, 0.0, 0.0, 0.0], special_ids, None).is_err());
+        assert!(select_token(&[], special_ids, None).is_err());
+    }
+
+    #[test]
+    fn seeded_temperature_top_k_and_top_p_keep_the_crossing_token() {
+        let special_ids = SpecialIds {
+            pad: 0,
+            bos: 1,
+            eos: 5,
+        };
+        // After the reserved IDs are removed, weights are proportional to 4, 3, 2, 1.
+        let scores = [100.0, 200.0, 4.0f32.ln(), 3.0f32.ln(), 2.0f32.ln(), 0.0];
+        let draws = |temperature, top_k, top_p| {
+            let mut sampler = StochasticSampler::from_policy(SamplingPolicy::Temperature {
+                temperature,
+                top_k,
+                top_p,
+                seed: 29,
+            })
+            .unwrap();
+            (0..64)
+                .map(|_| select_token(&scores, special_ids, sampler.as_mut()).unwrap())
+                .collect::<Vec<_>>()
+        };
+        let top_k = draws(1.0, Some(2), None);
+        // With K=3, the first token has 4/9 mass. The second crosses P=0.5.
+        let top_p = draws(1.0, Some(3), Some(0.5));
+        assert_eq!(top_k, top_p);
+        assert_eq!(top_p, draws(1.0, Some(3), Some(0.5)));
+        assert!(top_p.contains(&2) && top_p.contains(&3));
+        assert!(top_p.iter().all(|&id| id == 2 || id == 3));
+        assert!(draws(1.0, Some(1), None).iter().all(|&id| id == 2));
+        // The same P crosses on token 2 after K truncation, and on token 3 before it.
+        assert!(draws(1.0, Some(3), Some(0.425)).iter().all(|&id| id == 2));
+        assert!(draws(1.0, None, Some(0.425)).contains(&3));
+        // A warmer distribution also needs the second token to reach that P.
+        assert!(draws(2.0, Some(3), Some(0.425)).contains(&3));
+
+        let mut extreme = StochasticSampler::from_policy(SamplingPolicy::Temperature {
+            temperature: f64::MIN_POSITIVE,
+            top_k: None,
+            top_p: None,
+            seed: 29,
+        })
+        .unwrap();
+        assert_eq!(
+            select_token(
+                &[0.0, 0.0, f32::MAX, -f32::MAX],
+                special_ids,
+                extreme.as_mut()
+            )
+            .unwrap(),
+            2
+        );
+    }
+
+    #[test]
+    fn invalid_generation_options_are_rejected_before_loading() {
+        let options = [
+            (0.0, None, None, "temperature"),
+            (f64::INFINITY, None, None, "temperature"),
+            (1.0, Some(0), None, "top-k"),
+            (1.0, None, Some(f64::NAN), "top-p"),
+            (1.0, None, Some(0.0), "top-p"),
+            (1.0, None, Some(1.01), "top-p"),
+        ];
+        let model = Path::new("no-generation-bundle");
+        for (temperature, top_k, top_p, reason) in options {
+            let error = generate_model_bundle(
+                model,
+                GenerationPrompt::Text("red"),
+                1,
+                SamplingPolicy::Temperature {
+                    temperature,
+                    top_k,
+                    top_p,
+                    seed: 1,
+                },
+            )
+            .unwrap_err();
+            assert!(error.to_string().contains(reason), "{error}");
+        }
+        let error = generate_model_bundle(
+            model,
+            GenerationPrompt::Text("red"),
+            0,
+            SamplingPolicy::Greedy,
+        )
+        .unwrap_err();
+        assert!(error.to_string().contains("max-new-tokens"));
+    }
+
+    #[test]
+    fn artifact_generation_uses_verified_tokenizer_and_omits_terminal_decode() {
+        struct ZeroHead;
+        impl ModuleMapper for ZeroHead {
+            fn map_float<const D: usize>(
+                &mut self,
+                parameter: Param<Tensor<D>>,
+            ) -> Param<Tensor<D>> {
+                if parameter.lazy_shape().as_slice() == [4, 64] {
+                    return parameter.map(|weight| {
+                        Tensor::zeros(weight.shape(), (&weight.device(), DType::F32))
+                    });
+                }
+                parameter
+            }
+        }
+
+        let scratch = Scratch::create("e05");
+        let source = Decoder::init(&model_config(), &Device::flex(), 23, 56)
+            .unwrap()
+            .map(&mut ZeroHead);
+        let mut tokenizer: serde_json::Value =
+            serde_json::from_slice(include_bytes!("../fixtures/tokenizer.json")).unwrap();
+        tokenizer["vocabulary"].as_array_mut().unwrap().swap(2, 63);
+        tokenizer["special_ids"]["eos"] = 63.into();
+        let output = scratch.0.join("repeat");
+        save_model_bundle(&output, &source, &serde_json::to_vec(&tokenizer).unwrap()).unwrap();
+        let generate = |prompt, budget| {
+            generate_model_bundle(&output, prompt, budget, SamplingPolicy::Greedy).unwrap()
+        };
+
+        let repeated = generate(GenerationPrompt::Text("red\tblue"), 3);
+        assert_eq!(repeated.mode, InferenceMode::PaperRatioLearned);
+        assert_eq!(repeated.generated_ids, [2; 3]);
+        assert_eq!(repeated.text, "no no no");
+        assert_eq!(repeated.prompt_token_count, 3);
+        assert_eq!(repeated.stop_reason, StopReason::TokenLimit);
+        assert_eq!(repeated.committed_position, 5);
+        assert_eq!(repeated.logical_cache_bytes, 384);
+        let token_prompt = |ids| GenerationPrompt::Tokens {
+            ids,
+            bos: BosPolicy::AsProvided,
+        };
+        let ids = generate(token_prompt(&[1, 3, 4]), 3);
+        assert_eq!(ids.generated_ids, repeated.generated_ids);
+        assert_eq!(ids.committed_position, repeated.committed_position);
+        let inserted = generate(
+            GenerationPrompt::Tokens {
+                ids: &[3, 4],
+                bos: BosPolicy::PrependIfMissing,
+            },
+            3,
+        );
+        assert_eq!(inserted.generated_ids, repeated.generated_ids);
+        assert_eq!(inserted.prompt_token_count, repeated.prompt_token_count);
+        for (prompt, reason) in [
+            (GenerationPrompt::Text("unknown"), "unknown token"),
+            (GenerationPrompt::Text("<eos>"), "reserved token"),
+            (token_prompt(&[1, 0]), "contains PAD"),
+            (token_prompt(&[1, 64]), "outside model vocabulary"),
+            (token_prompt(&[1; 9]), "exceeds model limit"),
+        ] {
+            let error =
+                generate_model_bundle(&output, prompt, 1, SamplingPolicy::Greedy).unwrap_err();
+            assert!(error.to_string().contains(reason), "{error}");
+        }
+
+        let near_limit = [1, 3, 4, 3, 4, 3, 4];
+        let context = generate(token_prompt(&near_limit), 3);
+        assert_eq!(context.generated_ids, [2]);
+        assert_eq!(context.stop_reason, StopReason::ContextLimit);
+        assert_eq!(context.committed_position, 7);
+        let tied_limits = generate(token_prompt(&near_limit), 1);
+        assert_eq!(tied_limits.stop_reason, StopReason::TokenLimit);
+        assert_eq!(tied_limits.committed_position, 7);
+        let full = generate(token_prompt(&[1; 8]), 3);
+        assert!(full.generated_ids.is_empty() && full.text.is_empty());
+        assert_eq!(full.stop_reason, StopReason::ContextLimit);
+        assert_eq!(full.committed_position, 8);
+
+        tokenizer["vocabulary"].as_array_mut().unwrap().swap(0, 63);
+        tokenizer["vocabulary"].as_array_mut().unwrap().swap(1, 7);
+        tokenizer["special_ids"] = serde_json::json!({"pad": 63, "bos": 7, "eos": 0});
+        let eos_output = scratch.0.join("eos");
+        save_model_bundle(
+            &eos_output,
+            &source,
+            &serde_json::to_vec(&tokenizer).unwrap(),
+        )
+        .unwrap();
+        let eos = generate_model_bundle(
+            &eos_output,
+            GenerationPrompt::Text("red blue red blue red blue"),
+            1,
+            SamplingPolicy::Greedy,
+        )
+        .unwrap();
+        assert_eq!(eos.prompt_token_count, 7);
+        assert_eq!(eos.generated_ids, [0]);
+        assert!(eos.text.is_empty());
+        assert_eq!(eos.stop_reason, StopReason::Eos);
+        assert_eq!(eos.committed_position, 7);
+    }
+
     #[cfg(feature = "autodiff")]
     #[test]
     fn checkpoint_source_and_model_export_report_identical_prompt_logits() {
@@ -309,30 +771,7 @@ mod tests {
             data::{PrepareOptions, prepare_data},
             training::{PreparedStepOptions, train_prepared_epochs},
         };
-        use std::{
-            path::PathBuf,
-            sync::atomic::{AtomicUsize, Ordering},
-        };
-
-        struct Scratch(PathBuf);
-
-        impl Drop for Scratch {
-            fn drop(&mut self) {
-                let _ = fs::remove_dir_all(&self.0);
-            }
-        }
-
-        static NEXT: AtomicUsize = AtomicUsize::new(0);
-        let scratch = loop {
-            let index = NEXT.fetch_add(1, Ordering::Relaxed);
-            let path =
-                std::env::temp_dir().join(format!("race-d03-{}-{index}", std::process::id()));
-            match fs::create_dir(&path) {
-                Ok(()) => break Scratch(path),
-                Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
-                Err(error) => panic!("cannot create fixture directory: {error}"),
-            }
-        };
+        let scratch = Scratch::create("d03");
         let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures");
         let tokenizer = fixtures.join("tokenizer.json");
         let dataset = prepare_data(

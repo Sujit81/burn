@@ -2693,3 +2693,110 @@ cards:
             date: '2026-12-04'
             summary: Closed after independent review and acceptance checks.
             fingerprint: e93e80301a5e1e9091a8b61564154d808b0a9b665892f33168582ed0fc1f1d37
+  - id: RACEW025
+    requirement_id: RACEE05
+    owner: main
+    base_revision: e0d80eb2e8ba6b50a46aaca2539bc40b3f5cd5ca
+    brief:
+      goal: Generate continuation token IDs and text from a verified local RACE export through prefill and single-token
+        cache decode.
+      context: dev/01_race at e0d80eb2e. Brief refreshed from current sources.
+      inputs:
+        - docs/race/race_feasabilty.md#103-decode-and-stream-tokens
+        - docs/race/race_feasabilty.md#104-worked-position-and-state-example
+        - examples/race-language-model/src/cache.rs
+        - examples/race-language-model/src/inference.rs
+        - examples/race-language-model/src/main.rs
+        - examples/race-language-model/src/data.rs
+        - examples/race-language-model/src/artifact.rs
+        - race/scripts/race-d03-export-smoke.py
+      scope:
+        - examples/race-language-model/src/cache.rs
+        - examples/race-language-model/src/inference.rs
+        - examples/race-language-model/src/main.rs
+        - examples/race-language-model/src/data.rs
+        - race/scripts/race-e05-generate-smoke.py
+      acceptance: Run a fresh plain Flex CLI against an exported checkpoint. Compare greedy tokens to ordinary full-prefix
+        logits, verify seeded temperature/top-k/top-p, token validation, EOS and token/context limits, report consumed position
+        and fixed logical cache bytes without exposing resumable state.
+      constraints: Use verified export tokenizer IDs and bytes. Use a request-local seeded RNG for sampling and stable lower-ID
+        ties. Exclude PAD/BOS from generation and allow EOS. Keep CLI one-shot; a final emitted token may remain unconsumed
+        because there is no returned session. Preserve D03 CLI and avoid new dependencies. Stable, release, locked and offline
+        with four workers.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEE05
+        rel: related
+      - file: STATE.yaml
+        id: RACEST079
+        rel: related
+      - {file: DECISIONS.yaml, id: RACEDEC028, rel: related}
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-04'
+            summary: Implemented verified text and ID generation CLI, deterministic sampler, finite option admission and one-shot
+              terminal cursor policy. Four focused Rust tests plus the native fresh-process verifier are ready.
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Scoped format, strict Clippy for both Flex release profiles, release check without default features, Python
+              verifier syntax and whitespace.
+            receipt: docs/race/evidence/RACEE05/RACEE05-Q1-70722fa0eb77.yaml
+          - stage: U1
+            result: Passed
+            actor: runner
+            date: '2026-12-04'
+            summary: 90 Flex+autodiff release tests, including deterministic filter order, invalid options, controlled artifact
+              EOS and terminal cursor.
+            receipt: docs/race/evidence/RACEE05/RACEE05-U1-edad9b1ec48a.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Fresh plain Flex generated from three independent native training exports and matched full-prefix greedy and
+              seeded filter support. Plain Flex release tests passed.
+            receipt: docs/race/evidence/RACEE05/RACEE05-I1-1be784df39b0.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-04'
+            summary: Independently verified all exact receipts, replayed both release inference test targets and fresh trained Fixed
+              and Repo export CLI cases. Reviewed sampler, tokenizer and terminal cursor. No findings.
+            fingerprint: 6ca1d6d45c7ffcaba50c51ead136b4bec551d3aad9b795e09dfa61983f6977d2
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: RV2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Closed after independent review and acceptance checks.
+            fingerprint: 6ca1d6d45c7ffcaba50c51ead136b4bec551d3aad9b795e09dfa61983f6977d2

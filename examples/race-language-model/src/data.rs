@@ -15,6 +15,7 @@ use std::{
     fs::{self, File},
     io::Write,
     path::{Path, PathBuf},
+    sync::Arc,
 };
 
 const SCHEMA_VERSION: u32 = 1;
@@ -71,7 +72,8 @@ struct TokenizerFile {
 }
 
 pub(crate) struct Tokenizer {
-    ids: HashMap<String, u32>,
+    ids: HashMap<Arc<str>, u32>,
+    vocabulary: Vec<Arc<str>>,
     special_ids: SpecialIds,
 }
 
@@ -90,21 +92,28 @@ impl Tokenizer {
             );
         }
         let mut ids = HashMap::with_capacity(file.vocabulary.len());
+        let mut vocabulary = Vec::with_capacity(file.vocabulary.len());
         for (word, id) in file.vocabulary.into_iter().zip(0..size) {
             if word.split_whitespace().next() != Some(word.as_str()) {
                 return Err(
                     format!("vocabulary entry {id} must be a single nonempty token").into(),
                 );
             }
-            if ids.insert(word, id).is_some() {
+            let word: Arc<str> = Arc::from(word);
+            if ids.insert(word.clone(), id).is_some() {
                 return Err(format!("duplicate vocabulary entry at token ID {id}").into());
             }
+            vocabulary.push(word);
         }
-        Ok(Self { ids, special_ids })
+        Ok(Self {
+            ids,
+            vocabulary,
+            special_ids,
+        })
     }
 
     pub(crate) fn vocab_size(&self) -> usize {
-        self.ids.len()
+        self.vocabulary.len()
     }
 
     pub(crate) fn special_ids(&self) -> SpecialIds {
@@ -112,6 +121,12 @@ impl Tokenizer {
     }
 
     fn encode_document(&self, text: &str) -> Result<Vec<u32>, Box<dyn Error>> {
+        let mut tokens = self.encode_prompt(text)?;
+        tokens.push(self.special_ids.eos);
+        Ok(tokens)
+    }
+
+    pub(crate) fn encode_prompt(&self, text: &str) -> Result<Vec<u32>, Box<dyn Error>> {
         let SpecialIds { pad, bos, eos } = self.special_ids;
         let mut tokens = vec![bos];
         for word in text.split_whitespace() {
@@ -120,12 +135,25 @@ impl Tokenizer {
                 .get(word)
                 .ok_or_else(|| format!("unknown token {word:?}"))?;
             if [pad, bos, eos].contains(&id) {
-                return Err(format!("reserved token {word:?} in document text").into());
+                return Err(format!("reserved token {word:?} in text").into());
             }
             tokens.push(id);
         }
-        tokens.push(eos);
         Ok(tokens)
+    }
+
+    pub(crate) fn decode_completion(&self, tokens: &[u32]) -> Result<String, Box<dyn Error>> {
+        let mut text = String::new();
+        for &id in tokens.iter().filter(|&&id| id != self.special_ids.eos) {
+            let word = self.vocabulary.get(id as usize).ok_or_else(|| {
+                format!("generated token ID {id} is outside the tokenizer vocabulary")
+            })?;
+            if !text.is_empty() {
+                text.push(' ');
+            }
+            text.push_str(word);
+        }
+        Ok(text)
     }
 }
 

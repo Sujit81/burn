@@ -198,6 +198,7 @@ struct CacheModel {
     decoder: Decoder,
     identity: CacheModelIdentity,
     special_ids: SpecialIds,
+    tokenizer_bytes: Vec<u8>,
     layout: SummaryLayout,
 }
 
@@ -248,6 +249,7 @@ impl VerifiedRaceModel {
                 tokenizer_sha256: bundle.manifest.tokenizer.artifact.sha256,
             },
             special_ids: bundle.manifest.tokenizer.special_ids,
+            tokenizer_bytes: bundle.tokenizer_bytes,
             layout,
         })))
     }
@@ -255,6 +257,10 @@ impl VerifiedRaceModel {
     /// Verified manifest, configuration and tokenizer digests.
     pub fn identity(&self) -> &CacheModelIdentity {
         &self.0.identity
+    }
+
+    pub(crate) fn tokenizer_bytes(&self) -> &[u8] {
+        &self.0.tokenizer_bytes
     }
 
     /// Active configuration, including the attention profile and absolute position limit.

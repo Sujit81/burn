@@ -7,7 +7,10 @@ use race_language_model::config::RunConfig;
 use race_language_model::data::{DEFAULT_SEED, DEFAULT_WINDOW, PrepareOptions, prepare_data};
 #[cfg(feature = "autodiff")]
 use race_language_model::inference::export_checkpoint;
-use race_language_model::inference::{InferenceMode, score_model_bundle};
+use race_language_model::inference::{
+    BosPolicy, GenerationPrompt, InferenceMode, SamplingPolicy, generate_model_bundle,
+    score_model_bundle,
+};
 #[cfg(feature = "autodiff")]
 use race_language_model::training::{
     PreparedSmokeOptions, PreparedStepOptions, resume_prepared_epochs, train_prepared_epochs,
@@ -140,6 +143,45 @@ enum Command {
         /// Require the bundle tokenizer to match this exact local file.
         #[arg(long, value_name = "JSON")]
         tokenizer: Option<PathBuf>,
+    },
+    /// Generate a completion from a verified local RACE model bundle.
+    Generate {
+        /// Directory containing a complete RACE model export.
+        #[arg(long, value_name = "DIR")]
+        model: PathBuf,
+        /// Comma-separated prompt token IDs.
+        #[arg(
+            long,
+            value_delimiter = ',',
+            value_name = "ID,ID,...",
+            required_unless_present = "prompt",
+            conflicts_with = "prompt"
+        )]
+        tokens: Option<Vec<u32>>,
+        /// Completion text to tokenize with the bundle's vocabulary and leading BOS.
+        #[arg(long, value_name = "TEXT")]
+        prompt: Option<String>,
+        /// Maximum number of emitted tokens including EOS.
+        #[arg(long)]
+        max_new_tokens: usize,
+        /// Select the highest-scoring eligible token. This is the default.
+        #[arg(long, conflicts_with = "temperature")]
+        greedy: bool,
+        /// Use stochastic sampling at this positive temperature.
+        #[arg(long, requires = "seed")]
+        temperature: Option<f64>,
+        /// Limit sampling to the highest-scoring K eligible tokens.
+        #[arg(long, requires = "temperature")]
+        top_k: Option<usize>,
+        /// Keep the highest-scoring tokens whose cumulative probability reaches P.
+        #[arg(long, requires = "temperature")]
+        top_p: Option<f64>,
+        /// Seed for this request's sampling stream.
+        #[arg(long, requires = "temperature")]
+        seed: Option<u64>,
+        /// Insert the verified BOS if supplied token IDs do not start with it.
+        #[arg(long)]
+        prepend_bos: bool,
     },
     /// Initialize a compatible RACE bundle from the shared weights of an Exact export.
     InitFromExact {
@@ -355,6 +397,43 @@ fn run(args: Args) -> Result<String, Box<dyn Error>> {
                 expect_mode,
                 tokenizer.as_deref(),
             )?;
+            Ok(serde_json::to_string(&report)?)
+        }
+        Some(Command::Generate {
+            model,
+            tokens,
+            prompt,
+            max_new_tokens,
+            greedy,
+            temperature,
+            top_k,
+            top_p,
+            seed,
+            prepend_bos,
+        }) => {
+            let prompt = match prompt.as_deref() {
+                Some(text) => GenerationPrompt::Text(text),
+                None => GenerationPrompt::Tokens {
+                    ids: tokens
+                        .as_deref()
+                        .ok_or("prompt text or token IDs are required")?,
+                    bos: if prepend_bos {
+                        BosPolicy::PrependIfMissing
+                    } else {
+                        BosPolicy::AsProvided
+                    },
+                },
+            };
+            let policy = match (greedy, temperature) {
+                (false, Some(temperature)) => SamplingPolicy::Temperature {
+                    temperature,
+                    top_k,
+                    top_p,
+                    seed: seed.ok_or("temperature sampling requires a seed")?,
+                },
+                _ => SamplingPolicy::Greedy,
+            };
+            let report = generate_model_bundle(&model, prompt, max_new_tokens, policy)?;
             Ok(serde_json::to_string(&report)?)
         }
         Some(Command::InitFromExact {

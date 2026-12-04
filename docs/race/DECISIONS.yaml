@@ -495,3 +495,20 @@ decisions:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEE05, rel: related}
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH02, rel: related}
       - {file: WORK_LOG.yaml, id: RACEW024, rel: related}
+  - id: RACEDEC028
+    status: Accepted
+    level: Routine
+    title: Close local generation after reporting the final sampled token
+    decision: Accept verified whitespace text or token IDs. Default to greedy with a lower-ID tie break and offer explicitly seeded temperature, top-k and top-p sampling. Pass each nonterminal token to decode once, reserve one available context position per emitted token, and leave the terminal token unconsumed in the closed request. Report actual committed position.
+    rationale: Prompt and emitted token counts answer different questions from the decoder's committed position. A closed request can return its final sample without computing an unused following row. Filtering artifact PAD and BOS prevents unusable continuations and preserves EOS as a sampled stop.
+    alternatives:
+      - Consume every terminal token before closing, even when its logits cannot be used.
+      - Return the session and RNG for reuse with a pending token.
+    consequences: Emit terminal EOS in generated IDs and omit it from text. Apply EOS before token limit, and token limit before context limit when more than one applies. Keep the session private to this invocation.
+    sources:
+      - race_feasabilty.md#103-decode-and-stream-tokens
+      - race_feasabilty.md#104-worked-position-and-state-example
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEE05, rel: governs}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEE06, rel: related}
+      - {file: WORK_LOG.yaml, id: RACEW025, rel: related}

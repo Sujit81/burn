@@ -27,10 +27,10 @@ current:
   status: Active
   refs:
     - file: STATE.yaml
-      id: RACEST078
+      id: RACEST081
       rel: head
     - file: IMPLEMENTATION_TRACKER.yaml
-      id: RACEE05
+      id: RACEE06
       rel: next
 trail:
   - id: RACEST001
@@ -1123,3 +1123,46 @@ trail:
         id: RACEE04
         rel: records
       - {file: DECISIONS.yaml, id: RACEDEC027, rel: related}
+  - id: RACEST079
+    date: '2026-12-04'
+    status: Active
+    summary: Opened RACEW025 for fresh-process generation and sampling on the sequential branch.
+    changes:
+      - requirement_id: RACEE05
+        status: In progress
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW025
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEE05
+        rel: records
+  - id: RACEST080
+    date: '2026-12-04'
+    status: Active
+    summary: Implemented RACEE05 and recorded its artifacts.
+    changes:
+      - requirement_id: RACEE05
+        status: Implemented
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW025
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEE05
+        rel: records
+  - id: RACEST081
+    date: '2026-12-04'
+    status: Active
+    summary: Verified fresh generation from all three RACE exports, full-prefix greedy parity, seeded filter support and terminal cursor policy. RACEE06 is next.
+    changes:
+      - requirement_id: RACEE05
+        status: Verified
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW025
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEE05
+        rel: records
+      - {file: DECISIONS.yaml, id: RACEDEC028, rel: related}

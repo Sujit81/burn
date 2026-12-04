@@ -70,7 +70,9 @@ cargo +stable run --release --locked -p race-language-model --features flex,auto
 
 ## Phase E
 
-**RACEW021** covers **RACEE01**, the [verified RACE model handle and per-request summary cache](../../examples/race-language-model/src/cache.rs). **RACEW022** covers **RACEE02**, [one-shot prefill for a fresh session](../../examples/race-language-model/src/cache.rs), with explicit BOS handling and checks against full-forward logits and per-layer summaries. **RACEW023** covers **RACEE03**, [incremental append with absolute RoPE and inclusive summaries](../../examples/race-language-model/src/race/readout.rs). **RACEW024** covers **RACEE04**, [single-token decode and teacher-forced parity](../../examples/race-language-model/src/cache.rs). **RACEE05–RACEE06** add generation and failure handling.
+**RACEW021** covers **RACEE01**, the [verified RACE model handle and per-request summary cache](../../examples/race-language-model/src/cache.rs). **RACEW022** covers **RACEE02**, [one-shot prefill for a fresh session](../../examples/race-language-model/src/cache.rs), with explicit BOS handling and checks against full-forward logits and per-layer summaries. **RACEW023** covers **RACEE03**, [incremental append with absolute RoPE and inclusive summaries](../../examples/race-language-model/src/race/readout.rs). **RACEW024** covers **RACEE04**, [single-token decode and teacher-forced parity](../../examples/race-language-model/src/cache.rs).
+
+**RACEW025** covers **RACEE05**, [fresh-process generation from a verified export](../../race/scripts/race-e05-generate-smoke.py). Build with plain Flex and run `generate --model <export> --prompt "red blue" --max-new-tokens 8 --greedy`. For sampling use `--temperature 0.9 --top-k 8 --top-p 0.85 --seed 41` in place of `--greedy`. **RACEE06** collects failure and cache-reuse evidence.
 
 ## Keep the plan and trackers aligned
 

@@ -1132,18 +1132,49 @@ phases:
         requirement: Generation loop and sampler
         acceptance_evidence_required: Generate from a fresh export. Cover greedy, seeded sampling, EOS, token limits
           and pending-token/resume behavior for exposed modes.
-        status: Planned
+        status: Verified
         sources:
           - race_feasabilty.md#10-end-to-end-inference-implementation
         refs:
+          - {file: WORK_LOG.yaml, id: RACEW025, rel: related}
+          - {file: DECISIONS.yaml, id: RACEDEC028, rel: related}
           - file: IMPLEMENTATION_TRACKER.yaml
             id: RACED03
             rel: depends_on
           - file: IMPLEMENTATION_TRACKER.yaml
             id: RACEE04
             rel: depends_on
-        implementation: []
-        verification: []
+        implementation:
+          - ref: examples/race-language-model/src/cache.rs
+            summary: Retain the verified tokenizer bytes for generation.
+          - ref: examples/race-language-model/src/data.rs
+            summary: Encode whitespace completion text and resolve generated IDs using verified vocabulary order.
+          - ref: examples/race-language-model/src/inference.rs
+            summary: Sample a continuation and consume only tokens needed for later logits, reporting actual committed position
+              and stop reason.
+          - ref: examples/race-language-model/src/main.rs
+            summary: Expose one-shot generation from a verified model-only export in the plain Flex CLI.
+          - ref: race/scripts/race-e05-generate-smoke.py
+            summary: Train and export small model bundles, then compare fresh-process cached generation to full-prefix and seeded
+              selection checks.
+        verification:
+          - ref: evidence/RACEE05/RACEE05-Q1-70722fa0eb77.yaml
+            command: Command recorded in Q1 receipt
+            result: Passed
+            scope: Scoped format, strict release Clippy, feature-independent release check, verifier syntax and whitespace.
+          - ref: docs/race/evidence/RACEE05/RACEE05-U1-edad9b1ec48a.yaml
+            command: Command recorded in U1 receipt
+            result: Passed
+            scope: 90 Flex+autodiff release tests verify stable greedy ties, post-top-k nucleus, deterministic RNG, custom artifact
+              EOS and context and token boundaries.
+          - ref: evidence/RACEE05/RACEE05-I1-1be784df39b0.yaml
+            command: Command recorded in I1 receipt
+            result: Passed
+            scope: 74 plain Flex tests and three fresh native exports. All profiles matched full-prefix greedy and seeded filter support. Prompt forms, terminal cursor and token/context limits passed with 13,056 logical cache bytes.
+          - ref: WORK_LOG.yaml
+            command: python3 -B docs/race/workflow.py gate RACEE05
+            result: Passed
+            scope: Independent review and closure gate.
       - id: RACEE06
         requirement: Failure handling and state parity
         acceptance_evidence_required: Reject invalid mutations and exercise a failing append, reset/reuse and retry
