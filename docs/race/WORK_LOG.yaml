@@ -1,0 +1,42 @@
+schema_version: 1
+id: RACEWORKLOG
+title: RACE implementation cycles
+refs:
+  - {file: WORKFLOW.yaml, id: RACEWORKFLOW, rel: related}
+  - {file: IMPLEMENTATION_TRACKER.yaml, id: RACETRACKER, rel: related}
+entry_template:
+  id: RACEWNNN
+  requirement_id: null
+  owner: null
+  base_revision: null
+  brief:
+    goal: null
+    context: null
+    inputs: []
+    scope: []
+    acceptance: null
+    constraints: null
+    handoff: null
+  refs: []
+  cycles:
+    - number: 1
+      attempts: []
+attempt_template:
+  stage: null
+  result: null # Passed, Failed, or Skipped
+  actor: null
+  date: null
+  summary: null
+  receipt: null # Repository-relative YAML receipt for a run stage
+  findings: [] # Defect IDs
+  next_action: null
+  fingerprint: null # Candidate fingerprint for review or closure
+  handoff:
+    revision: null
+    files: []
+    checks: []
+    deviations: []
+    decisions_needed: []
+    open_issues: []
+    next_commands: []
+cards: []

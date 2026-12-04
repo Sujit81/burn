@@ -1,0 +1,870 @@
+# Validate from the repository root with python3 docs/race/validate_project.py.
+schema_version: 1
+id: RACETRACKER
+title: RACE implementation tracker
+documents:
+  tracker: IMPLEMENTATION_TRACKER.yaml
+  defects: DEFECTS.yaml
+  decisions: DECISIONS.yaml
+  state: STATE.yaml
+overview: Use this tracker to trace each requirement from the [feasibility plan](race_feasabilty.md#12-delivery-sequence-evidence-and-gono-go-points)
+  to its implementation, tests, and [defect records](DEFECTS.yaml). The reference deliverable runs through phase
+  E. Phases F through H cover batching/serving and native optimization as those targets are selected. Phase I records
+  measured quality, release scope, and expansion decisions.
+usage:
+  - IDs are stable. The letter identifies the phase and the two digits identify the requirement. For example, `RACEE03`
+    is the chunked append requirement. Keep an ID when renaming its requirement and use the next free number for
+    new requirements.
+  - Use `Planned`, `In progress`, `Blocked`, `Implemented`, `Verified`, or `Deferred`. Use `Implemented` when code
+    is available and `Verified` when acceptance evidence is linked for the stated scope. For blocked or deferred
+    work, record the cause and affected scope in the evidence column.
+  - Record the implementation PR or commit, changed code or test paths, and a reproducible run or benchmark result
+    in the evidence column. Note revision, device/backend, and relevant settings when the result depends on them.
+    Link defect IDs both ways. Keep skipped or unsupported routes visible in the evidence.
+  - The initial statuses describe planned implementation. Prior source inspection, scalar checks, and unchanged
+    Burn regression tests are baseline evidence in the plan.
+status_values:
+  - Planned
+  - In progress
+  - Blocked
+  - Implemented
+  - Verified
+  - Deferred
+execution:
+  validation: python3 docs/race/validate_project.py
+  validator_dependency: PyYAML
+  steps:
+    - Start a requirement only after its dependencies are verified. Record a reason with the affected scope when
+      marking work Blocked or Deferred.
+    - Record implementation evidence before marking Implemented. To mark Verified, add passing acceptance evidence
+      for the claimed scope and resolve all linked Critical or High defects.
+    - Append a STATE trail entry for each requirement status change. Sync STATE.current with the latest event and
+      select eligible next requirements.
+    - File discovered defects with affected requirement references and add the backlinks. Record significant changes
+      to the plan in DECISIONS and link affected records.
+    - Validate before committing updates to any of the four YAML files.
+  reference_format: Each refs item has file, id and rel. Add multiple items for multiple targets. Same-file records
+    and document IDs use the same format. Use sources for Markdown sections or external URLs.
+  relations:
+    - related
+    - depends_on
+    - affects
+    - defect
+    - governs
+    - records
+    - supersedes
+    - duplicates
+    - blocks
+    - next
+    - head
+  implementation_evidence_example:
+    ref: PR, commit or repository path
+    summary: Implemented behavior
+  verification_evidence_example:
+    ref: Test log, benchmark or CI run
+    command: Reproduction command
+    result: Passed
+    scope: Verified backend, revision and relevant settings
+refs:
+  - file: DEFECTS.yaml
+    id: RACEDEFECTS
+    rel: related
+  - file: DECISIONS.yaml
+    id: RACEDECISIONS
+    rel: related
+  - file: STATE.yaml
+    id: RACESTATE
+    rel: related
+phases:
+  - id: A
+    title: Semantic contract and fixtures
+    former_anchor: '#phase-a-semantic-contract-and-fixtures'
+    dependency_and_exit: Starts from the feasibility plan. Exit with distinct equations, pinned oracles and testable
+      fixtures.
+    sources:
+      - race_feasabilty.md#1-define-the-operator
+    refs: []
+    requirements:
+      - id: RACEA01
+        requirement: Versioned RACE mode contract
+        acceptance_evidence_required: Fixtures distinguish PaperRatio and RepoBucketMean on unequal bucket mass
+          and multiple tables. The contract records epsilon and table reduction.
+        status: Planned
+        sources:
+          - race_feasabilty.md#1-define-the-operator
+        refs:
+          - file: DECISIONS.yaml
+            id: RACEDEC001
+            rel: related
+          - file: STATE.yaml
+            id: RACEST001
+            rel: related
+        implementation: []
+        verification: []
+      - id: RACEA02
+        requirement: Assignment and plane conventions
+        acceptance_evidence_required: Record corner order, table-softmax axis, plane shape/sharing, Q/K preprocessing
+          and beta policy. Fixed-plane fixtures cover soft assignments and their sums.
+        status: Planned
+        sources:
+          - race_feasabilty.md#1-define-the-operator
+        refs:
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEA01
+            rel: depends_on
+        implementation: []
+        verification: []
+      - id: RACEA03
+        requirement: Independent numerical oracles
+        acceptance_evidence_required: Store source revisions, input arrays, expected contexts and final summaries.
+          Cover explicit bucket overlap, exact angular comparison and the pinned upstream causal path.
+        status: Planned
+        sources:
+          - race_feasabilty.md#1-define-the-operator
+        refs:
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEA01
+            rel: depends_on
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEA02
+            rel: depends_on
+          - file: DECISIONS.yaml
+            id: RACEDEC001
+            rel: related
+        implementation: []
+        verification: []
+      - id: RACEA04
+        requirement: Gradient and visibility fixtures
+        acceptance_evidence_required: Store masked, one-token and multi-head cases. Check central differences for
+          assignments and values and define end-to-end Q/K/beta gradient tolerances.
+        status: Planned
+        sources:
+          - race_feasabilty.md#1-define-the-operator
+        refs:
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEA03
+            rel: depends_on
+        implementation: []
+        verification: []
+  - id: B
+    title: Flex tensor reference
+    former_anchor: '#phase-b-flex-tensor-reference'
+    dependency_and_exit: A. Exit with forward and gradient parity for both reference modes.
+    sources:
+      - race_feasabilty.md#1-define-the-operator
+    refs: []
+    requirements:
+      - id: RACEB01
+        requirement: Runtime shape, dtype and device validation
+        acceptance_evidence_required: Reject incompatible Q/K/V, head counts, invalid dimensions and allocations
+          over the reference budget before dispatch.
+        status: Planned
+        sources:
+          - race_feasabilty.md#1-define-the-operator
+        refs:
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEA01
+            rel: depends_on
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEA02
+            rel: depends_on
+          - file: DECISIONS.yaml
+            id: RACEDEC002
+            rel: related
+        implementation: []
+        verification: []
+      - id: RACEB02
+        requirement: Projected Q/K soft hashing
+        acceptance_evidence_required: Burn assignment tensors match fixed-plane fixtures, including per-table normalization
+          and nontrivial layouts.
+        status: Planned
+        sources:
+          - race_feasabilty.md#1-define-the-operator
+        refs:
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEA02
+            rel: depends_on
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEB01
+            rel: depends_on
+        implementation: []
+        verification: []
+      - id: RACEB03
+        requirement: Causal PaperRatio context and final summaries
+        acceptance_evidence_required: Compare against the independent oracle for inclusive update, padded rows,
+          all-invalid rows and future-token invariance.
+        status: Planned
+        sources:
+          - race_feasabilty.md#1-define-the-operator
+        refs:
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEA03
+            rel: depends_on
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEB02
+            rel: depends_on
+          - file: DECISIONS.yaml
+            id: RACEDEC001
+            rel: related
+        implementation: []
+        verification: []
+      - id: RACEB04
+        requirement: RepoBucketMean reference context
+        acceptance_evidence_required: Match pinned reference outputs and final summaries with its fixed scale and
+          epsilon. Demonstrate the multi-table sum.
+        status: Planned
+        sources:
+          - race_feasabilty.md#1-define-the-operator
+        refs:
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEA03
+            rel: depends_on
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEB02
+            rel: depends_on
+          - file: DECISIONS.yaml
+            id: RACEDEC001
+            rel: related
+        implementation: []
+        verification: []
+      - id: RACEB05
+        requirement: Autodiff through hashing and prefix scan
+        acceptance_evidence_required: Verify Q/K/V and applicable beta gradients through the public reference call,
+          with finite-difference and masked-gradient cases.
+        status: Planned
+        sources:
+          - race_feasabilty.md#1-define-the-operator
+        refs:
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEA04
+            rel: depends_on
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEB03
+            rel: depends_on
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEB04
+            rel: depends_on
+          - file: DECISIONS.yaml
+            id: RACEDEC002
+            rel: related
+        implementation: []
+        verification: []
+  - id: C
+    title: Model, data and training
+    former_anchor: '#phase-c-model-data-and-training'
+    dependency_and_exit: B. Exit with matched exact/RACE smoke runs and optimizer evidence.
+    sources:
+      - race_feasabilty.md#8-data-model-forward-and-training-work-packages
+    refs: []
+    requirements:
+      - id: RACEC01
+        requirement: Example package, config and CLI
+        acceptance_evidence_required: Build the example with the Flex feature and reject invalid model/attention
+          settings. Save resolved configs for each run.
+        status: Planned
+        sources:
+          - race_feasabilty.md#8-data-model-forward-and-training-work-packages
+        refs:
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEB01
+            rel: depends_on
+          - file: DECISIONS.yaml
+            id: RACEDEC002
+            rel: related
+        implementation: []
+        verification: []
+      - id: RACEC02
+        requirement: Reproducible tokenizer and prepared data
+        acceptance_evidence_required: Verify tokenizer identity, special IDs and deterministic document splits/windows.
+          Exercise an offline fixture end to end.
+        status: Planned
+        sources:
+          - race_feasabilty.md#8-data-model-forward-and-training-work-packages
+        refs:
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEC01
+            rel: depends_on
+        implementation: []
+        verification: []
+      - id: RACEC03
+        requirement: Batcher and shifted next-token targets
+        acceptance_evidence_required: Test valid input/target counts, EOS, padding and no-target batches. Preserve
+          independent input and target validity.
+        status: Planned
+        sources:
+          - race_feasabilty.md#8-data-model-forward-and-training-work-packages
+        refs:
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEC02
+            rel: depends_on
+        implementation: []
+        verification: []
+      - id: RACEC04
+        requirement: Decoder block and attention strategy seam
+        acceptance_evidence_required: Trace embedding, RoPE, Q/K/V, exact or RACE context, output projection, MLP
+          and logits. Compare padding and positional behavior without dense RACE weights.
+        status: Planned
+        sources:
+          - race_feasabilty.md#8-data-model-forward-and-training-work-packages
+        refs:
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEB03
+            rel: depends_on
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEC01
+            rel: depends_on
+          - file: DECISIONS.yaml
+            id: RACEDEC002
+            rel: related
+        implementation: []
+        verification: []
+      - id: RACEC05
+        requirement: Train step and optimizer
+        acceptance_evidence_required: Show finite loss and gradient flow, real parameter updates and unchanged planes.
+          Cover fixed and learned beta configurations.
+        status: Planned
+        sources:
+          - race_feasabilty.md#8-data-model-forward-and-training-work-packages
+        refs:
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEB05
+            rel: depends_on
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEC03
+            rel: depends_on
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEC04
+            rel: depends_on
+        implementation: []
+        verification: []
+      - id: RACEC06
+        requirement: Evaluation and matched exact/RACE smoke runs
+        acceptance_evidence_required: Run both strategies on identical fixture data. Report token-weighted held-out
+          NLL/perplexity, seeds, token counts and steps.
+        status: Planned
+        sources:
+          - race_feasabilty.md#8-data-model-forward-and-training-work-packages
+        refs:
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEC05
+            rel: depends_on
+        implementation: []
+        verification: []
+      - id: RACEC07
+        requirement: Accumulation and update accounting
+        acceptance_evidence_required: Test token-weighted accumulated gradients against a large batch and cover
+          short final groups and optimizer-step scheduling when enabled.
+        status: Planned
+        sources:
+          - race_feasabilty.md#8-data-model-forward-and-training-work-packages
+        refs:
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEC05
+            rel: depends_on
+        implementation: []
+        verification: []
+  - id: D
+    title: Artifacts, export and resume
+    former_anchor: '#phase-d-artifacts-export-and-resume'
+    dependency_and_exit: C. Exit with reproducible resume and loading in a fresh inference process.
+    sources:
+      - race_feasabilty.md#9-artifact-conversion-and-resume-procedure
+    refs: []
+    requirements:
+      - id: RACED01
+        requirement: Versioned artifact manifest
+        acceptance_evidence_required: Record mode, model topology, plane values, position policy, tokenizer identity
+          and schema. Check round-trip logits and plane values.
+        status: Planned
+        sources:
+          - race_feasabilty.md#9-artifact-conversion-and-resume-procedure
+        refs:
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEC01
+            rel: depends_on
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEC02
+            rel: depends_on
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEC04
+            rel: depends_on
+          - file: DECISIONS.yaml
+            id: RACEDEC001
+            rel: related
+          - file: DECISIONS.yaml
+            id: RACEDEC004
+            rel: related
+        implementation: []
+        verification: []
+      - id: RACED02
+        requirement: Checkpoint completeness and epoch resume
+        acceptance_evidence_required: Verify model, optimizer and scheduler state. Compare next batch, learning
+          rate and update with an uninterrupted run. Reject interrupted bundles.
+        status: Planned
+        sources:
+          - race_feasabilty.md#9-artifact-conversion-and-resume-procedure
+        refs:
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEC05
+            rel: depends_on
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACED01
+            rel: depends_on
+          - file: DECISIONS.yaml
+            id: RACEDEC004
+            rel: related
+        implementation: []
+        verification: []
+      - id: RACED03
+        requirement: Inference export and fresh load
+        acceptance_evidence_required: Load a complete export in a fresh inference process. Detect missing files,
+          wrong semantic mode, and incompatible tokenizer or tensor shapes.
+        status: Planned
+        sources:
+          - race_feasabilty.md#9-artifact-conversion-and-resume-procedure
+        refs:
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACED01
+            rel: depends_on
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACED02
+            rel: depends_on
+          - file: DECISIONS.yaml
+            id: RACEDEC004
+            rel: related
+        implementation: []
+        verification: []
+      - id: RACED04
+        requirement: Exact-weight initialization path
+        acceptance_evidence_required: Report key, shape and layout mapping. Check projection parity before selecting
+          RACE and record the source checkpoint.
+        status: Planned
+        sources:
+          - race_feasabilty.md#9-artifact-conversion-and-resume-procedure
+        refs:
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACED01
+            rel: depends_on
+          - file: DECISIONS.yaml
+            id: RACEDEC004
+            rel: related
+        implementation: []
+        verification: []
+  - id: E
+    title: Single-request cached inference
+    former_anchor: '#phase-e-single-request-cached-inference'
+    dependency_and_exit: B–D. Exit with full-prefix parity, fixed-size state and generated tokens from a saved export.
+    sources:
+      - race_feasabilty.md#10-end-to-end-inference-implementation
+    refs: []
+    requirements:
+      - id: RACEE01
+        requirement: Per-layer summary cache and session identity
+        acceptance_evidence_required: Allocate mass/value state with fixed byte size and validate model, device
+          and position ownership. Reset restores zero state.
+        status: Planned
+        sources:
+          - race_feasabilty.md#10-end-to-end-inference-implementation
+        refs:
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEB03
+            rel: depends_on
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACED03
+            rel: depends_on
+          - file: DECISIONS.yaml
+            id: RACEDEC003
+            rel: related
+        implementation: []
+        verification: []
+      - id: RACEE02
+        requirement: Prompt preparation and prefill
+        acceptance_evidence_required: Validate token IDs, BOS and context policy. Compare every layer's final state
+          and last valid prompt logits to full forward.
+        status: Planned
+        sources:
+          - race_feasabilty.md#10-end-to-end-inference-implementation
+        refs:
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEC02
+            rel: depends_on
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEE01
+            rel: depends_on
+          - file: DECISIONS.yaml
+            id: RACEDEC003
+            rel: related
+        implementation: []
+        verification: []
+      - id: RACEE03
+        requirement: Chunked append and RoPE offsets
+        acceptance_evidence_required: Exercise uneven chunk boundaries, absolute positions and inclusive update.
+          Compare layer states and logits with one-shot prefill.
+        status: Planned
+        sources:
+          - race_feasabilty.md#10-end-to-end-inference-implementation
+        refs:
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEE02
+            rel: depends_on
+          - file: DECISIONS.yaml
+            id: RACEDEC003
+            rel: related
+        implementation: []
+        verification: []
+      - id: RACEE04
+        requirement: One-token decode
+        acceptance_evidence_required: Verify each teacher-forced continuation logit against full forward for multiple
+          layers. Cover first generated position and context bound.
+        status: Planned
+        sources:
+          - race_feasabilty.md#10-end-to-end-inference-implementation
+        refs:
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEE03
+            rel: depends_on
+          - file: DECISIONS.yaml
+            id: RACEDEC003
+            rel: related
+        implementation: []
+        verification: []
+      - id: RACEE05
+        requirement: Generation loop and sampler
+        acceptance_evidence_required: Generate from a fresh export. Cover greedy, seeded sampling, EOS, token limits
+          and pending-token/resume behavior for exposed modes.
+        status: Planned
+        sources:
+          - race_feasabilty.md#10-end-to-end-inference-implementation
+        refs:
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACED03
+            rel: depends_on
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEE04
+            rel: depends_on
+        implementation: []
+        verification: []
+      - id: RACEE06
+        requirement: Failure handling and state parity
+        acceptance_evidence_required: Reject invalid mutations and exercise a failing append, reset/reuse and retry
+          or session invalidation. Report cache bytes independent of context.
+        status: Planned
+        sources:
+          - race_feasabilty.md#10-end-to-end-inference-implementation
+        refs:
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEE01
+            rel: depends_on
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEE04
+            rel: depends_on
+        implementation: []
+        verification: []
+  - id: F
+    title: Batched inference and serving
+    former_anchor: '#phase-f-batched-inference-and-serving'
+    dependency_and_exit: E. Exit with request isolation and validated serving behavior when selected.
+    sources:
+      - race_feasabilty.md#10-end-to-end-inference-implementation
+    refs: []
+    requirements:
+      - id: RACEF01
+        requirement: Exact cached comparator
+        acceptance_evidence_required: Validate exact fixed-capacity K/V writes and bottom-right causal alignment.
+          Compare chunked and one-token logits to full exact forward.
+        status: Planned
+        sources:
+          - race_feasabilty.md#10-end-to-end-inference-implementation
+        refs:
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEC04
+            rel: depends_on
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEE03
+            rel: depends_on
+        implementation: []
+        verification: []
+      - id: RACEF02
+        requirement: Mixed-length batching and position mapping
+        acceptance_evidence_required: Compare standalone and batched requests with distinct offsets and valid lengths.
+          Inactive lanes produce no summary updates.
+        status: Planned
+        sources:
+          - race_feasabilty.md#10-end-to-end-inference-implementation
+        refs:
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEE04
+            rel: depends_on
+          - file: DECISIONS.yaml
+            id: RACEDEC003
+            rel: related
+        implementation: []
+        verification: []
+      - id: RACEF03
+        requirement: Scheduler and request lifecycle
+        acceptance_evidence_required: Cover admission, cancellation, stale completions, slot reuse and reload. Verify
+          one request cannot mutate another request's state.
+        status: Planned
+        sources:
+          - race_feasabilty.md#10-end-to-end-inference-implementation
+        refs:
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEE06
+            rel: depends_on
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEF02
+            rel: depends_on
+        implementation: []
+        verification: []
+      - id: RACEF04
+        requirement: Service adapter and streaming
+        acceptance_evidence_required: Verify CLI/service parity, streaming reconstruction, stop strings, backpressure
+          and disconnect handling.
+        status: Planned
+        sources:
+          - race_feasabilty.md#10-end-to-end-inference-implementation
+        refs:
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEE05
+            rel: depends_on
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEF03
+            rel: depends_on
+        implementation: []
+        verification: []
+      - id: RACEF05
+        requirement: Serving workload measurements
+        acceptance_evidence_required: Record first-token and inter-token latency, batch throughput, tail latency
+          and memory by request mix.
+        status: Planned
+        sources:
+          - race_feasabilty.md#10-end-to-end-inference-implementation
+        refs:
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEF01
+            rel: depends_on
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEF04
+            rel: depends_on
+        implementation: []
+        verification: []
+  - id: G
+    title: Streaming training kernels
+    former_anchor: '#phase-g-streaming-training-kernels'
+    dependency_and_exit: A–C. Can proceed independently of E once model and operator contracts are stable. Exit
+      with gradient parity and measured memory.
+    sources:
+      - race_feasabilty.md#11-kernel-engineering-details-and-capacity-model
+    refs: []
+    requirements:
+      - id: RACEG01
+        requirement: Native Flex prefix forward
+        acceptance_evidence_required: Compare native and composed output across modes/claimed support, masks, layouts,
+          sequence lengths and chunk boundaries.
+        status: Planned
+        sources:
+          - race_feasabilty.md#11-kernel-engineering-details-and-capacity-model
+        refs:
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEB05
+            rel: depends_on
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEC04
+            rel: depends_on
+          - file: DECISIONS.yaml
+            id: RACEDEC002
+            rel: related
+        implementation: []
+        verification: []
+      - id: RACEG02
+        requirement: Chunk replay backward and autodiff wiring
+        acceptance_evidence_required: Check native gradients against the reference and finite differences across
+          valid and masked inputs and partial gradient tracking.
+        status: Planned
+        sources:
+          - race_feasabilty.md#11-kernel-engineering-details-and-capacity-model
+        refs:
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEA04
+            rel: depends_on
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEG01
+            rel: depends_on
+        implementation: []
+        verification: []
+      - id: RACEG03
+        requirement: CPU training memory and performance
+        acceptance_evidence_required: Record peak bytes, forward/backward and full step times against composed RACE
+          and matched exact attention on documented shapes.
+        status: Planned
+        sources:
+          - race_feasabilty.md#11-kernel-engineering-details-and-capacity-model
+        refs:
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEC06
+            rel: depends_on
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEG02
+            rel: depends_on
+        implementation: []
+        verification: []
+      - id: RACEG04
+        requirement: CubeCL training enablement
+        acceptance_evidence_required: Where selected, verify CUDA or CubeCL CPU forward/backward on target hardware,
+          FP32 accumulation, capability errors and parity. Record each validated route.
+        status: Planned
+        sources:
+          - race_feasabilty.md#11-kernel-engineering-details-and-capacity-model
+        refs:
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEG02
+            rel: depends_on
+        implementation: []
+        verification: []
+  - id: H
+    title: Native inference and backend coverage
+    former_anchor: '#phase-h-native-inference-and-backend-coverage'
+    dependency_and_exit: E and selected G backend. Exit with cache parity and device measurements for claimed routes.
+    sources:
+      - race_feasabilty.md#11-kernel-engineering-details-and-capacity-model
+    refs: []
+    requirements:
+      - id: RACEH01
+        requirement: Native prefill and final-state output
+        acceptance_evidence_required: Verify native one-shot/chunked prefill returns matching contexts and summaries
+          on the selected device.
+        status: Planned
+        sources:
+          - race_feasabilty.md#11-kernel-engineering-details-and-capacity-model
+        refs:
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEE03
+            rel: depends_on
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEG04
+            rel: depends_on
+        implementation: []
+        verification: []
+      - id: RACEH02
+        requirement: Native one-token append/read
+        acceptance_evidence_required: Verify layer state and logits parity through decode. Confirm summaries stay
+          on device and fixed-size for the request lifetime.
+        status: Planned
+        sources:
+          - race_feasabilty.md#11-kernel-engineering-details-and-capacity-model
+        refs:
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEE04
+            rel: depends_on
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEH01
+            rel: depends_on
+        implementation: []
+        verification: []
+      - id: RACEH03
+        requirement: Dispatch, precision and decorator capabilities
+        acceptance_evidence_required: Record supported backend/dtype/mode combinations, rejection and same-mode
+          fallback. Verify fusion or lower precision only on routes claimed.
+        status: Planned
+        sources:
+          - race_feasabilty.md#11-kernel-engineering-details-and-capacity-model
+        refs:
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEH01
+            rel: depends_on
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEH02
+            rel: depends_on
+        implementation: []
+        verification: []
+      - id: RACEH04
+        requirement: GPU generation measurements
+        acceptance_evidence_required: Report latency, throughput, cache/workspace bytes and hardware details against
+          the exact comparator. For batched serving claims include F05.
+        status: Planned
+        sources:
+          - race_feasabilty.md#11-kernel-engineering-details-and-capacity-model
+        refs:
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEF01
+            rel: depends_on
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEH02
+            rel: depends_on
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEH03
+            rel: depends_on
+        implementation: []
+        verification: []
+  - id: I
+    title: Quality, compatibility and release decisions
+    former_anchor: '#phase-i-quality-compatibility-and-release-decisions'
+    dependency_and_exit: C–H as applicable to each claim. Exit with matched results and a documented release scope.
+    sources:
+      - race_feasabilty.md#12-delivery-sequence-evidence-and-gono-go-points
+    refs: []
+    requirements:
+      - id: RACEI01
+        requirement: Matched model quality evaluation
+        acceptance_evidence_required: Compare exact and RACE under the same token budget, seeds and data. Report
+          perplexity and long-context retrieval with the sketch settings.
+        status: Planned
+        sources:
+          - race_feasabilty.md#12-delivery-sequence-evidence-and-gono-go-points
+        refs:
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEC06
+            rel: depends_on
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACED02
+            rel: depends_on
+        implementation: []
+        verification: []
+      - id: RACEI02
+        requirement: Crossover and fit limits
+        acceptance_evidence_required: Publish supported shapes, throughput and peak memory with failure cutoffs.
+          Add GPU results only when the corresponding G/H requirements are verified.
+        status: Planned
+        sources:
+          - race_feasabilty.md#12-delivery-sequence-evidence-and-gono-go-points
+        refs:
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEG03
+            rel: depends_on
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEI01
+            rel: depends_on
+        implementation: []
+        verification: []
+      - id: RACEI03
+        requirement: Feature expansion decision
+        acceptance_evidence_required: Record evidence and next steps for GQA/MQA, packing, windows, reduced precision,
+          weight import parity or additional backends where selected.
+        status: Planned
+        sources:
+          - race_feasabilty.md#12-delivery-sequence-evidence-and-gono-go-points
+        refs:
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEE06
+            rel: depends_on
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEI01
+            rel: depends_on
+        implementation: []
+        verification: []
+      - id: RACEI04
+        requirement: Release and handoff
+        acceptance_evidence_required: Document working commands, validated feature matrix, linked open defects and
+          artifacts. Cite measured serving/kernel gates for claims in those areas.
+        status: Planned
+        sources:
+          - race_feasabilty.md#12-delivery-sequence-evidence-and-gono-go-points
+        refs:
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEE05
+            rel: depends_on
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEI01
+            rel: depends_on
+        implementation: []
+        verification: []

@@ -13,6 +13,41 @@ execution modes.
 - Check API definitions, feature flags, and working examples in this checkout. APIs from an older
   release or another project may not match the code here.
 
+## RACE workflow
+
+This workflow applies to RACE implementation and tracking. Use [WORKFLOW.yaml](docs/race/WORKFLOW.yaml)
+for scope, version pins, roles and stages. The feasibility plan remains the design source.
+The tracker, defect log, decision ledger, state trail and work log are the canonical YAML records.
+
+- Start or resume with `python3 -B docs/race/workflow.py status`. Use
+  `python3 -B docs/race/workflow.py show <ID>` for the requirement, its design links, prerequisites
+  and incoming references. Use `brief <ID>` for the focused handoff and source line ranges. Use `list requirements --phase A --status Planned` to narrow the queue.
+  Work from the existing checkout unless the user requests isolation in a worktree.
+- Work on one ready requirement at a time by default. Record the brief in
+  `docs/race/WORK_LOG.yaml` with goal, revision/context, inputs, scope, acceptance, constraints
+  and requested handoff. Verify prerequisites and review only the linked design and affected code
+  needed for that requirement. Update the tracker and state trail together when status changes.
+- Follow **IM → Q1/U1/I1 → RV → FX/RV2/Q2/U2/I2 when needed → CL**.
+  Record a reason for an inapplicable stage. The main session can implement and run checks.
+  For an independent review use a distinct reviewer when authorized and available.
+  For handoff, record the candidate revision, changed files, checks, defects, deviations,
+  decisions needed and exact next commands. Main verifies evidence, inspects findings at source,
+  checks the root cause and weighs alternatives before making a recommendation.
+- Capture quality, unit and integration checks with
+  `python3 -B docs/race/workflow.py run <ID> <stage> -- <command> [args...]`.
+  Use relevant Burn feature/backend commands from the brief. File a linked defect for a failed
+  check and triage it before advancing. Fix issues that change correctness, evaluation integrity
+  or agreed performance. Document justified deferrals. Rerun affected checks after edits.
+- Propose blocking changes to project goals, public APIs, semantics, pins or agreed gates in
+  `DECISIONS.yaml` and resolve them with the user when their approval is required.
+  Main records routine decisions with rationale. Keep design documents free of live progress and
+  keep secrets, private data, checkpoints and generated logs out of commits.
+- Before closing implementation, review the scoped diff and run
+  `python3 -B docs/race/workflow.py check` and `python3 -B docs/race/workflow.py gate <ID>`.
+  Report actual checks, unavailable checks, outstanding defects and next work.
+  Commit or push only within the user's authorization, stage explicit paths and avoid destructive Git operations.
+  These explicit checks are the workflow entry points. They work without lifecycle hooks or skill loading.
+
 ## Repository Layout
 
 - `crates/burn/`: the public entry point and feature selection for applications.

@@ -1,0 +1,81 @@
+# Validate from the repository root with python3 docs/race/validate_project.py.
+schema_version: 1
+id: RACEDEFECTS
+title: RACE defects
+documents:
+  tracker: IMPLEMENTATION_TRACKER.yaml
+  defects: DEFECTS.yaml
+  decisions: DECISIONS.yaml
+  state: STATE.yaml
+overview: File defects here and link them to the affected entries in the [implementation tracker](IMPLEMENTATION_TRACKER.yaml).
+  Use a stable ID such as `RACEDEF001`, then increment the numeric suffix. Use the same ID in the defect entry and
+  its linked tracker requirements.
+intake:
+  - Link the specific requirement ID when known. For example, RACEE03 in IMPLEMENTATION_TRACKER.yaml covers chunked
+    append and RoPE offsets.
+  - Use `Open`, `In progress`, `Fixed pending verification`, `Verified`, or `Closed`. Record the resolution on closure.
+    For a duplicate, link the canonical defect. For a recurrence, reopen the original entry and record the new affected
+    revision.
+  - Use `Critical` for data corruption, cross-request state leakage, or an unusable primary workflow. Use `High`
+    for wrong results, crashes, or an important feature failure. Use `Medium` for a limited regression with a workaround
+    and `Low` for a minor issue.
+  - Include the smallest reproducer, expected and observed behavior, affected revision, and verification result.
+    For numerical or performance issues, record mode, dtype, device/backend, input shape, seed or fixture, and the
+    comparison tolerance or baseline.
+  - Close a fixed defect after recording the fix reference and a passing reproduction or regression test. Update
+    the affected tracker entries with the defect link and the new verification evidence.
+status_values:
+  - Open
+  - In progress
+  - Fixed pending verification
+  - Verified
+  - Closed
+severity_values:
+  - Critical
+  - High
+  - Medium
+  - Low
+filing_example:
+  file: IMPLEMENTATION_TRACKER.yaml
+  id: RACEE03
+  rel: affects
+entry_template:
+  id: RACEDEFNNN
+  summary: null
+  status: Open
+  severity: null
+  owner: null
+  reported_on: null
+  affected_revision: null
+  environment:
+    backend: null
+    device: null
+    dtype: null
+    mode: null
+  fixture:
+    shapes: null
+    positions: null
+    sketch_settings: null
+    seed: null
+  impact: null
+  workaround: null
+  steps_to_reproduce: []
+  expected: null
+  observed: null
+  diagnosis: null
+  fix_ref: null
+  regression_test: null
+  verification: []
+  resolution: null
+  refs: []
+refs:
+  - file: IMPLEMENTATION_TRACKER.yaml
+    id: RACETRACKER
+    rel: related
+  - file: DECISIONS.yaml
+    id: RACEDECISIONS
+    rel: related
+  - file: STATE.yaml
+    id: RACESTATE
+    rel: related
+defects: []

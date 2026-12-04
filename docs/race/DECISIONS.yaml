@@ -1,0 +1,136 @@
+# Validate from the repository root with python3 docs/race/validate_project.py.
+schema_version: 1
+id: RACEDECISIONS
+title: RACE decisions
+documents:
+  tracker: IMPLEMENTATION_TRACKER.yaml
+  defects: DEFECTS.yaml
+  decisions: DECISIONS.yaml
+  state: STATE.yaml
+usage:
+  - Record a proposed decision before changing accepted semantics, scope, artifact compatibility, or verification
+    criteria.
+  - Keep historical decisions. To replace one, link it with supersedes and mark the earlier decision Superseded.
+  - Link the affected requirements and any related defects or state events.
+proposal_template:
+  id: RACEDECNNN
+  status: Proposed
+  blocking: false
+  level: Routine
+  title: null
+  decision: null
+  rationale: null
+  alternatives: []
+  consequences: null
+  resolution: null
+  sources: []
+  refs: []
+status_values:
+  - Proposed
+  - Accepted
+  - Superseded
+  - Rejected
+refs:
+  - file: IMPLEMENTATION_TRACKER.yaml
+    id: RACETRACKER
+    rel: related
+  - file: DEFECTS.yaml
+    id: RACEDEFECTS
+    rel: related
+  - file: STATE.yaml
+    id: RACESTATE
+    rel: related
+decisions:
+  - id: RACEDEC001
+    status: Accepted
+    title: PaperRatio is the first model target
+    decision: Use the paper equation for the primary model and RepoBucketMean for upstream reproduction.
+    rationale: The readouts differ in normalization and gradients.
+    consequences: Maintain independent fixtures and record the mode in each artifact.
+    sources:
+      - race_feasabilty.md#1-define-the-operator
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEA01
+        rel: governs
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEA03
+        rel: governs
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEB03
+        rel: governs
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEB04
+        rel: governs
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACED01
+        rel: governs
+  - id: RACEDEC002
+    status: Accepted
+    title: Begin with a Flex reference and an example model
+    decision: Use a standalone decoder-only example and start with FP32 Flex tensor composition.
+    rationale: The example controls the context boundary and the composed route supports ordinary autodiff.
+    consequences: Add native extensions after numerical parity and profiling.
+    sources:
+      - race_feasabilty.md#7-implementation-blueprint-and-module-ownership
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEB01
+        rel: governs
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEB05
+        rel: governs
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEC01
+        rel: governs
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEC04
+        rel: governs
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEG01
+        rel: governs
+  - id: RACEDEC003
+    status: Accepted
+    title: Use per-layer summaries for RACE generation
+    decision: Use A/U summaries and explicit positions for prefill, append and decode.
+    rationale: The RACE state follows prefix statistics. Burn uses token-addressed storage for the exact cache.
+    consequences: Require cached/full-prefix parity before batching or serving.
+    sources:
+      - race_feasabilty.md#10-end-to-end-inference-implementation
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEE01
+        rel: governs
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEE02
+        rel: governs
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEE03
+        rel: governs
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEE04
+        rel: governs
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEF02
+        rel: governs
+  - id: RACEDEC004
+    status: Accepted
+    title: Preserve the experiment and checkpoint contract
+    decision: Version artifacts, persist the actual planes and validate inference and resume independently.
+    rationale: The planes and mode are needed to recreate outputs across restarts.
+    consequences: Exact-to-RACE weight import starts a new adaptation run.
+    sources:
+      - race_feasabilty.md#9-artifact-conversion-and-resume-procedure
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACED01
+        rel: governs
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACED02
+        rel: governs
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACED03
+        rel: governs
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACED04
+        rel: governs

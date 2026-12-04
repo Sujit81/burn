@@ -1,0 +1,58 @@
+schema_version: 1
+id: RACEWORKFLOW
+title: RACE execution policy
+refs:
+  - {file: IMPLEMENTATION_TRACKER.yaml, id: RACETRACKER, rel: related}
+  - {file: STATE.yaml, id: RACESTATE, rel: related}
+  - {file: WORK_LOG.yaml, id: RACEWORKLOG, rel: related}
+sources:
+  - race_feasabilty.md#12-delivery-sequence-evidence-and-gono-go-points
+goals:
+  scope: Causal decoder-only RACE, starting with a Flex FP32 reference through cached generation.
+  primary_mode: PaperRatio
+  parity_mode: RepoBucketMean
+  first_delivery_phases: [A, B, C, D, E]
+  follow_up: [batched serving, native kernels, additional model features and devices]
+facts:
+  workspace_resolver: '3'
+  rust_edition: '2024'
+  workspace_version: 0.23.0-pre.2
+  workspace_dependencies:
+    cubecl: '=0.12.0-pre.2'
+    cubek: '=0.4.0-pre.2'
+  reference_backend: Flex CPU
+  burn_baseline: cargo +stable test-flex --locked --test tensor --test autodiff
+  burn_baseline_cwd: crates/burn-backend-tests
+  code_validation: cargo run-checks
+authority:
+  major: User-confirmed changes to goals, public contracts, model semantics, dependencies, quality gates or agreed scope.
+  routine: Main session resolves local implementation choices and records material rationale.
+  pending: Pause affected work while a blocking decision is unresolved. Continue independent work.
+  external: Commit and push only within the user's authorization. Use explicit paths and the intended branch.
+roles:
+  main: Select work, verify findings against sources, resolve routine decisions, and own the final result.
+  implementer: Change only briefed scope, report checks and deviations, and hand back exact next actions.
+  reviewer: Independently inspect the candidate and acceptance criteria, cite findings and triage with main.
+  runner: Execute briefed commands and preserve complete logs and exit codes.
+  publisher: Use current verified evidence and authorized paths and branch.
+stages:
+  - {id: IM, purpose: Implement and self-check in the selected scope}
+  - {id: Q1, purpose: Run relevant formatting and lint checks}
+  - {id: U1, purpose: Run the unit and numerical oracle checks}
+  - {id: I1, purpose: Run applicable integration and end-to-end checks}
+  - {id: RV, purpose: Independently review the candidate and triage findings}
+  - {id: FX, purpose: Fix accepted review findings and record the change}
+  - {id: RV2, purpose: Review the repair and affected contracts}
+  - {id: Q2, purpose: Rerun relevant quality checks after the fix}
+  - {id: U2, purpose: Rerun changed or invalidated unit and oracle checks}
+  - {id: I2, purpose: Rerun affected integration checks}
+  - {id: CL, purpose: Reconcile records and close on current evidence}
+run_stages: [Q1, U1, I1, Q2, U2, I2]
+repair_stages: [FX, RV2, Q2, U2, I2]
+runtime:
+  receipt_directory: target/race-workflow
+  writer: Explicit workflow CLI for run receipts. Edit canonical YAML records together and validate before delivery.
+  retention: Keep cited logs and receipts available to reviewers. Publish durable evidence by reference when local artifacts cannot travel with the checkout.
+  python: Python 3.11 or newer with PyYAML
+  fingerprint_scope: Git HEAD plus code and configuration changes outside docs/race and AGENTS.md.
+  boundary: AGENTS.md directs execution. The checker validates submitted records and local receipts when invoked.

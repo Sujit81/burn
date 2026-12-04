@@ -1,0 +1,65 @@
+# Validate from the repository root with python3 docs/race/validate_project.py.
+schema_version: 1
+id: RACESTATE
+title: RACE project state
+documents:
+  tracker: IMPLEMENTATION_TRACKER.yaml
+  defects: DEFECTS.yaml
+  decisions: DECISIONS.yaml
+  state: STATE.yaml
+refs:
+  - file: IMPLEMENTATION_TRACKER.yaml
+    id: RACETRACKER
+    rel: related
+  - file: DEFECTS.yaml
+    id: RACEDEFECTS
+    rel: related
+  - file: DECISIONS.yaml
+    id: RACEDECISIONS
+    rel: related
+# Append a trail entry for each update, then advance current.refs head to that entry.
+# Each changes item is {requirement_id: RACEA01, status: In progress}.
+# Record transitions in execution order. Related entries go in refs.
+current:
+  branch: dev/01_race
+  baseline_revision: 656169cb1
+  phase: A
+  status: Planning
+  refs:
+    - file: STATE.yaml
+      id: RACEST002
+      rel: head
+    - file: IMPLEMENTATION_TRACKER.yaml
+      id: RACEA01
+      rel: next
+trail:
+  - id: RACEST001
+    date: '2026-12-04'
+    status: Planning
+    summary: Feasibility plan and YAML project records prepared. Implementation has yet to start.
+    changes: []
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: A
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEA01
+        rel: related
+      - file: DECISIONS.yaml
+        id: RACEDEC001
+        rel: related
+      - file: DECISIONS.yaml
+        id: RACEDEC002
+        rel: related
+      - file: DEFECTS.yaml
+        id: RACEDEFECTS
+        rel: related
+  - id: RACEST002
+    date: '2026-12-04'
+    status: Planning
+    summary: Root agent workflow, YAML work log, and explicit evidence checks added.
+    changes: []
+    refs:
+      - {file: WORKFLOW.yaml, id: RACEWORKFLOW, rel: records}
+      - {file: WORK_LOG.yaml, id: RACEWORKLOG, rel: records}
+      - {file: STATE.yaml, id: RACEST001, rel: related}
