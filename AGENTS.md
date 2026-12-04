@@ -27,9 +27,13 @@ The tracker, defect log, decision ledger, state trail and work log are the canon
   Work through requirements sequentially on `dev/01_race`. Agents may work in parallel on disjoint
   subtasks of the current card in this checkout, with at most four subagents concurrently. Use
   [worktree dispatch](docs/race/worktrees.md) only if the user re-enables worktrees.
-- Before dispatch, read the relevant code, tests, design, and previous evidence at the current
-  revision. Verify prerequisites and refresh the brief in `docs/race/WORK_LOG.yaml` with current
-  source paths, constraints, acceptance checks, and the requested handoff.
+- Reuse one read-only **`step_analysis`** agent pinned to **`gpt-6.2-sol` xhigh**. Give it the current
+  request, revision, requirement, source and evidence pointers, and constraints before each step.
+  Send changed evidence back to the same agent. Main owns orchestration, user replies, and
+  decisions and verifies cited evidence. This agent advises main and counts toward the four-subagent limit.
+- Before dispatch, use the analysis handback to verify prerequisites and refresh the brief in
+  `docs/race/WORK_LOG.yaml` with current source paths, constraints, acceptance checks, and the
+  requested handoff. Keep independent review with a distinct reviewer.
 - After each step, update the affected plans, roadmap, and YAML records with verified results,
   status, evidence, defects or decisions, and the next action. Keep the tracker and state trail in
   sync, and refresh the next brief before dispatch.
@@ -67,6 +71,7 @@ Use `workflow.py brief <ID>` as input for a full brief, and select only the fiel
 
 | Role | What to pass | Sources to include |
 |---|---|---|
+| `step_analysis` | Current request, requirement, card and stage, base/candidate and changed paths, prerequisites, acceptance criteria, constraints, question to resolve, and requested decision evidence. | `workflow.py brief <ID>`, relevant design and current code/tests, linked decisions, defects, and prior evidence. |
 | Coder | Full brief with goal, requirement ID and stage, base revision, prerequisite status, allowed paths, acceptance criteria, constraints, exact self-checks and requested handoff. Include prior findings, defect reproducers and relevant decisions. | Requirement from `IMPLEMENTATION_TRACKER.yaml`, linked feasibility-plan sections, relevant code/tests, and applicable entries from `DECISIONS.yaml`, `DEFECTS.yaml` and `WORK_LOG.yaml`. |
 | Reviewer | Full brief with requirement and acceptance criteria, candidate revision and scoped diff, test receipts, known defects and intended review focus. Ask for findings with severity, file/line, impact and evidence. | Same requirement and relevant plan sections, candidate diff, and relevant decision, defect and work-log entries. For re-review, include the original findings and fix diff. |
 | Researcher | Short brief with the question, scope, target revision or runtime, sources to consult, and requested findings, alternatives, caveats and citations. | Selected plan or source excerpts and the relevant decision or defect ID when it informs the question. |
@@ -92,6 +97,13 @@ evidence needed for the next tracker update. Require the handback to include:
 
 A routine runner returns only its requirement/stage, command receipt, result, and any failure or
 blocker. The main session checks the evidence and applies tracker updates.
+
+`step_analysis` returns detailed findings with file/line or external sources, viable options and
+trade-offs, a proposed sequence with agent scopes and exact checks, and tracker-ready decisions,
+defects, risks, and next actions. Identify the analyzed candidate and mark verified facts and
+assumptions by acceptance criterion. Record the main session's
+accepted conclusions in the work card with links to affected trackers. Reuse the agent for follow-up
+analysis throughout the task with the updated revision, changed evidence or scope, and next question.
 
 ## Repository Layout
 

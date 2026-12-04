@@ -851,3 +851,18 @@ decisions:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ02, rel: related}
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH04, rel: related}
       - {file: DEFECTS.yaml, id: RACEDEF054, rel: related}
+  - id: RACEDEC048
+    status: Accepted
+    level: Major
+    title: Use one persistent step-analysis agent
+    decision: Reuse a read-only agent named step_analysis pinned to gpt-6.2-sol with xhigh reasoning. The main session briefs it before each step and sends material evidence changes to the same agent.
+    rationale: The user asked to offload detailed analysis while keeping orchestration, decisions, and their questions with the main session.
+    alternatives:
+      - Keep local analysis in the main session.
+      - Start a fresh analysis agent for each step.
+    consequences: The agent returns detailed findings, options, checks, and tracker-ready evidence. Main resolves decisions and records accepted conclusions. Independent review remains a distinct assignment.
+    sources:
+      - ../../AGENTS.md#race-workflow
+    refs:
+      - {file: WORKFLOW.yaml, id: RACEWORKFLOW, rel: governs}
+      - {file: WORK_LOG.yaml, id: RACEWORKLOG, rel: related}

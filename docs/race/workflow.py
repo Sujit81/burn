@@ -218,6 +218,7 @@ class Project:
             "prerequisites": result["prerequisites"],
             "design_locations": locations,
             "delegation_profiles": self.policy["delegation_profiles"],
+            "step_analysis": self.policy["step_analysis"],
             "blocking_decisions": self.pending(identifier),
             "work_card": self.cards.get(identifier),
             "related_work": result["referenced_by"],
@@ -381,6 +382,14 @@ class Project:
     def check(self):
         counts = validate(DIRECTORY)
         self.check_facts()
+        analysis = self.policy.get("step_analysis") or {}
+        profile = self.policy.get("delegation_profiles", {}).get("step_analysis") or {}
+        require(self.policy.get("roles", {}).get("step_analysis") and profile.get("model")
+                and profile.get("reasoning_effort"), "Missing step_analysis role or delegation pin")
+        require(all(analysis.get(key) for key in ("reuse", "timing", "recording", "independence"))
+                and all(isinstance(analysis.get(key), list) and analysis[key]
+                        for key in ("inputs", "follow_up", "outputs")),
+                "Incomplete step_analysis dispatch and handoff policy")
         relations = self.docs[TRACKER]["execution"]["relations"]
         for identifier, (_, row) in self.index.items():
             for edge in row.get("refs", []):

@@ -5,6 +5,7 @@ refs:
   - {file: IMPLEMENTATION_TRACKER.yaml, id: RACETRACKER, rel: related}
   - {file: STATE.yaml, id: RACESTATE, rel: related}
   - {file: WORK_LOG.yaml, id: RACEWORKLOG, rel: related}
+  - {file: DECISIONS.yaml, id: RACEDEC048, rel: related}
 sources:
   - tasks.md
   - race_feasabilty.md#12-delivery-sequence-evidence-and-gono-go-points
@@ -33,17 +34,35 @@ authority:
   pending: Pause affected work while a blocking decision is unresolved. Continue independent work.
   external: Commit and push only within the user's authorization. Use explicit paths and the intended branch.
 roles:
-  main: Select work, verify findings against sources, resolve routine decisions, and own the final result.
+  main: Orchestrate work, verify findings, make decisions, answer the user, and own tracking and delivery.
+  step_analysis: Read current sources and evidence and advise main without editing or publishing.
   implementer: Change only briefed scope, report checks and deviations, and hand back exact next actions.
   reviewer: Independently inspect the candidate and acceptance criteria, cite findings and triage with main.
   runner: Execute briefed commands and preserve complete logs and exit codes.
   publisher: Use current verified evidence and authorized paths and branch.
   researcher: Check current code and authoritative online sources. Report citations, alternatives, and unresolved questions.
 delegation_profiles:
+  step_analysis: {model: gpt-6.2-sol, reasoning_effort: xhigh}
   implementer: {model: gpt-6.2-sol, reasoning_effort: xhigh}
   reviewer: {model: gpt-6.2-sol, reasoning_effort: xhigh}
   researcher: {model: gpt-6.2-sol, reasoning_effort: xhigh}
   runner: {model: gpt-6-luna, reasoning_effort: low}
+step_analysis:
+  reuse: Keep one agent named step_analysis available for follow-ups across steps. Count it toward the four-subagent limit.
+  timing: Brief before dispatch. Send the same agent material changes in requirements, evidence, findings, or assumptions.
+  inputs:
+    - Current user objective and constraints, requirement, work card and stage, revision and changed paths.
+    - Prerequisites, acceptance criteria, relevant design and source lines, prior checks, open defects and decisions.
+    - Specific questions, permitted scope, and the expected evidence for the main session's decision.
+  follow_up:
+    - Requirement, card, stage, and updated revision and candidate fingerprint where applicable.
+    - Changed scope, constraints, receipts, review findings, defects and decision status, followed by the next specific question.
+  outputs:
+    - Analyzed snapshot and detailed findings by criterion with source locations, confirmed facts and assumptions.
+    - Alternatives, trade-offs, recommendation, dependencies, and scoped implementation and review briefs.
+    - Exact checks and acceptance criteria, evidence gaps, and proposed tracker, defect, decision and next-step updates.
+  recording: Main records accepted conclusions, evidence and links in the current work card and affected trackers.
+  independence: The named agent advises main. A distinct reviewer independently reviews the resulting candidate.
 stages:
   - {id: IM, purpose: Implement and self-check in the selected scope}
   - {id: Q1, purpose: Run relevant formatting and lint checks}
