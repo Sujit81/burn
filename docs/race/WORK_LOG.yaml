@@ -784,3 +784,104 @@ cards:
             date: '2026-12-04'
             summary: Closed after independent review and acceptance checks.
             fingerprint: e12c66efa0f9d7f7dc002373fb98208a9e6d1045583a0f05d1993ff7b79dafe0
+  - id: RACEW008
+    requirement_id: RACEB04
+    owner: main
+    base_revision: 9b60ade9a90bac810f0dfeb2d866011bc7258c31
+    brief:
+      goal: "Add the authors\u2019 fixed-scale FP32 bucket-mean readout using the verified common inclusive prefix and compact\
+        \ summaries."
+      context: dev/01_race at 9b60ade9a. Brief refreshed from current sources.
+      inputs:
+        - operator_contract.md
+        - assignment_contract.md
+        - fixtures/causal_oracle_v1.yaml
+        - fixtures/mode_contract_v1.yaml
+        - examples/race-language-model/src/race.rs
+        - examples/race-language-model/src/race/readout.rs
+        - evidence/RACEA03/RACEA03-I1-89b3b19078ba.yaml
+        - evidence/RACEB03/RACEB03-U1-b9355d272424.yaml
+      scope:
+        - examples/race-language-model/src/race.rs
+        - examples/race-language-model/src/race/readout.rs
+      acceptance: Match the pinned RepoBucketMean context and compact final summaries, including epsilon by bucket and summation
+        across tables. Preserve padding safety and PaperRatio behavior.
+      constraints: Reuse admission, projected assignments, FP32 inclusive prefixes and final selection. Keep upstream inverse-sqrt
+        head scale and epsilon 1e-6 fixed. Account for per-bucket means in the logical estimate and retain four-worker Flex
+        checks. No new dependencies, learned beta, or shared model integration.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEB04
+        rel: related
+      - file: STATE.yaml
+        id: RACEST028
+        rel: related
+      - {file: DECISIONS.yaml, id: RACEDEC009, rel: related}
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-04'
+            summary: Implemented the pinned RepoBucketMean causal readout and preserved the verified PaperRatio and assignment budget
+              limits.
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Scoped formatting, strict Clippy for the Flex package, and diff checks passed.
+            receipt: docs/race/evidence/RACEB04/RACEB04-Q1-cd2b9b074846.yaml
+          - stage: U1
+            result: Passed
+            actor: runner
+            date: '2026-12-04'
+            summary: Eighteen Flex release tests passed, including pinned RepoBucketMean parity, exact two-table epsilon and the
+              shared U8 padding case.
+            receipt: docs/race/evidence/RACEB04/RACEB04-U1-7b96b05ce912.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Matched all Repo fixture values to the pinned author evidence and verified shared U8 padding in an assertions-enabled
+              Flex run.
+            receipt: docs/race/evidence/RACEB04/RACEB04-I1-baf3899d5754.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-04'
+            summary: Sol xhigh verified fixed FP32 scale and epsilon per bucket, summed table contexts, compact summaries and mode-specific
+              budgets. Main confirmed pinned fixture linkage, release tests and assertions-enabled U8 masking.
+            fingerprint: 930d427241488294793f48737f0601750094b096bf384a2e42afb158ea655f5d
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: RV2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Closed after independent review and acceptance checks.
+            fingerprint: 930d427241488294793f48737f0601750094b096bf384a2e42afb158ea655f5d

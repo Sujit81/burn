@@ -74,6 +74,8 @@ Flex's current FP32 `cumsum` scans independent batch and head streams serially. 
 
 The PaperRatio forward applies visibility before scan and readout, returns zero context for invalid or zero-overlap rows, and materializes compact final mass `[B,H,S]` and weighted values `[B,H,S,D]`. Flex uses an I64 selection index for those copies. The returned summaries use storage proportional to the summary shapes. Backward may retain prefix intermediates for the training graph. [PaperRatio forward](../../examples/race-language-model/src/race/readout.rs) · [RACEDEC008](DECISIONS.yaml)
 
+The RepoBucketMean forward shares admission, prefix updates and summary extraction. Its byte estimate accounts for normalized bucket means and their query-weighted values. The PaperRatio estimate accounts for its scalar denominator and division. [Causal reference](../../examples/race-language-model/src/race/readout.rs) · [RACEDEC009](DECISIONS.yaml)
+
 A later optimization can compute the exact same soft assignments by factorizing the corner softmax. For `z_p = beta × tanh((W x)_p)`, the partition function is `product_p(exp(z_p) + exp(-z_p))`. The probability of corner `c` is `product_p(sigmoid(2 × c_p × z_p))`. Generate the buckets by successively doubling each table distribution, use stable computation, and test value and gradient parity against the explicit softmax. This eliminates the dense corner matmul but still emits `2^P` probabilities and keeps the same numerical contract within measured tolerance.
 
 ## 2. Integrate one decoder-only language model

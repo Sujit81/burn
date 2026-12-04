@@ -339,21 +339,44 @@ phases:
         requirement: RepoBucketMean reference context
         acceptance_evidence_required: Match pinned reference outputs and final summaries with its fixed scale and
           epsilon. Demonstrate the multi-table sum.
-        status: Planned
+        status: Verified
         sources:
           - race_feasabilty.md#1-define-the-operator
         refs:
+          - {file: WORK_LOG.yaml, id: RACEW008, rel: related}
+          - {file: DECISIONS.yaml, id: RACEDEC009, rel: related}
           - file: IMPLEMENTATION_TRACKER.yaml
             id: RACEA03
             rel: depends_on
           - file: IMPLEMENTATION_TRACKER.yaml
             id: RACEB02
             rel: depends_on
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEB03
+            rel: depends_on
           - file: DECISIONS.yaml
             id: RACEDEC001
             rel: related
-        implementation: []
-        verification: []
+        implementation:
+          - ref: examples/race-language-model/src/race/readout.rs
+            summary: Adds fixed per-bucket epsilon and the full table sum, sharing masked prefixes and compact final summaries
+              with PaperRatio.
+          - ref: examples/race-language-model/src/race.rs
+            summary: Validates each forward against its own checked logical readout budget.
+        verification:
+          - ref: docs/race/evidence/RACEB04/RACEB04-U1-7b96b05ce912.yaml
+            command: Command recorded in U1 receipt
+            result: Passed
+            scope: Eighteen Flex release tests with four workers. Covers the pinned RepoBucketMean context and final snapshots,
+              epsilon-sensitive exact table sum, U8 and all-invalid masks in both modes, and exact readout budget boundaries.
+          - ref: docs/race/evidence/RACEB04/RACEB04-I1-baf3899d5754.yaml
+            command: Pinned author and fixture verification plus assertions-enabled Flex regression recorded in I1
+            result: Passed
+            scope: All 41 RepoBucketMean reference values match the fixture tied to the pinned author revision. Both modes passed U8 padding with debug assertions enabled.
+          - ref: WORK_LOG.yaml
+            command: python3 -B docs/race/workflow.py gate RACEB04
+            result: Passed
+            scope: Independent review and closure gate.
       - id: RACEB05
         requirement: Autodiff through hashing and prefix scan
         acceptance_evidence_required: Verify Q/K/V and applicable beta gradients through the public reference call,

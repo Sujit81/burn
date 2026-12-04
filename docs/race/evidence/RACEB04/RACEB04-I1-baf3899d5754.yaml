@@ -1,0 +1,48 @@
+schema_version: 1
+requirement_id: RACEB04
+stage: I1
+argv:
+- bash
+- -euc
+- python3 -B docs/race/fixtures/verify_causal_oracle.py && python3 -B -c "$1" && env
+  CARGO_PROFILE_DEV_DEBUG_ASSERTIONS=true cargo +stable test --offline --locked -p
+  race-language-model --features flex nan_padding_matches_trimmed_context_and_summaries_across_heads
+  -- --test-threads=4
+- _
+- "import ast\nfrom hashlib import sha256\nfrom pathlib import Path\nimport re\n\n\
+  import yaml\n\nsource = Path(\"examples/race-language-model/src/race/readout.rs\"\
+  ).read_text()\nfixture = yaml.safe_load(Path(\"docs/race/fixtures/causal_oracle_v1.yaml\"\
+  ).read_text())\nassert fixture[\"semantics_version\"] == 1\nassert fixture[\"epsilon\"\
+  ] == 1e-6\n\n\ndef rust_array(name):\n    match = re.search(rf\"\\bconst {name}:\
+  \ [^=]*= (\\[.*?\\]);\\n\", source, re.S)\n    if not match:\n        raise ValueError(f\"\
+  Missing Rust oracle array {name}\")\n    return ast.literal_eval(match[1])\n\n\n\
+  for name in (\"QUERY\", \"KEY\", \"VALUE\", \"PLANES\"):\n    assert rust_array(name)\
+  \ == fixture[\"inputs\"][name.lower()], f\"{name}: fixture copy drift\"\n\noutputs\
+  \ = fixture[\"expected\"][\"RepoBucketMean\"]\nfor name, field in (\n    (\"REPO_CONTEXT\"\
+  , \"context\"),\n    (\"REPO_MASS\", \"final_mass\"),\n    (\"REPO_WEIGHTED_VALUES\"\
+  , \"final_weighted_values\"),\n):\n    assert rust_array(name) == outputs[field],\
+  \ f\"{name}: fixture copy drift\"\nprint(\"Rust Q/K/V, planes, and all 41 RepoBucketMean\
+  \ context and summary values match the pinned causal fixture.\")\n\nreceipt_path\
+  \ = Path(\"docs/race/evidence/RACEA03/RACEA03-I1-89b3b19078ba.yaml\")\nreceipt =\
+  \ yaml.safe_load(receipt_path.read_text())\nassert receipt[\"result\"] == \"Passed\"\
+  \nlog = Path(receipt[\"log\"]).read_bytes()\nassert sha256(log).hexdigest() == receipt[\"\
+  log_sha256\"]\nupstream = fixture[\"sources\"][\"upstream\"]\nassert f\"Upstream\
+  \ {upstream['revision']} SHA256 {upstream['sha256']}\".encode() in log\nassert b\"\
+  Upstream RepoBucketMean maximum absolute errors\" in log\nprint(f\"The A03 receipt\
+  \ ties the fixture to author revision {upstream['revision']}.\")"
+cwd: .
+started: '2026-12-04T14:53:54.716786+00:00'
+duration_seconds: 2.03
+candidate:
+  revision: 9b60ade9a90bac810f0dfeb2d866011bc7258c31
+  fingerprint: 930d427241488294793f48737f0601750094b096bf384a2e42afb158ea655f5d
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEB04/RACEB04-I1-baf3899d5754.log
+log_sha256: 94bf7e38070814ce814234fef313e0c22b60b1225367eb6d78995fdbb2c19c6e

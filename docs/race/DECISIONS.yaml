@@ -199,3 +199,19 @@ decisions:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEE01, rel: related}
       - {file: WORK_LOG.yaml, id: RACEW007, rel: related}
       - {file: STATE.yaml, id: RACEST025, rel: related}
+  - id: RACEDEC009
+    status: Accepted
+    level: Routine
+    title: Preserve PaperRatio admission when adding RepoBucketMean
+    decision: Supplement shared full-reference admission with the logical bucket-mean buffer only for RepoBucketMean.
+    rationale: The two readouts share their prefix but have different intermediate buffers. Adding RepoBucketMean should preserve existing PaperRatio budget boundaries.
+    alternatives:
+      - Use a common conservative full-forward budget that charges every caller for the larger readout.
+    consequences: Keep the Q/K-only and PaperRatio limits unchanged. Exercise the RepoBucketMean limit independently.
+    sources:
+      - race_feasabilty.md#1-define-the-operator
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEB03, rel: related}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEB04, rel: governs}
+      - {file: WORK_LOG.yaml, id: RACEW008, rel: related}
+      - {file: STATE.yaml, id: RACEST028, rel: related}

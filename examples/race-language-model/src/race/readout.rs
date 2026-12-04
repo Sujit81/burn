@@ -1,7 +1,9 @@
 use burn::tensor::{Bool, DType, Int, Tensor};
 
 use super::assignment::projected_assignments_checked;
-use super::{Assignments, RaceMode, ReferenceInputError, validate_reference_inputs};
+use super::{Assignments, RaceMode, ReferenceInputError, validate_inputs};
+
+const REPO_BUCKET_EPSILON: f32 = 1.0e-6;
 
 /// Context and final inclusive prefix summaries of a causal reference call.
 #[derive(Debug)]
@@ -16,7 +18,7 @@ pub struct CausalOutput {
 
 /// Run the full causal PaperRatio reference with fixed beta of one.
 ///
-/// Inputs follow [`validate_reference_inputs`]. A valid query sees its own
+/// Inputs follow [`validate_reference_inputs`](super::validate_reference_inputs). A valid query sees its own
 /// key/value update and all earlier valid updates. Padding does not enter the
 /// summaries. Invalid and zero-overlap queries have zero context.
 pub fn paper_ratio_forward(
@@ -27,21 +29,78 @@ pub fn paper_ratio_forward(
     validity: Option<&Tensor<2, Bool>>,
     budget_bytes: usize,
 ) -> Result<CausalOutput, ReferenceInputError> {
-    let dims = validate_reference_inputs(&query, &key, &value, planes, validity, budget_bytes)?;
-    let assignments =
-        projected_assignments_checked(query, key, planes, validity, RaceMode::PaperRatio, &dims);
-    Ok(paper_ratio_readout(assignments, value, validity))
+    causal_forward(
+        query,
+        key,
+        value,
+        planes,
+        validity,
+        RaceMode::PaperRatio,
+        budget_bytes,
+    )
 }
 
-fn paper_ratio_readout(
+/// Run the causal RepoBucketMean reference with fixed post-tanh scale `1 / sqrt(D)`.
+///
+/// Tensor inputs follow [`validate_reference_inputs`](super::validate_reference_inputs). The budget accounts for
+/// this mode's logical forward buffers, including per-bucket means. For each
+/// slot, the readout divides the weighted prefix values by mass plus `1e-6`,
+/// then sums the query-weighted means across all slots. Invalid queries have zero context.
+pub fn repo_bucket_mean_forward(
+    query: Tensor<4>,
+    key: Tensor<4>,
+    value: Tensor<4>,
+    planes: &Tensor<3>,
+    validity: Option<&Tensor<2, Bool>>,
+    budget_bytes: usize,
+) -> Result<CausalOutput, ReferenceInputError> {
+    causal_forward(
+        query,
+        key,
+        value,
+        planes,
+        validity,
+        RaceMode::RepoBucketMean,
+        budget_bytes,
+    )
+}
+
+fn causal_forward(
+    query: Tensor<4>,
+    key: Tensor<4>,
+    value: Tensor<4>,
+    planes: &Tensor<3>,
+    validity: Option<&Tensor<2, Bool>>,
+    mode: RaceMode,
+    budget_bytes: usize,
+) -> Result<CausalOutput, ReferenceInputError> {
+    let dims = validate_inputs(
+        &query,
+        &key,
+        Some((&value, mode)),
+        planes,
+        validity,
+        budget_bytes,
+    )?;
+    let assignments = projected_assignments_checked(query, key, planes, validity, mode, &dims);
+    Ok(causal_readout(assignments, value, validity, mode))
+}
+
+fn causal_readout(
     assignments: Assignments,
     value: Tensor<4>,
     validity: Option<&Tensor<2, Bool>>,
+    mode: RaceMode,
 ) -> CausalOutput {
     let [batch, _, tokens, _] = value.dims();
     let invalid = validity.map(|mask| mask.clone().reshape([batch, 1, tokens, 1]).bool_not());
     let prefix = Prefix::new(assignments.key, value, invalid.as_ref());
-    let context = prefix.paper_ratio_context(assignments.query, invalid.as_ref());
+    let context = match mode {
+        RaceMode::PaperRatio => prefix.paper_ratio_context(assignments.query, invalid.as_ref()),
+        RaceMode::RepoBucketMean => {
+            prefix.repo_bucket_mean_context(assignments.query, invalid.as_ref())
+        }
+    };
     prefix.finish(context)
 }
 
@@ -76,10 +135,26 @@ impl Prefix {
         }
         let inactive = denominator.clone().equal_elem(0.0);
         let safe_denominator = denominator.mask_fill(inactive.clone(), 1.0);
-        let numerator = (query.unsqueeze_dim::<5>(4) * self.weighted_values.clone())
-            .sum_dim(3)
-            .squeeze_dim::<4>(3);
+        let numerator = weighted_slot_sum(query, self.weighted_values.clone());
         (numerator / safe_denominator).mask_fill(inactive, 0.0)
+    }
+
+    fn repo_bucket_mean_context(
+        &self,
+        query: Tensor<4>,
+        invalid: Option<&Tensor<4, Bool>>,
+    ) -> Tensor<4> {
+        let denominator = self
+            .mass
+            .clone()
+            .add_scalar(REPO_BUCKET_EPSILON)
+            .unsqueeze_dim::<5>(4);
+        let means = self.weighted_values.clone() / denominator;
+        let mut context = weighted_slot_sum(query, means);
+        if let Some(invalid) = invalid {
+            context = context.mask_fill(invalid.clone(), 0.0);
+        }
+        context
     }
 
     fn finish(self, context: Tensor<4>) -> CausalOutput {
@@ -95,6 +170,12 @@ impl Prefix {
     }
 }
 
+fn weighted_slot_sum(query: Tensor<4>, values: Tensor<5>) -> Tensor<4> {
+    (query.unsqueeze_dim::<5>(4) * values)
+        .sum_dim(3)
+        .squeeze_dim(3)
+}
+
 #[cfg(all(test, feature = "flex"))]
 mod tests {
     use super::*;
@@ -104,7 +185,7 @@ mod tests {
     };
 
     // Projected inputs and expected results from the f64 oracle in
-    // docs/race/fixtures/causal_oracle_v1.yaml (PaperRatio, T=3, D=3, L=P=2).
+    // docs/race/fixtures/causal_oracle_v1.yaml (T=3, D=3, L=P=2).
     const QUERY: [[f32; 3]; 3] = [[2.0, 0.0, 0.0], [0.0, 3.0, 4.0], [2.0, 1.0, -2.0]];
     const KEY: [[f32; 3]; 3] = [[1.0, 0.0, 0.0], [0.0, -3.0, -4.0], [1.0, -2.0, 2.0]];
     const VALUE: [[f32; 3]; 3] = [[2.0, -1.0, 0.5], [-1.0, 3.0, 2.0], [4.0, 0.5, -2.0]];
@@ -137,8 +218,35 @@ mod tests {
         [2.84884851692131, 0.9961866500461783, -0.5459965090868088],
         [1.339150194529954, 0.4993886830885008, 0.4219919802035977],
     ];
+    // Repo parity against pinned PyTorch is in the RACEA03-I1 receipt.
+    const REPO_CONTEXT: [[f64; 3]; 3] = [
+        [3.999985233877011, -1.999992616938506, 0.9999963084692528],
+        [1.350339452213451, 1.532871487032487, 2.324821954878654],
+        [2.95584057286078, 1.310539750034724, 0.831475039298228],
+    ];
+    const REPO_MASS: [f64; 8] = [
+        0.8819048096743666,
+        0.6720425422439825,
+        0.8784321360735947,
+        0.5676205120080562,
+        0.5075064103275177,
+        0.3954841400639732,
+        1.248208319536905,
+        0.8488011300716037,
+    ];
+    const REPO_WEIGHTED_VALUES: [[f64; 3]; 8] = [
+        [0.7350479563132514, 1.341890242630931, 0.6485726157820483],
+        [1.742522769958938, 0.5709442820555206, -0.501922917387383],
+        [1.15351023015986, 0.4257919437787571, 0.5609823604375337],
+        [1.368919043567951, 0.161373531534791, -0.207632058832199],
+        [0.8760305115291083, 0.4335657102278592, 0.05116990470723168],
+        [0.530082661219221, 0.1966640232879766, 0.2402366377558356],
+        [2.436125097098704, 1.225229402477526, -0.2072477090211376],
+        [1.157761730152967, 0.6445408640066379, 0.4158411665580703],
+    ];
     const ATOL: f64 = 1.0e-6;
     const ORACLE_BUDGET: usize = 2_844;
+    const REPO_ORACLE_BUDGET: usize = 3_060;
 
     fn tensor<const B: usize, const H: usize, const T: usize, const D: usize>(
         values: [[[[f32; D]; T]; H]; B],
@@ -157,6 +265,40 @@ mod tests {
         }
     }
 
+    fn assert_projected_oracle(
+        output: CausalOutput,
+        expected_context: &[[f64; 3]; 3],
+        expected_mass: &[f64; 8],
+        expected_weighted_values: &[[f64; 3]; 8],
+    ) {
+        assert_eq!(output.context.dims(), [1, 1, 3, 3]);
+        assert_eq!(output.final_mass.dims(), [1, 1, 8]);
+        assert_eq!(output.final_weighted_values.dims(), [1, 1, 8, 3]);
+        let context = output.context.into_data();
+        let context = context.as_slice::<f32>().unwrap();
+        assert_close(context, expected_context.as_flattened());
+        assert_close(
+            output.final_mass.to_data().as_slice::<f32>().unwrap(),
+            expected_mass,
+        );
+        assert_close(
+            output
+                .final_weighted_values
+                .to_data()
+                .as_slice::<f32>()
+                .unwrap(),
+            expected_weighted_values.as_flattened(),
+        );
+
+        let mass = output.final_mass.try_into_primitive::<Flex>().unwrap();
+        let weighted_values = output
+            .final_weighted_values
+            .try_into_primitive::<Flex>()
+            .unwrap();
+        assert_eq!(mass.storage::<f32>().len(), 8);
+        assert_eq!(weighted_values.storage::<f32>().len(), 24);
+    }
+
     #[test]
     fn matches_independent_context_and_final_summaries_with_inclusive_first_token() {
         let device = Device::flex();
@@ -170,34 +312,69 @@ mod tests {
             ORACLE_BUDGET,
         )
         .unwrap();
+        let first = output.context.clone().slice_dim(2, 0).into_data();
+        assert_eq!(first.as_slice::<f32>().unwrap(), &VALUE[0]);
+        assert_projected_oracle(output, &CONTEXT, &MASS, &WEIGHTED_VALUES);
+    }
 
-        assert_eq!(output.context.dims(), [1, 1, 3, 3]);
-        assert_eq!(output.final_mass.dims(), [1, 1, 8]);
-        assert_eq!(output.final_weighted_values.dims(), [1, 1, 8, 3]);
-        let context = output.context.into_data();
-        let context = context.as_slice::<f32>().unwrap();
-        assert_close(context, CONTEXT.as_flattened());
-        assert_eq!(&context[..3], &VALUE[0]);
-        assert_close(
-            output.final_mass.to_data().as_slice::<f32>().unwrap(),
-            &MASS,
+    #[test]
+    fn repo_matches_pinned_reference_context_and_final_summaries() {
+        let device = Device::flex();
+        let planes = Tensor::from_data(PLANES, (&device, DType::F32));
+        let run = |budget| {
+            repo_bucket_mean_forward(
+                tensor([[QUERY]], &device),
+                tensor([[KEY]], &device),
+                tensor([[VALUE]], &device),
+                &planes,
+                None,
+                budget,
+            )
+        };
+        let output = run(REPO_ORACLE_BUDGET).unwrap();
+        assert_projected_oracle(output, &REPO_CONTEXT, &REPO_MASS, &REPO_WEIGHTED_VALUES);
+        assert_eq!(
+            run(REPO_ORACLE_BUDGET - 1).unwrap_err(),
+            ReferenceInputError::BudgetExceeded {
+                estimated_bytes: REPO_ORACLE_BUDGET,
+                budget_bytes: REPO_ORACLE_BUDGET - 1,
+            }
         );
+    }
+
+    #[test]
+    fn repo_normalizes_buckets_with_epsilon_and_sums_tables() {
+        // The exact `multi_table_reduction` fixture from docs/race/fixtures/mode_contract_v1.yaml.
+        let device = Device::flex();
+        let query = tensor([[[[1.0, 0.0, 1.0, 0.0], [1.0, 0.0, 0.0, 1.0]]]], &device);
+        let assignments = Assignments {
+            key: query.clone(),
+            query,
+        };
+        let value = tensor([[[[4.0, 2.0], [4.0, 8.0]]]], &device);
+        let output = causal_readout(assignments, value, None, RaceMode::RepoBucketMean);
+        let expected = [
+            8_000_000.0 / 1_000_001.0,
+            4_000_000.0 / 1_000_001.0,
+            16_000_012_000_000.0 / 2_000_003_000_001.0,
+            26_000_018_000_000.0 / 2_000_003_000_001.0,
+        ];
         assert_close(
+            output.context.into_data().as_slice::<f32>().unwrap(),
+            &expected,
+        );
+        assert_eq!(
+            output.final_mass.into_data().as_slice::<f32>().unwrap(),
+            &[2.0, 0.0, 1.0, 1.0]
+        );
+        assert_eq!(
             output
                 .final_weighted_values
-                .to_data()
+                .into_data()
                 .as_slice::<f32>()
                 .unwrap(),
-            WEIGHTED_VALUES.as_flattened(),
+            &[8.0, 10.0, 0.0, 0.0, 4.0, 2.0, 4.0, 8.0],
         );
-
-        let mass = output.final_mass.try_into_primitive::<Flex>().unwrap();
-        let weighted_values = output
-            .final_weighted_values
-            .try_into_primitive::<Flex>()
-            .unwrap();
-        assert_eq!(mass.storage::<f32>().len(), 8);
-        assert_eq!(weighted_values.storage::<f32>().len(), 24);
     }
 
     #[test]
@@ -233,16 +410,6 @@ mod tests {
     fn nan_padding_matches_trimmed_context_and_summaries_across_heads() {
         let device = Device::flex();
         let planes = Tensor::from_data(PLANES, (&device, DType::F32));
-        let trimmed = paper_ratio_forward(
-            tensor([[[QUERY[0], QUERY[1]]]], &device),
-            tensor([[[KEY[0], KEY[1]]]], &device),
-            tensor([[[VALUE[0], VALUE[1]]]], &device),
-            &planes,
-            None,
-            usize::MAX,
-        )
-        .unwrap();
-
         let nan = [f32::NAN; 3];
         let padded =
             |rows: [[f32; 3]; 3]| tensor([[[rows[0], rows[1], nan]; 2], [[nan; 3]; 2]], &device);
@@ -252,48 +419,62 @@ mod tests {
         let validity =
             Tensor::<2, Bool>::from_primitive::<Flex>(Flex::bool_from_data(data, &FlexDevice));
         assert_eq!(validity.dtype(), DType::Bool(BoolStore::U8));
-        let output = paper_ratio_forward(
-            padded(QUERY),
-            padded(KEY),
-            padded(VALUE),
-            &planes,
-            Some(&validity),
-            usize::MAX,
-        )
-        .unwrap();
-        assert_eq!(output.context.dims(), [2, 2, 3, 3]);
-        assert_eq!(output.final_mass.dims(), [2, 2, 8]);
-        assert_eq!(output.final_weighted_values.dims(), [2, 2, 8, 3]);
+        for mode in [RaceMode::PaperRatio, RaceMode::RepoBucketMean] {
+            let trimmed = causal_forward(
+                tensor([[[QUERY[0], QUERY[1]]]], &device),
+                tensor([[[KEY[0], KEY[1]]]], &device),
+                tensor([[[VALUE[0], VALUE[1]]]], &device),
+                &planes,
+                None,
+                mode,
+                usize::MAX,
+            )
+            .unwrap();
+            let output = causal_forward(
+                padded(QUERY),
+                padded(KEY),
+                padded(VALUE),
+                &planes,
+                Some(&validity),
+                mode,
+                usize::MAX,
+            )
+            .unwrap();
+            assert_eq!(output.context.dims(), [2, 2, 3, 3]);
+            assert_eq!(output.final_mass.dims(), [2, 2, 8]);
+            assert_eq!(output.final_weighted_values.dims(), [2, 2, 8, 3]);
 
-        let context = output.context.into_data();
-        let mass = output.final_mass.into_data();
-        let weighted_values = output.final_weighted_values.into_data();
-        let trimmed_context = trimmed.context.into_data();
-        let trimmed_mass = trimmed.final_mass.into_data();
-        let trimmed_weighted_values = trimmed.final_weighted_values.into_data();
-        let (context, []) = context.as_slice::<f32>().unwrap().as_chunks::<9>() else {
-            panic!("context heads")
-        };
-        let (mass, []) = mass.as_slice::<f32>().unwrap().as_chunks::<8>() else {
-            panic!("mass heads")
-        };
-        let (weighted_values, []) = weighted_values.as_slice::<f32>().unwrap().as_chunks::<24>()
-        else {
-            panic!("weighted value heads")
-        };
+            let context = output.context.into_data();
+            let mass = output.final_mass.into_data();
+            let weighted_values = output.final_weighted_values.into_data();
+            let trimmed_context = trimmed.context.into_data();
+            let trimmed_mass = trimmed.final_mass.into_data();
+            let trimmed_weighted_values = trimmed.final_weighted_values.into_data();
+            let (context, []) = context.as_slice::<f32>().unwrap().as_chunks::<9>() else {
+                panic!("context heads")
+            };
+            let (mass, []) = mass.as_slice::<f32>().unwrap().as_chunks::<8>() else {
+                panic!("mass heads")
+            };
+            let (weighted_values, []) =
+                weighted_values.as_slice::<f32>().unwrap().as_chunks::<24>()
+            else {
+                panic!("weighted value heads")
+            };
 
-        for h in 0..2 {
-            assert_eq!(&context[h][..6], trimmed_context.as_slice::<f32>().unwrap());
-            assert_eq!(&context[h][6..], &[0.0; 3]);
-            assert_eq!(&mass[h], trimmed_mass.as_slice::<f32>().unwrap());
-            assert_eq!(
-                &weighted_values[h],
-                trimmed_weighted_values.as_slice::<f32>().unwrap()
-            );
+            for h in 0..2 {
+                assert_eq!(&context[h][..6], trimmed_context.as_slice::<f32>().unwrap());
+                assert_eq!(&context[h][6..], &[0.0; 3]);
+                assert_eq!(&mass[h], trimmed_mass.as_slice::<f32>().unwrap());
+                assert_eq!(
+                    &weighted_values[h],
+                    trimmed_weighted_values.as_slice::<f32>().unwrap()
+                );
+            }
+            assert_eq!(&context[2..], &[[0.0; 9]; 2]);
+            assert_eq!(&mass[2..], &[[0.0; 8]; 2]);
+            assert_eq!(&weighted_values[2..], &[[0.0; 24]; 2]);
         }
-        assert_eq!(&context[2..], &[[0.0; 9]; 2]);
-        assert_eq!(&mass[2..], &[[0.0; 8]; 2]);
-        assert_eq!(&weighted_values[2..], &[[0.0; 24]; 2]);
     }
 
     #[test]
@@ -306,7 +487,7 @@ mod tests {
         };
         let value = tensor([[[[2.0, -3.0]]]], &device);
         let validity = Tensor::from_data([[true]], &device);
-        let output = paper_ratio_readout(assignments, value, Some(&validity));
+        let output = causal_readout(assignments, value, Some(&validity), RaceMode::PaperRatio);
         assert_eq!(
             output.context.into_data().as_slice::<f32>().unwrap(),
             &[0.0, 0.0]

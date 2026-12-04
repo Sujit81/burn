@@ -7,7 +7,7 @@ mod assignment;
 mod readout;
 
 pub use assignment::{Assignments, RaceMode, projected_assignments};
-pub use readout::{CausalOutput, paper_ratio_forward};
+pub use readout::{CausalOutput, paper_ratio_forward, repo_bucket_mean_forward};
 
 /// Shapes and checked sketch sizes for an admitted reference call.
 #[derive(Debug, PartialEq, Eq)]
@@ -20,7 +20,7 @@ pub struct ReferenceDimensions {
     pub buckets_per_table: usize,
     /// Flattened buckets across tables, `L * 2^P`.
     pub slots: usize,
-    /// Sum of the logical FP32 buffer sizes estimated by [`validate_reference_inputs`].
+    /// Sum of logical FP32 buffer sizes plus the final selection index, when present.
     pub estimated_bytes: usize,
 }
 
@@ -106,7 +106,7 @@ impl fmt::Display for ReferenceInputError {
 
 impl std::error::Error for ReferenceInputError {}
 
-/// Validate the projected inputs before any reference tensor operations.
+/// Validate the projected inputs and PaperRatio budget before any reference tensor operations.
 ///
 /// All Q/K/V tensors must share an FP32 `[B, H, T, D]` shape. Planes are FP32 `[L, P, D]`.
 /// The optional Boolean validity tensor has shape `[B, T]` and true marks a valid token.
@@ -126,13 +126,20 @@ pub fn validate_reference_inputs(
     validity: Option<&Tensor<2, Bool>>,
     budget_bytes: usize,
 ) -> Result<ReferenceDimensions, ReferenceInputError> {
-    validate_inputs(query, key, Some(value), planes, validity, budget_bytes)
+    validate_inputs(
+        query,
+        key,
+        Some((value, RaceMode::PaperRatio)),
+        planes,
+        validity,
+        budget_bytes,
+    )
 }
 
 fn validate_inputs(
     query: &Tensor<4>,
     key: &Tensor<4>,
-    value: Option<&Tensor<4>>,
+    readout: Option<(&Tensor<4>, RaceMode)>,
     planes: &Tensor<3>,
     validity: Option<&Tensor<2, Bool>>,
     budget_bytes: usize,
@@ -148,7 +155,7 @@ fn validate_inputs(
     check_fp32("query", query.dtype())?;
     for (name, tensor) in [("key", key)]
         .into_iter()
-        .chain(value.map(|v| ("value", v)))
+        .chain(readout.map(|(value, _)| ("value", value)))
     {
         check_shape(name, checked_dims(name, tensor)?, qkv)?;
         check_fp32(name, tensor.dtype())?;
@@ -176,7 +183,12 @@ fn validate_inputs(
         check_device("validity", mask.device(), &device)?;
     }
 
-    checked_reference_dimensions(qkv, plane_shape, value.is_some(), budget_bytes)
+    checked_reference_dimensions(
+        qkv,
+        plane_shape,
+        readout.map(|(_, mode)| mode),
+        budget_bytes,
+    )
 }
 
 fn checked_dims<const D: usize, K: Basic>(
@@ -252,7 +264,7 @@ fn check_device(
 fn checked_reference_dimensions(
     qkv: [usize; 4],
     planes: [usize; 3],
-    include_readout: bool,
+    mode: Option<RaceMode>,
     budget_bytes: usize,
 ) -> Result<ReferenceDimensions, ReferenceInputError> {
     let [batch, heads, tokens, width] = qkv;
@@ -277,27 +289,30 @@ fn checked_reference_dimensions(
         checked_product([6, token_heads, plane_columns])?,
         checked_product([4, token_heads, slots])?,
     ];
-    let readout_buffers = if include_readout {
-        [
-            // Masked keys, mass prefix, and query-weighted mass.
-            checked_product([3, token_heads, slots])?,
-            // Key-weighted values, value prefix, and query-weighted prefix values.
-            checked_product([3, token_heads, slots, width])?,
-            // Masked values, numerator, ratio before selection, and final context.
-            checked_product([4, token_heads, width])?,
-            // Denominator, selected denominator for invalid queries, and safe denominator.
-            checked_product([3, token_heads])?,
-            // Materialized final mass and weighted values.
-            checked_product([batch, heads, slots])?,
-            checked_product([batch, heads, slots, width])?,
-        ]
+    let (readout_buffers, index_bytes) = if let Some(mode) = mode {
+        let (expanded_values, context_buffers, denominator_rows) = match mode {
+            // K×V, U, and q×U. Masked V, numerator, ratio, and selected context.
+            // The denominator has raw, masked, and safe variants.
+            RaceMode::PaperRatio => (3, 4, 3),
+            // K×V, U, bucket means, and weighted means. Masked V, summed and selected context.
+            // The epsilon-adjusted mass is per slot, counted below.
+            RaceMode::RepoBucketMean => (4, 3, 0),
+        };
+        (
+            [
+                // Masked K, prefix A, and q×A (Paper) or A+eps (Repo).
+                checked_product([3, token_heads, slots])?,
+                checked_product([expanded_values, token_heads, slots, width])?,
+                checked_product([context_buffers, token_heads, width])?,
+                checked_product([denominator_rows, token_heads])?,
+                // Materialized final mass and weighted values.
+                checked_product([batch, heads, slots])?,
+                checked_product([batch, heads, slots, width])?,
+            ],
+            DType::I64.size(),
+        )
     } else {
-        [0; 6]
-    };
-    let index_bytes = if include_readout {
-        DType::I64.size()
-    } else {
-        0
+        ([0; 6], 0)
     };
     let estimated_bytes = assignment_buffers
         .into_iter()
@@ -344,7 +359,7 @@ mod tests {
         ];
         for (qkv, planes) in shapes {
             assert_eq!(
-                checked_reference_dimensions(qkv, planes, true, usize::MAX),
+                checked_reference_dimensions(qkv, planes, Some(RaceMode::PaperRatio), usize::MAX),
                 Err(ReferenceInputError::SizeOverflow)
             );
         }
