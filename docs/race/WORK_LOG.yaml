@@ -3475,3 +3475,136 @@ cards:
             date: '2026-12-05'
             summary: Closed after independent review and acceptance checks.
             fingerprint: 3886b23a8ab4fd8c31581954ec83c2f29a0a33fd3abf0e01717892057ce5f114
+  - id: RACEW032
+    requirement_id: RACEG01
+    owner: main
+    base_revision: 48efcab1e710b370b0d3224a1f4d7ec36caa1d34
+    brief:
+      goal: Implement and validate an explicit native Flex FP32 forward that retains an inclusive running summary per stream
+        and reuses verified RACE soft assignments.
+      context: dev/01_race at 48efcab1e. Brief refreshed from current sources.
+      inputs:
+        - docs/race/race_feasabilty.md#11-kernel-engineering-details-and-capacity-model
+        - docs/race/operator_contract.md#inputs-and-inclusive-prefix
+        - docs/race/DEFECTS.yaml
+        - examples/race-language-model/src/race.rs
+        - examples/race-language-model/src/race/assignment.rs
+        - examples/race-language-model/src/race/readout.rs
+        - crates/burn-flex/src/tensor.rs
+        - crates/burn-flex/src/layout.rs
+        - crates/burn-tensor/src/tensor/api/extension.rs
+      scope:
+        - examples/race-language-model/src/race.rs
+        - examples/race-language-model/src/race/native_flex.rs
+        - examples/race-language-model/src/race/native_flex_tests.rs
+        - examples/race-language-model/src/race/readout.rs
+        - examples/race-language-model/Cargo.toml
+        - Cargo.lock
+      acceptance: Verify native context and final A/U against the composed reference for fixed and learned PaperRatio and
+        RepoBucketMean, masks including masked nonfinite values/all padding, offset and noncontiguous layouts, varied lengths
+        and chunk boundaries, and independent streams. Provide clear unsupported autodiff/device errors and checked compact
+        workspace.
+      constraints: Use optional native-flex Flex FP32 and existing backend extension storage and locked Rayon pool. Keep
+        composed admission and training path as baseline. Causal order stays sequential per stream and independent batch/head
+        streams can run in parallel without full prefix intermediates. No new algorithm version or speed claim. Release
+        locked/offline, four workers.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEG01
+        rel: related
+      - file: STATE.yaml
+        id: RACEST100
+        rel: related
+      - {file: DECISIONS.yaml, id: RACEDEC034, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF037, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF038, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF039, rel: related}
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-05'
+            summary: Implemented opt-in compact native Flex forward and shared admission. Nine focused release cases passed across
+              modes, striding, masked nonfinite, carried grouping, typed storage rejection and budget.
+            findings:
+              - RACEDEF037
+              - RACEDEF038
+          - stage: Q1
+            result: Failed
+            actor: main
+            date: '2026-12-05'
+            summary: Strict Clippy rejects chunks_exact with a constant bucket count in the native test.
+            receipt: docs/race/evidence/RACEG01/RACEG01-Q1-2c840558d4e4.yaml
+            findings:
+              - RACEDEF039
+      - number: 2
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Retained the table-mass comparison with typed bucket arrays and explicit remainder validation.
+            findings:
+              - RACEDEF039
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Scoped format, strict release Clippy in combined and plain native Flex feature sets, release no-default check
+              and whitespace after fixture repair.
+            receipt: docs/race/evidence/RACEG01/RACEG01-Q1-3e39aa27b4e6.yaml
+          - stage: U1
+            result: Passed
+            actor: runner
+            date: '2026-12-05'
+            summary: 117 combined release library tests and the comparator test passed. Packed native parity was exact in the fixture.
+              Worst carried error was 4.7683716e-7; low-level input rejection, all-invalid carry and masked payload tests passed.
+            receipt: docs/race/evidence/RACEG01/RACEG01-U1-f71a0935248f.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Build opt-in native Flex without autodiff and run complete release package tests through stream parity, layouts,
+              mask and budget cases.
+            receipt: docs/race/evidence/RACEG01/RACEG01-I1-b348a82932fe.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-05'
+            summary: Independently verified and replayed native plain and combined release cases, fixed fixture and malformed-storage
+              guards, and unchanged generation across all three composed profiles. No findings.
+            fingerprint: 1deac440e1cc63f273a1eed16941f477afb381e91dccdcc2a79f1328ba08a24c
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: RV2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Closed after independent review and acceptance checks.
+            fingerprint: 1deac440e1cc63f273a1eed16941f477afb381e91dccdcc2a79f1328ba08a24c

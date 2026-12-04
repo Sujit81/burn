@@ -88,6 +88,10 @@ cargo +stable run --release --locked -p race-language-model --features flex,auto
 
 **RACEW031** covers **RACEF05**, [measured Flex serving workloads](evidence/RACEF05/FLEX_SERVING.yaml) and the warmed Exact/RACE cache comparison. The report keeps loopback event latencies, process memory, per-request logical storage and in-process API latencies separate.
 
+## Phase G
+
+**RACEW032** covers **RACEG01**, the [opt-in native Flex FP32 forward](../../examples/race-language-model/src/race/native_flex.rs). It verifies all RACE readouts, independent streams, masked payloads, layouts, compact summaries and carried chunk parity. The composed route remains the training baseline for G02's autodiff work.
+
 ## Keep the plan and trackers aligned
 
 | When | Update |

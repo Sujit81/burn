@@ -599,3 +599,22 @@ decisions:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEG03, rel: related}
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI02, rel: related}
       - {file: WORK_LOG.yaml, id: RACEW031, rel: related}
+  - id: RACEDEC034
+    status: Accepted
+    level: Routine
+    title: Stream each native Flex prefix in FP32 across independent streams
+    decision: Add an explicit plain-Flex FP32 forward path behind the native-flex feature. Reuse the existing assignments and mode definitions, keep compact A/U per batch and head stream, and parallelize independent streams with Rayon. Keep the existing composed operator as the numerical and training baseline.
+    rationale: The composed path materializes large time-by-slot intermediate tensors and its FP32 prefix scans process streams serially. A streaming readout can keep the current token's update and the compact state without retaining all earlier prefix tensors.
+    alternatives:
+      - Change the attention equations to suit a different kernel layout.
+      - Replace the composed training path before verifying the native backward pass.
+    consequences: Direct native forward preserves the current RACE mode contracts. Verify parity for supported masks and layouts before measuring runtime or memory gains. Integrate training only after the autodiff path passes its own acceptance tests.
+    sources:
+      - race_feasabilty.md#11-kernel-engineering-details-and-capacity-model
+      - operator_contract.md#inputs-and-inclusive-prefix
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEG01, rel: governs}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEG02, rel: related}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEG03, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF006, rel: related}
+      - {file: WORK_LOG.yaml, id: RACEW032, rel: related}

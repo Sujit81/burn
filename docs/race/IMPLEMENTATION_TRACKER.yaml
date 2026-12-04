@@ -1462,10 +1462,15 @@ phases:
         requirement: Native Flex prefix forward
         acceptance_evidence_required: Compare native and composed output across modes/claimed support, masks, layouts,
           sequence lengths and chunk boundaries.
-        status: Planned
+        status: Verified
         sources:
           - race_feasabilty.md#11-kernel-engineering-details-and-capacity-model
         refs:
+          - {file: WORK_LOG.yaml, id: RACEW032, rel: related}
+          - {file: DECISIONS.yaml, id: RACEDEC034, rel: related}
+          - {file: DEFECTS.yaml, id: RACEDEF037, rel: defect}
+          - {file: DEFECTS.yaml, id: RACEDEF038, rel: defect}
+          - {file: DEFECTS.yaml, id: RACEDEF039, rel: defect}
           - {file: DEFECTS.yaml, id: RACEDEF006, rel: defect}
           - file: IMPLEMENTATION_TRACKER.yaml
             id: RACEB05
@@ -1476,8 +1481,38 @@ phases:
           - file: DECISIONS.yaml
             id: RACEDEC002
             rel: related
-        implementation: []
-        verification: []
+        implementation:
+          - ref: examples/race-language-model/src/race/native_flex.rs
+            summary: Stream compact FP32 A/U in each batch/head lane and parallelize independent lanes.
+          - ref: examples/race-language-model/src/race/readout.rs
+            summary: Expose native Flex forward over shared mode definitions, checked assignments and optional compact carried
+              state.
+          - ref: examples/race-language-model/src/race.rs
+            summary: Check native capabilities and compact buffer estimates without changing composed admission.
+          - ref: examples/race-language-model/src/race/native_flex_tests.rs
+            summary: Compare native and composed modes and verify layouts, chunk order, masks, device errors and storage bounds.
+          - ref: examples/race-language-model/Cargo.toml
+            summary: Gate the native Flex route and Rayon under an explicit feature.
+          - ref: Cargo.lock
+            summary: Reuse the locked Rayon dependency for the example package.
+        verification:
+          - ref: evidence/RACEG01/RACEG01-Q1-3e39aa27b4e6.yaml
+            command: Command recorded in Q1 receipt
+            result: Passed
+            scope: Scoped format, strict combined and plain native Flex release Clippy, feature-independent release check and whitespace.
+          - ref: docs/race/evidence/RACEG01/RACEG01-U1-f71a0935248f.yaml
+            command: Command recorded in U1 receipt
+            result: Passed
+            scope: 117 combined library tests plus comparator test. Native packed cases matched exactly; carried error was at
+              most 4.7683716e-7. Mask, layout, storage validation, compact summaries and AD rejection passed.
+          - ref: evidence/RACEG01/RACEG01-I1-b348a82932fe.yaml
+            command: Command recorded in I1 receipt
+            result: Passed
+            scope: 96 plain native Flex tests reproduced context and A/U parity, the 1,923-byte workspace boundary and all storage and mask cases.
+          - ref: WORK_LOG.yaml
+            command: python3 -B docs/race/workflow.py gate RACEG01
+            result: Passed
+            scope: Independent review and closure gate.
       - id: RACEG02
         requirement: Chunk replay backward and autodiff wiring
         acceptance_evidence_required: Check native gradients against the reference and finite differences across

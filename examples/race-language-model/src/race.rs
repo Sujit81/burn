@@ -6,18 +6,29 @@ use std::fmt;
 mod assignment;
 #[cfg(all(test, feature = "flex", feature = "autodiff"))]
 mod gradients;
+#[cfg(feature = "native-flex")]
+mod native_flex;
+#[cfg(all(test, feature = "native-flex"))]
+mod native_flex_tests;
 mod readout;
 
 pub use assignment::{Assignments, RaceMode, projected_assignments};
 #[cfg(feature = "flex")]
 pub(crate) use readout::causal_forward;
+#[cfg(feature = "native-flex")]
+pub use readout::native_flex_forward;
+#[cfg(feature = "native-flex")]
+pub(crate) use readout::native_flex_forward_with_prefix;
 pub use readout::{
     CausalOutput, learned_paper_ratio_forward, paper_ratio_forward, repo_bucket_mean_forward,
 };
 
+/// Assignment scale and readout profile for the version 1 RACE operator.
 #[derive(Clone, Copy)]
-pub(crate) enum ReferenceReadout<'a> {
+pub enum ReferenceReadout<'a> {
+    /// Use the fixed scale for the given mode.
     Fixed(RaceMode),
+    /// Use `softplus(theta)` with a PaperRatio FP32 `[1]` parameter.
     LearnedPaperRatio(&'a Tensor<1>),
 }
 
@@ -33,6 +44,14 @@ struct ReadoutInput<'a> {
     value: &'a Tensor<4>,
     readout: ReferenceReadout<'a>,
     previous: Option<PrefixInput<'a>>,
+    workspace: ReadoutWorkspace,
+}
+
+#[derive(Clone, Copy)]
+enum ReadoutWorkspace {
+    Composed,
+    #[cfg(feature = "native-flex")]
+    NativeFlex,
 }
 
 impl ReferenceReadout<'_> {
@@ -59,7 +78,7 @@ pub struct ReferenceDimensions {
     pub estimated_bytes: usize,
 }
 
-/// Why an input cannot be used by the composed v1 reference.
+/// Why an input cannot be used by the v1 RACE operator.
 #[derive(Debug, PartialEq, Eq)]
 pub enum ReferenceInputError {
     EmptySequence,
@@ -86,6 +105,15 @@ pub enum ReferenceInputError {
         tensor: &'static str,
         expected: Box<Device>,
         actual: Box<Device>,
+    },
+    #[cfg(feature = "native-flex")]
+    UnsupportedNativeDevice {
+        tensor: &'static str,
+        actual: Box<Device>,
+    },
+    #[cfg(feature = "native-flex")]
+    InvalidNativeStorage {
+        tensor: &'static str,
     },
     SizeOverflow,
     BudgetExceeded {
@@ -127,6 +155,15 @@ impl fmt::Display for ReferenceInputError {
                 expected,
                 actual,
             } => write!(f, "RACE {tensor} is on {actual:?}, expected {expected:?}"),
+            #[cfg(feature = "native-flex")]
+            Self::UnsupportedNativeDevice { tensor, actual } => write!(
+                f,
+                "RACE native {tensor} is on {actual:?}, expected Flex without autodiff"
+            ),
+            #[cfg(feature = "native-flex")]
+            Self::InvalidNativeStorage { tensor } => {
+                write!(f, "RACE native {tensor} has incompatible Flex storage")
+            }
             Self::SizeOverflow => write!(f, "RACE sketch or reference buffer size overflows"),
             Self::BudgetExceeded {
                 estimated_bytes,
@@ -168,6 +205,7 @@ pub fn validate_reference_inputs(
             value,
             readout: ReferenceReadout::Fixed(RaceMode::PaperRatio),
             previous: None,
+            workspace: ReadoutWorkspace::Composed,
         }),
         planes,
         validity,
@@ -230,14 +268,26 @@ fn validate_inputs(
     }
 
     let previous = readout.and_then(|input| input.previous);
-    let dimensions = checked_dimensions(
-        qkv,
-        plane_shape,
-        mode.map(ReferenceReadout::mode),
-        matches!(mode, Some(ReferenceReadout::LearnedPaperRatio(_))),
-        budget_bytes,
-        previous.is_some(),
-    )?;
+    let learned_scale = matches!(mode, Some(ReferenceReadout::LearnedPaperRatio(_)));
+    let dimensions = match readout.map(|input| input.workspace) {
+        None | Some(ReadoutWorkspace::Composed) => checked_dimensions(
+            qkv,
+            plane_shape,
+            mode.map(ReferenceReadout::mode),
+            learned_scale,
+            budget_bytes,
+            previous.is_some(),
+        ),
+        #[cfg(feature = "native-flex")]
+        Some(ReadoutWorkspace::NativeFlex) => checked_native_dimensions(
+            qkv,
+            plane_shape,
+            learned_scale,
+            validity.is_some(),
+            previous.is_some(),
+            budget_bytes,
+        ),
+    }?;
     if let Some(previous) = previous {
         let slots = dimensions.slots;
         let mass = previous.mass;
@@ -444,6 +494,45 @@ fn checked_dimensions(
         slots,
         estimated_bytes,
     })
+}
+
+#[cfg(feature = "native-flex")]
+fn checked_native_dimensions(
+    qkv: [usize; 4],
+    planes: [usize; 3],
+    learned_scale: bool,
+    masked: bool,
+    carries_prefix: bool,
+    budget_bytes: usize,
+) -> Result<ReferenceDimensions, ReferenceInputError> {
+    let mut dims = checked_dimensions(qkv, planes, None, learned_scale, usize::MAX, false)?;
+    let [batch, heads, tokens, width] = qkv;
+    let slots = dims.slots;
+    let summaries = 1 + usize::from(carries_prefix);
+    let readout_elements = [
+        // Worst-case contiguous copies of both assignments and the value, plus the context.
+        checked_product([2, batch, heads, tokens, slots])?,
+        checked_product([2, batch, heads, tokens, width])?,
+        // Compact output states also serve as working storage. A strided carry can need a copy.
+        checked_product([summaries, batch, heads, slots])?,
+        checked_product([summaries, batch, heads, slots, width])?,
+    ];
+    let mask_bytes = checked_product([usize::from(masked), batch, tokens])?;
+    dims.estimated_bytes = readout_elements
+        .into_iter()
+        .try_fold(0usize, usize::checked_add)
+        .and_then(|elements| elements.checked_mul(DType::F32.size()))
+        .and_then(|bytes| bytes.checked_add(mask_bytes))
+        .and_then(|bytes| bytes.checked_add(dims.estimated_bytes))
+        .filter(|&bytes| bytes <= isize::MAX as usize)
+        .ok_or(ReferenceInputError::SizeOverflow)?;
+    if dims.estimated_bytes > budget_bytes {
+        return Err(ReferenceInputError::BudgetExceeded {
+            estimated_bytes: dims.estimated_bytes,
+            budget_bytes,
+        });
+    }
+    Ok(dims)
 }
 
 fn checked_product<const N: usize>(sizes: [usize; N]) -> Result<usize, ReferenceInputError> {

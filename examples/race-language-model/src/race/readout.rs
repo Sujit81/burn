@@ -1,12 +1,16 @@
+#[cfg(feature = "native-flex")]
+use burn::tensor::Device;
 use burn::tensor::{Bool, DType, Int, Tensor, activation::softplus};
 
 use super::assignment::projected_assignments_checked;
+#[cfg(feature = "native-flex")]
+use super::native_flex;
 use super::{
-    Assignments, PrefixInput, RaceMode, ReadoutInput, ReferenceInputError, ReferenceReadout,
-    validate_inputs,
+    Assignments, PrefixInput, RaceMode, ReadoutInput, ReadoutWorkspace, ReferenceDimensions,
+    ReferenceInputError, ReferenceReadout, validate_inputs,
 };
 
-const REPO_BUCKET_EPSILON: f32 = 1.0e-6;
+pub(super) const REPO_BUCKET_EPSILON: f32 = 1.0e-6;
 
 /// Context and final inclusive prefix summaries of a causal reference call.
 #[derive(Debug)]
@@ -105,19 +109,126 @@ pub(crate) fn causal_forward(
             value: &value,
             readout,
             previous,
+            workspace: ReadoutWorkspace::Composed,
         }),
         planes,
         validity,
         budget_bytes,
     )?;
-    let mode = readout.mode();
+    let assignments = causal_assignments([query, key], planes, validity, readout, &dims);
+    Ok(causal_readout(
+        assignments,
+        value,
+        validity,
+        readout.mode(),
+        previous,
+    ))
+}
+
+/// Run the v1 causal operator on plain Flex FP32 with compact running summaries.
+///
+/// Q/K/V, planes, and right-padded validity follow
+/// [`validate_reference_inputs`](super::validate_reference_inputs). The validity mask uses
+/// native or U8 Boolean storage. Noncontiguous tensors may be materialized for the readout.
+/// Inputs and outputs use Flex without autodiff.
+///
+/// The logical budget includes shared assignment buffers, optional learned beta, contiguous
+/// readout copies, context, and compact mass and weighted values. Existing inputs, allocator
+/// overhead, and operator temporaries outside this estimate are excluded.
+#[cfg(feature = "native-flex")]
+pub fn native_flex_forward(
+    qkv: [Tensor<4>; 3],
+    planes: &Tensor<3>,
+    validity: Option<&Tensor<2, Bool>>,
+    readout: ReferenceReadout<'_>,
+    budget_bytes: usize,
+) -> Result<CausalOutput, ReferenceInputError> {
+    super::native_flex_forward_with_prefix(qkv, planes, validity, readout, budget_bytes, None)
+}
+
+/// Run one chunk with optional summaries committed before the first supplied position.
+#[cfg(feature = "native-flex")]
+pub(crate) fn native_flex_forward_with_prefix(
+    [query, key, value]: [Tensor<4>; 3],
+    planes: &Tensor<3>,
+    validity: Option<&Tensor<2, Bool>>,
+    readout: ReferenceReadout<'_>,
+    budget_bytes: usize,
+    previous: Option<PrefixInput<'_>>,
+) -> Result<CausalOutput, ReferenceInputError> {
+    let dims = validate_inputs(
+        &query,
+        &key,
+        Some(ReadoutInput {
+            value: &value,
+            readout,
+            previous,
+            workspace: ReadoutWorkspace::NativeFlex,
+        }),
+        planes,
+        validity,
+        budget_bytes,
+    )?;
+    let theta = match readout {
+        ReferenceReadout::Fixed(_) => None,
+        ReferenceReadout::LearnedPaperRatio(theta) => Some(theta),
+    };
+    let flex = Device::flex();
+    for (tensor, actual) in [
+        ("query", query.device()),
+        ("key", key.device()),
+        ("value", value.device()),
+        ("planes", planes.device()),
+    ]
+    .into_iter()
+    .chain(theta.map(|theta| ("theta", theta.device())))
+    .chain(validity.map(|mask| ("validity", mask.device())))
+    .chain(previous.into_iter().flat_map(|prefix| {
+        [
+            ("prefix mass", prefix.mass.device()),
+            ("prefix weighted values", prefix.weighted_values.device()),
+        ]
+    })) {
+        if actual != flex || actual.is_autodiff() {
+            return Err(ReferenceInputError::UnsupportedNativeDevice {
+                tensor,
+                actual: Box::new(actual),
+            });
+        }
+    }
+    // Extension tensors can have shape-correct metadata over an invalid backing layout.
+    native_flex::check_float_storage(&query, "query")?;
+    native_flex::check_float_storage(&key, "key")?;
+    native_flex::check_float_storage(planes, "planes")?;
+    if let Some(theta) = theta {
+        native_flex::check_float_storage(theta, "theta")?;
+    }
+    if let Some(mask) = validity {
+        native_flex::check_mask_storage(mask)?;
+    }
+    let assignments = causal_assignments([query, key], planes, validity, readout, &dims);
+    native_flex::causal_readout(
+        assignments,
+        value,
+        validity,
+        readout.mode(),
+        previous,
+        &dims,
+    )
+}
+
+fn causal_assignments(
+    [query, key]: [Tensor<4>; 2],
+    planes: &Tensor<3>,
+    validity: Option<&Tensor<2, Bool>>,
+    readout: ReferenceReadout<'_>,
+    dims: &ReferenceDimensions,
+) -> Assignments {
     let beta = match readout {
         ReferenceReadout::Fixed(_) => None,
         ReferenceReadout::LearnedPaperRatio(theta) => Some(softplus(theta.clone(), 1.0)),
     };
-    let assignments =
-        projected_assignments_checked(query, key, planes, validity, mode, beta, &dims);
-    Ok(causal_readout(assignments, value, validity, mode, previous))
+    projected_assignments_checked(query, key, planes, validity, readout.mode(), beta, dims)
 }
 
 fn causal_readout(
@@ -348,6 +459,18 @@ pub(super) mod tests {
             .unwrap();
         assert_eq!(mass.storage::<f32>().len(), 8);
         assert_eq!(weighted_values.storage::<f32>().len(), 24);
+    }
+
+    #[cfg(feature = "native-flex")]
+    pub(in crate::race) fn assert_pinned_oracle(output: CausalOutput, mode: RaceMode) {
+        match mode {
+            RaceMode::PaperRatio => {
+                assert_projected_oracle(output, &CONTEXT, &MASS, &WEIGHTED_VALUES)
+            }
+            RaceMode::RepoBucketMean => {
+                assert_projected_oracle(output, &REPO_CONTEXT, &REPO_MASS, &REPO_WEIGHTED_VALUES)
+            }
+        }
     }
 
     #[test]

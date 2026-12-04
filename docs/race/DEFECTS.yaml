@@ -871,3 +871,64 @@ defects:
     refs:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEF05, rel: affects}
       - {file: WORK_LOG.yaml, id: RACEW031, rel: related}
+  - id: RACEDEF037
+    summary: Initial native Flex parity fixtures fail to compile because of ambiguous rank and device ownership.
+    status: Verified
+    severity: Low
+    owner: coder
+    reported_on: '2026-12-05'
+    affected_revision: 48efcab1e710b370b0d3224a1f4d7ec36caa1d34
+    steps_to_reproduce:
+      - Run the native-flex and autodiff focused parity tests on the first G01 fixture draft in release mode.
+    expected: Noncontiguous tensor and mixed-autodiff parity fixtures compile and run.
+    observed: Rust reports E0282 in the view fixture and E0382 after the autodiff conversion moves the Flex device.
+    fix_ref: examples/race-language-model/src/race/native_flex_tests.rs
+    verification:
+      - {ref: evidence/RACEG01/RACEG01-U1-f71a0935248f.yaml, result: Passed}
+    resolution: Specify the fixture's rank before reshaping and clone the Flex device when constructing a separate autodiff handle.
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEG01, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW032, rel: related}
+  - id: RACEDEF038
+    summary: Native input storage validation initially runs after the assignments have already read inputs.
+    status: Verified
+    severity: Medium
+    owner: coder
+    reported_on: '2026-12-05'
+    affected_revision: 48efcab1e710b370b0d3224a1f4d7ec36caa1d34
+    steps_to_reproduce:
+      - Use the safe Flex extension constructors to make an FP32 tensor or U8 validity view with the admitted logical shape and too little backing storage.
+      - Submit it to the opt-in native forward. Inspect the order of assignment and primitive extent checks.
+    expected: The native entry point rejects invalid storage before any Flex operator can read it.
+    observed: The initial path validates logical metadata, then calls the composed assignment code before the native readout checks the underlying layout bounds.
+    diagnosis: Primitive bounds and alignment were checked for the readout buffers alone.
+    fix_ref: examples/race-language-model/src/race/native_flex.rs
+    regression_test: native_rejects_short_extension_storage_before_assigning
+    verification:
+      - {ref: evidence/RACEG01/RACEG01-U1-f71a0935248f.yaml, result: Passed}
+      - {ref: evidence/RACEG01/RACEG01-I1-b348a82932fe.yaml, result: Passed}
+    resolution: Check borrowed Flex primitive extents before assignments and keep normalization and view validation at the native readout boundary.
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEG01, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW032, rel: related}
+  - id: RACEDEF039
+    summary: Strict Clippy rejects a constant-size iterator in the native Flex table-mass test.
+    status: Verified
+    severity: Low
+    owner: main
+    reported_on: '2026-12-05'
+    affected_revision: 48efcab1e710b370b0d3224a1f4d7ec36caa1d34
+    steps_to_reproduce:
+      - Run the RACEG01 Q1 release Clippy gate at candidate 5ffbc85479d2c4a20e108a6375bf63a039b778bec906f45b4e9c0b64466e707b.
+    expected: The compiled native fixture passes all-target strict Clippy.
+    observed: Clippy denies chunks_exact_to_as_chunks for the fixed bucket count in the mass assertion.
+    fix_ref: examples/race-language-model/src/race/native_flex_tests.rs
+    regression_test: native_matches_composed_and_isolated_streams_on_offset_padded_views
+    verification:
+      - {ref: evidence/RACEG01/RACEG01-Q1-2c840558d4e4.yaml, result: Failed}
+      - {ref: evidence/RACEG01/RACEG01-Q1-3e39aa27b4e6.yaml, result: Passed}
+      - {ref: evidence/RACEG01/RACEG01-I1-b348a82932fe.yaml, result: Passed}
+    resolution: Use fixed-size bucket arrays and verify there is no remainder.
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEG01, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW032, rel: related}

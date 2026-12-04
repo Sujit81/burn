@@ -8731,6 +8731,7 @@ dependencies = [
  "clap",
  "futures-util",
  "rand 0.10.3",
+ "rayon",
  "serde_json",
  "sha2 0.10.9",
  "tokio",
