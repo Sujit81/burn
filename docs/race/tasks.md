@@ -60,7 +60,7 @@ cargo +stable run --release --locked -p race-language-model --features flex,auto
   train-step --data target/race-smoke-data/manifest.json
 ```
 
-**RACEW015** covers **RACEC06**, the [matched training and held-out evaluation smoke runs](../../race/scripts/race-c06-matched-smoke.py). **RACEC07** covers token-weighted gradient accumulation and update accounting.
+**RACEW015** covers **RACEC06**, the [matched training and held-out evaluation smoke runs](../../race/scripts/race-c06-matched-smoke.py). **RACEW016** covers **RACEC07**, the [token-weighted accumulation comparison](../../race/scripts/race-c07-accumulation-smoke.py). The `train-smoke` options `--accumulation-steps` and `--warmup-updates` control these features, and `--updates` counts actual AdamW updates.
 
 ## Keep the plan and trackers aligned
 

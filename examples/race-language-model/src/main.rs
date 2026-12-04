@@ -67,6 +67,12 @@ enum Command {
         /// Maximum number of windows per held-out batch.
         #[arg(long, default_value_t = 4)]
         eval_batch_size: usize,
+        /// Maximum number of microbatches in one optimizer update.
+        #[arg(long, default_value_t = 1)]
+        accumulation_steps: usize,
+        /// Number of committed updates in linear warmup.
+        #[arg(long, default_value_t = 0)]
+        warmup_updates: usize,
     },
 }
 
@@ -79,10 +85,10 @@ struct TrainingArgs {
     /// Runtime JSON config. Omit to use the smoke configuration.
     #[arg(long, value_name = "JSON")]
     config: Option<PathBuf>,
-    /// Maximum train windows per update. Defaults to 1 for train-step and 4 for train-smoke.
+    /// Maximum train windows per microbatch. Defaults to 1 for train-step and 4 for train-smoke.
     #[arg(long)]
     batch_size: Option<usize>,
-    /// Fixed learning rate for every update.
+    /// Base learning rate for each update after any warmup.
     #[arg(long, default_value_t = 0.001)]
     learning_rate: f64,
     /// Seed used to shuffle the training split.
@@ -190,12 +196,16 @@ fn run(args: Args) -> Result<String, Box<dyn Error>> {
             training,
             updates,
             eval_batch_size,
+            accumulation_steps,
+            warmup_updates,
         }) => {
             let (config, data, step) = training.resolve(4)?;
             let options = PreparedSmokeOptions {
                 step,
                 updates,
                 eval_batch_size,
+                accumulation_steps,
+                warmup_updates,
             };
             let report = train_prepared_smoke(&config, &data, options)?;
             Ok(serde_json::to_string(&report)?)

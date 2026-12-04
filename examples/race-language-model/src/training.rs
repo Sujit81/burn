@@ -20,6 +20,7 @@ pub struct NextTokenNll {
 #[derive(Debug)]
 pub enum TrainingError {
     NoSupervisedTargets,
+    SupervisedCountOverflow,
     SupervisedCountMismatch,
     TargetWithoutInput,
     InvalidNllInputs,
@@ -36,6 +37,9 @@ impl fmt::Display for TrainingError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::NoSupervisedTargets => write!(f, "batch has no supervised next-token targets"),
+            Self::SupervisedCountOverflow => {
+                write!(f, "optimizer group supervised target count overflows")
+            }
             Self::SupervisedCountMismatch => write!(
                 f,
                 "batch supervised count differs from the target validity mask"
@@ -131,7 +135,7 @@ mod step {
     use super::*;
     use burn::{
         module::{Module, ModuleVisitor, Param},
-        optim::{AdamWConfig, GradientsParams, ModuleOptimizer},
+        optim::{AdamWConfig, GradientsAccumulator, GradientsParams, ModuleOptimizer},
         serde::Serialize,
         tensor::Device,
     };
@@ -147,7 +151,7 @@ mod step {
     };
 
     /// Metrics observed before a successful optimizer update.
-    #[derive(Debug, Serialize)]
+    #[derive(Clone, Copy, Debug, Serialize)]
     #[serde(crate = "burn::serde")]
     pub struct StepMetrics {
         /// Sum of valid target negative log-likelihoods.
@@ -156,7 +160,7 @@ mod step {
         pub supervised_count: usize,
         /// Mean negative log-likelihood over the supervised positions.
         pub mean_nll: f32,
-        /// Number of finite parameter gradient tensors supplied to the optimizer.
+        /// Number of finite parameter gradient tensors produced for this loss.
         pub gradient_tensors: usize,
     }
 
@@ -171,22 +175,115 @@ mod step {
         batch: &TokenBatch,
         learning_rate: f64,
     ) -> Result<StepMetrics, TrainingError> {
+        Ok(train_group(model, optimizer, std::slice::from_ref(batch), learning_rate)?.metrics)
+    }
+
+    /// Pre-update metrics for the group and for its members in acquisition order.
+    #[derive(Debug)]
+    pub struct GroupMetrics {
+        pub metrics: StepMetrics,
+        pub microbatches: Vec<StepMetrics>,
+    }
+
+    /// Apply one optimizer update from the token-weighted loss of an entire microbatch group.
+    ///
+    /// Each member uses the group's supervised target count as its gradient denominator.
+    /// Gradients remain local until all members and the combined gradient pass admission.
+    /// Every member must satisfy the same collation and token-ID preconditions as [`train_step`].
+    pub fn train_group(
+        model: &mut Decoder,
+        optimizer: &mut ModuleOptimizer,
+        batches: &[TokenBatch],
+        learning_rate: f64,
+    ) -> Result<GroupMetrics, TrainingError> {
         check_learning_rate(learning_rate)?;
-        if batch.supervised_count == 0 {
+        let (grads, metrics) = group_gradients(model, batches)?;
+        *model = optimizer.step(learning_rate, model.clone(), grads);
+        Ok(metrics)
+    }
+
+    pub(super) fn group_gradients(
+        model: &Decoder,
+        batches: &[TokenBatch],
+    ) -> Result<(GradientsParams, GroupMetrics), TrainingError> {
+        if batches.is_empty() || batches.iter().any(|batch| batch.supervised_count == 0) {
             return Err(TrainingError::NoSupervisedTargets);
         }
         if !model.device().is_autodiff() {
             return Err(TrainingError::AutodiffRequired);
         }
+        let target_count = batches.iter().try_fold(0usize, |count, batch| {
+            count
+                .checked_add(batch.supervised_count)
+                .ok_or(TrainingError::SupervisedCountOverflow)
+        })?;
+        if let [batch] = batches {
+            let (grads, metrics) = batch_gradients(model, batch, target_count)?;
+            return Ok((
+                grads,
+                GroupMetrics {
+                    metrics,
+                    microbatches: vec![metrics],
+                },
+            ));
+        }
 
+        let mut accumulator = GradientsAccumulator::new();
+        let mut microbatches = Vec::with_capacity(batches.len());
+        for batch in batches {
+            let (grads, metrics) = batch_gradients(model, batch, target_count)?;
+            accumulator.accumulate(model, grads);
+            microbatches.push(metrics);
+        }
+        let grads = accumulator.grads();
+        let finite = finite_gradients(model, &grads)
+            .try_into_scalar::<bool>()
+            .map_err(|error| TrainingError::ReadMetrics(error.to_string()))?;
+        if !finite {
+            return Err(TrainingError::NonFiniteGradients);
+        }
+        let sum: f64 = microbatches
+            .iter()
+            .map(|metrics| f64::from(metrics.nll_sum))
+            .sum();
+        let nll_sum = sum as f32;
+        let mean_nll = (sum / target_count as f64) as f32;
+        if !nll_sum.is_finite() || !mean_nll.is_finite() {
+            return Err(TrainingError::NonFiniteLoss);
+        }
+        let metrics = StepMetrics {
+            nll_sum,
+            mean_nll,
+            supervised_count: target_count,
+            gradient_tensors: grads.len(),
+        };
+        Ok((
+            grads,
+            GroupMetrics {
+                metrics,
+                microbatches,
+            },
+        ))
+    }
+
+    fn batch_gradients(
+        model: &Decoder,
+        batch: &TokenBatch,
+        group_target_count: usize,
+    ) -> Result<(GradientsParams, StepMetrics), TrainingError> {
         let logits = model
             .forward(batch.inputs.clone(), Some(&batch.input_validity), 0)
             .map_err(|error| TrainingError::Model(Box::new(error)))?;
         let nll = next_token_nll(logits, batch)?;
-        if !nll.mean.is_tracked() {
+        let objective = if nll.supervised_count == group_target_count {
+            nll.mean.clone()
+        } else {
+            nll.sum.clone().div_scalar(group_target_count as f32)
+        };
+        if !objective.is_tracked() {
             return Err(TrainingError::MissingGradients);
         }
-        let grads = GradientsParams::from_grads(nll.mean.backward(), model);
+        let grads = GradientsParams::from_grads(objective.backward(), model);
         if grads.is_empty() {
             return Err(TrainingError::MissingGradients);
         }
@@ -229,14 +326,13 @@ mod step {
             return Err(TrainingError::NonFiniteGradients);
         }
 
-        let gradient_tensors = grads.len();
-        *model = optimizer.step(learning_rate, model.clone(), grads);
-        Ok(StepMetrics {
+        let metrics = StepMetrics {
             nll_sum,
             supervised_count: nll.supervised_count,
             mean_nll,
-            gradient_tensors,
-        })
+            gradient_tensors: grads.len(),
+        };
+        Ok((grads, metrics))
     }
 
     fn check_learning_rate(learning_rate: f64) -> Result<(), TrainingError> {
@@ -355,6 +451,8 @@ mod step {
         pub step: PreparedStepOptions,
         pub updates: usize,
         pub eval_batch_size: usize,
+        pub accumulation_steps: usize,
+        pub warmup_updates: usize,
     }
 
     /// Ordered workload and pre-update loss for one optimizer step.
@@ -363,6 +461,19 @@ mod step {
     pub struct SmokeStep {
         pub step: usize,
         pub epoch: usize,
+        pub selected_windows: Vec<SelectedWindow>,
+        pub input_count: usize,
+        pub applied_learning_rate: f64,
+        pub microbatch_count: usize,
+        pub microbatches: Vec<SmokeMicrobatch>,
+        #[serde(flatten)]
+        pub metrics: StepMetrics,
+    }
+
+    /// Workload and unscaled loss of one member of an optimizer group.
+    #[derive(Serialize)]
+    #[serde(crate = "burn::serde")]
+    pub struct SmokeMicrobatch {
         pub selected_windows: Vec<SelectedWindow>,
         pub input_count: usize,
         #[serde(flatten)]
@@ -384,6 +495,7 @@ mod step {
         pub window_width: usize,
         pub trained_input_count: usize,
         pub trained_supervised_count: usize,
+        pub trained_microbatches: usize,
         pub steps: Vec<SmokeStep>,
         pub validation_windows: Vec<SelectedWindow>,
         pub initial_validation: EvaluationMetrics,
@@ -392,19 +504,33 @@ mod step {
 
     /// Compare initial and trained validation loss for a fixed local optimizer workload.
     ///
-    /// Shuffles the train shard once per epoch from the data seed. Each epoch uses all windows
-    /// in order, including a short final batch, before reshuffling for the next epoch. Training
-    /// stops at the requested update count. Validation runs before and after those updates.
+    /// Shuffles the train shard once per epoch from the data seed. The last group in an epoch
+    /// includes every remaining window, and may have fewer microbatches or a shorter final batch.
+    /// Training stops at the requested committed update count. The first warmup update uses
+    /// base LR divided by the warmup length. The final warmup update and later updates use base LR.
+    /// Validation runs before and after training.
     pub fn train_prepared_smoke(
         config: &RunConfig,
         data: &Path,
         options: PreparedSmokeOptions,
     ) -> Result<PreparedSmokeReport, Box<dyn Error>> {
         let step_options = options.step;
-        if options.updates == 0 || step_options.batch_size == 0 || options.eval_batch_size == 0 {
-            return Err("updates and train/evaluation batch sizes must be positive".into());
+        if options.updates == 0
+            || step_options.batch_size == 0
+            || options.eval_batch_size == 0
+            || options.accumulation_steps == 0
+        {
+            return Err(
+                "updates, train/evaluation batch sizes and accumulation steps must be positive"
+                    .into(),
+            );
         }
         check_learning_rate(step_options.learning_rate)?;
+        check_learning_rate(warmup_lr(
+            step_options.learning_rate,
+            1,
+            options.warmup_updates,
+        ))?;
         let (train, batcher) = load_training(config, data)?;
         let validation = load_prepared_split(data, DatasetSplit::Validation)?;
         check_validation_identity(&train, &validation)?;
@@ -425,16 +551,31 @@ mod step {
         );
         let mut trained_input_count = 0usize;
         let mut trained_supervised_count = 0usize;
+        let mut trained_microbatches = 0usize;
         for step in 1..=options.updates {
-            let (epoch, indices) = order.next_batch();
+            let (epoch, indices) = order.next_group(options.accumulation_steps);
             let windows = select_windows(&train, indices);
-            let (input_count, metrics) = update_windows(
-                &mut model,
-                &mut optimizer,
-                &batcher,
-                &windows,
-                step_options.learning_rate,
-            )?;
+            let chunks = windows.chunks(step_options.batch_size);
+            let device = model.device();
+            let batches = chunks
+                .clone()
+                .map(|rows| batcher.collate(rows, &device))
+                .collect::<Result<Vec<_>, _>>()?;
+            let input_count = batches.iter().try_fold(0usize, |count, batch| {
+                count
+                    .checked_add(batch.input_count)
+                    .ok_or("group input count overflow")
+            })?;
+            let applied_learning_rate =
+                warmup_lr(step_options.learning_rate, step, options.warmup_updates);
+            let GroupMetrics {
+                metrics,
+                microbatches,
+            } = train_group(&mut model, &mut optimizer, &batches, applied_learning_rate)?;
+            let microbatch_count = microbatches.len();
+            trained_microbatches = trained_microbatches
+                .checked_add(microbatch_count)
+                .ok_or("training microbatch count overflow")?;
             trained_input_count = trained_input_count
                 .checked_add(input_count)
                 .ok_or("training input count overflow")?;
@@ -446,6 +587,17 @@ mod step {
                 epoch,
                 selected_windows: windows.iter().copied().map(window_identity).collect(),
                 input_count,
+                applied_learning_rate,
+                microbatch_count,
+                microbatches: chunks
+                    .zip(batches)
+                    .zip(microbatches)
+                    .map(|((rows, batch), metrics)| SmokeMicrobatch {
+                        selected_windows: rows.iter().copied().map(window_identity).collect(),
+                        input_count: batch.input_count,
+                        metrics,
+                    })
+                    .collect(),
                 metrics,
             });
         }
@@ -462,11 +614,20 @@ mod step {
             window_width: train.max_targets,
             trained_input_count,
             trained_supervised_count,
+            trained_microbatches,
             steps,
             validation_windows: validation.windows.iter().map(window_identity).collect(),
             initial_validation,
             final_validation,
         })
+    }
+
+    fn warmup_lr(base: f64, step: usize, warmup_updates: usize) -> f64 {
+        if step < warmup_updates {
+            base * (step as f64 / warmup_updates as f64)
+        } else {
+            base
+        }
     }
 
     fn load_training(
@@ -571,6 +732,10 @@ mod step {
         }
 
         fn next_batch(&mut self) -> (usize, &[usize]) {
+            self.next_group(1)
+        }
+
+        fn next_group(&mut self, accumulation_steps: usize) -> (usize, &[usize]) {
             if self.offset == self.indices.len() {
                 for (index, item) in self.indices.iter_mut().enumerate() {
                     *item = index;
@@ -581,7 +746,7 @@ mod step {
             }
             let start = self.offset;
             self.offset = start
-                .saturating_add(self.batch_size)
+                .saturating_add(self.batch_size.saturating_mul(accumulation_steps))
                 .min(self.indices.len());
             (self.epoch, &self.indices[start..self.offset])
         }
@@ -621,6 +786,24 @@ mod step {
                 indices.sort_unstable();
                 assert_eq!(indices, [0, 1, 2, 3, 4]);
             }
+        }
+
+        #[test]
+        fn group_tail_and_warmup_follow_committed_updates() {
+            let mut order = TrainingOrder::new(47, 8, 29);
+            let base = 0.006;
+            let expected = [(1, 32, 0.002), (1, 15, 0.004), (2, 32, base), (2, 15, base)];
+            for (index, (epoch, length, lr)) in expected.into_iter().enumerate() {
+                let (actual_epoch, indices) = order.next_group(4);
+                assert_eq!((actual_epoch, indices.len()), (epoch, length));
+                assert!((warmup_lr(base, index + 1, 3) - lr).abs() < 1e-15);
+            }
+            assert_eq!(warmup_lr(base, 1, 0), base);
+            assert_eq!(warmup_lr(base, 1, 1), base);
+            assert!(
+                check_learning_rate(warmup_lr(f64::from(f32::from_bits(1)), 1, usize::MAX))
+                    .is_err()
+            );
         }
 
         #[test]
@@ -665,8 +848,9 @@ mod step {
 
 #[cfg(feature = "autodiff")]
 pub use step::{
-    PreparedSmokeOptions, PreparedSmokeReport, PreparedStepOptions, PreparedStepReport,
-    SelectedWindow, SmokeStep, StepMetrics, train_prepared_smoke, train_prepared_step, train_step,
+    GroupMetrics, PreparedSmokeOptions, PreparedSmokeReport, PreparedStepOptions,
+    PreparedStepReport, SelectedWindow, SmokeMicrobatch, SmokeStep, StepMetrics, train_group,
+    train_prepared_smoke, train_prepared_step, train_step,
 };
 
 #[cfg(test)]
@@ -731,6 +915,7 @@ mod tests {
         use crate::{
             config::{AttentionConfig, ModelConfig, PaperBeta, RunConfig},
             model::Decoder,
+            training::step::group_gradients,
         };
         use burn::{
             module::{Module, ModuleVisitor, Param, ParamId},
@@ -750,6 +935,15 @@ mod tests {
             planes_per_table: 2,
             beta: PaperBeta::Learned {},
         };
+
+        const BATCHER: TokenBatcher = TokenBatcher {
+            width: 4,
+            vocab_size: 8,
+            pad_id: 0,
+            input_mode: InputMode::Paired,
+        };
+
+        const ROWS: [&[u32]; 2] = [&[1, 3, 4, 2], &[1, 5, 3, 4, 2]];
 
         fn fixture(profile: AttentionConfig) -> (Decoder, TokenBatch) {
             let device = Device::flex().autodiff();
@@ -773,14 +967,7 @@ mod tests {
                 config.execution.reference_budget_bytes = None;
             }
             let decoder = Decoder::init(&config, &device, 123, 456).unwrap();
-            let batch = TokenBatcher {
-                width: 4,
-                vocab_size: 8,
-                pad_id: 0,
-                input_mode: InputMode::Paired,
-            }
-            .collate(&[&[1, 3, 4, 2][..], &[1, 5, 3, 4, 2]], &device)
-            .unwrap();
+            let batch = BATCHER.collate(&ROWS, &device).unwrap();
             (decoder, batch)
         }
 
@@ -813,6 +1000,114 @@ mod tests {
             parameters.0
         }
 
+        fn parameter_gradient(grads: &GradientsParams, param: &ParameterState) -> Option<Vec<f32>> {
+            let grad = match param.rank {
+                1 => grads.get::<1>(param.id),
+                2 => grads.get::<2>(param.id).map(|t| t.reshape([-1])),
+                3 => grads.get::<3>(param.id).map(|t| t.reshape([-1])),
+                _ => panic!("unexpected parameter rank"),
+            };
+            grad.map(|g| g.into_data().try_to_vec::<f32>().unwrap())
+        }
+
+        #[test]
+        fn uneven_microbatch_gradients_and_two_adamw_updates_match_one_batch() {
+            for profile in [EXACT, LEARNED] {
+                let (mut grouped, joined) = fixture(profile);
+                let device = grouped.device();
+                let batches = ROWS.map(|row| BATCHER.collate(&[row], &device).unwrap());
+                assert_eq!(
+                    batches.each_ref().map(|batch| batch.supervised_count),
+                    [3, 4]
+                );
+                let state = parameters(&grouped);
+                let mut single = grouped.clone();
+                let (split_grads, split) = group_gradients(&grouped, &batches).unwrap();
+                let (full_grads, full) =
+                    group_gradients(&single, std::slice::from_ref(&joined)).unwrap();
+                assert_eq!(split.metrics.supervised_count, 7);
+                assert_eq!(split_grads.len(), full_grads.len());
+                assert!((split.metrics.mean_nll - full.metrics.mean_nll).abs() < 2e-6);
+                for param in &state {
+                    let actual = parameter_gradient(&split_grads, param);
+                    let expected = parameter_gradient(&full_grads, param);
+                    if param.trainable {
+                        let (actual, expected) = (actual.unwrap(), expected.unwrap());
+                        assert_eq!(actual.len(), expected.len());
+                        for (actual, expected) in actual.into_iter().zip(expected) {
+                            assert!(
+                                (actual - expected).abs() < 2e-6 + 2e-5 * expected.abs(),
+                                "{profile:?}, {}: {actual} vs {expected}",
+                                param.id
+                            );
+                        }
+                    } else {
+                        assert!(actual.is_none() && expected.is_none());
+                    }
+                }
+
+                let mut grouped_optimizer = AdamWConfig::new().init();
+                let mut single_optimizer = AdamWConfig::new().init();
+                for lr in [0.0005, 0.001] {
+                    let group =
+                        train_group(&mut grouped, &mut grouped_optimizer, &batches, lr).unwrap();
+                    let full = train_step(&mut single, &mut single_optimizer, &joined, lr).unwrap();
+                    assert_eq!(
+                        group
+                            .microbatches
+                            .iter()
+                            .map(|m| m.supervised_count)
+                            .collect::<Vec<_>>(),
+                        [3, 4]
+                    );
+                    assert!((group.metrics.mean_nll - full.mean_nll).abs() < 2e-6);
+                    assert_eq!(
+                        grouped_optimizer.to_record().len(),
+                        single_optimizer.to_record().len()
+                    );
+                    for (before, (actual, expected)) in state
+                        .iter()
+                        .zip(parameters(&grouped).into_iter().zip(parameters(&single)))
+                    {
+                        if before.trainable {
+                            for (actual, expected) in actual.bits.into_iter().zip(expected.bits) {
+                                assert!(
+                                    (f32::from_bits(actual) - f32::from_bits(expected)).abs()
+                                        < 3e-6,
+                                    "{profile:?}, {}",
+                                    before.id
+                                );
+                            }
+                        } else {
+                            assert_eq!(actual.bits, before.bits);
+                            assert_eq!(expected.bits, before.bits);
+                        }
+                    }
+                }
+            }
+        }
+
+        #[test]
+        fn rejected_later_microbatch_leaves_existing_adamw_state_and_weights_intact() {
+            let (mut model, joined) = fixture(PAPER);
+            let device = model.device();
+            let mut batches = ROWS.map(|row| BATCHER.collate(&[row], &device).unwrap());
+            let mut optimizer = AdamWConfig::new().init();
+            train_step(&mut model, &mut optimizer, &joined, 0.001).unwrap();
+            let mut control = model.clone();
+            let mut control_optimizer = optimizer.clone();
+            let before = parameters(&model);
+            batches[1].supervised_count = 3;
+            assert!(matches!(
+                train_group(&mut model, &mut optimizer, &batches, 0.001),
+                Err(TrainingError::SupervisedCountMismatch)
+            ));
+            assert_eq!(parameters(&model), before);
+            train_step(&mut model, &mut optimizer, &joined, 0.001).unwrap();
+            train_step(&mut control, &mut control_optimizer, &joined, 0.001).unwrap();
+            assert_eq!(parameters(&model), parameters(&control));
+        }
+
         #[test]
         fn adamw_updates_common_weights_and_learned_theta_with_frozen_planes() {
             for profile in [EXACT, PAPER, LEARNED] {
@@ -826,14 +1121,9 @@ mod tests {
                     &model,
                 );
                 for param in &before {
-                    let grad = match param.rank {
-                        1 => grads.get::<1>(param.id).map(|t| t.reshape([-1])),
-                        2 => grads.get::<2>(param.id).map(|t| t.reshape([-1])),
-                        3 => grads.get::<3>(param.id).map(|t| t.reshape([-1])),
-                        _ => panic!("unexpected parameter rank"),
-                    };
+                    let grad = parameter_gradient(&grads, param);
                     if param.trainable {
-                        let values = grad.unwrap().into_data().try_to_vec::<f32>().unwrap();
+                        let values = grad.unwrap();
                         assert!(
                             values.iter().all(|x| x.is_finite()),
                             "{profile:?}, {}",

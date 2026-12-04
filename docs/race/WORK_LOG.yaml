@@ -1710,3 +1710,127 @@ cards:
             date: '2026-12-04'
             summary: Closed after independent review and acceptance checks.
             fingerprint: 5c578bf71aebcdce2d1e15fa739f2b5a151f05f12f203d16c94c625ad82096d9
+  - id: RACEW016
+    requirement_id: RACEC07
+    owner: main
+    base_revision: a6fee7ffdac0093f1ca6c21cc11fecc7895c847e
+    brief:
+      goal: Make gradient accumulation optional in the current Flex training entry and verify that each accumulated group
+        applies the same token-mean update as an equivalent large batch.
+      context: dev/01_race at a6fee7ffd. Brief refreshed from current sources.
+      inputs:
+        - docs/race/race_feasabilty.md#83-wire-the-optimizer-and-evaluation
+        - examples/race-language-model/src/training.rs
+        - examples/race-language-model/src/evaluation.rs
+        - examples/race-language-model/src/main.rs
+        - examples/race-language-model/src/batch.rs
+        - crates/burn-optim/src/optim/grad_accum.rs
+        - crates/burn-optim/src/lr_scheduler/linear.rs
+      scope:
+        - examples/race-language-model/src/training.rs
+        - examples/race-language-model/src/main.rs
+        - race/scripts/race-c07-accumulation-smoke.py
+      acceptance: Use the total supervised count of the pending group when forming microbatch gradients, apply AdamW once,
+        and keep the short final group. Compare gradients, parameters, and optimizer accounting with one concatenated batch
+        for unequal target counts. An optional warmup advances only with committed optimizer updates.
+      constraints: Preserve default single-batch behavior and C05/C06 CLI evidence. Count actual supervised targets and
+        successful updates. Do not carry pending groups across epoch boundaries or add persistence yet. Use release Cargo
+        and four effective workers.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEC07
+        rel: related
+      - file: STATE.yaml
+        id: RACEST052
+        rel: related
+      - {file: DECISIONS.yaml, id: RACEDEC019, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF027, rel: related}
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-04'
+            summary: Implemented group-normalized gradients, atomic optimizer admission and bounded epoch groups. Focused Flex and
+              autodiff release training tests passed 8 checks.
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Scoped formatting, strict release Clippy with and without autodiff, no-default-features compilation and whitespace
+              checks.
+            receipt: docs/race/evidence/RACEC07/RACEC07-Q1-9b54e3fb01e6.yaml
+          - stage: U1
+            result: Passed
+            actor: runner
+            date: '2026-12-04'
+            summary: 59 tests passed for the initial candidate. Independent review then found a CLI help wording issue.
+            receipt: docs/race/evidence/RACEC07/RACEC07-U1-d24f21edc5cd.yaml
+      - number: 2
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Corrected the CLI help to identify the microbatch size and added an integration assertion for the public help
+              text.
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Scoped formatting, strict release Clippy with and without autodiff, no-default-features compilation and whitespace
+              checks.
+            receipt: docs/race/evidence/RACEC07/RACEC07-Q1-4f6a46660118.yaml
+          - stage: U1
+            result: Passed
+            actor: runner
+            date: '2026-12-04'
+            summary: 59 Flex and autodiff tests passed, including all-parameter gradient parity, two AdamW updates, frozen states,
+              rejected-group atomicity, tails and warmup.
+            receipt: docs/race/evidence/RACEC07/RACEC07-U1-cd00bb80dcb7.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Release CLI regression, matched optimizer group integration, and plain Flex tests.
+            receipt: docs/race/evidence/RACEC07/RACEC07-I1-2a55404d5ea2.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-04'
+            summary: Independent review approved the exact candidate, verified all receipts and independently replayed the release
+              comparison with five matched updates.
+            fingerprint: da18ab237905110096c1ce541c251a0f64ff987f524f07ca51775cb78a09f596
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: RV2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Closed after independent review and acceptance checks.
+            fingerprint: da18ab237905110096c1ce541c251a0f64ff987f524f07ca51775cb78a09f596

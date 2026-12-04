@@ -704,15 +704,45 @@ phases:
         requirement: Accumulation and update accounting
         acceptance_evidence_required: Test token-weighted accumulated gradients against a large batch and cover
           short final groups and optimizer-step scheduling when enabled.
-        status: Planned
+        status: Verified
         sources:
           - race_feasabilty.md#8-data-model-forward-and-training-work-packages
         refs:
+          - {file: WORK_LOG.yaml, id: RACEW016, rel: related}
+          - {file: DECISIONS.yaml, id: RACEDEC019, rel: related}
+          - {file: DEFECTS.yaml, id: RACEDEF027, rel: defect}
           - file: IMPLEMENTATION_TRACKER.yaml
             id: RACEC05
             rel: depends_on
-        implementation: []
-        verification: []
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEC06
+            rel: depends_on
+        implementation:
+          - ref: examples/race-language-model/src/training.rs
+            summary: Use the actual group token count for microbatch gradients, accumulate locally, and report one update and
+              applied learning rate after validation.
+          - ref: examples/race-language-model/src/main.rs
+            summary: Expose accumulation steps and optimizer-update warmup without changing default one-batch training.
+          - ref: race/scripts/race-c07-accumulation-smoke.py
+            summary: Compare matched accumulation groups to equivalent large batches across short tails and warmup.
+        verification:
+          - ref: evidence/RACEC07/RACEC07-Q1-4f6a46660118.yaml
+            command: Command recorded in Q1 receipt
+            result: Passed
+            scope: Scoped formatting, strict release Clippy with and without autodiff, and no-default-features compilation.
+          - ref: evidence/RACEC07/RACEC07-U1-cd00bb80dcb7.yaml
+            command: Command recorded in U1 receipt
+            result: Passed
+            scope: 59 Flex and autodiff library tests passed. Accumulation matched unpartitioned gradients and two AdamW updates
+              in Exact and learned PaperRatio. Frozen planes and populated optimizer state on rejection were preserved.
+          - ref: evidence/RACEC07/RACEC07-I1-2a55404d5ea2.yaml
+            command: Command recorded in I1 receipt
+            result: Passed
+            scope: Five updates over 456 targets matched the equivalent large-batch run in warmup and losses. Both short groups, CLI help, preceding CLI regressions and 46 plain Flex tests passed.
+          - ref: WORK_LOG.yaml
+            command: python3 -B docs/race/workflow.py gate RACEC07
+            result: Passed
+            scope: Independent review and closure gate.
   - id: D
     title: Artifacts, export and resume
     former_anchor: '#phase-d-artifacts-export-and-resume'

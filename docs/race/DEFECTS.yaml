@@ -649,3 +649,23 @@ defects:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEC06, rel: affects}
       - {file: WORK_LOG.yaml, id: RACEW015, rel: related}
       - {file: DEFECTS.yaml, id: RACEDEF005, rel: related}
+  - id: RACEDEF027
+    summary: The training help text describes the microbatch limit as a per-update limit.
+    status: Verified
+    severity: Low
+    owner: main
+    reported_on: '2026-12-04'
+    affected_revision: a6fee7ffdac0093f1ca6c21cc11fecc7895c847e
+    steps_to_reproduce:
+      - Read train-smoke --help, then run with batch size 8 and four accumulation steps.
+    expected: Help identifies batch size as the maximum windows per microbatch.
+    observed: Help says maximum windows per update, while the first update consumes four microbatches and up to 32 windows.
+    fix_ref: examples/race-language-model/src/main.rs
+    regression_test: race/scripts/race-c07-accumulation-smoke.py
+    verification:
+      - ref: evidence/RACEC07/RACEC07-I1-2a55404d5ea2.yaml
+        result: Passed
+    resolution: Label the microbatch size accurately, and check the rendered help alongside the grouped and large-batch runs.
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEC07, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW016, rel: related}

@@ -346,3 +346,19 @@ decisions:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEC06, rel: governs}
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEC07, rel: related}
       - {file: WORK_LOG.yaml, id: RACEW015, rel: related}
+  - id: RACEDEC019
+    status: Accepted
+    level: Routine
+    title: Normalize accumulated gradients by the group's supervised tokens
+    decision: For each admitted microbatch, divide its summed NLL by the actual group-wide target count before backward and accumulate its gradient. Apply one AdamW update after the full group passes admission.
+    rationale: Equal weighting of microbatch means would bias the update when valid target counts differ. Normalizing before accumulation makes a short epoch tail equivalent to its concatenated batch.
+    alternatives:
+      - Average the microbatch means by the configured accumulation factor.
+      - Carry a short group across the boundary into the next shuffled epoch.
+    consequences: Flush the final group of every epoch, measure actual microbatches and targets, and compute linear warmup by successful optimizer update index. Defaults remain one microbatch per update and a constant learning rate.
+    sources:
+      - race_feasabilty.md#83-wire-the-optimizer-and-evaluation
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEC07, rel: governs}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACED02, rel: related}
+      - {file: WORK_LOG.yaml, id: RACEW016, rel: related}

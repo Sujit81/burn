@@ -27,10 +27,10 @@ current:
   status: Active
   refs:
     - file: STATE.yaml
-      id: RACEST051
+      id: RACEST054
       rel: head
     - file: IMPLEMENTATION_TRACKER.yaml
-      id: RACEC07
+      id: RACED01
       rel: next
 trail:
   - id: RACEST001
@@ -730,3 +730,47 @@ trail:
       - {file: DECISIONS.yaml, id: RACEDEC018, rel: related}
       - {file: DEFECTS.yaml, id: RACEDEF025, rel: related}
       - {file: DEFECTS.yaml, id: RACEDEF026, rel: related}
+  - id: RACEST052
+    date: '2026-12-04'
+    status: Active
+    summary: Opened RACEW016 for token-weighted accumulation and optimizer-step accounting on the sequential branch.
+    changes:
+      - requirement_id: RACEC07
+        status: In progress
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW016
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEC07
+        rel: records
+  - id: RACEST053
+    date: '2026-12-04'
+    status: Active
+    summary: Implemented RACEC07 and recorded its artifacts.
+    changes:
+      - requirement_id: RACEC07
+        status: Implemented
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW016
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEC07
+        rel: records
+  - id: RACEST054
+    date: '2026-12-04'
+    status: Active
+    summary: Verified token-weighted accumulation, short groups, committed-update warmup and optimizer state on rejection. RACED01 is next.
+    changes:
+      - requirement_id: RACEC07
+        status: Verified
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW016
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEC07
+        rel: records
+      - {file: DECISIONS.yaml, id: RACEDEC019, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF027, rel: related}
