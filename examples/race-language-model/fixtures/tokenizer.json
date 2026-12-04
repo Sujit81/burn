@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "kind": "whitespace",
+  "vocabulary": [
+    "<pad>", "<bos>", "<eos>", "red", "blue", "green", "gold", "ping",
+    "pong", "sun", "moon", "key", "value", "query", "answer", "north",
+    "south", "east", "west", "up", "down", "left", "right", "day",
+    "night", "one", "two", "three", "four", "five", "six", "seven",
+    "eight", "nine", "ten", "zero", "cat", "dog", "bird", "tree",
+    "rain", "snow", "wind", "stone", "sand", "river", "lake", "sea",
+    "hill", "cloud", "star", "light", "dark", "warm", "cold", "open",
+    "close", "first", "last", "again", "stop", "start", "yes", "no"
+  ],
+  "special_ids": { "pad": 0, "bos": 1, "eos": 2 }
+}

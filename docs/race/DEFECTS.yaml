@@ -376,3 +376,44 @@ defects:
     refs:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEC01, rel: affects}
       - {file: WORK_LOG.yaml, id: RACEW010, rel: related}
+  - id: RACEDEF015
+    summary: The draft prepare-data subcommand inherited a required run directory field during argument extraction.
+    status: Verified
+    severity: Medium
+    owner: coder
+    reported_on: '2026-12-04'
+    affected_revision: c54ced743f4978cd16479fb85f57a0af704c2fb9
+    steps_to_reproduce:
+      - Select prepare-data with its input, tokenizer, and output flags in the draft that declared the parent run_dir as PathBuf.
+    expected: The subcommand requires its own output path. The ordinary configuration command still requires --run-dir.
+    observed: The draft's derived argument extractor required the parent PathBuf even when the selected subcommand negated parent parser requirements.
+    fix_ref: examples/race-language-model/src/main.rs
+    verification:
+      - ref: evidence/RACEC02/RACEC02-I1-d90c02917b07.yaml
+        result: Passed
+    resolution: Represent the parent argument as optional in extraction and enforce its requirement for the normal run-config route.
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEC02, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW011, rel: related}
+  - id: RACEDEF016
+    summary: The draft publisher could treat an unrelated existing manifest as proof of its own completed publication.
+    status: Verified
+    severity: Medium
+    owner: coder
+    reported_on: '2026-12-04'
+    affected_revision: c54ced743f4978cd16479fb85f57a0af704c2fb9
+    steps_to_reproduce:
+      - Let an unrelated manifest appear in the newly reserved output directory before the draft calls commit_new.
+    expected: A commit error preserves completed artifacts only when the manifest bytes match the prepared dataset.
+    observed: The draft treated any existing manifest path as sufficient after a commit error.
+    fix_ref: examples/race-language-model/src/data.rs
+    verification:
+      - ref: WORK_LOG.yaml
+        result: Passed
+        scope: Independent verification checked the manifest byte comparison and ran concurrent publication with one accepted dataset.
+      - ref: evidence/RACEC02/RACEC02-I1-d90c02917b07.yaml
+        result: Passed
+    resolution: Preserve complete artifacts after a commit error only when the manifest bytes match the prepared dataset.
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEC02, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW011, rel: related}

@@ -1,0 +1,26 @@
+schema_version: 1
+requirement_id: RACEC02
+stage: Q1
+argv:
+- bash
+- -euc
+- cargo +stable fmt -p race-language-model --check && cargo +stable clippy --release
+  --offline --locked -p race-language-model --features flex,autodiff --all-targets
+  -- -D warnings && python3 -B -c "import ast; from pathlib import Path; ast.parse(Path(\"race/scripts/race-c02-data-smoke.py\").read_text())"
+  && git diff --check
+cwd: .
+started: '2026-12-04T15:37:51.186809+00:00'
+duration_seconds: 0.817
+candidate:
+  revision: c54ced743f4978cd16479fb85f57a0af704c2fb9
+  fingerprint: 86cabdf47dd393cc9b15398309ef969534b45a107376a369fd3193812e034668
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEC02/RACEC02-Q1-0f305ada6808.log
+log_sha256: 75bafb69d7127668b9ac8996a63e30efe843a8a6d5711d5c7d2bf22cc540ff8e

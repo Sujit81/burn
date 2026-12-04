@@ -10,7 +10,7 @@ workspace = true
 
 [features]
 autodiff = ["burn/autodiff"]
-flex = ["burn/flex", "burn/rayon", "dep:burn-pack", "dep:clap"]
+flex = ["burn/flex", "burn/rayon", "dep:burn-pack", "dep:clap", "dep:serde_json", "dep:sha2"]
 
 [[bin]]
 name = "race-language-model"
@@ -21,6 +21,8 @@ required-features = ["flex"]
 burn = { workspace = true, features = ["std"] }
 burn-pack = { workspace = true, features = ["std"], optional = true }
 clap = { workspace = true, optional = true }
+serde_json = { workspace = true, features = ["std"], optional = true }
+sha2 = { version = "0.10.9", optional = true }
 
 [dev-dependencies]
 burn = { workspace = true, features = ["extension"] }

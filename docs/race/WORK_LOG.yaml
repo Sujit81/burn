@@ -1137,3 +1137,111 @@ cards:
             date: '2026-12-04'
             summary: Closed after independent review and acceptance checks.
             fingerprint: d08d4ed4cbc751e3880e606a9257121a6af1b1375db94600dcb69ef7da23ba49
+  - id: RACEW011
+    requirement_id: RACEC02
+    owner: main
+    base_revision: c54ced743f4978cd16479fb85f57a0af704c2fb9
+    brief:
+      goal: Prepare a usable local synthetic dataset and record tokenizer identity, special IDs, document-first splits,
+        and deterministic token windows.
+      context: dev/01_race at c54ced743. Brief refreshed from current sources.
+      inputs:
+        - race_feasabilty.md#8-data-model-forward-and-training-work-packages
+        - race_feasabilty.md#proposed-end-user-command-sequence
+        - examples/text-generation/src/data/tokenizer.rs
+        - examples/race-language-model/src/main.rs
+        - examples/race-language-model/src/config.rs
+        - examples/race-language-model/Cargo.toml
+        - crates/burn-pack/src/atomic.rs
+      scope:
+        - Cargo.lock
+        - examples/race-language-model/Cargo.toml
+        - examples/race-language-model/src/lib.rs
+        - examples/race-language-model/src/main.rs
+        - examples/race-language-model/src/data.rs
+        - examples/race-language-model/fixtures/tokenizer.json
+        - examples/race-language-model/fixtures/documents.jsonl
+        - race/scripts/race-c02-data-smoke.py
+      acceptance: Prepare a local fixture through the CLI, pin tokenizer bytes and special IDs, verify disjoint stable document
+        splits and deterministic whole-document windows, and reproduce the artifact bytes.
+      constraints: Use release Cargo builds only with four effective workers. Keep RACE scripts in race/scripts and Codex
+        helpers in .codex/scripts. Use offline local JSON/JSONL, preserve C01 CLI, validate input before writing, and leave
+        batching/model/training to later cards.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEC02
+        rel: related
+      - file: STATE.yaml
+        id: RACEST037
+        rel: related
+      - {file: DECISIONS.yaml, id: RACEDEC013, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF015, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF016, rel: related}
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-04'
+            summary: Implemented local tokenizer validation, seeded document-first split and windows, and versioned prepared dataset
+              publication.
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Scoped formatting and strict release Clippy passed, and the checked-in verifier parsed successfully.
+            receipt: docs/race/evidence/RACEC02/RACEC02-Q1-0f305ada6808.yaml
+          - stage: U1
+            result: Passed
+            actor: runner
+            date: '2026-12-04'
+            summary: Thirty-four release tests passed with Flex and autodiff, including local tokenizer, split and window contracts.
+            receipt: docs/race/evidence/RACEC02/RACEC02-U1-654f449a181a.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Built the Flex CLI in release and independently verified the generated tokenizer, split membership, windows,
+              digests and failure paths.
+            receipt: docs/race/evidence/RACEC02/RACEC02-I1-d90c02917b07.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-04'
+            summary: Sol xhigh independently reconstructed splits and windows, checked tokenizer and manifest identity, replayed
+              CLI and concurrent publication, and verified the two repaired defects. Main confirmed release receipts and byte-for-byte
+              replay.
+            fingerprint: 86cabdf47dd393cc9b15398309ef969534b45a107376a369fd3193812e034668
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: RV2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Closed after independent review and acceptance checks.
+            fingerprint: 86cabdf47dd393cc9b15398309ef969534b45a107376a369fd3193812e034668

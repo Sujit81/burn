@@ -45,7 +45,15 @@ cargo +stable run --release --locked -p race-language-model --features flex -- \
   --run-dir target/race-smoke
 ```
 
-**RACEC02** prepares the reproducible tokenizer and offline token fixture. **RACEC03–RACEC07** build batching, the decoder, and the training and evaluation paths.
+**RACEW011** covers **RACEC02**, the [local tokenizer and prepared dataset](../../examples/race-language-model/src/data.rs). Prepare the fixture with:
+
+```sh
+cargo +stable run --release --locked -p race-language-model --features flex -- \
+  prepare-data --input examples/race-language-model/fixtures/documents.jsonl \
+  --tokenizer examples/race-language-model/fixtures/tokenizer.json --output target/race-smoke-data
+```
+
+**RACEC03–RACEC07** build batching, the decoder, and the training and evaluation paths.
 
 ## Keep the plan and trackers aligned
 

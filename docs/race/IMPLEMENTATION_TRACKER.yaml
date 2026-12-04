@@ -480,15 +480,42 @@ phases:
         requirement: Reproducible tokenizer and prepared data
         acceptance_evidence_required: Verify tokenizer identity, special IDs and deterministic document splits/windows.
           Exercise an offline fixture end to end.
-        status: Planned
+        status: Verified
         sources:
           - race_feasabilty.md#8-data-model-forward-and-training-work-packages
         refs:
+          - {file: WORK_LOG.yaml, id: RACEW011, rel: related}
+          - {file: DECISIONS.yaml, id: RACEDEC013, rel: related}
+          - {file: DEFECTS.yaml, id: RACEDEF015, rel: defect}
+          - {file: DEFECTS.yaml, id: RACEDEF016, rel: defect}
           - file: IMPLEMENTATION_TRACKER.yaml
             id: RACEC01
             rel: depends_on
-        implementation: []
-        verification: []
+        implementation:
+          - ref: examples/race-language-model/src/data.rs
+            summary: Validates local input, prepares deterministic splits and windows, and writes hashed dataset artifacts.
+          - ref: examples/race-language-model/src/main.rs
+            summary: Exposes prepare-data alongside the Flex run config CLI.
+          - ref: examples/race-language-model/fixtures/tokenizer.json
+            summary: Pins the fixture vocabulary and PAD/BOS/EOS IDs.
+          - ref: examples/race-language-model/fixtures/documents.jsonl
+            summary: Supplies local learnable documents with short and long sequences.
+          - ref: race/scripts/race-c02-data-smoke.py
+            summary: Reconstructs the expected splits, verifies artifact hashes and exercises the release CLI.
+        verification:
+          - ref: docs/race/evidence/RACEC02/RACEC02-U1-654f449a181a.yaml
+            command: Command recorded in U1 receipt
+            result: Passed
+            scope: Thirty-four Flex/autodiff release tests with four workers. Covers local tokenizer IDs, strict input handling,
+              seeded splits, window boundaries, and existing attention regressions.
+          - ref: docs/race/evidence/RACEC02/RACEC02-I1-d90c02917b07.yaml
+            command: Release CLI build and independent fixture verification recorded in I1
+            result: Passed
+            scope: Matched the 16/2/2 document split and all windows, verified artifact digests, reproduced every output byte, and rejected invalid inputs.
+          - ref: WORK_LOG.yaml
+            command: python3 -B docs/race/workflow.py gate RACEC02
+            result: Passed
+            scope: Independent review and closure gate.
       - id: RACEC03
         requirement: Batcher and shifted next-token targets
         acceptance_evidence_required: Test valid input/target counts, EOS, padding and no-target batches. Preserve

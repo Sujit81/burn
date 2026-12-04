@@ -253,3 +253,16 @@ decisions:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEC01, rel: governs}
       - {file: WORK_LOG.yaml, id: RACEW010, rel: related}
       - {file: STATE.yaml, id: RACEST034, rel: related}
+  - id: RACEDEC013
+    status: Accepted
+    level: Routine
+    title: Prepare a versioned offline tokenizer and document-first split
+    decision: Use a local whitespace vocabulary with explicit special IDs, then rank unique documents by a seeded SHA-256 before emitting token windows.
+    rationale: Fixed local assets make the first run reproducible and keep adjacent windows from crossing data splits.
+    consequences: Reject duplicate token sequences. Capture raw tokenizer and source digests, per-split window digests, and the exact split and stride policy in the prepared manifest.
+    sources:
+      - race_feasabilty.md#8-data-model-forward-and-training-work-packages
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEC02, rel: governs}
+      - {file: WORK_LOG.yaml, id: RACEW011, rel: related}
+      - {file: STATE.yaml, id: RACEST037, rel: related}

@@ -326,6 +326,8 @@ Use one stable smoke configuration such as width 64, 4 heads of width 16, 2 deco
 
 **Exit checks.** Rebuild the token fingerprint twice, prove deterministic split/window assignment under a recorded seed, and test EOS, short input, all-pad batch handling, and out-of-range IDs before taking an optimizer step. Keep a synthetic integration fixture fully local so dataset/tokenizer service access is independent of CI.
 
+The offline preparer reads a fixed local vocabulary and schema-v1 JSONL documents. It ranks unique documents by the SHA-256 of the split seed and identifier before assigning the three splits. Each document gets BOS and EOS once. Windows hold up to `T+1` tokens at stride `T`, so each adjacent pair contributes once. The manifest records raw tokenizer and input digests, split membership and shard digests. [Offline preparation](../../examples/race-language-model/src/data.rs) · [Data verification script](../../race/scripts/race-c02-data-smoke.py)
+
 ### 8.2 Implement the model in execution order
 
 | Step | Proposed computation | Verification |
@@ -535,14 +537,14 @@ These are planned command contracts for the new example, using local assets. The
 
 ~~~sh
 cargo run --locked -p race-language-model --release --features flex -- \
-  prepare-data --input ./fixtures/documents.jsonl --tokenizer ./fixtures/tokenizer.json \
-  --output ./artifacts/smoke-data
+  prepare-data --input examples/race-language-model/fixtures/documents.jsonl \
+  --tokenizer examples/race-language-model/fixtures/tokenizer.json --output target/race-smoke-data
 cargo run --locked -p race-language-model --release --features flex -- \
   train --config ./examples/race-language-model/configs/paper-smoke.json \
-  --data ./artifacts/smoke-data/manifest.json --device flex --out ./artifacts/paper-smoke
+  --data target/race-smoke-data/manifest.json --device flex --out ./artifacts/paper-smoke
 cargo run --locked -p race-language-model --release --features flex -- \
   evaluate --checkpoint ./artifacts/paper-smoke/export \
-  --data ./artifacts/smoke-data/manifest.json --split validation --device flex
+  --data target/race-smoke-data/manifest.json --split validation --device flex
 cargo run --locked -p race-language-model --release --features flex -- \
   generate --checkpoint ./artifacts/paper-smoke/export \
   --prompt "a local smoke prompt" --max-new-tokens 16 --greedy --device flex
