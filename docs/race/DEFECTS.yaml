@@ -741,3 +741,45 @@ defects:
     refs:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACED04, rel: affects}
       - {file: WORK_LOG.yaml, id: RACEW020, rel: related}
+  - id: RACEDEF031
+    summary: Two padding oracle tests use the old private causal forward signature in the first chunked-append draft.
+    status: Verified
+    severity: Low
+    owner: coder
+    reported_on: '2026-12-04'
+    affected_revision: a520b99001cd95501b4e357c37009b046fb7f4bc
+    steps_to_reproduce:
+      - Compile the first chunked-append draft with the Flex and autodiff release features and the test target enabled.
+    expected: Both zero-prefix padding oracle calls compile and run.
+    observed: Rust reports E0061 at the two test calls before executing any tests.
+    diagnosis: The draft groups projected Q/K/V and takes an optional incoming prefix. The two test calls still pass the old argument list.
+    fix_ref: examples/race-language-model/src/race/readout.rs
+    regression_test: nan_padding_matches_trimmed_context_and_summaries_across_heads
+    verification:
+      - {ref: evidence/RACEE03/RACEE03-U1-5b8bb26599cb.yaml, result: Passed}
+      - {ref: evidence/RACEE03/RACEE03-I1-c50d128bbf8e.yaml, result: Passed}
+    resolution: Update both padding oracle calls to pass projected Q/K/V together and specify an empty incoming prefix.
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEE03, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW023, rel: related}
+  - id: RACEDEF032
+    summary: Strict release Clippy rejects the one-range slice used by the poisoned-embedding test.
+    status: Verified
+    severity: Low
+    owner: coder
+    reported_on: '2026-12-04'
+    affected_revision: a520b99001cd95501b4e357c37009b046fb7f4bc
+    steps_to_reproduce:
+      - Run the RACEE03 Q1 release Clippy gate on candidate 3464e0abe1a42d3b2e2cafa352a391956238bc31df10728ce967eed76f8dde59.
+    expected: The append test compiles under all-target strict Clippy.
+    observed: Clippy denies single_range_in_vec_init at the poisoned embedding row slice.
+    fix_ref: examples/race-language-model/src/cache.rs
+    regression_test: nonfinite_append_keeps_committed_prefix_and_stamp
+    verification:
+      - {ref: evidence/RACEE03/RACEE03-Q1-b30dffc1614f.yaml, result: Failed}
+      - {ref: evidence/RACEE03/RACEE03-Q1-67e881357be5.yaml, result: Passed}
+      - {ref: evidence/RACEE03/RACEE03-I1-c50d128bbf8e.yaml, result: Passed}
+    resolution: Specify both dimensions of the poisoned embedding row slice explicitly.
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEE03, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW023, rel: related}

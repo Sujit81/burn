@@ -461,3 +461,20 @@ decisions:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEE02, rel: governs}
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEE03, rel: related}
       - {file: WORK_LOG.yaml, id: RACEW022, rel: related}
+  - id: RACEDEC026
+    status: Accepted
+    level: Routine
+    title: Carry per-layer summaries into each absolute chunk position
+    decision: Use the committed cursor for RoPE and add each layer's existing A/U to every inclusive local prefix before the readout. Append consumes the supplied IDs in order. Include any additional prefix buffers in the chunk workspace estimate.
+    rationale: The committed summaries already represent every earlier token. Applying the incoming state at every chunk row preserves causality, and using the cursor makes Q/K rotation agree with a one-shot prompt.
+    alternatives:
+      - Rebuild each prefix from retained token history.
+      - Read every row with the chunk's final summary.
+    consequences: Compare chunked and one-shot results within a documented FP32 tolerance because groupings differ. Commit the resulting layer states and the new position together after validation.
+    sources:
+      - race_feasabilty.md#102-prompt-path
+      - operator_contract.md#inputs-and-inclusive-prefix
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEE03, rel: governs}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEE04, rel: related}
+      - {file: WORK_LOG.yaml, id: RACEW023, rel: related}

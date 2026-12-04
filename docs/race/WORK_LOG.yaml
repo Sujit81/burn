@@ -2473,3 +2473,126 @@ cards:
             date: '2026-12-04'
             summary: Closed after independent review and acceptance checks.
             fingerprint: eac4586b7f50618801aa11600b724ab72e13bc7b74b96b33a8a05fc1ec846450
+  - id: RACEW023
+    requirement_id: RACEE03
+    owner: main
+    base_revision: a520b99001cd95501b4e357c37009b046fb7f4bc
+    brief:
+      goal: Append a nonempty pretokenized chunk with the layer-specific committed inclusive prefix, use absolute rotary
+        positions, and atomically commit the resulting states and cursor.
+      context: dev/01_race at a520b9900. Brief refreshed from current sources.
+      inputs:
+        - docs/race/race_feasabilty.md#102-prompt-path
+        - docs/race/operator_contract.md#inputs-and-inclusive-prefix
+        - examples/race-language-model/src/cache.rs
+        - examples/race-language-model/src/model.rs
+        - examples/race-language-model/src/race.rs
+        - examples/race-language-model/src/race/readout.rs
+      scope:
+        - examples/race-language-model/src/cache.rs
+        - examples/race-language-model/src/model.rs
+        - examples/race-language-model/src/race.rs
+        - examples/race-language-model/src/race/readout.rs
+      acceptance: Compare every layer A/U and final chunk logits at uneven nonzero-offset boundaries with one-shot prefill
+        across all RACE modes. Prove each inclusive readout sees its own new token and no future token. Test rejected IDs,
+        stale stamps, context limits, workspace budget and transactional state.
+      constraints: One unpadded request on plain Flex FP32. Only prefill handles BOS insertion. Preserve training/full-forward
+        behavior and budget semantics, include any additional carried-prefix buffers in checked estimates, and use release
+        with four workers.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEE03
+        rel: related
+      - file: STATE.yaml
+        id: RACEST073
+        rel: related
+      - {file: DECISIONS.yaml, id: RACEDEC026, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF031, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF032, rel: related}
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-04'
+            summary: Implemented carried inclusive chunk scan, absolute RoPE, shared transaction, exact workspace admission and
+              independent oracle tests. Fixed both draft padding test call sites and ran 85 release tests.
+            findings:
+              - RACEDEF031
+          - stage: Q1
+            result: Failed
+            actor: main
+            date: '2026-12-04'
+            summary: Strict Clippy rejected the one-range array selecting the poisoned embedding row in the append rollback test.
+            receipt: docs/race/evidence/RACEE03/RACEE03-Q1-b30dffc1614f.yaml
+            findings:
+              - RACEDEF032
+      - number: 2
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Specified both axes of the same poisoned embedding row in the append rollback test.
+            findings:
+              - RACEDEF032
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Scoped format, Clippy on both Flex release profiles, feature-independent release check and whitespace after
+              repairing test lint.
+            receipt: docs/race/evidence/RACEE03/RACEE03-Q1-67e881357be5.yaml
+          - stage: U1
+            result: Passed
+            actor: runner
+            date: '2026-12-04'
+            summary: 85 Flex+autodiff release tests, including the carried oracle, uneven two-layer artifact parity and rollback.
+              Largest absolute logit/A/U difference was 2.3841858e-7.
+            receipt: docs/race/evidence/RACEE03/RACEE03-U1-5b8bb26599cb.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Plain Flex release build and library tests exercise real artifact loading, carry and transaction.
+            receipt: docs/race/evidence/RACEE03/RACEE03-I1-c50d128bbf8e.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-04'
+            summary: Independent review of the exact repaired candidate and four-worker receipts. Replayed 12 scoped tests in each
+              release executable, confirmed absolute RoPE, inclusive oracle, rollback and prior defect fixes. No remaining findings.
+            fingerprint: c29de44b4cd9496423f562420fbe534cd0a9ac8157530f6eae3aa5124fc55411
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: RV2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Closed after independent review and acceptance checks.
+            fingerprint: c29de44b4cd9496423f562420fbe534cd0a9ac8157530f6eae3aa5124fc55411

@@ -1,7 +1,10 @@
 use burn::tensor::{Bool, DType, Int, Tensor, activation::softplus};
 
 use super::assignment::projected_assignments_checked;
-use super::{Assignments, RaceMode, ReferenceInputError, ReferenceReadout, validate_inputs};
+use super::{
+    Assignments, PrefixInput, RaceMode, ReadoutInput, ReferenceInputError, ReferenceReadout,
+    validate_inputs,
+};
 
 const REPO_BUCKET_EPSILON: f32 = 1.0e-6;
 
@@ -30,13 +33,12 @@ pub fn paper_ratio_forward(
     budget_bytes: usize,
 ) -> Result<CausalOutput, ReferenceInputError> {
     causal_forward(
-        query,
-        key,
-        value,
+        [query, key, value],
         planes,
         validity,
         ReferenceReadout::Fixed(RaceMode::PaperRatio),
         budget_bytes,
+        None,
     )
 }
 
@@ -55,13 +57,12 @@ pub fn learned_paper_ratio_forward(
     budget_bytes: usize,
 ) -> Result<CausalOutput, ReferenceInputError> {
     causal_forward(
-        query,
-        key,
-        value,
+        [query, key, value],
         planes,
         validity,
         ReferenceReadout::LearnedPaperRatio(theta),
         budget_bytes,
+        None,
     )
 }
 
@@ -80,29 +81,31 @@ pub fn repo_bucket_mean_forward(
     budget_bytes: usize,
 ) -> Result<CausalOutput, ReferenceInputError> {
     causal_forward(
-        query,
-        key,
-        value,
+        [query, key, value],
         planes,
         validity,
         ReferenceReadout::Fixed(RaceMode::RepoBucketMean),
         budget_bytes,
+        None,
     )
 }
 
-fn causal_forward(
-    query: Tensor<4>,
-    key: Tensor<4>,
-    value: Tensor<4>,
+pub(crate) fn causal_forward(
+    [query, key, value]: [Tensor<4>; 3],
     planes: &Tensor<3>,
     validity: Option<&Tensor<2, Bool>>,
     readout: ReferenceReadout<'_>,
     budget_bytes: usize,
+    previous: Option<PrefixInput<'_>>,
 ) -> Result<CausalOutput, ReferenceInputError> {
     let dims = validate_inputs(
         &query,
         &key,
-        Some((&value, readout)),
+        Some(ReadoutInput {
+            value: &value,
+            readout,
+            previous,
+        }),
         planes,
         validity,
         budget_bytes,
@@ -114,7 +117,7 @@ fn causal_forward(
     };
     let assignments =
         projected_assignments_checked(query, key, planes, validity, mode, beta, &dims);
-    Ok(causal_readout(assignments, value, validity, mode))
+    Ok(causal_readout(assignments, value, validity, mode, previous))
 }
 
 fn causal_readout(
@@ -122,10 +125,11 @@ fn causal_readout(
     value: Tensor<4>,
     validity: Option<&Tensor<2, Bool>>,
     mode: RaceMode,
+    previous: Option<PrefixInput<'_>>,
 ) -> CausalOutput {
     let [batch, _, tokens, _] = value.dims();
     let invalid = validity.map(|mask| mask.clone().reshape([batch, 1, tokens, 1]).bool_not());
-    let prefix = Prefix::new(assignments.key, value, invalid.as_ref());
+    let prefix = Prefix::new(assignments.key, value, invalid.as_ref(), previous);
     let context = match mode {
         RaceMode::PaperRatio => prefix.paper_ratio_context(assignments.query, invalid.as_ref()),
         RaceMode::RepoBucketMean => {
@@ -141,16 +145,29 @@ struct Prefix {
 }
 
 impl Prefix {
-    fn new(mut key: Tensor<4>, mut value: Tensor<4>, invalid: Option<&Tensor<4, Bool>>) -> Self {
+    fn new(
+        mut key: Tensor<4>,
+        mut value: Tensor<4>,
+        invalid: Option<&Tensor<4, Bool>>,
+        previous: Option<PrefixInput<'_>>,
+    ) -> Self {
         if let Some(invalid) = invalid {
             key = key.mask_fill(invalid.clone(), 0.0);
             value = value.mask_fill(invalid.clone(), 0.0);
         }
 
-        let weighted_values = key.clone().unsqueeze_dim::<5>(4) * value.unsqueeze_dim::<5>(3);
+        let weighted_updates = key.clone().unsqueeze_dim::<5>(4) * value.unsqueeze_dim::<5>(3);
+        let mut mass = key.cumsum(2);
+        let mut weighted_values = weighted_updates.cumsum(2);
+        if let Some(previous) = previous {
+            // The singleton time axis broadcasts each committed layer into every
+            // inclusive prefix of the new chunk.
+            mass = mass + previous.mass.clone().unsqueeze_dim(2);
+            weighted_values = weighted_values + previous.weighted_values.clone().unsqueeze_dim(2);
+        }
         Self {
-            mass: key.cumsum(2),
-            weighted_values: weighted_values.cumsum(2),
+            mass,
+            weighted_values,
         }
     }
 
@@ -377,6 +394,61 @@ pub(super) mod tests {
     }
 
     #[test]
+    fn carried_context_inserts_current_row_without_exposing_the_future() {
+        let device = Device::flex();
+        let planes = Tensor::from_data(PLANES, (&device, DType::F32));
+        for (mode, expected) in [
+            (RaceMode::PaperRatio, CONTEXT),
+            (RaceMode::RepoBucketMean, REPO_CONTEXT),
+        ] {
+            let run = |queries, keys, values, previous| {
+                causal_forward(
+                    [queries, keys, values],
+                    &planes,
+                    None,
+                    ReferenceReadout::Fixed(mode),
+                    usize::MAX,
+                    previous,
+                )
+                .unwrap()
+            };
+            let first = run(
+                tensor([[[QUERY[0]]]], &device),
+                tensor([[[KEY[0]]]], &device),
+                tensor([[[VALUE[0]]]], &device),
+                None,
+            );
+            let previous = Some(PrefixInput {
+                mass: &first.final_mass,
+                weighted_values: &first.final_weighted_values,
+            });
+            let chunk = |values: [[f32; 3]; 2], previous| {
+                run(
+                    tensor([[[QUERY[1], QUERY[2]]]], &device),
+                    tensor([[[KEY[1], KEY[2]]]], &device),
+                    tensor([[values]], &device),
+                    previous,
+                )
+                .context
+                .into_data()
+                .try_to_vec::<f32>()
+                .unwrap()
+            };
+            let values = [VALUE[1], VALUE[2]];
+            let carried = chunk(values, previous);
+            assert_close(&carried, &expected.as_flattened()[3..]);
+            let without_history = chunk(values, None);
+            assert_ne!(carried[..3], without_history[..3]);
+
+            let future_changed = chunk([VALUE[1], [41.0, -20.0, 14.0]], previous);
+            assert_eq!(carried[..3], future_changed[..3]);
+            assert_ne!(carried[3..], future_changed[3..]);
+            let current_changed = chunk([[15.0, 23.0, -19.0], VALUE[2]], previous);
+            assert_ne!(carried[..3], current_changed[..3]);
+        }
+    }
+
+    #[test]
     fn repo_normalizes_buckets_with_epsilon_and_sums_tables() {
         // The exact `multi_table_reduction` fixture from docs/race/fixtures/mode_contract_v1.yaml.
         let device = Device::flex();
@@ -386,7 +458,7 @@ pub(super) mod tests {
             query,
         };
         let value = tensor([[[[4.0, 2.0], [4.0, 8.0]]]], &device);
-        let output = causal_readout(assignments, value, None, RaceMode::RepoBucketMean);
+        let output = causal_readout(assignments, value, None, RaceMode::RepoBucketMean, None);
         let expected = [
             8_000_000.0 / 1_000_001.0,
             4_000_000.0 / 1_000_001.0,
@@ -455,23 +527,25 @@ pub(super) mod tests {
         assert_eq!(validity.dtype(), DType::Bool(BoolStore::U8));
         for mode in [RaceMode::PaperRatio, RaceMode::RepoBucketMean] {
             let trimmed = causal_forward(
-                tensor([[[QUERY[0], QUERY[1]]]], &device),
-                tensor([[[KEY[0], KEY[1]]]], &device),
-                tensor([[[VALUE[0], VALUE[1]]]], &device),
+                [
+                    tensor([[[QUERY[0], QUERY[1]]]], &device),
+                    tensor([[[KEY[0], KEY[1]]]], &device),
+                    tensor([[[VALUE[0], VALUE[1]]]], &device),
+                ],
                 &planes,
                 None,
                 ReferenceReadout::Fixed(mode),
                 usize::MAX,
+                None,
             )
             .unwrap();
             let output = causal_forward(
-                padded(QUERY),
-                padded(KEY),
-                padded(VALUE),
+                [padded(QUERY), padded(KEY), padded(VALUE)],
                 &planes,
                 Some(&validity),
                 ReferenceReadout::Fixed(mode),
                 usize::MAX,
+                None,
             )
             .unwrap();
             assert_eq!(output.context.dims(), [2, 2, 3, 3]);
@@ -521,7 +595,13 @@ pub(super) mod tests {
         };
         let value = tensor([[[[2.0, -3.0]]]], &device);
         let validity = Tensor::from_data([[true]], &device);
-        let output = causal_readout(assignments, value, Some(&validity), RaceMode::PaperRatio);
+        let output = causal_readout(
+            assignments,
+            value,
+            Some(&validity),
+            RaceMode::PaperRatio,
+            None,
+        );
         assert_eq!(
             output.context.into_data().as_slice::<f32>().unwrap(),
             &[0.0, 0.0]

@@ -1048,18 +1048,48 @@ phases:
         requirement: Chunked append and RoPE offsets
         acceptance_evidence_required: Exercise uneven chunk boundaries, absolute positions and inclusive update.
           Compare layer states and logits with one-shot prefill.
-        status: Planned
+        status: Verified
         sources:
           - race_feasabilty.md#10-end-to-end-inference-implementation
         refs:
+          - {file: WORK_LOG.yaml, id: RACEW023, rel: related}
+          - {file: DECISIONS.yaml, id: RACEDEC026, rel: related}
+          - {file: DEFECTS.yaml, id: RACEDEF031, rel: defect}
+          - {file: DEFECTS.yaml, id: RACEDEF032, rel: defect}
           - file: IMPLEMENTATION_TRACKER.yaml
             id: RACEE02
             rel: depends_on
           - file: DECISIONS.yaml
             id: RACEDEC003
             rel: related
-        implementation: []
-        verification: []
+        implementation:
+          - ref: examples/race-language-model/src/cache.rs
+            summary: Admit a stamped chunk and atomically commit its checked summaries and cursor.
+          - ref: examples/race-language-model/src/model.rs
+            summary: Drive each layer at the absolute position with its own compact previous summary.
+          - ref: examples/race-language-model/src/race.rs
+            summary: Validate prior tensor metadata and account for both carried-prefix result buffers.
+          - ref: examples/race-language-model/src/race/readout.rs
+            summary: Broadcast the committed prefix over local inclusive scans and test future-token isolation.
+        verification:
+          - ref: evidence/RACEE03/RACEE03-Q1-67e881357be5.yaml
+            command: Command recorded in Q1 receipt
+            result: Passed
+            scope: Format, strict release Clippy on both Flex profiles, feature-independent release check and whitespace.
+          - ref: docs/race/evidence/RACEE03/RACEE03-U1-5b8bb26599cb.yaml
+            command: Command recorded in U1 receipt
+            result: Passed
+            scope: 85 Flex+autodiff release tests passed. Irregular 2/3/1 chunks preserve two-layer logits and A/U across all
+              three profiles. Maximum absolute error 2.3841858e-7, and a wrong RoPE offset visibly diverges. Carried context and
+              same-stamp retry passed.
+          - ref: evidence/RACEE03/RACEE03-I1-c50d128bbf8e.yaml
+            command: Command recorded in I1 receipt
+            result: Passed
+            scope: Plain Flex release build and 69 tests reproduced artifact parity, budget rejection and rollback on four workers.
+          - ref: WORK_LOG.yaml
+            command: python3 -B docs/race/workflow.py gate RACEE03
+            result: Passed
+            scope: Independent review and closure gate.
       - id: RACEE04
         requirement: One-token decode
         acceptance_evidence_required: Verify each teacher-forced continuation logit against full forward for multiple

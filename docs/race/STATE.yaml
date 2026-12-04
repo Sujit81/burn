@@ -27,10 +27,10 @@ current:
   status: Active
   refs:
     - file: STATE.yaml
-      id: RACEST072
+      id: RACEST075
       rel: head
     - file: IMPLEMENTATION_TRACKER.yaml
-      id: RACEE03
+      id: RACEE04
       rel: next
 trail:
   - id: RACEST001
@@ -1035,3 +1035,48 @@ trail:
         id: RACEE02
         rel: records
       - {file: DECISIONS.yaml, id: RACEDEC025, rel: related}
+  - id: RACEST073
+    date: '2026-12-04'
+    status: Active
+    summary: Opened RACEW023 for chunked append and absolute RoPE on the sequential branch.
+    changes:
+      - requirement_id: RACEE03
+        status: In progress
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW023
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEE03
+        rel: records
+  - id: RACEST074
+    date: '2026-12-04'
+    status: Active
+    summary: Implemented RACEE03 and recorded its artifacts.
+    changes:
+      - requirement_id: RACEE03
+        status: Implemented
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW023
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEE03
+        rel: records
+  - id: RACEST075
+    date: '2026-12-04'
+    status: Active
+    summary: Verified uneven cached append against one-shot prefill, absolute RoPE, inclusive causality, workspace limits and same-stamp retry. RACEE04 is next.
+    changes:
+      - requirement_id: RACEE03
+        status: Verified
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW023
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEE03
+        rel: records
+      - {file: DECISIONS.yaml, id: RACEDEC026, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF031, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF032, rel: related}

@@ -449,6 +449,8 @@ The plain Flex one-shot API takes a pretokenized, unpadded prompt and a stamp fo
 
 For RACE, implement the reference chunk with `cumsum(new)` plus the incoming A/U broadcast over the chunk's time axis. Applying one final prefix summary to all queries in the chunk would expose future tokens. For the exact benchmark adapter, maintain contiguous K/V tensors `[B,Hkv,capacity,D]` and explicit post-append lengths. Write each new rotated K and raw V at the correct logical offset first. Call low-level attention with `is_causal` and `BottomRight` alignment so each newly appended query sees the right causal prefix within the chunk. First exercise the supported unmasked, fixed-capacity case. Verify backend/cache availability on the branch before claiming native cached exact performance. [Burn attention options](../../crates/burn-std/src/ops.rs) · [Cache API](../../crates/burn-tensor/src/tensor/module.rs)
 
+`VerifiedRaceModel::append` accepts a nonempty unpadded chunk as supplied and returns its last-row logits. Each layer rotates Q and K from the checked absolute position and adds its own committed A/U to each local inclusive prefix. The reference budget for an append with an existing prefix includes an additional logical `[B,H,T,S]` mass result and `[B,H,T,S,D]` weighted-value result. The current prefix and stamp remain usable after a rejected append, including a valid context span that exceeds this workspace budget. [Chunk API](../../examples/race-language-model/src/cache.rs) · [Prefix readout](../../examples/race-language-model/src/race/readout.rs) · [RACEDEC026](DECISIONS.yaml)
+
 ### 10.3 Decode and stream tokens
 
 ~~~text

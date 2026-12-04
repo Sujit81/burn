@@ -9,14 +9,30 @@ mod gradients;
 mod readout;
 
 pub use assignment::{Assignments, RaceMode, projected_assignments};
+#[cfg(feature = "flex")]
+pub(crate) use readout::causal_forward;
 pub use readout::{
     CausalOutput, learned_paper_ratio_forward, paper_ratio_forward, repo_bucket_mean_forward,
 };
 
 #[derive(Clone, Copy)]
-enum ReferenceReadout<'a> {
+pub(crate) enum ReferenceReadout<'a> {
     Fixed(RaceMode),
     LearnedPaperRatio(&'a Tensor<1>),
+}
+
+/// Compact inclusive summaries committed before the first position of this call.
+#[derive(Clone, Copy)]
+pub(crate) struct PrefixInput<'a> {
+    pub mass: &'a Tensor<3>,
+    pub weighted_values: &'a Tensor<4>,
+}
+
+#[derive(Clone, Copy)]
+struct ReadoutInput<'a> {
+    value: &'a Tensor<4>,
+    readout: ReferenceReadout<'a>,
+    previous: Option<PrefixInput<'a>>,
 }
 
 impl ReferenceReadout<'_> {
@@ -148,7 +164,11 @@ pub fn validate_reference_inputs(
     validate_inputs(
         query,
         key,
-        Some((value, ReferenceReadout::Fixed(RaceMode::PaperRatio))),
+        Some(ReadoutInput {
+            value,
+            readout: ReferenceReadout::Fixed(RaceMode::PaperRatio),
+            previous: None,
+        }),
         planes,
         validity,
         budget_bytes,
@@ -158,13 +178,13 @@ pub fn validate_reference_inputs(
 fn validate_inputs(
     query: &Tensor<4>,
     key: &Tensor<4>,
-    readout: Option<(&Tensor<4>, ReferenceReadout<'_>)>,
+    readout: Option<ReadoutInput<'_>>,
     planes: &Tensor<3>,
     validity: Option<&Tensor<2, Bool>>,
     budget_bytes: usize,
 ) -> Result<ReferenceDimensions, ReferenceInputError> {
     let qkv = checked_dims("query", query)?;
-    let [batch, _, tokens, width] = qkv;
+    let [batch, heads, tokens, width] = qkv;
     if tokens == 0 {
         return Err(ReferenceInputError::EmptySequence);
     }
@@ -174,7 +194,7 @@ fn validate_inputs(
     check_fp32("query", query.dtype())?;
     for (name, tensor) in [("key", key)]
         .into_iter()
-        .chain(readout.map(|(value, _)| ("value", value)))
+        .chain(readout.map(|input| ("value", input.value)))
     {
         check_shape(name, checked_dims(name, tensor)?, qkv)?;
         check_fp32(name, tensor.dtype())?;
@@ -189,7 +209,8 @@ fn validate_inputs(
     check_fp32("planes", planes.dtype())?;
     check_device("planes", planes.device(), &device)?;
 
-    if let Some((_, ReferenceReadout::LearnedPaperRatio(theta))) = readout {
+    let mode = readout.map(|input| input.readout);
+    if let Some(ReferenceReadout::LearnedPaperRatio(theta)) = mode {
         check_shape("theta", checked_dims("theta", theta)?, [1])?;
         check_fp32("theta", theta.dtype())?;
         check_device("theta", theta.device(), &device)?;
@@ -208,14 +229,35 @@ fn validate_inputs(
         check_device("validity", mask.device(), &device)?;
     }
 
-    let readout = readout.map(|(_, readout)| readout);
-    checked_reference_dimensions(
+    let previous = readout.and_then(|input| input.previous);
+    let dimensions = checked_dimensions(
         qkv,
         plane_shape,
-        readout.map(ReferenceReadout::mode),
-        matches!(readout, Some(ReferenceReadout::LearnedPaperRatio(_))),
+        mode.map(ReferenceReadout::mode),
+        matches!(mode, Some(ReferenceReadout::LearnedPaperRatio(_))),
         budget_bytes,
-    )
+        previous.is_some(),
+    )?;
+    if let Some(previous) = previous {
+        let slots = dimensions.slots;
+        let mass = previous.mass;
+        let weighted = previous.weighted_values;
+        check_shape(
+            "prefix mass",
+            checked_dims("prefix mass", mass)?,
+            [batch, heads, slots],
+        )?;
+        check_fp32("prefix mass", mass.dtype())?;
+        check_device("prefix mass", mass.device(), &device)?;
+        check_shape(
+            "prefix weighted values",
+            checked_dims("prefix weighted values", weighted)?,
+            [batch, heads, slots, width],
+        )?;
+        check_fp32("prefix weighted values", weighted.dtype())?;
+        check_device("prefix weighted values", weighted.device(), &device)?;
+    }
+    Ok(dimensions)
 }
 
 fn checked_dims<const D: usize, K: Basic>(
@@ -296,6 +338,29 @@ pub(crate) fn checked_reference_dimensions(
     learned_scale: bool,
     budget_bytes: usize,
 ) -> Result<ReferenceDimensions, ReferenceInputError> {
+    checked_dimensions(qkv, planes, mode, learned_scale, budget_bytes, false)
+}
+
+/// Check the additional logical buffers for broadcasting the committed prefix into a chunk.
+#[cfg(feature = "flex")]
+pub(crate) fn checked_append_dimensions(
+    qkv: [usize; 4],
+    planes: [usize; 3],
+    mode: RaceMode,
+    learned_scale: bool,
+    budget_bytes: usize,
+) -> Result<ReferenceDimensions, ReferenceInputError> {
+    checked_dimensions(qkv, planes, Some(mode), learned_scale, budget_bytes, true)
+}
+
+fn checked_dimensions(
+    qkv: [usize; 4],
+    planes: [usize; 3],
+    mode: Option<RaceMode>,
+    learned_scale: bool,
+    budget_bytes: usize,
+    carries_prefix: bool,
+) -> Result<ReferenceDimensions, ReferenceInputError> {
     let [batch, heads, tokens, width] = qkv;
     let [tables, bits, _] = planes;
     let buckets_per_table = u32::try_from(bits)
@@ -343,11 +408,22 @@ pub(crate) fn checked_reference_dimensions(
     } else {
         ([0; 6], 0)
     };
+    let carried_buffers = if carries_prefix {
+        // One mass and one weighted-values result. Compact input summaries and
+        // their singleton-time views are not allocated by the addition.
+        [
+            checked_product([token_heads, slots])?,
+            checked_product([token_heads, slots, width])?,
+        ]
+    } else {
+        [0; 2]
+    };
     // Softplus produces six scalar FP32 buffers: scale, cap, exp, log1p, divide, select.
     let beta_buffers = if learned_scale { 6 } else { 0 };
     let estimated_bytes = assignment_buffers
         .into_iter()
         .chain(readout_buffers)
+        .chain(carried_buffers)
         .chain([beta_buffers])
         .try_fold(0usize, usize::checked_add)
         .and_then(|elements| elements.checked_mul(DType::F32.size()))

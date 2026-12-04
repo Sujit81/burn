@@ -14,10 +14,11 @@ use rand::{RngExt, SeedableRng, rngs::StdRng};
 use std::fmt;
 
 use crate::{
+    cache::LayerSummary,
     config::{AttentionConfig, ConfigValidationError, ModelConfig, PaperBeta, RunConfig},
     race::{
-        CausalOutput, RaceMode, ReferenceInputError, checked_reference_dimensions,
-        learned_paper_ratio_forward, paper_ratio_forward, repo_bucket_mean_forward,
+        CausalOutput, PrefixInput, RaceMode, ReferenceInputError, ReferenceReadout, causal_forward,
+        checked_append_dimensions, checked_reference_dimensions,
     },
 };
 
@@ -213,18 +214,20 @@ impl Decoder {
         start_position: usize,
     ) -> Result<Tensor<3>, ModelError> {
         let (hidden, visibility) =
-            self.encode_hidden(tokens, validity, start_position, |_, _| {})?;
+            self.encode_hidden(tokens, validity, start_position, None, |_, _| {})?;
         Ok(visibility.zero_rows(self.project_logits(hidden)))
     }
 
-    /// Run batch-one prefill from an empty RACE prefix, retaining only the final summaries.
+    /// Run an unpadded batch-one RACE chunk, retaining only the final summaries.
     /// The sealed cache caller supplies checked token IDs and geometry.
-    pub(crate) fn prefill_prompt(
+    pub(crate) fn infer_chunk(
         &self,
         tokens: Tensor<2, Int>,
+        start: usize,
+        previous: Option<&[LayerSummary]>,
         capture: impl FnMut(Tensor<3>, Tensor<4>),
     ) -> Result<Tensor<2>, ModelError> {
-        let (hidden, _) = self.encode_hidden(tokens, None, 0, capture)?;
+        let (hidden, _) = self.encode_hidden(tokens, None, start, previous, capture)?;
         let [_, length, _] = hidden.dims();
         let last = hidden.slice([0..1, length - 1..length]);
         Ok(self.project_logits(last).squeeze_dim(1))
@@ -237,7 +240,7 @@ impl Decoder {
         validity: &Tensor<2, Bool>,
         capture: impl FnMut(Tensor<3>, Tensor<4>),
     ) -> Result<(), ModelError> {
-        self.encode_hidden(tokens, Some(validity), 0, capture)?;
+        self.encode_hidden(tokens, Some(validity), 0, None, capture)?;
         Ok(())
     }
 
@@ -250,24 +253,38 @@ impl Decoder {
         tokens: Tensor<2, Int>,
         validity: Option<&'a Tensor<2, Bool>>,
         start_position: usize,
+        previous: Option<&[LayerSummary]>,
         mut capture: impl FnMut(Tensor<3>, Tensor<4>),
     ) -> Result<(Tensor<3>, Visibility<'a>), ModelError> {
         let strategy = &self.layers[0].attention;
-        self.check_forward(&tokens, validity, start_position, strategy)?;
+        self.check_forward(
+            &tokens,
+            validity,
+            start_position,
+            strategy,
+            previous.is_some(),
+        )?;
         let visibility =
             Visibility::new(validity, matches!(strategy, LayerAttention::Exact { .. }));
         // The embedding module's profiling bounds may read back token IDs. Keep this path
         // device-only even when a compute observer is configured.
         let mut hidden = visibility.zero_rows(embedding(self.embedding.weight.val(), tokens));
-        for layer in &self.layers {
-            hidden = layer.forward(
-                hidden,
+        for (index, layer) in self.layers.iter().enumerate() {
+            let projected = layer.project_qkv(
+                layer.attention_norm.forward(hidden.clone()),
                 &self.rope,
                 self.config.model.heads,
                 start_position,
-                &visibility,
-                &mut capture,
-            )?;
+            );
+            let committed = previous.map(|summaries| PrefixInput {
+                mass: summaries[index].mass(),
+                weighted_values: summaries[index].weighted_values(),
+            });
+            let context =
+                layer
+                    .attention
+                    .context(projected, &visibility, committed, &mut capture)?;
+            hidden = layer.apply_context(hidden, context, &visibility);
         }
         Ok((hidden, visibility))
     }
@@ -278,6 +295,7 @@ impl Decoder {
         validity: Option<&Tensor<2, Bool>>,
         start: usize,
         attention: &LayerAttention,
+        carries_prefix: bool,
     ) -> Result<(), ModelError> {
         let model = &self.config.model;
         let device = self.device();
@@ -331,7 +349,7 @@ impl Decoder {
         check_buffer("rotary activations", [batch, length, model.width, 2])?;
         check_buffer("FFN activations", [batch, length, model.ffn_width])?;
         check_buffer("vocabulary logits", [batch, length, model.vocab_size])?;
-        attention.check_size([batch, model.heads, length, model.head_dim])
+        attention.check_size([batch, model.heads, length, model.head_dim], carries_prefix)
     }
 }
 
@@ -505,27 +523,17 @@ impl DecoderLayer {
         }
     }
 
-    fn forward(
+    fn apply_context(
         &self,
         hidden: Tensor<3>,
-        rope: &RotaryEncoding,
-        heads: usize,
-        start: usize,
+        context: Tensor<4>,
         visibility: &Visibility<'_>,
-        capture: &mut impl FnMut(Tensor<3>, Tensor<4>),
-    ) -> Result<Tensor<3>, ModelError> {
+    ) -> Tensor<3> {
         let [batch, length, width] = hidden.dims();
-        let projected = self.project_qkv(
-            self.attention_norm.forward(hidden.clone()),
-            rope,
-            heads,
-            start,
-        );
-        let context = self.attention.context(projected, visibility, capture)?;
         let merged = context.swap_dims(1, 2).reshape([batch, length, width]);
         let hidden = hidden + self.output.forward(visibility.zero_rows(merged));
         let expanded = self.ffn_in.forward(self.ffn_norm.forward(hidden.clone()));
-        Ok(hidden + self.ffn_out.forward(gelu(expanded)))
+        hidden + self.ffn_out.forward(gelu(expanded))
     }
 }
 
@@ -586,7 +594,7 @@ impl LayerAttention {
         }
     }
 
-    fn check_size(&self, qkv: [usize; 4]) -> Result<(), ModelError> {
+    fn check_size(&self, qkv: [usize; 4], carries_prefix: bool) -> Result<(), ModelError> {
         let (planes, mode, learned, budget) = match self {
             Self::Exact { .. } => {
                 let [batch, heads, length, _] = qkv;
@@ -601,20 +609,24 @@ impl LayerAttention {
                 (planes, RaceMode::RepoBucketMean, false, *budget)
             }
         };
-        checked_reference_dimensions(qkv, planes.lazy_shape().dims(), Some(mode), learned, budget)
-            .map(|_| ())
-            .map_err(ModelError::Reference)
+        let shape = planes.lazy_shape().dims();
+        let dimensions = if carries_prefix {
+            checked_append_dimensions(qkv, shape, mode, learned, budget)
+        } else {
+            checked_reference_dimensions(qkv, shape, Some(mode), learned, budget)
+        };
+        dimensions.map(|_| ()).map_err(ModelError::Reference)
     }
 
     fn context(
         &self,
         qkv: ProjectedQkv,
         visibility: &Visibility<'_>,
+        previous: Option<PrefixInput<'_>>,
         capture: &mut impl FnMut(Tensor<3>, Tensor<4>),
     ) -> Result<Tensor<4>, ModelError> {
         let ProjectedQkv { query, key, value } = qkv;
-        let valid = visibility.valid;
-        let result = match self {
+        let (planes, theta, mode, budget) = match self {
             Self::Exact { scale } => {
                 let options = AttentionModuleOptions {
                     scale: Some(*scale),
@@ -633,26 +645,30 @@ impl LayerAttention {
             }
             Self::PaperRatio {
                 planes,
-                theta: None,
+                theta,
                 budget,
-            } => paper_ratio_forward(query, key, value, &planes.val(), valid, *budget),
-            Self::PaperRatio {
-                planes,
-                theta: Some(theta),
-                budget,
-            } => learned_paper_ratio_forward(
-                query,
-                key,
-                value,
-                &planes.val(),
-                &theta.val(),
-                valid,
+            } => (
+                planes.val(),
+                theta.as_ref().map(Param::val),
+                RaceMode::PaperRatio,
                 *budget,
             ),
             Self::RepoBucketMean { planes, budget } => {
-                repo_bucket_mean_forward(query, key, value, &planes.val(), valid, *budget)
+                (planes.val(), None, RaceMode::RepoBucketMean, *budget)
             }
         };
+        let readout = theta.as_ref().map_or(
+            ReferenceReadout::Fixed(mode),
+            ReferenceReadout::LearnedPaperRatio,
+        );
+        let result = causal_forward(
+            [query, key, value],
+            &planes,
+            visibility.valid,
+            readout,
+            budget,
+            previous,
+        );
         let CausalOutput {
             context,
             final_mass,

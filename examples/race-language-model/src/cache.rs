@@ -112,7 +112,7 @@ impl fmt::Display for CacheError {
 
 impl Error for CacheError {}
 
-/// Failure to admit a prompt or commit its resulting prefix state.
+/// Failure to admit a prompt or chunk, or commit its resulting prefix state.
 #[derive(Debug)]
 pub enum PrefillError {
     Cache(CacheError),
@@ -151,9 +151,11 @@ impl fmt::Display for PrefillError {
                     "one-shot prefill requires position 0, got {position}"
                 )
             }
-            Self::EmptyPrompt => formatter.write_str("prompt must contain at least one token ID"),
+            Self::EmptyPrompt => {
+                formatter.write_str("cache input must contain at least one token ID")
+            }
             Self::PaddingToken { index } => {
-                write!(formatter, "prompt contains PAD at index {index}")
+                write!(formatter, "cache input contains PAD at index {index}")
             }
             Self::TokenOutsideVocabulary {
                 id,
@@ -161,29 +163,29 @@ impl fmt::Display for PrefillError {
                 vocab_size,
             } => write!(
                 formatter,
-                "prompt token ID {id} at index {index} is outside model vocabulary 0..{vocab_size}"
+                "cache input token ID {id} at index {index} is outside model vocabulary 0..{vocab_size}"
             ),
             Self::Model(error) => error.fmt(formatter),
             Self::InvalidLogits => {
-                formatter.write_str("prefill logits must be FP32 [1,V] on the cache device")
+                formatter.write_str("chunk logits must be FP32 [1,V] on the cache device")
             }
             Self::InvalidSummaryCount { expected, actual } => {
                 write!(
                     formatter,
-                    "prefill returned {actual} layer states, expected {expected}"
+                    "cache update returned {actual} layer states, expected {expected}"
                 )
             }
             Self::InvalidLayerSummary { layer } => {
                 write!(
                     formatter,
-                    "prefill returned incompatible summaries for layer {layer}"
+                    "cache update returned incompatible summaries for layer {layer}"
                 )
             }
             Self::FiniteCheck(error) => {
-                write!(formatter, "cannot read prefill finite check ({error})")
+                write!(formatter, "cannot read cache update finite check ({error})")
             }
             Self::NonfiniteOutput => {
-                formatter.write_str("prefill produced nonfinite logits or summaries")
+                formatter.write_str("cache update produced nonfinite logits or summaries")
             }
         }
     }
@@ -326,7 +328,7 @@ impl VerifiedRaceModel {
         tokens: &[u32],
         bos_policy: BosPolicy,
     ) -> Result<Tensor<2>, PrefillError> {
-        let SpecialIds { bos, pad, .. } = self.0.special_ids;
+        let bos = self.0.special_ids.bos;
         let prepend = bos_policy == BosPolicy::PrependIfMissing && tokens.first() != Some(&bos);
         let length = tokens
             .len()
@@ -340,10 +342,38 @@ impl VerifiedRaceModel {
                 position: span.start,
             });
         }
+        self.run_chunk(session, tokens, span, prepend.then_some(bos))
+    }
+
+    /// Append a nonempty, unpadded chunk at the session's committed absolute position.
+    ///
+    /// Tokens are consumed as supplied. The last row's next-token logits and the new
+    /// committed position include this chunk. Each layer starts from its own stored
+    /// summaries. Rejected chunks leave the position and all summaries intact.
+    pub fn append(
+        &self,
+        session: &mut CacheSession,
+        stamp: &AppendStamp,
+        tokens: &[u32],
+    ) -> Result<Tensor<2>, PrefillError> {
+        let span = self
+            .validate_append(session, stamp, tokens.len())
+            .map_err(PrefillError::Cache)?;
+        self.run_chunk(session, tokens, span, None)
+    }
+
+    fn run_chunk(
+        &self,
+        session: &mut CacheSession,
+        tokens: &[u32],
+        span: Range<usize>,
+        prepend: Option<u32>,
+    ) -> Result<Tensor<2>, PrefillError> {
         if span.is_empty() {
             return Err(PrefillError::EmptyPrompt);
         }
         let vocab_size = self.run_config().model.vocab_size;
+        let pad = self.0.special_ids.pad;
         for (index, &id) in tokens.iter().enumerate() {
             if id as usize >= vocab_size {
                 return Err(PrefillError::TokenOutsideVocabulary {
@@ -358,32 +388,34 @@ impl VerifiedRaceModel {
         }
 
         let ids: Vec<i64> = prepend
-            .then_some(bos)
             .into_iter()
             .chain(tokens.iter().copied())
             .map(i64::from)
             .collect();
         let device = self.device();
-        let input =
-            Tensor::<2, Int>::from_data(TensorData::new(ids, [1, length]), (&device, DType::I64));
+        let input = Tensor::<2, Int>::from_data(
+            TensorData::new(ids, [1, span.len()]),
+            (&device, DType::I64),
+        );
+        let previous = (span.start != 0).then_some(session.summaries());
         let mut staged = Vec::with_capacity(self.layout().layers);
         let logits = self
             .0
             .decoder
-            .prefill_prompt(input, |mass, weighted_values| {
+            .infer_chunk(input, span.start, previous, |mass, weighted_values| {
                 staged.push(LayerSummary {
                     mass,
                     weighted_values,
                 });
             })
             .map_err(|error| PrefillError::Model(Box::new(error)))?;
-        self.check_prefill_outputs(&logits, &staged, &device)?;
+        self.check_chunk_outputs(&logits, &staged, &device)?;
         session.layers = staged;
         session.position = span.end;
         Ok(logits)
     }
 
-    fn check_prefill_outputs(
+    fn check_chunk_outputs(
         &self,
         logits: &Tensor<2>,
         staged: &[LayerSummary],
@@ -606,6 +638,14 @@ mod tests {
     }
 
     fn fixture_decoder(attention: AttentionConfig, max_positions: usize) -> Decoder {
+        let config = fixture_config(attention, max_positions);
+        let device = Device::flex();
+        #[cfg(feature = "autodiff")]
+        let device = device.autodiff();
+        Decoder::init(&config, &device, 46, 91).unwrap()
+    }
+
+    fn fixture_config(attention: AttentionConfig, max_positions: usize) -> RunConfig {
         let mut config = RunConfig {
             attention,
             ..RunConfig::default()
@@ -620,10 +660,7 @@ mod tests {
         if matches!(attention, AttentionConfig::Exact {}) {
             config.execution.reference_budget_bytes = None;
         }
-        let device = Device::flex();
-        #[cfg(feature = "autodiff")]
-        let device = device.autodiff();
-        Decoder::init(&config, &device, 46, 91).unwrap()
+        config
     }
 
     fn assert_summary_value<const RANK: usize>(tensor: &Tensor<RANK>, expected: f32) {
@@ -1085,8 +1122,221 @@ mod tests {
         bad_states[1].weighted_values =
             Tensor::full([1, 2, 8, 2], f32::INFINITY, (&device, DType::F32));
         assert!(matches!(
-            model.check_prefill_outputs(&finite_logits, &bad_states, &device),
+            model.check_chunk_outputs(&finite_logits, &bad_states, &device),
             Err(PrefillError::NonfiniteOutput)
         ));
+    }
+
+    fn max_abs_difference(actual: &[f32], expected: &[f32]) -> f32 {
+        assert_eq!(actual.len(), expected.len());
+        actual
+            .iter()
+            .zip(expected)
+            .map(|(a, b)| (a - b).abs())
+            .fold(0.0, f32::max)
+    }
+
+    #[test]
+    fn chunked_append_matches_every_one_shot_boundary_at_absolute_positions() {
+        struct SetTheta;
+        impl ModuleMapper for SetTheta {
+            fn map_float<const D: usize>(&mut self, param: Param<Tensor<D>>) -> Param<Tensor<D>> {
+                if param.lazy_shape().as_slice() == [1] {
+                    return param.map(|weight| {
+                        Tensor::full(weight.shape(), 1.25, (&weight.device(), DType::F32))
+                    });
+                }
+                param
+            }
+        }
+
+        let scratch = Scratch::create();
+        let prompt = [14u32, 29, 8, 41, 5, 16];
+        for (index, attention) in [FIXED, LEARNED, REPO].into_iter().enumerate() {
+            let path = scratch.0.join(index.to_string());
+            let source = fixture_decoder(attention, 8).map(&mut SetTheta);
+            save_model_bundle(&path, &source, TOKENIZER).unwrap();
+            let model = VerifiedRaceModel::load(&path).unwrap();
+            let mut chunked = model.open_session(SessionId(1)).unwrap();
+            let mut maxima = [0.0f32; 3];
+            for boundary in [2, 5, 6] {
+                let start = chunked.position();
+                let tokens = &prompt[start..boundary];
+                let mut wrong_offset = Vec::new();
+                if start == 2 {
+                    let ids: Vec<i64> = tokens.iter().copied().map(i64::from).collect();
+                    let device = model.device();
+                    let input = Tensor::from_data(
+                        TensorData::new(ids, [1, tokens.len()]),
+                        (&device, DType::I64),
+                    );
+                    // Keep the correct committed states but deliberately rotate the chunk from zero.
+                    model
+                        .0
+                        .decoder
+                        .infer_chunk(input, 0, Some(chunked.summaries()), |_, weighted| {
+                            wrong_offset.push(fp32(&weighted));
+                        })
+                        .unwrap();
+                }
+
+                let stamp = chunked.stamp();
+                let actual = model.append(&mut chunked, &stamp, tokens).unwrap();
+                assert_eq!(actual.dims(), [1, 64]);
+                assert_eq!(chunked.position(), boundary);
+                assert_eq!(model.layout().logical_bytes, 384);
+                let mut one_shot = model.open_session(SessionId(2)).unwrap();
+                let stamp = one_shot.stamp();
+                let expected = model
+                    .prefill(
+                        &mut one_shot,
+                        &stamp,
+                        &prompt[..boundary],
+                        BosPolicy::AsProvided,
+                    )
+                    .unwrap();
+                maxima[0] = maxima[0].max(max_abs_difference(&fp32(&actual), &fp32(&expected)));
+                let actual = states(&chunked);
+                let expected = states(&one_shot);
+                assert_eq!(actual.len(), expected.len());
+                assert_eq!(actual.len(), 2);
+                for ((mass, weighted), (expected_mass, expected_weighted)) in
+                    actual.iter().zip(&expected)
+                {
+                    maxima[1] = maxima[1].max(max_abs_difference(mass, expected_mass));
+                    maxima[2] = maxima[2].max(max_abs_difference(weighted, expected_weighted));
+                }
+                if start == 2 {
+                    let delta = max_abs_difference(&wrong_offset[1], &expected[1].1);
+                    assert!(
+                        delta > 1e-3,
+                        "layer 2 must distinguish a reset RoPE offset ({delta})"
+                    );
+                }
+            }
+            // Chunk scans group FP32 additions differently from a single full-prefix scan.
+            eprintln!("{attention:?} append max absolute errors (logits, A, U) {maxima:?}");
+            assert!(maxima.iter().all(|&error| error <= 2e-5));
+        }
+    }
+
+    #[test]
+    fn rejected_nonzero_appends_preserve_state_and_can_retry_within_budget() {
+        use crate::race::{
+            RaceMode, ReferenceInputError, checked_append_dimensions, checked_reference_dimensions,
+        };
+
+        let scratch = Scratch::create();
+        let path = scratch.0.join("budget");
+        let normal = checked_reference_dimensions(
+            [1, 2, 10, 2],
+            [2, 2, 2],
+            Some(RaceMode::PaperRatio),
+            false,
+            usize::MAX,
+        )
+        .unwrap();
+        assert_eq!(normal.estimated_bytes, 14_424);
+        let carried = checked_append_dimensions(
+            [1, 2, 9, 2],
+            [2, 2, 2],
+            RaceMode::PaperRatio,
+            false,
+            usize::MAX,
+        )
+        .unwrap();
+        assert_eq!(carried.estimated_bytes, 14_736);
+        let mut config = fixture_config(FIXED, 10);
+        config.execution.reference_budget_bytes = Some(normal.estimated_bytes);
+        let source = Decoder::init(&config, &Device::flex(), 46, 91).unwrap();
+        save_model_bundle(&path, &source, TOKENIZER).unwrap();
+        let model = VerifiedRaceModel::load(&path).unwrap();
+        let mut session = model.open_session(SessionId(1)).unwrap();
+        let initial = session.stamp();
+        model
+            .prefill(&mut session, &initial, &[1], BosPolicy::AsProvided)
+            .unwrap();
+        let stamp = session.stamp();
+        let committed = states(&session);
+        assert!(matches!(
+            model.append(&mut session, &initial, &[3]),
+            Err(PrefillError::Cache(CacheError::StalePosition))
+        ));
+        assert!(matches!(
+            model.append(&mut session, &stamp, &[]),
+            Err(PrefillError::EmptyPrompt)
+        ));
+        assert!(matches!(
+            model.append(&mut session, &stamp, &[3, 0]),
+            Err(PrefillError::PaddingToken { index: 1 })
+        ));
+        assert!(matches!(
+            model.append(&mut session, &stamp, &[3, 64]),
+            Err(PrefillError::TokenOutsideVocabulary {
+                id: 64,
+                index: 1,
+                ..
+            })
+        ));
+        assert!(matches!(
+            model.append(&mut session, &stamp, &[3; 10]),
+            Err(PrefillError::Cache(CacheError::PositionLimit {
+                end: 11,
+                limit: 10
+            }))
+        ));
+        let Err(PrefillError::Model(error)) = model.append(&mut session, &stamp, &[3; 9]) else {
+            panic!("expected the carried-summary logical budget to reject the nine-token chunk");
+        };
+        assert!(matches!(
+            *error,
+            ModelError::Reference(ReferenceInputError::BudgetExceeded {
+                estimated_bytes: 14_736,
+                budget_bytes: 14_424
+            })
+        ));
+        assert_eq!(session.position(), 1);
+        assert_eq!(states(&session), committed);
+        model.append(&mut session, &stamp, &[3; 8]).unwrap();
+        let stamp = session.stamp();
+        model.append(&mut session, &stamp, &[3]).unwrap();
+        assert_eq!(session.position(), 10);
+    }
+
+    #[test]
+    fn nonfinite_append_keeps_committed_prefix_and_stamp() {
+        struct PoisonToken;
+        impl ModuleMapper for PoisonToken {
+            fn map_float<const D: usize>(&mut self, param: Param<Tensor<D>>) -> Param<Tensor<D>> {
+                if param.lazy_shape().as_slice() == [64, 4] {
+                    return param.map(|weight| {
+                        let poison = Tensor::full([1, 4], f32::NAN, (&weight.device(), DType::F32));
+                        weight.slice_assign([63..64, 0..4], poison)
+                    });
+                }
+                param
+            }
+        }
+
+        let scratch = Scratch::create();
+        let path = scratch.0.join("poisoned-token");
+        let source = fixture_decoder(FIXED, 8).map(&mut PoisonToken);
+        save_model_bundle(&path, &source, TOKENIZER).unwrap();
+        let model = VerifiedRaceModel::load(&path).unwrap();
+        let mut session = model.open_session(SessionId(1)).unwrap();
+        let stamp = session.stamp();
+        model
+            .prefill(&mut session, &stamp, &[1, 3], BosPolicy::AsProvided)
+            .unwrap();
+        let stamp = session.stamp();
+        let committed = states(&session);
+        assert!(matches!(
+            model.append(&mut session, &stamp, &[4, 63]),
+            Err(PrefillError::NonfiniteOutput)
+        ));
+        assert_eq!(session.position(), 2);
+        assert_eq!(states(&session), committed);
+        model.append(&mut session, &stamp, &[4, 5]).unwrap();
+        assert_eq!(session.position(), 4);
     }
 }
