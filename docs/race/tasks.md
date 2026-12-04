@@ -108,6 +108,12 @@ cargo +stable run --release --locked -p race-language-model --features flex,auto
 
 **RACEW039** records the two blockers for **RACEH04**. The environment exposes no GPU. The RACE and Exact cached inference routes also require GPU parity before running the comparison. Phase I model-quality evaluation can proceed on Flex CPU. [Hardware qualification](evidence/RACEH04/HARDWARE.yaml)
 
+## Phase I
+
+**RACEW040** covers **RACEI01**, the matched Exact and PaperRatio quality comparison. The protocol fixes two seed sets and all training settings before scoring. It measures all-target held-out perplexity and associative retrieval, including value swaps that expose answers based on shortcuts. [Quality protocol](race_feasabilty.md#matched-synthetic-quality-protocol)
+
+The eight Flex runs each used 128 updates and 65,536 training targets. Test perplexity ranged from 4.2927 to 4.3609 for Exact and 4.2751 to 4.3939 for PaperRatio. Across all settings and contexts, one of 1,024 original-and-swap pairs was answered correctly in both versions. RACEI02 checks performance crossover and fit under measured CPU configurations. [Quality results](evidence/RACEI01/FLEX_QUALITY.yaml)
+
 ## Keep the plan and trackers aligned
 
 | When | Update |

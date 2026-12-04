@@ -1,0 +1,28 @@
+schema_version: 1
+requirement_id: RACEI01
+stage: I1
+argv:
+- bash
+- -euc
+- 'cargo +stable build --release --offline --locked -p race-language-model --features
+  flex,autodiff --bin race-language-model --example race-quality-eval
+
+  python3 -B race/scripts/race-i01-quality.py --binary target/release/race-language-model
+  --evaluator target/release/examples/race-quality-eval --output target/race-i01-quality
+  --summary target/race-i01-quality/summary.yaml'
+cwd: .
+started: '2026-12-04T20:53:17.356082+00:00'
+duration_seconds: 20.373
+candidate:
+  revision: e6bb0b153bcb30a0a897f70fc7e132b83fd56d30
+  fingerprint: 90f555233f605522032cc67b5f1e3f68a1861e18a3c0515212ef3970fb0d6798
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI01/RACEI01-I1-f6e3841d0023.log
+log_sha256: a52dfee07b2fe23a02df15ce5584c9b5025f3d496e64a59900b881e5a87a4327

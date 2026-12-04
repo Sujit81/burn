@@ -739,3 +739,20 @@ decisions:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI01, rel: related}
       - {file: DEFECTS.yaml, id: RACEDEF054, rel: related}
       - {file: WORK_LOG.yaml, id: RACEW039, rel: related}
+  - id: RACEDEC042
+    status: Accepted
+    level: Routine
+    title: Fix the matched synthetic quality protocol before scoring
+    decision: Compare Flex FP32 Exact with PaperRatio P2/L2 fixed, P3/L3 fixed and P3/L3 learned. Run all four settings with seed tuples for data order, common weights and planes of (29, 42, 99) and (113, 71, 163). Use 160 source documents, 64 training targets per window, eight epochs, batch size eight, default AdamW at 0.003 and eight warmup updates.
+    rationale: Matched controls isolate this workload's sensitivity to the sketch settings and learned scale. The published dataset and prompt generators fix the split, independently generate held-out associative queries, and preserve control over the targeted value through paired swaps.
+    alternatives:
+      - Use the earlier 11-target validation fixture as the quality result.
+      - Select a favorable seed or tune the training budget after viewing held-out retrieval.
+    consequences: Report all validation and test perplexities, whole-vocabulary and four-candidate retrieval scores, and swap-pair outcomes at 32, 64, 128 and 256 tokens. Label 128 and 256 as length extrapolation and scope conclusions to this synthetic model, dataset and optimizer budget.
+    sources:
+      - race_feasabilty.md#8-data-model-forward-and-training-work-packages
+      - evidence/RACEC06/RACEC06-I1-972e3023ec39.yaml
+      - evidence/RACEI01/FLEX_QUALITY.yaml
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI01, rel: governs}
+      - {file: WORK_LOG.yaml, id: RACEW040, rel: related}

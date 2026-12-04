@@ -1859,18 +1859,47 @@ phases:
         requirement: Matched model quality evaluation
         acceptance_evidence_required: Compare exact and RACE under the same token budget, seeds and data. Report
           perplexity and long-context retrieval with the sketch settings.
-        status: Planned
+        status: Verified
         sources:
           - race_feasabilty.md#12-delivery-sequence-evidence-and-gono-go-points
+          - race_feasabilty.md#matched-synthetic-quality-protocol
         refs:
+          - {file: WORK_LOG.yaml, id: RACEW040, rel: related}
+          - {file: DECISIONS.yaml, id: RACEDEC042, rel: related}
           - file: IMPLEMENTATION_TRACKER.yaml
             id: RACEC06
             rel: depends_on
           - file: IMPLEMENTATION_TRACKER.yaml
             id: RACED02
             rel: depends_on
-        implementation: []
-        verification: []
+        implementation:
+          - ref: race/scripts/race-i01-quality.py
+            summary: Deterministic matched run driver with verified corpus, recorded epoch order and paired retrieval metrics.
+          - ref: examples/race-language-model/examples/race-quality-eval.rs
+            summary: Token-weighted validation and test scoring of a verified export.
+          - ref: examples/race-language-model/Cargo.toml
+            summary: Flex example target for held-out scoring.
+        verification:
+          - ref: docs/race/evidence/RACEI01/RACEI01-U1-a690fc74db76.yaml
+            command: Command recorded in U1 receipt
+            result: Passed
+            scope: 105 release Flex/autodiff library tests passed, including common initialization across attention modes and
+              token-weighted held-out regrouping.
+          - ref: docs/race/evidence/RACEI01/RACEI01-Q1-e57d3645a7b6.yaml
+            command: Release strict Clippy, Rust formatting, Python driver parsing and whitespace checks.
+            result: Passed
+          - ref: docs/race/evidence/RACEI01/RACEI01-I1-f6e3841d0023.yaml
+            command: Build both release executables and run the standard eight-cell Flex quality workload.
+            result: Passed
+            scope: Every cell matched 128 AdamW updates and 65,536 supervised targets. The release driver verified held-out partitions and paired retrieval on fresh exports.
+          - ref: evidence/RACEI01/FLEX_QUALITY.yaml
+            command: Compare token-weighted perplexity and paired retrieval at 32, 64, 128 and 256 tokens for each trained configuration.
+            result: Passed
+            scope: Independently recomputed all eight cells and replayed six original or swapped prompts with all 384 logit values identical. One model answered both versions of one pair at 64 tokens.
+          - ref: WORK_LOG.yaml
+            command: python3 -B docs/race/workflow.py gate RACEI01
+            result: Passed
+            scope: Independent review and closure gate.
       - id: RACEI02
         requirement: Crossover and fit limits
         acceptance_evidence_required: Publish supported shapes, throughput and peak memory with failure cutoffs.

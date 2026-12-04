@@ -30,6 +30,11 @@ name = "race-train-bench"
 path = "examples/race-train-bench.rs"
 required-features = ["native-flex", "autodiff"]
 
+[[example]]
+name = "race-quality-eval"
+path = "examples/race-quality-eval.rs"
+required-features = ["flex"]
+
 [dependencies]
 axum = { workspace = true, optional = true }
 burn = { workspace = true, features = ["std"] }

@@ -4391,3 +4391,109 @@ cards:
               reviewed_fingerprint: d72429e576f7e9932890519d091f8e90c1006338f14f18f892215d7cc47e1599
               evidence_sha256: 307ecee8f9dd4d4ff73440839032665d7622dfe42d49214cc324a60726dc6f9d
               verdict: Approved the blocker documentation and confirmed GPU acceptance remains blocked.
+  - id: RACEW040
+    requirement_id: RACEI01
+    owner: main
+    base_revision: e6bb0b153bcb30a0a897f70fc7e132b83fd56d30
+    brief:
+      goal: Measure held-out perplexity and associative retrieval across matched Exact and PaperRatio training budgets on
+        Flex CPU.
+      context: dev/01_race at e6bb0b153. Brief refreshed from current sources.
+      inputs:
+        - docs/race/race_feasabilty.md#8-data-model-forward-and-training-work-packages
+        - docs/race/race_feasabilty.md#12-delivery-sequence-evidence-and-gono-go-points
+        - docs/race/evidence/RACEC06/RACEC06-I1-972e3023ec39.yaml
+        - examples/race-language-model/src/model.rs
+        - examples/race-language-model/src/training.rs
+        - examples/race-language-model/src/data.rs
+        - examples/race-language-model/src/evaluation.rs
+        - examples/race-language-model/src/inference.rs
+        - race/scripts/race-c06-matched-smoke.py
+      scope:
+        - examples/race-language-model/Cargo.toml
+        - examples/race-language-model/examples/race-quality-eval.rs
+        - race/scripts/race-i01-quality.py
+        - docs/race/evidence/RACEI01/
+      acceptance: Match common decoder geometry, seeds, prepared shards and verified epoch order, updates, AdamW and supervised
+        targets. Report token-weighted held-out perplexity plus retrieval from 32 through 256 tokens for Exact and three
+        PaperRatio settings across two seeds.
+      constraints: Use Burn Flex FP32 and all four effective CPU workers. Release offline locked only. Freeze the protocol
+        before measurement and publish all seeds and cells, including low scores. Keep synthetic scope and GPU qualification
+        separate.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI01
+        rel: related
+      - file: STATE.yaml
+        id: RACEST123
+        rel: related
+      - {file: DECISIONS.yaml, id: RACEDEC042, rel: related}
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-05'
+            summary: Implemented the pinned matched protocol driver and reviewed verified held-out evaluator. Quick release smoke
+              passed all four settings and checked corpus, actual workloads, fresh exports, prepared shards and paired probes.
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Release strict Clippy for the Flex/autodiff package and all targets, Rust formatting, Python driver parsing
+              and whitespace.
+            receipt: docs/race/evidence/RACEI01/RACEI01-Q1-e57d3645a7b6.yaml
+          - stage: U1
+            result: Passed
+            actor: runner
+            date: '2026-12-05'
+            summary: Release Flex/autodiff full package unit suite passed 105 library tests. No failures in binary or docs.
+            receipt: docs/race/evidence/RACEI01/RACEI01-U1-a690fc74db76.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Fresh release training and evaluation for eight matched cells. Verified exports, corpus/shard identities, token
+              budgets, optimizer update order and oracle-checked paired retrieval workloads.
+            receipt: docs/race/evidence/RACEI01/RACEI01-I1-f6e3841d0023.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-05'
+            summary: Independently checked the pinned protocol and all eight report groups. Recomputed all 2,048 prompt scores,
+              held-out perplexity, training permutations and digests. Six released prompt replays matched all 384 FP32 logits bitwise
+              and corpus regrouping preserved counts and scores.
+            fingerprint: 90f555233f605522032cc67b5f1e3f68a1861e18a3c0515212ef3970fb0d6798
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: RV2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Closed after independent review and acceptance checks.
+            fingerprint: 90f555233f605522032cc67b5f1e3f68a1861e18a3c0515212ef3970fb0d6798

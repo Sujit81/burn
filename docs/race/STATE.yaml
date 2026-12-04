@@ -23,14 +23,14 @@ refs:
 current:
   branch: dev/01_race
   baseline_revision: 656169cb1
-  phase: H
+  phase: I
   status: Active
   refs:
     - file: STATE.yaml
-      id: RACEST122
+      id: RACEST125
       rel: head
     - file: IMPLEMENTATION_TRACKER.yaml
-      id: RACEI01
+      id: RACEI02
       rel: next
 trail:
   - id: RACEST001
@@ -1771,3 +1771,47 @@ trail:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH04, rel: records}
       - {file: DECISIONS.yaml, id: RACEDEC041, rel: related}
       - {file: DEFECTS.yaml, id: RACEDEF054, rel: related}
+  - id: RACEST123
+    date: '2026-12-05'
+    status: Active
+    summary: Opened RACEW040 for Matched Flex model quality on the sequential branch.
+    changes:
+      - requirement_id: RACEI01
+        status: In progress
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW040
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI01
+        rel: records
+      - {file: DECISIONS.yaml, id: RACEDEC042, rel: related}
+  - id: RACEST124
+    date: '2026-12-05'
+    status: Active
+    summary: Implemented RACEI01 and recorded its artifacts.
+    changes:
+      - requirement_id: RACEI01
+        status: Implemented
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW040
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI01
+        rel: records
+  - id: RACEST125
+    date: '2026-12-05'
+    status: Active
+    summary: Verified the matched eight-run Flex quality comparison. All models scored zero paired retrieval successes at 128 and 256 tokens. RACEI02 is next.
+    changes:
+      - requirement_id: RACEI01
+        status: Verified
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW040
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI01
+        rel: records
+      - {file: DECISIONS.yaml, id: RACEDEC042, rel: related}

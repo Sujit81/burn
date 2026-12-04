@@ -1,0 +1,1428 @@
+schema_version: 1
+protocol:
+  scope: standard
+  backend: flex
+  dtype: f32
+  training_path: composed reference RACE and Exact through the published epoch runner
+  model:
+    width: 32
+    heads: 2
+    kv_heads: 2
+    head_dim: 16
+    layers: 2
+    ffn_width: 64
+    vocab_size: 64
+    max_positions: 256
+    rotary_dim: 16
+    rotary_base: 10000
+  epochs: 8
+  batch_size: 8
+  window_targets: 64
+  accumulation_steps: 1
+  optimizer: adamw_default
+  learning_rate: 0.003
+  warmup_updates: 8
+  corpus_documents: 160
+  split_seed: 17
+  corpus_seed: 260401
+  probe_seed: 260402
+  seeds:
+  - name: seed-a
+    data_seed: 29
+    weight_seed: 42
+    plane_seed: 99
+  - name: seed-b
+    data_seed: 113
+    weight_seed: 71
+    plane_seed: 163
+  corpus_grammar: '63 text tokens per document: four shuffled key K value V facts in the first 46 tokens
+    and four shuffled query K V answers in the final 17, with predictable neutral runs of four where facts
+    and queries leave space. BOS and EOS produce one 64-target window. No mapping is reused across corpus
+    documents or probe variants.'
+  retrieval_grammar: BOS, four keys with distinct randomized values and jittered fact positions, neutral
+    filler, then query K. There is no previous query or answer echo. Probe length includes BOS. Lag is
+    the distance from the mapped value to the final queried key. Separate lengths use separate synthetic
+    examples.
+  retrieval_scores: Full top-1 is last-row argmax across 64 IDs. Observed top-1 restricts to four values
+    supplied in the prompt. Both use lower ID for ties. Followed swap means the original and counterfactual
+    predictions exchange the two swapped values in either direction, so it includes switches in the wrong
+    direction. Both correct requires the correct target in both prompts.
+  retrieval_uniform_chance:
+    full: 0.015625
+    observed: 0.25
+  shortcut_scores: First and last select the first or last factual value. All four observed values occur
+    once, so an observed frequency rule with lower-ID tie breaking is the lowest-ID rule. Best constant
+    ID uses the empirical target distribution.
+  limitations:
+  - This is a small, synthetic Flex FP32 comparison. It does not establish a quality threshold, generalization
+    to natural language, or an accelerator result.
+  - Whole-corpus token-weighted perplexity scores filler and grammar as well as factual answers. Neutral
+    filler accounts for 35 of 64 supervised targets per document, including locally predictable repeated
+    tokens.
+  - Lengths 128 and 256 extrapolate beyond the 64 training inputs. Per-length rates are descriptive for
+    different prompts and two matched seed cohorts, not a controlled per-prompt length trend.
+execution:
+  workers:
+    CARGO_BUILD_JOBS: '4'
+    RAYON_NUM_THREADS: '4'
+    OMP_NUM_THREADS: '4'
+  host: Linux-6.18.64-x86_64-with-glibc2.41
+  python: 3.12.14
+  cli_sha256: aa9e9dac5d5de235d01ecc11db228b01742ed6200a91996f27f9d5faa1d9c0a0
+  evaluator_sha256: 06d1b139921cfd4f51a2a82adcaaca713cc945491d88537c82a278b1c87cf87d
+  driver_sha256: 4c772d58f79a78e13867958b51fd3e0483baa2267edd45f01ebde3417fb04690
+dataset:
+  source_sha256: d5d75fe0aa11d0f329cc57ae71478eac63b2d62512064ec8c2fe470d7ff08c4a
+  tokenizer_sha256: 36e964dea87ecbc7ffc0e94098e87581eb1d7068278260fe182330290ad7c61b
+  manifest_sha256: af59f5c9d659db50bf200e388b98764bee0fe2b57fcbc83920df71c29273d6a6
+  splits:
+    train:
+      documents: 128
+      windows: 128
+      targets: 8192
+      sha256: 98105ffca7141ab255e46ecb44966ce119eefbe1007ca891e92c0030a9ad7329
+    validation:
+      documents: 16
+      windows: 16
+      targets: 1024
+      sha256: 61bd5f14c691798fdff83f61ee016087c3f0af68fb735d3c63ed56b89170dfc7
+    test:
+      documents: 16
+      windows: 16
+      targets: 1024
+      sha256: ac6877b6558a6e80325eb312f2c455740d9f9b7fdceb812617afe6cb3cea1c51
+probes:
+  sha256: bc23d117dbf2a4d19b7b9b0be88683560720715ed8fcb59a0c49d2e91f51eaf1
+  by_length:
+    32:
+      pairs: 32
+      target_key_counts:
+        15: 8
+        16: 8
+        17: 8
+        18: 8
+      target_band_counts:
+        0: 8
+        1: 8
+        2: 8
+        3: 8
+      target_value_counts:
+        3: 4
+        4: 4
+        5: 4
+        6: 4
+        7: 4
+        8: 4
+        9: 4
+        10: 4
+      counterfactual_target_counts:
+        3: 6
+        4: 6
+        5: 3
+        6: 7
+        7: 2
+        8: 4
+        9: 2
+        10: 2
+      lag_tokens:
+        min: 2
+        median: 14.5
+        max: 26
+      original_shortcuts:
+        first_fact_accuracy: 0.25
+        last_fact_accuracy: 0.25
+        lowest_id_observed_accuracy: 0.28125
+        best_constant_id_accuracy: 0.125
+    64:
+      pairs: 32
+      target_key_counts:
+        15: 8
+        16: 8
+        17: 8
+        18: 8
+      target_band_counts:
+        0: 8
+        1: 8
+        2: 8
+        3: 8
+      target_value_counts:
+        3: 4
+        4: 4
+        5: 4
+        6: 4
+        7: 4
+        8: 4
+        9: 4
+        10: 4
+      counterfactual_target_counts:
+        3: 2
+        4: 3
+        5: 3
+        6: 1
+        7: 5
+        8: 5
+        9: 7
+        10: 6
+      lag_tokens:
+        min: 2
+        median: 31.0
+        max: 59
+      original_shortcuts:
+        first_fact_accuracy: 0.25
+        last_fact_accuracy: 0.25
+        lowest_id_observed_accuracy: 0.1875
+        best_constant_id_accuracy: 0.125
+    128:
+      pairs: 32
+      target_key_counts:
+        15: 8
+        16: 8
+        17: 8
+        18: 8
+      target_band_counts:
+        0: 8
+        1: 8
+        2: 8
+        3: 8
+      target_value_counts:
+        3: 4
+        4: 4
+        5: 4
+        6: 4
+        7: 4
+        8: 4
+        9: 4
+        10: 4
+      counterfactual_target_counts:
+        3: 1
+        4: 2
+        5: 8
+        6: 3
+        7: 2
+        8: 3
+        9: 6
+        10: 7
+      lag_tokens:
+        min: 4
+        median: 64.0
+        max: 122
+      original_shortcuts:
+        first_fact_accuracy: 0.25
+        last_fact_accuracy: 0.25
+        lowest_id_observed_accuracy: 0.25
+        best_constant_id_accuracy: 0.125
+    256:
+      pairs: 32
+      target_key_counts:
+        15: 8
+        16: 8
+        17: 8
+        18: 8
+      target_band_counts:
+        0: 8
+        1: 8
+        2: 8
+        3: 8
+      target_value_counts:
+        3: 4
+        4: 4
+        5: 4
+        6: 4
+        7: 4
+        8: 4
+        9: 4
+        10: 4
+      counterfactual_target_counts:
+        3: 1
+        4: 5
+        5: 8
+        6: 4
+        7: 7
+        8: 1
+        9: 3
+        10: 3
+      lag_tokens:
+        min: 10
+        median: 129.0
+        max: 251
+      original_shortcuts:
+        first_fact_accuracy: 0.25
+        last_fact_accuracy: 0.25
+        lowest_id_observed_accuracy: 0.1875
+        best_constant_id_accuracy: 0.125
+matched_workloads:
+  seed-a:
+    progress:
+      schema_version: 1
+      manifest_sha256: af59f5c9d659db50bf200e388b98764bee0fe2b57fcbc83920df71c29273d6a6
+      tokenizer_sha256: 36e964dea87ecbc7ffc0e94098e87581eb1d7068278260fe182330290ad7c61b
+      window_width: 64
+      completed_epochs: 8
+      optimizer_steps: 128
+      trained_windows: 1024
+      trained_input_count: 65536
+      trained_supervised_count: 65536
+      trained_microbatches: 128
+      schedule_step: 128
+      optimizer_config:
+        amsgrad: false
+        beta_1: 0.9
+        beta_2: 0.999
+        cautious_weight_decay: false
+        epsilon: 1.0e-05
+        grad_clipping: null
+        weight_decay: 0.0001
+      options:
+        step:
+          batch_size: 8
+          learning_rate: 0.003
+          data_seed: 29
+          weight_seed: 42
+          plane_seed: 99
+        accumulation_steps: 1
+        warmup_updates: 8
+    step_order_sha256: fe7676806a5da7119fd854c35b607ac493900566cb5f42ad89fc342d8ae1ff34
+    learning_rate_schedule_sha256: db0a1293c1eda82d2df0d642192d2ce971fd6d9175105c8b31111c565cf1ea32
+  seed-b:
+    progress:
+      schema_version: 1
+      manifest_sha256: af59f5c9d659db50bf200e388b98764bee0fe2b57fcbc83920df71c29273d6a6
+      tokenizer_sha256: 36e964dea87ecbc7ffc0e94098e87581eb1d7068278260fe182330290ad7c61b
+      window_width: 64
+      completed_epochs: 8
+      optimizer_steps: 128
+      trained_windows: 1024
+      trained_input_count: 65536
+      trained_supervised_count: 65536
+      trained_microbatches: 128
+      schedule_step: 128
+      optimizer_config:
+        amsgrad: false
+        beta_1: 0.9
+        beta_2: 0.999
+        cautious_weight_decay: false
+        epsilon: 1.0e-05
+        grad_clipping: null
+        weight_decay: 0.0001
+      options:
+        step:
+          batch_size: 8
+          learning_rate: 0.003
+          data_seed: 113
+          weight_seed: 71
+          plane_seed: 163
+        accumulation_steps: 1
+        warmup_updates: 8
+    step_order_sha256: f7700a0d9bda567ea9d54050827c00c34099d10125de67fe8fb334425f6d215a
+    learning_rate_schedule_sha256: db0a1293c1eda82d2df0d642192d2ce971fd6d9175105c8b31111c565cf1ea32
+runs:
+- seed: seed-a
+  variant: exact
+  attention:
+    mode: exact
+  held_out:
+    validation:
+      accuracy: 0.5
+      batch_count: 2
+      correct_count: 512
+      mean_nll: 1.478210687637329
+      nll_sum: 1513.687744140625
+      perplexity: 4.385092357023406
+      supervised_count: 1024
+    test:
+      accuracy: 0.494140625
+      batch_count: 2
+      correct_count: 506
+      mean_nll: 1.472669005393982
+      nll_sum: 1508.0130615234375
+      perplexity: 4.360858777988592
+      supervised_count: 1024
+  retrieval:
+    32:
+      pairs: 32
+      full:
+        top1_correct: 0
+        top1_accuracy: 0.0
+        mean_target_nll: 6.412891777115996
+        counterfactual_top1_correct: 0
+        counterfactual_top1_accuracy: 0.0
+        counterfactual_mean_target_nll: 6.463605914273825
+        both_correct: 0
+        both_correct_rate: 0.0
+        followed_swap: 0
+        followed_swap_rate: 0.0
+        prediction_changed: 0
+      observed:
+        top1_correct: 8
+        top1_accuracy: 0.25
+        mean_target_nll: 1.3606210063613289
+        counterfactual_top1_correct: 5
+        counterfactual_top1_accuracy: 0.15625
+        counterfactual_mean_target_nll: 1.4187667082595132
+        both_correct: 0
+        both_correct_rate: 0.0
+        followed_swap: 0
+        followed_swap_rate: 0.0
+        prediction_changed: 1
+    64:
+      pairs: 32
+      full:
+        top1_correct: 4
+        top1_accuracy: 0.125
+        mean_target_nll: 2.142645702407262
+        counterfactual_top1_correct: 4
+        counterfactual_top1_accuracy: 0.125
+        counterfactual_mean_target_nll: 2.0766725648182507
+        both_correct: 0
+        both_correct_rate: 0.0
+        followed_swap: 0
+        followed_swap_rate: 0.0
+        prediction_changed: 0
+      observed:
+        top1_correct: 9
+        top1_accuracy: 0.28125
+        mean_target_nll: 1.4210575696790013
+        counterfactual_top1_correct: 5
+        counterfactual_top1_accuracy: 0.15625
+        counterfactual_mean_target_nll: 1.355133108595641
+        both_correct: 0
+        both_correct_rate: 0.0
+        followed_swap: 0
+        followed_swap_rate: 0.0
+        prediction_changed: 0
+    128:
+      pairs: 32
+      full:
+        top1_correct: 4
+        top1_accuracy: 0.125
+        mean_target_nll: 2.120945620856805
+        counterfactual_top1_correct: 4
+        counterfactual_top1_accuracy: 0.125
+        counterfactual_mean_target_nll: 2.113310018290054
+        both_correct: 0
+        both_correct_rate: 0.0
+        followed_swap: 0
+        followed_swap_rate: 0.0
+        prediction_changed: 0
+      observed:
+        top1_correct: 11
+        top1_accuracy: 0.34375
+        mean_target_nll: 1.3927070966628123
+        counterfactual_top1_correct: 9
+        counterfactual_top1_accuracy: 0.28125
+        counterfactual_mean_target_nll: 1.3850786725217004
+        both_correct: 0
+        both_correct_rate: 0.0
+        followed_swap: 0
+        followed_swap_rate: 0.0
+        prediction_changed: 0
+    256:
+      pairs: 32
+      full:
+        top1_correct: 1
+        top1_accuracy: 0.03125
+        mean_target_nll: 2.834981018840467
+        counterfactual_top1_correct: 2
+        counterfactual_top1_accuracy: 0.0625
+        counterfactual_mean_target_nll: 2.905864716016999
+        both_correct: 0
+        both_correct_rate: 0.0
+        followed_swap: 0
+        followed_swap_rate: 0.0
+        prediction_changed: 0
+      observed:
+        top1_correct: 8
+        top1_accuracy: 0.25
+        mean_target_nll: 1.3830049843263925
+        counterfactual_top1_correct: 7
+        counterfactual_top1_accuracy: 0.21875
+        counterfactual_mean_target_nll: 1.4518653305930838
+        both_correct: 0
+        both_correct_rate: 0.0
+        followed_swap: 0
+        followed_swap_rate: 0.0
+        prediction_changed: 0
+  evidence:
+    checkpoint_manifest_sha256: ee04caccd42338487d446496f4b61b1d5a01b68f28d7e82664dde99ed78f723a
+    model_manifest_sha256: 3a480d73c950f93ef5a05fad3c251198ed27c6e04fa403c8d908301ba87b622c
+    model_record_sha256: fd8b0b6a9ac571e6bb084c0742bde33080c765d0e67276073145699dbe707001
+    reports_sha256:
+      train-report.json: 2f164cde38e46c3fe275c83fcc95c98eeb18f732b94f99f37d6bcafa4929c94f
+      export-report.json: 329d915da99ba9239d0d33589c73fbb119d0ae40b106daca5b08094b26e0fc25
+      evaluation.json: 7c9e4ec7669838227ac43dba5575347544227d2154c117022c2fb5d4f7ae0737
+      retrieval.jsonl: 001aa1a13a7affa542ed1c5c8df25a74d5e2d92a33e45f88498d8e727bfea00a
+- seed: seed-a
+  variant: paper-p2-l2-fixed
+  attention:
+    mode: race_paper_ratio
+    semantics_version: 1
+    tables: 2
+    planes_per_table: 2
+    beta:
+      kind: fixed
+  held_out:
+    validation:
+      accuracy: 0.4951171875
+      batch_count: 2
+      correct_count: 507
+      mean_nll: 1.478625476360321
+      nll_sum: 1514.1124877929688
+      perplexity: 4.386911621161418
+      supervised_count: 1024
+    test:
+      accuracy: 0.48046875
+      batch_count: 2
+      correct_count: 492
+      mean_nll: 1.4643738269805908
+      nll_sum: 1499.518798828125
+      perplexity: 4.324834297705266
+      supervised_count: 1024
+  retrieval:
+    32:
+      pairs: 32
+      full:
+        top1_correct: 0
+        top1_accuracy: 0.0
+        mean_target_nll: 7.1384969051235965
+        counterfactual_top1_correct: 0
+        counterfactual_top1_accuracy: 0.0
+        counterfactual_mean_target_nll: 7.271998931376118
+        both_correct: 0
+        both_correct_rate: 0.0
+        followed_swap: 0
+        followed_swap_rate: 0.0
+        prediction_changed: 0
+      observed:
+        top1_correct: 9
+        top1_accuracy: 0.28125
+        mean_target_nll: 1.4034349435579214
+        counterfactual_top1_correct: 7
+        counterfactual_top1_accuracy: 0.21875
+        counterfactual_mean_target_nll: 1.549430637069815
+        both_correct: 0
+        both_correct_rate: 0.0
+        followed_swap: 0
+        followed_swap_rate: 0.0
+        prediction_changed: 0
+    64:
+      pairs: 32
+      full:
+        top1_correct: 5
+        top1_accuracy: 0.15625
+        mean_target_nll: 2.2040371177907874
+        counterfactual_top1_correct: 7
+        counterfactual_top1_accuracy: 0.21875
+        counterfactual_mean_target_nll: 2.1484788298677473
+        both_correct: 1
+        both_correct_rate: 0.03125
+        followed_swap: 1
+        followed_swap_rate: 0.03125
+        prediction_changed: 2
+      observed:
+        top1_correct: 10
+        top1_accuracy: 0.3125
+        mean_target_nll: 1.419971987660567
+        counterfactual_top1_correct: 10
+        counterfactual_top1_accuracy: 0.3125
+        counterfactual_mean_target_nll: 1.3641547192501005
+        both_correct: 1
+        both_correct_rate: 0.03125
+        followed_swap: 1
+        followed_swap_rate: 0.03125
+        prediction_changed: 1
+    128:
+      pairs: 32
+      full:
+        top1_correct: 1
+        top1_accuracy: 0.03125
+        mean_target_nll: 2.5307434898950385
+        counterfactual_top1_correct: 0
+        counterfactual_top1_accuracy: 0.0
+        counterfactual_mean_target_nll: 2.527888324813346
+        both_correct: 0
+        both_correct_rate: 0.0
+        followed_swap: 0
+        followed_swap_rate: 0.0
+        prediction_changed: 0
+      observed:
+        top1_correct: 10
+        top1_accuracy: 0.3125
+        mean_target_nll: 1.4181427054317617
+        counterfactual_top1_correct: 6
+        counterfactual_top1_accuracy: 0.1875
+        counterfactual_mean_target_nll: 1.4161399797355096
+        both_correct: 0
+        both_correct_rate: 0.0
+        followed_swap: 0
+        followed_swap_rate: 0.0
+        prediction_changed: 0
+    256:
+      pairs: 32
+      full:
+        top1_correct: 0
+        top1_accuracy: 0.0
+        mean_target_nll: 3.642575101667905
+        counterfactual_top1_correct: 0
+        counterfactual_top1_accuracy: 0.0
+        counterfactual_mean_target_nll: 3.7158564559421516
+        both_correct: 0
+        both_correct_rate: 0.0
+        followed_swap: 0
+        followed_swap_rate: 0.0
+        prediction_changed: 0
+      observed:
+        top1_correct: 9
+        top1_accuracy: 0.28125
+        mean_target_nll: 1.3995965010091338
+        counterfactual_top1_correct: 8
+        counterfactual_top1_accuracy: 0.25
+        counterfactual_mean_target_nll: 1.4693757202324713
+        both_correct: 0
+        both_correct_rate: 0.0
+        followed_swap: 0
+        followed_swap_rate: 0.0
+        prediction_changed: 0
+  evidence:
+    checkpoint_manifest_sha256: 9ed288c44644e3cc583092c1ab9a5477258ffa6aca6d8ed5a18ba1c49cf95a8d
+    model_manifest_sha256: 7f50b5d02ca718f4057d1ac12348dbe0b079d7404b07ac2cdb2555262131b2ab
+    model_record_sha256: 717baf2f6157dbe8c80d22916be2294e5a5671e5d825277d8d2b67886820713a
+    reports_sha256:
+      train-report.json: 027894b52504eeb8eeb502a30c16045d644dd06696475d624870ea6d1ee63cbd
+      export-report.json: d33243e01b690fbb0017190abc13d2d8b7bfc0601dee4bb0d6f38939f035b569
+      evaluation.json: 52b7474c99eb2cd5b866a3d3065e610859d393724c8dd3b6d14d10b874c3f7ee
+      retrieval.jsonl: 9412601600438df8110d0b0ca3f73415783871c9b0b3df4797aced4609fd0ad7
+- seed: seed-a
+  variant: paper-p3-l3-fixed
+  attention:
+    mode: race_paper_ratio
+    semantics_version: 1
+    tables: 3
+    planes_per_table: 3
+    beta:
+      kind: fixed
+  held_out:
+    validation:
+      accuracy: 0.498046875
+      batch_count: 2
+      correct_count: 510
+      mean_nll: 1.4792197942733765
+      nll_sum: 1514.7210693359375
+      perplexity: 4.389519616233194
+      supervised_count: 1024
+    test:
+      accuracy: 0.4931640625
+      batch_count: 2
+      correct_count: 505
+      mean_nll: 1.4589132070541382
+      nll_sum: 1493.9271240234375
+      perplexity: 4.30128238390878
+      supervised_count: 1024
+  retrieval:
+    32:
+      pairs: 32
+      full:
+        top1_correct: 0
+        top1_accuracy: 0.0
+        mean_target_nll: 5.185197410834778
+        counterfactual_top1_correct: 0
+        counterfactual_top1_accuracy: 0.0
+        counterfactual_mean_target_nll: 5.303870573523542
+        both_correct: 0
+        both_correct_rate: 0.0
+        followed_swap: 0
+        followed_swap_rate: 0.0
+        prediction_changed: 0
+      observed:
+        top1_correct: 12
+        top1_accuracy: 0.375
+        mean_target_nll: 1.386703293328786
+        counterfactual_top1_correct: 6
+        counterfactual_top1_accuracy: 0.1875
+        counterfactual_mean_target_nll: 1.521018626834175
+        both_correct: 0
+        both_correct_rate: 0.0
+        followed_swap: 0
+        followed_swap_rate: 0.0
+        prediction_changed: 0
+    64:
+      pairs: 32
+      full:
+        top1_correct: 4
+        top1_accuracy: 0.125
+        mean_target_nll: 2.266363283902512
+        counterfactual_top1_correct: 3
+        counterfactual_top1_accuracy: 0.09375
+        counterfactual_mean_target_nll: 2.2022748307032582
+        both_correct: 0
+        both_correct_rate: 0.0
+        followed_swap: 0
+        followed_swap_rate: 0.0
+        prediction_changed: 0
+      observed:
+        top1_correct: 8
+        top1_accuracy: 0.25
+        mean_target_nll: 1.421089781776575
+        counterfactual_top1_correct: 5
+        counterfactual_top1_accuracy: 0.15625
+        counterfactual_mean_target_nll: 1.3557016054070854
+        both_correct: 0
+        both_correct_rate: 0.0
+        followed_swap: 0
+        followed_swap_rate: 0.0
+        prediction_changed: 0
+    128:
+      pairs: 32
+      full:
+        top1_correct: 0
+        top1_accuracy: 0.0
+        mean_target_nll: 4.538940992792488
+        counterfactual_top1_correct: 0
+        counterfactual_top1_accuracy: 0.0
+        counterfactual_mean_target_nll: 4.519344423765793
+        both_correct: 0
+        both_correct_rate: 0.0
+        followed_swap: 0
+        followed_swap_rate: 0.0
+        prediction_changed: 0
+      observed:
+        top1_correct: 8
+        top1_accuracy: 0.25
+        mean_target_nll: 1.4078011283033205
+        counterfactual_top1_correct: 8
+        counterfactual_top1_accuracy: 0.25
+        counterfactual_mean_target_nll: 1.3926833138781929
+        both_correct: 0
+        both_correct_rate: 0.0
+        followed_swap: 0
+        followed_swap_rate: 0.0
+        prediction_changed: 0
+    256:
+      pairs: 32
+      full:
+        top1_correct: 0
+        top1_accuracy: 0.0
+        mean_target_nll: 6.011927695643006
+        counterfactual_top1_correct: 0
+        counterfactual_top1_accuracy: 0.0
+        counterfactual_mean_target_nll: 6.1232289999915315
+        both_correct: 0
+        both_correct_rate: 0.0
+        followed_swap: 0
+        followed_swap_rate: 0.0
+        prediction_changed: 0
+      observed:
+        top1_correct: 7
+        top1_accuracy: 0.21875
+        mean_target_nll: 1.3880460581146918
+        counterfactual_top1_correct: 6
+        counterfactual_top1_accuracy: 0.1875
+        counterfactual_mean_target_nll: 1.4994568555310985
+        both_correct: 0
+        both_correct_rate: 0.0
+        followed_swap: 0
+        followed_swap_rate: 0.0
+        prediction_changed: 0
+  evidence:
+    checkpoint_manifest_sha256: 18ff0a0ebae074b2b50803a39039cb385dfba8f7ee78fda2588a27896a3ac43a
+    model_manifest_sha256: 323af1838b514419bdb6b7b43dad736afe366e63faf31ec91419d4685937f1c6
+    model_record_sha256: 9d87a2bf8feee69e7369013608836e00abf533033b220f3dac7ba79ef26ff596
+    reports_sha256:
+      train-report.json: 292ca14542d8478e2b7e23aa9dbbb4af171a9f748bac45ecb7d93a49434e2939
+      export-report.json: 473dc8f3e6fb6d8d8cba2bd460433d664c49c053e7c8cc4a1b47bef8773f65c7
+      evaluation.json: a143ef5b11f3f92b5136090ae38aad8b7a93e892540dba2b319598a7c064ab5d
+      retrieval.jsonl: 5b43b646b7644c96e30e61a47ea4af39a7fe89a6432b450db5b11b0484f52d27
+- seed: seed-a
+  variant: paper-p3-l3-learned
+  attention:
+    mode: race_paper_ratio
+    semantics_version: 1
+    tables: 3
+    planes_per_table: 3
+    beta:
+      kind: learned
+  held_out:
+    validation:
+      accuracy: 0.5205078125
+      batch_count: 2
+      correct_count: 533
+      mean_nll: 1.4702759981155396
+      nll_sum: 1505.5626220703125
+      perplexity: 4.350435687432359
+      supervised_count: 1024
+    test:
+      accuracy: 0.50390625
+      batch_count: 2
+      correct_count: 516
+      mean_nll: 1.4528183937072754
+      nll_sum: 1487.68603515625
+      perplexity: 4.275146597900313
+      supervised_count: 1024
+  retrieval:
+    32:
+      pairs: 32
+      full:
+        top1_correct: 0
+        top1_accuracy: 0.0
+        mean_target_nll: 5.539460036591483
+        counterfactual_top1_correct: 0
+        counterfactual_top1_accuracy: 0.0
+        counterfactual_mean_target_nll: 5.6571409600901
+        both_correct: 0
+        both_correct_rate: 0.0
+        followed_swap: 0
+        followed_swap_rate: 0.0
+        prediction_changed: 0
+      observed:
+        top1_correct: 12
+        top1_accuracy: 0.375
+        mean_target_nll: 1.3889380031331124
+        counterfactual_top1_correct: 6
+        counterfactual_top1_accuracy: 0.1875
+        counterfactual_mean_target_nll: 1.518923531805479
+        both_correct: 0
+        both_correct_rate: 0.0
+        followed_swap: 0
+        followed_swap_rate: 0.0
+        prediction_changed: 0
+    64:
+      pairs: 32
+      full:
+        top1_correct: 4
+        top1_accuracy: 0.125
+        mean_target_nll: 2.2171270903738622
+        counterfactual_top1_correct: 4
+        counterfactual_top1_accuracy: 0.125
+        counterfactual_mean_target_nll: 2.1581566217140793
+        both_correct: 0
+        both_correct_rate: 0.0
+        followed_swap: 0
+        followed_swap_rate: 0.0
+        prediction_changed: 1
+      observed:
+        top1_correct: 8
+        top1_accuracy: 0.25
+        mean_target_nll: 1.4169159135003246
+        counterfactual_top1_correct: 7
+        counterfactual_top1_accuracy: 0.21875
+        counterfactual_mean_target_nll: 1.357575731634535
+        both_correct: 0
+        both_correct_rate: 0.0
+        followed_swap: 0
+        followed_swap_rate: 0.0
+        prediction_changed: 0
+    128:
+      pairs: 32
+      full:
+        top1_correct: 0
+        top1_accuracy: 0.0
+        mean_target_nll: 4.047012096557462
+        counterfactual_top1_correct: 0
+        counterfactual_top1_accuracy: 0.0
+        counterfactual_mean_target_nll: 4.031992302721591
+        both_correct: 0
+        both_correct_rate: 0.0
+        followed_swap: 0
+        followed_swap_rate: 0.0
+        prediction_changed: 0
+      observed:
+        top1_correct: 7
+        top1_accuracy: 0.21875
+        mean_target_nll: 1.4070815845708018
+        counterfactual_top1_correct: 7
+        counterfactual_top1_accuracy: 0.21875
+        counterfactual_mean_target_nll: 1.397437718927246
+        both_correct: 0
+        both_correct_rate: 0.0
+        followed_swap: 0
+        followed_swap_rate: 0.0
+        prediction_changed: 1
+    256:
+      pairs: 32
+      full:
+        top1_correct: 0
+        top1_accuracy: 0.0
+        mean_target_nll: 6.070268724712182
+        counterfactual_top1_correct: 0
+        counterfactual_top1_accuracy: 0.0
+        counterfactual_mean_target_nll: 6.190366968769831
+        both_correct: 0
+        both_correct_rate: 0.0
+        followed_swap: 0
+        followed_swap_rate: 0.0
+        prediction_changed: 0
+      observed:
+        top1_correct: 7
+        top1_accuracy: 0.21875
+        mean_target_nll: 1.389655146910461
+        counterfactual_top1_correct: 6
+        counterfactual_top1_accuracy: 0.1875
+        counterfactual_mean_target_nll: 1.509909725419612
+        both_correct: 0
+        both_correct_rate: 0.0
+        followed_swap: 0
+        followed_swap_rate: 0.0
+        prediction_changed: 0
+  evidence:
+    checkpoint_manifest_sha256: cbb63e5aa5770d4e4e30d3935d0982e1c33bf8f59e7dd673171f93dc113e1c21
+    model_manifest_sha256: af7f2e72d2244fbc55fa3c9766a071e1005d4592768d1355a092bb9fe53c2a66
+    model_record_sha256: 096dfa3505936b6645532970fd2a3b62ddc5543c6f144c7bc41ccb0ef9df48d5
+    reports_sha256:
+      train-report.json: a6ef82579faf386ef3d0ea64bc40ef02ed38299859d6e3ec206d89ff06f3f4fb
+      export-report.json: 7ca9b27ea64ed1fbcfdc38d2cb801fafcec497bc3c4f043caa779c8d45171b52
+      evaluation.json: d96ca39865c96c0099345833bbdd846b1b333ab4ab61e70b304941b4ada1c0c6
+      retrieval.jsonl: c05710fc57dc8e30916877fcb9947b5cd5c46e83216c3675117c67b2b40558f2
+- seed: seed-b
+  variant: exact
+  attention:
+    mode: exact
+  held_out:
+    validation:
+      accuracy: 0.5009765625
+      batch_count: 2
+      correct_count: 513
+      mean_nll: 1.4772781729698181
+      nll_sum: 1512.7328491210938
+      perplexity: 4.381005100091795
+      supervised_count: 1024
+    test:
+      accuracy: 0.4970703125
+      batch_count: 2
+      correct_count: 509
+      mean_nll: 1.4569268226623535
+      nll_sum: 1491.89306640625
+      perplexity: 4.2927468639351165
+      supervised_count: 1024
+  retrieval:
+    32:
+      pairs: 32
+      full:
+        top1_correct: 2
+        top1_accuracy: 0.0625
+        mean_target_nll: 2.211261059418825
+        counterfactual_top1_correct: 2
+        counterfactual_top1_accuracy: 0.0625
+        counterfactual_mean_target_nll: 2.2852709629856762
+        both_correct: 0
+        both_correct_rate: 0.0
+        followed_swap: 0
+        followed_swap_rate: 0.0
+        prediction_changed: 2
+      observed:
+        top1_correct: 6
+        top1_accuracy: 0.1875
+        mean_target_nll: 1.4287402271797545
+        counterfactual_top1_correct: 6
+        counterfactual_top1_accuracy: 0.1875
+        counterfactual_mean_target_nll: 1.5035992472075694
+        both_correct: 0
+        both_correct_rate: 0.0
+        followed_swap: 0
+        followed_swap_rate: 0.0
+        prediction_changed: 0
+    64:
+      pairs: 32
+      full:
+        top1_correct: 3
+        top1_accuracy: 0.09375
+        mean_target_nll: 2.169050230046886
+        counterfactual_top1_correct: 8
+        counterfactual_top1_accuracy: 0.25
+        counterfactual_mean_target_nll: 2.0598833302926978
+        both_correct: 0
+        both_correct_rate: 0.0
+        followed_swap: 0
+        followed_swap_rate: 0.0
+        prediction_changed: 0
+      observed:
+        top1_correct: 5
+        top1_accuracy: 0.15625
+        mean_target_nll: 1.4512015482807596
+        counterfactual_top1_correct: 13
+        counterfactual_top1_accuracy: 0.40625
+        counterfactual_mean_target_nll: 1.3414072291331338
+        both_correct: 0
+        both_correct_rate: 0.0
+        followed_swap: 0
+        followed_swap_rate: 0.0
+        prediction_changed: 1
+    128:
+      pairs: 32
+      full:
+        top1_correct: 4
+        top1_accuracy: 0.125
+        mean_target_nll: 2.1098048900979176
+        counterfactual_top1_correct: 3
+        counterfactual_top1_accuracy: 0.09375
+        counterfactual_mean_target_nll: 2.170276559247015
+        both_correct: 0
+        both_correct_rate: 0.0
+        followed_swap: 0
+        followed_swap_rate: 0.0
+        prediction_changed: 0
+      observed:
+        top1_correct: 10
+        top1_accuracy: 0.3125
+        mean_target_nll: 1.3929723260840445
+        counterfactual_top1_correct: 7
+        counterfactual_top1_accuracy: 0.21875
+        counterfactual_mean_target_nll: 1.4532436734224496
+        both_correct: 0
+        both_correct_rate: 0.0
+        followed_swap: 0
+        followed_swap_rate: 0.0
+        prediction_changed: 0
+    256:
+      pairs: 32
+      full:
+        top1_correct: 4
+        top1_accuracy: 0.125
+        mean_target_nll: 2.1597070455065026
+        counterfactual_top1_correct: 3
+        counterfactual_top1_accuracy: 0.09375
+        counterfactual_mean_target_nll: 2.2038155640874897
+        both_correct: 0
+        both_correct_rate: 0.0
+        followed_swap: 0
+        followed_swap_rate: 0.0
+        prediction_changed: 1
+      observed:
+        top1_correct: 9
+        top1_accuracy: 0.28125
+        mean_target_nll: 1.4092966611806053
+        counterfactual_top1_correct: 7
+        counterfactual_top1_accuracy: 0.21875
+        counterfactual_mean_target_nll: 1.4533163573128702
+        both_correct: 0
+        both_correct_rate: 0.0
+        followed_swap: 0
+        followed_swap_rate: 0.0
+        prediction_changed: 0
+  evidence:
+    checkpoint_manifest_sha256: d0f3dd42964b2381a6f0b5214e54ebe72f2ff976534f8b7f9b2dbebaeaca408d
+    model_manifest_sha256: 8a48be003f3c63b7be436b2356a603cff01b6f57e7752ae831aeed11f9719ee8
+    model_record_sha256: cbf4cdc93242b5ede3c7b978c3dc796a42444e09b9411053b0662a626c1f9540
+    reports_sha256:
+      train-report.json: 951ee8b8775b5a8c91232f72ab7356c55cc715b75216bede5f305a543092612d
+      export-report.json: 093c459ef54634c5f16d3ee39c9c08d0e3986903df037eaa6ec40f2c3e349db8
+      evaluation.json: bde973c2cf066f0511252de0c8778c37f8cd847aa4ac3c7dde8e014c8409dde4
+      retrieval.jsonl: f3cc9822069a38c3ae0cba052654803849094da17cfc7108bb1c70940600b0d2
+- seed: seed-b
+  variant: paper-p2-l2-fixed
+  attention:
+    mode: race_paper_ratio
+    semantics_version: 1
+    tables: 2
+    planes_per_table: 2
+    beta:
+      kind: fixed
+  held_out:
+    validation:
+      accuracy: 0.490234375
+      batch_count: 2
+      correct_count: 502
+      mean_nll: 1.4965341091156006
+      nll_sum: 1532.450927734375
+      perplexity: 4.466182911891252
+      supervised_count: 1024
+    test:
+      accuracy: 0.4814453125
+      batch_count: 2
+      correct_count: 493
+      mean_nll: 1.4727952480316162
+      nll_sum: 1508.142333984375
+      perplexity: 4.361409339054485
+      supervised_count: 1024
+  retrieval:
+    32:
+      pairs: 32
+      full:
+        top1_correct: 0
+        top1_accuracy: 0.0
+        mean_target_nll: 6.498361684510899
+        counterfactual_top1_correct: 0
+        counterfactual_top1_accuracy: 0.0
+        counterfactual_mean_target_nll: 6.622434923408895
+        both_correct: 0
+        both_correct_rate: 0.0
+        followed_swap: 0
+        followed_swap_rate: 0.0
+        prediction_changed: 0
+      observed:
+        top1_correct: 8
+        top1_accuracy: 0.25
+        mean_target_nll: 1.3979504229965594
+        counterfactual_top1_correct: 7
+        counterfactual_top1_accuracy: 0.21875
+        counterfactual_mean_target_nll: 1.5028465366230184
+        both_correct: 0
+        both_correct_rate: 0.0
+        followed_swap: 0
+        followed_swap_rate: 0.0
+        prediction_changed: 0
+    64:
+      pairs: 32
+      full:
+        top1_correct: 3
+        top1_accuracy: 0.09375
+        mean_target_nll: 2.172315377635837
+        counterfactual_top1_correct: 7
+        counterfactual_top1_accuracy: 0.21875
+        counterfactual_mean_target_nll: 2.083082323621241
+        both_correct: 0
+        both_correct_rate: 0.0
+        followed_swap: 0
+        followed_swap_rate: 0.0
+        prediction_changed: 0
+      observed:
+        top1_correct: 6
+        top1_accuracy: 0.1875
+        mean_target_nll: 1.4359357677109537
+        counterfactual_top1_correct: 11
+        counterfactual_top1_accuracy: 0.34375
+        counterfactual_mean_target_nll: 1.3467968836393607
+        both_correct: 0
+        both_correct_rate: 0.0
+        followed_swap: 0
+        followed_swap_rate: 0.0
+        prediction_changed: 0
+    128:
+      pairs: 32
+      full:
+        top1_correct: 4
+        top1_accuracy: 0.125
+        mean_target_nll: 2.1785478257179522
+        counterfactual_top1_correct: 4
+        counterfactual_top1_accuracy: 0.125
+        counterfactual_mean_target_nll: 2.225247818148959
+        both_correct: 0
+        both_correct_rate: 0.0
+        followed_swap: 0
+        followed_swap_rate: 0.0
+        prediction_changed: 0
+      observed:
+        top1_correct: 10
+        top1_accuracy: 0.3125
+        mean_target_nll: 1.3807397841307352
+        counterfactual_top1_correct: 7
+        counterfactual_top1_accuracy: 0.21875
+        counterfactual_mean_target_nll: 1.4276305864639514
+        both_correct: 0
+        both_correct_rate: 0.0
+        followed_swap: 0
+        followed_swap_rate: 0.0
+        prediction_changed: 1
+    256:
+      pairs: 32
+      full:
+        top1_correct: 1
+        top1_accuracy: 0.03125
+        mean_target_nll: 2.554433733923968
+        counterfactual_top1_correct: 0
+        counterfactual_top1_accuracy: 0.0
+        counterfactual_mean_target_nll: 2.5408927640837295
+        both_correct: 0
+        both_correct_rate: 0.0
+        followed_swap: 0
+        followed_swap_rate: 0.0
+        prediction_changed: 0
+      observed:
+        top1_correct: 4
+        top1_accuracy: 0.125
+        mean_target_nll: 1.4757860394995013
+        counterfactual_top1_correct: 7
+        counterfactual_top1_accuracy: 0.21875
+        counterfactual_mean_target_nll: 1.4627689741568355
+        both_correct: 0
+        both_correct_rate: 0.0
+        followed_swap: 0
+        followed_swap_rate: 0.0
+        prediction_changed: 0
+  evidence:
+    checkpoint_manifest_sha256: 276fa532bd64f4144a1de6db29fc04a120ab1cff91a71d909a7ff5659517cfce
+    model_manifest_sha256: 8b850087a5d6f00754e926b169d36c2daa4dbf12066c9f3ea8c774df32f0f9b1
+    model_record_sha256: 45d64f115c57ba1c8b82baff755f2826b8b2af432c640e19862aab812a6b2fcf
+    reports_sha256:
+      train-report.json: ae6299eddcf0c0962522e0fed063ac54072e27328dfa473d2ef4fa45a184598e
+      export-report.json: 43afbcde4695d0b462064d2dcd7a1b37ca07dbe9572e4db66530a318c5d90985
+      evaluation.json: 767a11f3bac7ae0b8d055b3d0d8a7130c559c21d7e66904ce422b3d6acd12980
+      retrieval.jsonl: 7edd4099c78f4aa1ad06d0319610fb99020c6debc52804d252345f08689bfe7a
+- seed: seed-b
+  variant: paper-p3-l3-fixed
+  attention:
+    mode: race_paper_ratio
+    semantics_version: 1
+    tables: 3
+    planes_per_table: 3
+    beta:
+      kind: fixed
+  held_out:
+    validation:
+      accuracy: 0.4873046875
+      batch_count: 2
+      correct_count: 499
+      mean_nll: 1.4983494877815247
+      nll_sum: 1534.3098754882812
+      perplexity: 4.474298088898521
+      supervised_count: 1024
+    test:
+      accuracy: 0.486328125
+      batch_count: 2
+      correct_count: 498
+      mean_nll: 1.4802083373069763
+      nll_sum: 1515.7333374023438
+      perplexity: 4.393860990734893
+      supervised_count: 1024
+  retrieval:
+    32:
+      pairs: 32
+      full:
+        top1_correct: 0
+        top1_accuracy: 0.0
+        mean_target_nll: 4.099095047124025
+        counterfactual_top1_correct: 0
+        counterfactual_top1_accuracy: 0.0
+        counterfactual_mean_target_nll: 4.299369260669362
+        both_correct: 0
+        both_correct_rate: 0.0
+        followed_swap: 0
+        followed_swap_rate: 0.0
+        prediction_changed: 0
+      observed:
+        top1_correct: 11
+        top1_accuracy: 0.34375
+        mean_target_nll: 1.3673843522038924
+        counterfactual_top1_correct: 5
+        counterfactual_top1_accuracy: 0.15625
+        counterfactual_mean_target_nll: 1.502517451856599
+        both_correct: 0
+        both_correct_rate: 0.0
+        followed_swap: 0
+        followed_swap_rate: 0.0
+        prediction_changed: 1
+    64:
+      pairs: 32
+      full:
+        top1_correct: 4
+        top1_accuracy: 0.125
+        mean_target_nll: 2.2378581036286875
+        counterfactual_top1_correct: 6
+        counterfactual_top1_accuracy: 0.1875
+        counterfactual_mean_target_nll: 2.117516294695218
+        both_correct: 0
+        both_correct_rate: 0.0
+        followed_swap: 0
+        followed_swap_rate: 0.0
+        prediction_changed: 0
+      observed:
+        top1_correct: 5
+        top1_accuracy: 0.15625
+        mean_target_nll: 1.4583041035728128
+        counterfactual_top1_correct: 14
+        counterfactual_top1_accuracy: 0.4375
+        counterfactual_mean_target_nll: 1.3373905074421457
+        both_correct: 0
+        both_correct_rate: 0.0
+        followed_swap: 0
+        followed_swap_rate: 0.0
+        prediction_changed: 0
+    128:
+      pairs: 32
+      full:
+        top1_correct: 3
+        top1_accuracy: 0.09375
+        mean_target_nll: 2.340665045553156
+        counterfactual_top1_correct: 1
+        counterfactual_top1_accuracy: 0.03125
+        counterfactual_mean_target_nll: 2.3893501610277212
+        both_correct: 0
+        both_correct_rate: 0.0
+        followed_swap: 0
+        followed_swap_rate: 0.0
+        prediction_changed: 1
+      observed:
+        top1_correct: 8
+        top1_accuracy: 0.25
+        mean_target_nll: 1.3815115492258419
+        counterfactual_top1_correct: 9
+        counterfactual_top1_accuracy: 0.28125
+        counterfactual_mean_target_nll: 1.4318331300574743
+        both_correct: 0
+        both_correct_rate: 0.0
+        followed_swap: 0
+        followed_swap_rate: 0.0
+        prediction_changed: 0
+    256:
+      pairs: 32
+      full:
+        top1_correct: 0
+        top1_accuracy: 0.0
+        mean_target_nll: 2.8885959623265656
+        counterfactual_top1_correct: 0
+        counterfactual_top1_accuracy: 0.0
+        counterfactual_mean_target_nll: 2.9077866988776333
+        both_correct: 0
+        both_correct_rate: 0.0
+        followed_swap: 0
+        followed_swap_rate: 0.0
+        prediction_changed: 0
+      observed:
+        top1_correct: 4
+        top1_accuracy: 0.125
+        mean_target_nll: 1.4652097180763504
+        counterfactual_top1_correct: 4
+        counterfactual_top1_accuracy: 0.125
+        counterfactual_mean_target_nll: 1.4859256283532265
+        both_correct: 0
+        both_correct_rate: 0.0
+        followed_swap: 0
+        followed_swap_rate: 0.0
+        prediction_changed: 0
+  evidence:
+    checkpoint_manifest_sha256: 4ea2cc1ad378d059808a4f36e7b4017d98c7cb0c0351a8cd0408775b711573db
+    model_manifest_sha256: a951364a327d7a5defae4e0d6119220a5d636f2385c9073abec7a2497df88bc3
+    model_record_sha256: 2aa228cc9559542faae8d03ac47a697ff33dfa8871304c8b17343ee90117dd2b
+    reports_sha256:
+      train-report.json: 218cf1b1bb6be9ee9b49d2b591221f4f2726d277b0938883ec907f31bdc59745
+      export-report.json: b68cebdcb72cc90f6ddfddb883215ab54a0bb642261e19263f96486307bba0fb
+      evaluation.json: e497be352bb11d1e5df25495084d916dcfa1f4851e646d0f531b0078f0076cbc
+      retrieval.jsonl: 9b417aad4b9ec7f31470b84f4cec5ed939b8213514f57deb9aac8c08c9f88e92
+- seed: seed-b
+  variant: paper-p3-l3-learned
+  attention:
+    mode: race_paper_ratio
+    semantics_version: 1
+    tables: 3
+    planes_per_table: 3
+    beta:
+      kind: learned
+  held_out:
+    validation:
+      accuracy: 0.490234375
+      batch_count: 2
+      correct_count: 502
+      mean_nll: 1.4974117875099182
+      nll_sum: 1533.3496704101562
+      perplexity: 4.4701045048350485
+      supervised_count: 1024
+    test:
+      accuracy: 0.4873046875
+      batch_count: 2
+      correct_count: 499
+      mean_nll: 1.4780807495117188
+      nll_sum: 1513.5546875
+      perplexity: 4.38452260335907
+      supervised_count: 1024
+  retrieval:
+    32:
+      pairs: 32
+      full:
+        top1_correct: 0
+        top1_accuracy: 0.0
+        mean_target_nll: 4.7729330811775075
+        counterfactual_top1_correct: 0
+        counterfactual_top1_accuracy: 0.0
+        counterfactual_mean_target_nll: 4.9893503953067615
+        both_correct: 0
+        both_correct_rate: 0.0
+        followed_swap: 0
+        followed_swap_rate: 0.0
+        prediction_changed: 0
+      observed:
+        top1_correct: 11
+        top1_accuracy: 0.34375
+        mean_target_nll: 1.3730950964709097
+        counterfactual_top1_correct: 5
+        counterfactual_top1_accuracy: 0.15625
+        counterfactual_mean_target_nll: 1.5000258006436045
+        both_correct: 0
+        both_correct_rate: 0.0
+        followed_swap: 0
+        followed_swap_rate: 0.0
+        prediction_changed: 0
+    64:
+      pairs: 32
+      full:
+        top1_correct: 4
+        top1_accuracy: 0.125
+        mean_target_nll: 2.205518569321557
+        counterfactual_top1_correct: 5
+        counterfactual_top1_accuracy: 0.15625
+        counterfactual_mean_target_nll: 2.084158319533822
+        both_correct: 0
+        both_correct_rate: 0.0
+        followed_swap: 0
+        followed_swap_rate: 0.0
+        prediction_changed: 0
+      observed:
+        top1_correct: 4
+        top1_accuracy: 0.125
+        mean_target_nll: 1.4568029120876347
+        counterfactual_top1_correct: 14
+        counterfactual_top1_accuracy: 0.4375
+        counterfactual_mean_target_nll: 1.3346800698746433
+        both_correct: 0
+        both_correct_rate: 0.0
+        followed_swap: 0
+        followed_swap_rate: 0.0
+        prediction_changed: 0
+    128:
+      pairs: 32
+      full:
+        top1_correct: 4
+        top1_accuracy: 0.125
+        mean_target_nll: 2.232354828294608
+        counterfactual_top1_correct: 2
+        counterfactual_top1_accuracy: 0.0625
+        counterfactual_mean_target_nll: 2.282883154266269
+        both_correct: 0
+        both_correct_rate: 0.0
+        followed_swap: 0
+        followed_swap_rate: 0.0
+        prediction_changed: 0
+      observed:
+        top1_correct: 8
+        top1_accuracy: 0.25
+        mean_target_nll: 1.379765248949264
+        counterfactual_top1_correct: 7
+        counterfactual_top1_accuracy: 0.21875
+        counterfactual_mean_target_nll: 1.430587186140251
+        both_correct: 0
+        both_correct_rate: 0.0
+        followed_swap: 0
+        followed_swap_rate: 0.0
+        prediction_changed: 0
+    256:
+      pairs: 32
+      full:
+        top1_correct: 0
+        top1_accuracy: 0.0
+        mean_target_nll: 2.747902197994217
+        counterfactual_top1_correct: 0
+        counterfactual_top1_accuracy: 0.0
+        counterfactual_mean_target_nll: 2.78100439026557
+        both_correct: 0
+        both_correct_rate: 0.0
+        followed_swap: 0
+        followed_swap_rate: 0.0
+        prediction_changed: 0
+      observed:
+        top1_correct: 4
+        top1_accuracy: 0.125
+        mean_target_nll: 1.4554482869990766
+        counterfactual_top1_correct: 5
+        counterfactual_top1_accuracy: 0.15625
+        counterfactual_mean_target_nll: 1.4891857758655438
+        both_correct: 0
+        both_correct_rate: 0.0
+        followed_swap: 0
+        followed_swap_rate: 0.0
+        prediction_changed: 1
+  evidence:
+    checkpoint_manifest_sha256: 082f763db3c57185e1920549a1ac2852c0c60bcd10d392f7f60f4d2229933a81
+    model_manifest_sha256: e09e33ce63f67ba2ed696f15f11a980152a067c68057576bfed24a3e961c2495
+    model_record_sha256: 80d85b8a48e0f2f1c9d551999896c2d1c65f802a6c3c06d483dc34b7a5e8c1fb
+    reports_sha256:
+      train-report.json: 836e5817cc1247c75064724857031a0594848a2b8a285269c18ebd683df0a6c5
+      export-report.json: 881849bed6091f96f3ce3ef22118f5b38b872ffb9d37ed8e15d9bda6d3d3a103
+      evaluation.json: 7203dc24cc9b0d7c6b15d6ce8b350b1637bead30e6b7ac62adcbe8575a067cfc
+      retrieval.jsonl: cf38906360c3c8e9ed6e2e14313d66d7a283f195775c0058c3bd203a84015285
