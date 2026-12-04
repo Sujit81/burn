@@ -816,3 +816,37 @@ decisions:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI05, rel: governs}
       - {file: DEFECTS.yaml, id: RACEDEF006, rel: related}
       - {file: DEFECTS.yaml, id: RACEDEF054, rel: related}
+  - id: RACEDEC046
+    status: Accepted
+    level: Routine
+    title: Preserve the serial kernel and read eligible reversed views without a copy
+    decision: Keep the original serial cumulative loops. Use disjoint complete outer blocks for eligible FP32 cumsum, and read a verified full scan-axis reversal in reverse row order directly from its backing.
+    rationale: The first candidate rewrote the serial kernel and increased all measured full-step medians. Autodiff's reverse cumsum uses a flipped view, so the more narrowly dispatched kernel can preserve the original serial loop and skip that view copy for the fully matched layout.
+    alternatives:
+      - Replace the common serial loop for every cumulative dtype and operation.
+      - Materialize even the full-backing time reversal before the parallel scan.
+    consequences: All prefix additions remain in chronological order within their logical scan. Other strided inputs retain the ordinary contiguous materialization. Compare the before and after release binaries and report the whole-step result for sampled CPU shapes.
+    sources:
+      - evidence/RACEI05/INITIAL_FLEX_SCAN.yaml
+      - race_feasabilty.md#composed-fp32-prefix-scan
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI05, rel: governs}
+      - {file: DEFECTS.yaml, id: RACEDEF058, rel: related}
+      - {file: WORK_LOG.yaml, id: RACEW044, rel: related}
+  - id: RACEDEC047
+    status: Accepted
+    level: Major
+    title: Continue GPU source implementation with device execution deferred
+    decision: Proceed with opt-in CUDA source and test fixtures under the user's instruction to keep coding for GPU without running it. Keep release execution and measurements on CPU during this work.
+    rationale: Projected forward and carried summaries are prerequisites for CUDA cache integration. Source review can assess that implementation while device compilation, launch, numerical parity and performance remain unverified.
+    alternatives:
+      - Pause all GPU implementation until the hardware qualification can run.
+      - Enable the GPU service route before its device and cache acceptance checks.
+    consequences: Keep H04 deferred and separate source review from runtime acceptance. The first CUDA card covers plain unfused FP32 projected context and compact summaries. Future GPU generation requires decoder and Exact cache integration plus device parity.
+    sources:
+      - evidence/RACEH04/HARDWARE.yaml
+      - operator_contract.md#inputs-and-inclusive-prefix
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ01, rel: governs}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH04, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF054, rel: related}

@@ -22,6 +22,7 @@ All 26 Phase A–E requirements are verified. The single-request Flex CLI trains
 | G. Streaming training kernels | Optimize Flex forward and backward, measure peak memory and throughput, and bring up CubeCL when justified. | RACEG01–RACEG04 | After the reference gradients and model path are stable. This can proceed independently of serving. Require numerical parity and measured memory improvement. |
 | H. Native inference and backend coverage | Port prefill and decode, validate execution capabilities, and measure the target device. | RACEH01–RACEH04 | After cache correctness and a qualifying native backend. Require cache and logit parity before making speed or capacity claims. |
 | I. Quality and release scope | Compare matched model quality, measure performance crossover, decide on features, and verify CPU follow-through. | RACEI01–RACEI05 | Begin quality evaluation after runnable training and reproducible artifacts. Cite serving and kernel results only for configurations that passed those gates. |
+| J. CUDA source implementation | Write the projected CUDA context and compact summaries before decoder and cache integration. | RACEJ01 | Source review and deferred device tests. GPU execution and measurements are separate work. |
 
 Phase summaries show delivery order. Use each requirement's dependencies in the tracker to choose work that is ready. Deliver one requirement at a time on `dev/01_race`. Agents may work on disjoint subtasks of that requirement in the same checkout.
 
@@ -122,7 +123,11 @@ At 2,048 training positions, native PaperRatio took 91.83 ms per median AdamW st
 
 **RACEW043** covers **RACEI04**, runnable preparation, training, resume, model export, generation and loopback commands for the verified CPU release scope. It links the capability matrix, experiment artifacts and remaining defect records. [Release handoff](release.md)
 
-**RACEI05** addresses the composed Flex FP32 scan. Compare serial and parallel scan results, then measure against the current release on short and long workloads. GPU measurements under H04 are deferred for the current CPU-only work. [Decision ledger](DECISIONS.yaml) · [Defect ledger](DEFECTS.yaml)
+**RACEW044** covers **RACEI05**, the parallel composed Flex FP32 scan. The repaired kernel preserved ordered prefixes and matched training losses. At 1,024 and 2,048 positions its median composed training steps were 14% and 12% shorter than the pre-change release. The evidence includes the short-shape timings, the slower 256-position aggregate throughput, and the initial regression. [CPU scan measurements](evidence/RACEI05/FLEX_SCAN.yaml)
+
+## Phase J
+
+**RACEJ01** implements the opt-in CUDA projected context and carried summaries in source. Write fixed and learned PaperRatio and RepoBucketMean coverage for future execution. H04 remains deferred while CUDA device compilation, parity checks and performance runs are pending. [GPU source direction](DECISIONS.yaml) · [Hardware qualification](evidence/RACEH04/HARDWARE.yaml)
 
 ## Keep the plan and trackers aligned
 

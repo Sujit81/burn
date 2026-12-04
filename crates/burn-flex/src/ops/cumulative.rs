@@ -5,6 +5,8 @@ use burn_backend::Element;
 use burn_std::Bytes;
 use bytemuck::Pod;
 use num_traits::{Bounded, Num};
+#[cfg(feature = "rayon")]
+use rayon::prelude::*;
 
 use crate::{FlexTensor, Layout};
 
@@ -151,7 +153,94 @@ where
 // Type-specific wrappers
 
 pub fn cumsum_f32(tensor: FlexTensor, dim: usize) -> FlexTensor {
+    #[cfg(feature = "rayon")]
+    {
+        let shape = tensor.layout().shape();
+        if shape.num_elements() >= super::PARALLEL_THRESHOLD
+            && dim < shape.num_dims()
+            && shape[dim] > 1
+            && shape[..dim].iter().product::<usize>() > 1
+        {
+            return cumsum_f32_parallel(tensor, dim);
+        }
+    }
     cumsum::<f32>(tensor, dim)
+}
+
+#[cfg(feature = "rayon")]
+fn cumsum_f32_parallel(tensor: FlexTensor, dim: usize) -> FlexTensor {
+    let layout = tensor.layout();
+    let shape = layout.shape();
+    let inner_size: usize = shape[dim + 1..].iter().product();
+    let block_size = shape[dim] * inner_size;
+    let output_layout = Layout::contiguous(shape.clone());
+    // Autodiff reverses the scan axis. For a full backing reversed on just that
+    // axis, read the rows backwards instead of materializing a contiguous copy.
+    let reversed = layout.start_offset() == block_size - inner_size
+        && tensor.storage::<f32>().len() == shape.num_elements()
+        && layout
+            .strides()
+            .iter()
+            .zip(output_layout.strides())
+            .enumerate()
+            .all(|(axis, (&actual, &stride))| {
+                shape[axis] == 1 || actual == if axis == dim { -stride } else { stride }
+            });
+    let tensor = if reversed {
+        tensor
+    } else {
+        tensor.into_contiguous()
+    };
+    let input = tensor.storage::<f32>();
+    let mut output = vec![0.0f32; input.len()];
+    // Split only between complete scans so no task changes the addition order.
+    let min_task_elements = super::PARALLEL_THRESHOLD / 4;
+    let chunk_size = min_task_elements.div_ceil(block_size) * block_size;
+    input
+        .par_chunks(chunk_size)
+        .zip(output.par_chunks_mut(chunk_size))
+        .for_each(|(input, output)| {
+            for (input, output) in input
+                .chunks_exact(block_size)
+                .zip(output.chunks_exact_mut(block_size))
+            {
+                let input_rows = input.chunks_exact(inner_size);
+                if reversed {
+                    cumsum_f32_rows(input_rows.rev(), output, inner_size);
+                } else {
+                    cumsum_f32_rows(input_rows, output, inner_size);
+                }
+            }
+        });
+    FlexTensor::new(Bytes::from_elems(output), output_layout, f32::dtype())
+}
+
+#[cfg(feature = "rayon")]
+fn cumsum_f32_rows<'a>(
+    mut input: impl Iterator<Item = &'a [f32]>,
+    output: &mut [f32],
+    inner_size: usize,
+) {
+    if inner_size == 1 {
+        let mut acc = 0.0;
+        for (row, out) in input.zip(output) {
+            acc += row[0];
+            *out = acc;
+        }
+        return;
+    }
+    let mut output = output.chunks_exact_mut(inner_size);
+    let mut previous = output.next().expect("nonempty output scan block");
+    let first = input.next().expect("nonempty input scan block");
+    for (&value, out) in first.iter().zip(previous.iter_mut()) {
+        *out = 0.0 + value;
+    }
+    for (input, out) in input.zip(output) {
+        for ((&acc, &value), dst) in previous.iter().zip(input).zip(out.iter_mut()) {
+            *dst = acc + value;
+        }
+        previous = out;
+    }
 }
 
 pub fn cumsum_f64(tensor: FlexTensor, dim: usize) -> FlexTensor {
@@ -262,3 +351,69 @@ pub fn cummax_half<E: Element + Pod + Default + Copy>(
 // every backend is exercised. When adding new tests, keep them here only
 // if they probe flex-specific kernel internals; otherwise add them
 // there.
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::Flex;
+    use alloc::vec::Vec;
+    use burn_backend::{TensorData, ops::FloatTensorOps};
+
+    fn fixture(shape: [usize; 3]) -> FlexTensor {
+        let pattern = [16_777_216.0f32, 1.0, -16_777_216.0, -0.0, 0.25, -1.0, 3.0];
+        let values: Vec<_> = pattern
+            .into_iter()
+            .cycle()
+            .take(shape.iter().product())
+            .collect();
+        FlexTensor::from_data(TensorData::new(values, shape))
+    }
+
+    fn check_order(input: FlexTensor, dim: usize) {
+        let contiguous = input.to_contiguous();
+        let shape = contiguous.layout().shape();
+        let steps = shape[dim];
+        let inner: usize = shape[dim + 1..].iter().product();
+        let outer: usize = shape[..dim].iter().product();
+        let values = contiguous.storage::<f32>();
+        let actual = cumsum_f32(input, dim);
+        assert_eq!(*actual.layout(), Layout::contiguous(shape.clone()));
+        let result = actual.storage::<f32>();
+        assert_eq!(result.len(), values.len());
+        for block in 0..outer {
+            for lane in 0..inner {
+                let mut expected = 0.0f32;
+                for step in 0..steps {
+                    let index = (block * steps + step) * inner + lane;
+                    expected += values[index];
+                    assert_eq!(
+                        result[index].to_bits(),
+                        expected.to_bits(),
+                        "at index {index}"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn f32_scan_keeps_order_across_large_outer_blocks_and_views() {
+        let backing = fixture([6, 16_384, 4]);
+        for start in [0, 1] {
+            let narrowed = backing.narrow(0, start, 4);
+            check_order(narrowed.clone(), 1);
+            check_order(Flex::float_flip(narrowed.permute(&[0, 2, 1]), &[2]), 2);
+        }
+        check_order(backing, 0);
+        check_order(Flex::float_flip(fixture([4, 16_384, 4]), &[1]), 1);
+        check_order(Flex::float_flip(fixture([4, 4, 16_384]), &[1, 2]), 2);
+    }
+
+    #[test]
+    fn f32_scan_accepts_empty_and_width_one_axes() {
+        for shape in [[0, 3, 7], [2, 0, 7], [2, 3, 0], [2, 1, 7]] {
+            check_order(fixture(shape), 1);
+        }
+        check_order(fixture([2, 3, 0]).permute(&[2, 0, 1]), 1);
+    }
+}

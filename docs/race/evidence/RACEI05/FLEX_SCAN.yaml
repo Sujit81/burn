@@ -1,0 +1,2895 @@
+schema_version: 1
+baseline_revision: 72bbd69452ad6581a4e193a83b6de2cb53b83a8d
+features:
+- native-flex
+- autodiff
+binary_sha256:
+  baseline: 7c81dc55ee33db482ac188a272b5787c0347c1f50dc81766486e4901979ca7b4
+  candidate: 1c583141b794ceb5d84a227950f818920569c299a53e7d9c75cdfbc9b5b5aa64
+execution:
+  backend: flex
+  dtype: f32
+  required_cargo_profile: release
+  binary_name: race-train-bench
+  binary_sha256: 1c583141b794ceb5d84a227950f818920569c299a53e7d9c75cdfbc9b5b5aa64
+  platform: Linux-6.18.64-x86_64-with-glibc2.41
+  machine: x86_64
+  cpu_model: AMD EPYC 9V45 96-Core Processor
+  logical_cpu_count: 5
+  available_affinity_cpus: 5
+  affinity_cpu_ids:
+  - 0
+  - 1
+  - 2
+  - 3
+  - 4
+  cgroup_cpu_max: 400000 100000
+  cgroup_cpu_quota_cpus: 4.0
+  cgroup_memory_max: '34359738368'
+  worker_count: 4
+  worker_environment:
+    CARGO_BUILD_JOBS: '4'
+    RAYON_NUM_THREADS: '4'
+    OMP_NUM_THREADS: '4'
+method:
+  route: Composed learned PaperRatio with the G03 paired masked training fixture.
+  processes: Alternate pre-change and candidate in fresh serial processes, with the
+    same settings and workload.
+  rounds: 3
+  warmups: 2
+  measured_updates_per_process: 5
+  scope: Descriptive CPU full-step and phase timings from release benchmarks. Report
+    equal measured losses and gradient counts.
+cases:
+- sequence_width: 64
+  rounds:
+  - order:
+    - baseline
+    - candidate
+    runs:
+      baseline:
+        process_id: 215946
+        process_wall_ns: 60831118
+        source:
+          attention_path: Composed learned PaperRatio with Flex cumulative sums.
+          backend: flex
+          batch_size: 2
+          config:
+            attention:
+              beta:
+                kind: learned
+              mode: race_paper_ratio
+              planes_per_table: 3
+              semantics_version: 1
+              tables: 3
+            execution:
+              device: flex
+              reference_budget_bytes: 536870912
+            model:
+              ffn_width: 128
+              head_dim: 16
+              heads: 4
+              kv_heads: 4
+              layers: 2
+              max_positions: 64
+              rotary_base: 10000.0
+              rotary_dim: 16
+              vocab_size: 64
+              width: 64
+            schema_version: 1
+          dtype: f32
+          input_sha256: c03ff4140522ecc769cc56605e6512e6e8e9aa064b75a19d5987c95b7f61847d
+          iterations: 5
+          lane_supervised_counts:
+          - 64
+          - 56
+          learning_rate: 0.001
+          memory_method: Linux /proc/self/status VmHWM in KiB, converted to bytes.
+            This is the process lifetime resident high-water mark at the end of warmups
+            and after all measured updates and includes startup, the allocator, and
+            operator workspace.
+          optimizer: adamw_default
+          peak_rss_bytes: 14352384
+          plane_seed: 99
+          route: composed-race
+          samples:
+          - backward_ns: 5992447
+            forward_ns: 1802685
+            full_step_ns: 7992115
+            gradient_tensors: 21
+            mean_nll: 4.056410312652588
+            optimizer_ns: 193999
+          - backward_ns: 6026047
+            forward_ns: 1698830
+            full_step_ns: 7915961
+            gradient_tensors: 21
+            mean_nll: 3.9188272953033447
+            optimizer_ns: 188811
+          - backward_ns: 5981190
+            forward_ns: 1784798
+            full_step_ns: 7953748
+            gradient_tensors: 21
+            mean_nll: 3.7826597690582275
+            optimizer_ns: 186017
+          - backward_ns: 6370500
+            forward_ns: 1743497
+            full_step_ns: 8303579
+            gradient_tensors: 21
+            mean_nll: 3.648021936416626
+            optimizer_ns: 187679
+          - backward_ns: 6126196
+            forward_ns: 1882795
+            full_step_ns: 8214657
+            gradient_tensors: 21
+            mean_nll: 3.5149893760681152
+            optimizer_ns: 203974
+          schema_version: 1
+          supervised_count: 120
+          timing_boundaries:
+            backward: Mean NLL backward and collection of parameter gradients.
+            forward: Masked decoder logits and next-token mean NLL on the device.
+            full_step: Decoder, NLL, backward, nonempty gradient check, finite loss
+              read, and AdamW. The benchmark uses checked collation and omits the
+              ordinary train-step mask/count and finite-gradient scans.
+            optimizer: One default AdamW step with the collected gradients.
+            synchronization: Native and composed Flex operations execute eagerly on
+              the CPU. The loss scalar is read before AdamW. No additional device
+              synchronization is needed.
+          tokens: 64
+          warm_peak_rss_bytes: 13492224
+          warmups: 2
+          weight_seed: 42
+        measured_updates: 5
+        measured_supervised_tokens: 600
+        measured_full_step_ns: 40380060
+        supervised_tokens_per_second: 14858.818931918378
+        observed_peak_rss_bytes: 14352384
+        latency_ms:
+          forward:
+            samples: 5
+            p50: 1.784798
+            p95: 1.882795
+          backward:
+            samples: 5
+            p50: 6.026047
+            p95: 6.3705
+          optimizer:
+            samples: 5
+            p50: 0.188811
+            p95: 0.203974
+          full_step:
+            samples: 5
+            p50: 7.992115
+            p95: 8.303579
+      candidate:
+        process_id: 215947
+        process_wall_ns: 62191934
+        source:
+          attention_path: Composed learned PaperRatio with Flex cumulative sums.
+          backend: flex
+          batch_size: 2
+          config:
+            attention:
+              beta:
+                kind: learned
+              mode: race_paper_ratio
+              planes_per_table: 3
+              semantics_version: 1
+              tables: 3
+            execution:
+              device: flex
+              reference_budget_bytes: 536870912
+            model:
+              ffn_width: 128
+              head_dim: 16
+              heads: 4
+              kv_heads: 4
+              layers: 2
+              max_positions: 64
+              rotary_base: 10000.0
+              rotary_dim: 16
+              vocab_size: 64
+              width: 64
+            schema_version: 1
+          dtype: f32
+          input_sha256: c03ff4140522ecc769cc56605e6512e6e8e9aa064b75a19d5987c95b7f61847d
+          iterations: 5
+          lane_supervised_counts:
+          - 64
+          - 56
+          learning_rate: 0.001
+          memory_method: Linux /proc/self/status VmHWM in KiB, converted to bytes.
+            This is the process lifetime resident high-water mark at the end of warmups
+            and after all measured updates and includes startup, the allocator, and
+            operator workspace.
+          optimizer: adamw_default
+          peak_rss_bytes: 13553664
+          plane_seed: 99
+          route: composed-race
+          samples:
+          - backward_ns: 5881632
+            forward_ns: 1718900
+            full_step_ns: 7783635
+            gradient_tensors: 21
+            mean_nll: 4.056410312652588
+            optimizer_ns: 181481
+          - backward_ns: 6083222
+            forward_ns: 1711459
+            full_step_ns: 7977403
+            gradient_tensors: 21
+            mean_nll: 3.9188272953033447
+            optimizer_ns: 181009
+          - backward_ns: 6411691
+            forward_ns: 1722176
+            full_step_ns: 8358131
+            gradient_tensors: 21
+            mean_nll: 3.7826597690582275
+            optimizer_ns: 222592
+          - backward_ns: 5963123
+            forward_ns: 1702566
+            full_step_ns: 7867920
+            gradient_tensors: 21
+            mean_nll: 3.648021936416626
+            optimizer_ns: 200729
+          - backward_ns: 6319844
+            forward_ns: 1749977
+            full_step_ns: 8313635
+            gradient_tensors: 21
+            mean_nll: 3.5149893760681152
+            optimizer_ns: 241991
+          schema_version: 1
+          supervised_count: 120
+          timing_boundaries:
+            backward: Mean NLL backward and collection of parameter gradients.
+            forward: Masked decoder logits and next-token mean NLL on the device.
+            full_step: Decoder, NLL, backward, nonempty gradient check, finite loss
+              read, and AdamW. The benchmark uses checked collation and omits the
+              ordinary train-step mask/count and finite-gradient scans.
+            optimizer: One default AdamW step with the collected gradients.
+            synchronization: Native and composed Flex operations execute eagerly on
+              the CPU. The loss scalar is read before AdamW. No additional device
+              synchronization is needed.
+          tokens: 64
+          warm_peak_rss_bytes: 12767232
+          warmups: 2
+          weight_seed: 42
+        measured_updates: 5
+        measured_supervised_tokens: 600
+        measured_full_step_ns: 40300724
+        supervised_tokens_per_second: 14888.070000926038
+        observed_peak_rss_bytes: 13553664
+        latency_ms:
+          forward:
+            samples: 5
+            p50: 1.7189
+            p95: 1.749977
+          backward:
+            samples: 5
+            p50: 6.083222
+            p95: 6.411691
+          optimizer:
+            samples: 5
+            p50: 0.200729
+            p95: 0.241991
+          full_step:
+            samples: 5
+            p50: 7.977403
+            p95: 8.358131
+  - order:
+    - candidate
+    - baseline
+    runs:
+      candidate:
+        process_id: 215948
+        process_wall_ns: 60683798
+        source:
+          attention_path: Composed learned PaperRatio with Flex cumulative sums.
+          backend: flex
+          batch_size: 2
+          config:
+            attention:
+              beta:
+                kind: learned
+              mode: race_paper_ratio
+              planes_per_table: 3
+              semantics_version: 1
+              tables: 3
+            execution:
+              device: flex
+              reference_budget_bytes: 536870912
+            model:
+              ffn_width: 128
+              head_dim: 16
+              heads: 4
+              kv_heads: 4
+              layers: 2
+              max_positions: 64
+              rotary_base: 10000.0
+              rotary_dim: 16
+              vocab_size: 64
+              width: 64
+            schema_version: 1
+          dtype: f32
+          input_sha256: c03ff4140522ecc769cc56605e6512e6e8e9aa064b75a19d5987c95b7f61847d
+          iterations: 5
+          lane_supervised_counts:
+          - 64
+          - 56
+          learning_rate: 0.001
+          memory_method: Linux /proc/self/status VmHWM in KiB, converted to bytes.
+            This is the process lifetime resident high-water mark at the end of warmups
+            and after all measured updates and includes startup, the allocator, and
+            operator workspace.
+          optimizer: adamw_default
+          peak_rss_bytes: 13586432
+          plane_seed: 99
+          route: composed-race
+          samples:
+          - backward_ns: 5877896
+            forward_ns: 1755856
+            full_step_ns: 7816754
+            gradient_tensors: 21
+            mean_nll: 4.056410312652588
+            optimizer_ns: 181380
+          - backward_ns: 6006237
+            forward_ns: 1806952
+            full_step_ns: 7995991
+            gradient_tensors: 21
+            mean_nll: 3.9188272953033447
+            optimizer_ns: 181190
+          - backward_ns: 5990022
+            forward_ns: 1697199
+            full_step_ns: 7866278
+            gradient_tensors: 21
+            mean_nll: 3.7826597690582275
+            optimizer_ns: 177765
+          - backward_ns: 6783645
+            forward_ns: 1921993
+            full_step_ns: 8925896
+            gradient_tensors: 21
+            mean_nll: 3.648021936416626
+            optimizer_ns: 218335
+          - backward_ns: 6353524
+            forward_ns: 1726913
+            full_step_ns: 8264351
+            gradient_tensors: 21
+            mean_nll: 3.5149893760681152
+            optimizer_ns: 182351
+          schema_version: 1
+          supervised_count: 120
+          timing_boundaries:
+            backward: Mean NLL backward and collection of parameter gradients.
+            forward: Masked decoder logits and next-token mean NLL on the device.
+            full_step: Decoder, NLL, backward, nonempty gradient check, finite loss
+              read, and AdamW. The benchmark uses checked collation and omits the
+              ordinary train-step mask/count and finite-gradient scans.
+            optimizer: One default AdamW step with the collected gradients.
+            synchronization: Native and composed Flex operations execute eagerly on
+              the CPU. The loss scalar is read before AdamW. No additional device
+              synchronization is needed.
+          tokens: 64
+          warm_peak_rss_bytes: 12800000
+          warmups: 2
+          weight_seed: 42
+        measured_updates: 5
+        measured_supervised_tokens: 600
+        measured_full_step_ns: 40869270
+        supervised_tokens_per_second: 14680.95711031785
+        observed_peak_rss_bytes: 13586432
+        latency_ms:
+          forward:
+            samples: 5
+            p50: 1.755856
+            p95: 1.921993
+          backward:
+            samples: 5
+            p50: 6.006237
+            p95: 6.783645
+          optimizer:
+            samples: 5
+            p50: 0.18138
+            p95: 0.218335
+          full_step:
+            samples: 5
+            p50: 7.995991
+            p95: 8.925896
+      baseline:
+        process_id: 215949
+        process_wall_ns: 61573503
+        source:
+          attention_path: Composed learned PaperRatio with Flex cumulative sums.
+          backend: flex
+          batch_size: 2
+          config:
+            attention:
+              beta:
+                kind: learned
+              mode: race_paper_ratio
+              planes_per_table: 3
+              semantics_version: 1
+              tables: 3
+            execution:
+              device: flex
+              reference_budget_bytes: 536870912
+            model:
+              ffn_width: 128
+              head_dim: 16
+              heads: 4
+              kv_heads: 4
+              layers: 2
+              max_positions: 64
+              rotary_base: 10000.0
+              rotary_dim: 16
+              vocab_size: 64
+              width: 64
+            schema_version: 1
+          dtype: f32
+          input_sha256: c03ff4140522ecc769cc56605e6512e6e8e9aa064b75a19d5987c95b7f61847d
+          iterations: 5
+          lane_supervised_counts:
+          - 64
+          - 56
+          learning_rate: 0.001
+          memory_method: Linux /proc/self/status VmHWM in KiB, converted to bytes.
+            This is the process lifetime resident high-water mark at the end of warmups
+            and after all measured updates and includes startup, the allocator, and
+            operator workspace.
+          optimizer: adamw_default
+          peak_rss_bytes: 14024704
+          plane_seed: 99
+          route: composed-race
+          samples:
+          - backward_ns: 6361386
+            forward_ns: 1704719
+            full_step_ns: 8260845
+            gradient_tensors: 21
+            mean_nll: 4.056410312652588
+            optimizer_ns: 192476
+          - backward_ns: 6451501
+            forward_ns: 1963074
+            full_step_ns: 8608654
+            gradient_tensors: 21
+            mean_nll: 3.9188272953033447
+            optimizer_ns: 192076
+          - backward_ns: 5906869
+            forward_ns: 1887231
+            full_step_ns: 7983031
+            gradient_tensors: 21
+            mean_nll: 3.7826597690582275
+            optimizer_ns: 187048
+          - backward_ns: 6032927
+            forward_ns: 1720132
+            full_step_ns: 7943132
+            gradient_tensors: 21
+            mean_nll: 3.648021936416626
+            optimizer_ns: 188320
+          - backward_ns: 6224262
+            forward_ns: 1765029
+            full_step_ns: 8238332
+            gradient_tensors: 21
+            mean_nll: 3.5149893760681152
+            optimizer_ns: 247158
+          schema_version: 1
+          supervised_count: 120
+          timing_boundaries:
+            backward: Mean NLL backward and collection of parameter gradients.
+            forward: Masked decoder logits and next-token mean NLL on the device.
+            full_step: Decoder, NLL, backward, nonempty gradient check, finite loss
+              read, and AdamW. The benchmark uses checked collation and omits the
+              ordinary train-step mask/count and finite-gradient scans.
+            optimizer: One default AdamW step with the collected gradients.
+            synchronization: Native and composed Flex operations execute eagerly on
+              the CPU. The loss scalar is read before AdamW. No additional device
+              synchronization is needed.
+          tokens: 64
+          warm_peak_rss_bytes: 13451264
+          warmups: 2
+          weight_seed: 42
+        measured_updates: 5
+        measured_supervised_tokens: 600
+        measured_full_step_ns: 41033994
+        supervised_tokens_per_second: 14622.022901304708
+        observed_peak_rss_bytes: 14024704
+        latency_ms:
+          forward:
+            samples: 5
+            p50: 1.765029
+            p95: 1.963074
+          backward:
+            samples: 5
+            p50: 6.224262
+            p95: 6.451501
+          optimizer:
+            samples: 5
+            p50: 0.192076
+            p95: 0.247158
+          full_step:
+            samples: 5
+            p50: 8.238332
+            p95: 8.608654
+  - order:
+    - baseline
+    - candidate
+    runs:
+      baseline:
+        process_id: 215950
+        process_wall_ns: 61269180
+        source:
+          attention_path: Composed learned PaperRatio with Flex cumulative sums.
+          backend: flex
+          batch_size: 2
+          config:
+            attention:
+              beta:
+                kind: learned
+              mode: race_paper_ratio
+              planes_per_table: 3
+              semantics_version: 1
+              tables: 3
+            execution:
+              device: flex
+              reference_budget_bytes: 536870912
+            model:
+              ffn_width: 128
+              head_dim: 16
+              heads: 4
+              kv_heads: 4
+              layers: 2
+              max_positions: 64
+              rotary_base: 10000.0
+              rotary_dim: 16
+              vocab_size: 64
+              width: 64
+            schema_version: 1
+          dtype: f32
+          input_sha256: c03ff4140522ecc769cc56605e6512e6e8e9aa064b75a19d5987c95b7f61847d
+          iterations: 5
+          lane_supervised_counts:
+          - 64
+          - 56
+          learning_rate: 0.001
+          memory_method: Linux /proc/self/status VmHWM in KiB, converted to bytes.
+            This is the process lifetime resident high-water mark at the end of warmups
+            and after all measured updates and includes startup, the allocator, and
+            operator workspace.
+          optimizer: adamw_default
+          peak_rss_bytes: 14315520
+          plane_seed: 99
+          route: composed-race
+          samples:
+          - backward_ns: 5947941
+            forward_ns: 1733542
+            full_step_ns: 7864045
+            gradient_tensors: 21
+            mean_nll: 4.056410312652588
+            optimizer_ns: 181160
+          - backward_ns: 6420684
+            forward_ns: 1706983
+            full_step_ns: 8311371
+            gradient_tensors: 21
+            mean_nll: 3.9188272953033447
+            optimizer_ns: 182171
+          - backward_ns: 6202870
+            forward_ns: 1708004
+            full_step_ns: 8094989
+            gradient_tensors: 21
+            mean_nll: 3.7826597690582275
+            optimizer_ns: 182412
+          - backward_ns: 6003383
+            forward_ns: 1825709
+            full_step_ns: 8012185
+            gradient_tensors: 21
+            mean_nll: 3.648021936416626
+            optimizer_ns: 181520
+          - backward_ns: 5869794
+            forward_ns: 1673493
+            full_step_ns: 7722724
+            gradient_tensors: 21
+            mean_nll: 3.5149893760681152
+            optimizer_ns: 177995
+          schema_version: 1
+          supervised_count: 120
+          timing_boundaries:
+            backward: Mean NLL backward and collection of parameter gradients.
+            forward: Masked decoder logits and next-token mean NLL on the device.
+            full_step: Decoder, NLL, backward, nonempty gradient check, finite loss
+              read, and AdamW. The benchmark uses checked collation and omits the
+              ordinary train-step mask/count and finite-gradient scans.
+            optimizer: One default AdamW step with the collected gradients.
+            synchronization: Native and composed Flex operations execute eagerly on
+              the CPU. The loss scalar is read before AdamW. No additional device
+              synchronization is needed.
+          tokens: 64
+          warm_peak_rss_bytes: 13529088
+          warmups: 2
+          weight_seed: 42
+        measured_updates: 5
+        measured_supervised_tokens: 600
+        measured_full_step_ns: 40005314
+        supervised_tokens_per_second: 14998.007514701672
+        observed_peak_rss_bytes: 14315520
+        latency_ms:
+          forward:
+            samples: 5
+            p50: 1.708004
+            p95: 1.825709
+          backward:
+            samples: 5
+            p50: 6.003383
+            p95: 6.420684
+          optimizer:
+            samples: 5
+            p50: 0.18152
+            p95: 0.182412
+          full_step:
+            samples: 5
+            p50: 8.012185
+            p95: 8.311371
+      candidate:
+        process_id: 215951
+        process_wall_ns: 63463453
+        source:
+          attention_path: Composed learned PaperRatio with Flex cumulative sums.
+          backend: flex
+          batch_size: 2
+          config:
+            attention:
+              beta:
+                kind: learned
+              mode: race_paper_ratio
+              planes_per_table: 3
+              semantics_version: 1
+              tables: 3
+            execution:
+              device: flex
+              reference_budget_bytes: 536870912
+            model:
+              ffn_width: 128
+              head_dim: 16
+              heads: 4
+              kv_heads: 4
+              layers: 2
+              max_positions: 64
+              rotary_base: 10000.0
+              rotary_dim: 16
+              vocab_size: 64
+              width: 64
+            schema_version: 1
+          dtype: f32
+          input_sha256: c03ff4140522ecc769cc56605e6512e6e8e9aa064b75a19d5987c95b7f61847d
+          iterations: 5
+          lane_supervised_counts:
+          - 64
+          - 56
+          learning_rate: 0.001
+          memory_method: Linux /proc/self/status VmHWM in KiB, converted to bytes.
+            This is the process lifetime resident high-water mark at the end of warmups
+            and after all measured updates and includes startup, the allocator, and
+            operator workspace.
+          optimizer: adamw_default
+          peak_rss_bytes: 13619200
+          plane_seed: 99
+          route: composed-race
+          samples:
+          - backward_ns: 6105645
+            forward_ns: 1962544
+            full_step_ns: 8251392
+            gradient_tensors: 21
+            mean_nll: 4.056410312652588
+            optimizer_ns: 181450
+          - backward_ns: 6305172
+            forward_ns: 1855324
+            full_step_ns: 8362067
+            gradient_tensors: 21
+            mean_nll: 3.9188272953033447
+            optimizer_ns: 199467
+          - backward_ns: 6300556
+            forward_ns: 1722235
+            full_step_ns: 8404189
+            gradient_tensors: 21
+            mean_nll: 3.7826597690582275
+            optimizer_ns: 379856
+          - backward_ns: 6369318
+            forward_ns: 1877497
+            full_step_ns: 8430629
+            gradient_tensors: 21
+            mean_nll: 3.648021936416626
+            optimizer_ns: 181951
+          - backward_ns: 6119106
+            forward_ns: 1754013
+            full_step_ns: 8054919
+            gradient_tensors: 21
+            mean_nll: 3.5149893760681152
+            optimizer_ns: 180188
+          schema_version: 1
+          supervised_count: 120
+          timing_boundaries:
+            backward: Mean NLL backward and collection of parameter gradients.
+            forward: Masked decoder logits and next-token mean NLL on the device.
+            full_step: Decoder, NLL, backward, nonempty gradient check, finite loss
+              read, and AdamW. The benchmark uses checked collation and omits the
+              ordinary train-step mask/count and finite-gradient scans.
+            optimizer: One default AdamW step with the collected gradients.
+            synchronization: Native and composed Flex operations execute eagerly on
+              the CPU. The loss scalar is read before AdamW. No additional device
+              synchronization is needed.
+          tokens: 64
+          warm_peak_rss_bytes: 12771328
+          warmups: 2
+          weight_seed: 42
+        measured_updates: 5
+        measured_supervised_tokens: 600
+        measured_full_step_ns: 41503196
+        supervised_tokens_per_second: 14456.717983839124
+        observed_peak_rss_bytes: 13619200
+        latency_ms:
+          forward:
+            samples: 5
+            p50: 1.855324
+            p95: 1.962544
+          backward:
+            samples: 5
+            p50: 6.300556
+            p95: 6.369318
+          optimizer:
+            samples: 5
+            p50: 0.181951
+            p95: 0.379856
+          full_step:
+            samples: 5
+            p50: 8.362067
+            p95: 8.430629
+  baseline:
+    sample_count: 15
+    median_full_step_ms: 8.012185
+    median_forward_ms: 1.743497
+    median_backward_ms: 6.032927
+    supervised_tokens_per_second: 14824.653015818696
+    max_observed_peak_rss_bytes: 14352384
+  candidate:
+    sample_count: 15
+    median_full_step_ms: 8.251392
+    median_forward_ms: 1.749977
+    median_backward_ms: 6.119106
+    supervised_tokens_per_second: 14673.132735848803
+    max_observed_peak_rss_bytes: 13619200
+  median_full_step_speedup: 0.9710101035073841
+- sequence_width: 256
+  rounds:
+  - order:
+    - baseline
+    - candidate
+    runs:
+      baseline:
+        process_id: 215952
+        process_wall_ns: 247896541
+        source:
+          attention_path: Composed learned PaperRatio with Flex cumulative sums.
+          backend: flex
+          batch_size: 2
+          config:
+            attention:
+              beta:
+                kind: learned
+              mode: race_paper_ratio
+              planes_per_table: 3
+              semantics_version: 1
+              tables: 3
+            execution:
+              device: flex
+              reference_budget_bytes: 536870912
+            model:
+              ffn_width: 128
+              head_dim: 16
+              heads: 4
+              kv_heads: 4
+              layers: 2
+              max_positions: 256
+              rotary_base: 10000.0
+              rotary_dim: 16
+              vocab_size: 64
+              width: 64
+            schema_version: 1
+          dtype: f32
+          input_sha256: 8b20d7ea7555a83cf2f57542e2e4bab035438341d8e7c07088f44efc20e54d9f
+          iterations: 5
+          lane_supervised_counts:
+          - 256
+          - 224
+          learning_rate: 0.001
+          memory_method: Linux /proc/self/status VmHWM in KiB, converted to bytes.
+            This is the process lifetime resident high-water mark at the end of warmups
+            and after all measured updates and includes startup, the allocator, and
+            operator workspace.
+          optimizer: adamw_default
+          peak_rss_bytes: 33095680
+          plane_seed: 99
+          route: composed-race
+          samples:
+          - backward_ns: 25270854
+            forward_ns: 7416398
+            full_step_ns: 32979828
+            gradient_tensors: 21
+            mean_nll: 4.082695960998535
+            optimizer_ns: 286978
+          - backward_ns: 26302011
+            forward_ns: 7113468
+            full_step_ns: 33681785
+            gradient_tensors: 21
+            mean_nll: 3.954314708709717
+            optimizer_ns: 260758
+          - backward_ns: 26150957
+            forward_ns: 7289338
+            full_step_ns: 33712480
+            gradient_tensors: 21
+            mean_nll: 3.8269331455230713
+            optimizer_ns: 266377
+          - backward_ns: 27356811
+            forward_ns: 7319915
+            full_step_ns: 35102821
+            gradient_tensors: 21
+            mean_nll: 3.7005486488342285
+            optimizer_ns: 419465
+          - backward_ns: 26291005
+            forward_ns: 7970183
+            full_step_ns: 34571891
+            gradient_tensors: 21
+            mean_nll: 3.5751540660858154
+            optimizer_ns: 304554
+          schema_version: 1
+          supervised_count: 480
+          timing_boundaries:
+            backward: Mean NLL backward and collection of parameter gradients.
+            forward: Masked decoder logits and next-token mean NLL on the device.
+            full_step: Decoder, NLL, backward, nonempty gradient check, finite loss
+              read, and AdamW. The benchmark uses checked collation and omits the
+              ordinary train-step mask/count and finite-gradient scans.
+            optimizer: One default AdamW step with the collected gradients.
+            synchronization: Native and composed Flex operations execute eagerly on
+              the CPU. The loss scalar is read before AdamW. No additional device
+              synchronization is needed.
+          tokens: 256
+          warm_peak_rss_bytes: 32968704
+          warmups: 2
+          weight_seed: 42
+        measured_updates: 5
+        measured_supervised_tokens: 2400
+        measured_full_step_ns: 170048805
+        supervised_tokens_per_second: 14113.595211680553
+        observed_peak_rss_bytes: 33095680
+        latency_ms:
+          forward:
+            samples: 5
+            p50: 7.319915
+            p95: 7.970183
+          backward:
+            samples: 5
+            p50: 26.291005
+            p95: 27.356811
+          optimizer:
+            samples: 5
+            p50: 0.286978
+            p95: 0.419465
+          full_step:
+            samples: 5
+            p50: 33.71248
+            p95: 35.102821
+      candidate:
+        process_id: 215957
+        process_wall_ns: 391846866
+        source:
+          attention_path: Composed learned PaperRatio with Flex cumulative sums.
+          backend: flex
+          batch_size: 2
+          config:
+            attention:
+              beta:
+                kind: learned
+              mode: race_paper_ratio
+              planes_per_table: 3
+              semantics_version: 1
+              tables: 3
+            execution:
+              device: flex
+              reference_budget_bytes: 536870912
+            model:
+              ffn_width: 128
+              head_dim: 16
+              heads: 4
+              kv_heads: 4
+              layers: 2
+              max_positions: 256
+              rotary_base: 10000.0
+              rotary_dim: 16
+              vocab_size: 64
+              width: 64
+            schema_version: 1
+          dtype: f32
+          input_sha256: 8b20d7ea7555a83cf2f57542e2e4bab035438341d8e7c07088f44efc20e54d9f
+          iterations: 5
+          lane_supervised_counts:
+          - 256
+          - 224
+          learning_rate: 0.001
+          memory_method: Linux /proc/self/status VmHWM in KiB, converted to bytes.
+            This is the process lifetime resident high-water mark at the end of warmups
+            and after all measured updates and includes startup, the allocator, and
+            operator workspace.
+          optimizer: adamw_default
+          peak_rss_bytes: 29306880
+          plane_seed: 99
+          route: composed-race
+          samples:
+          - backward_ns: 21834826
+            forward_ns: 7976262
+            full_step_ns: 30084465
+            gradient_tensors: 21
+            mean_nll: 4.082695960998535
+            optimizer_ns: 267398
+          - backward_ns: 71872115
+            forward_ns: 7991425
+            full_step_ns: 81703912
+            gradient_tensors: 21
+            mean_nll: 3.954314708709717
+            optimizer_ns: 1788605
+          - backward_ns: 95742674
+            forward_ns: 32547974
+            full_step_ns: 129884683
+            gradient_tensors: 21
+            mean_nll: 3.8269331455230713
+            optimizer_ns: 1501477
+          - backward_ns: 27392305
+            forward_ns: 13433401
+            full_step_ns: 41135228
+            gradient_tensors: 21
+            mean_nll: 3.7005486488342285
+            optimizer_ns: 304554
+          - backward_ns: 27027731
+            forward_ns: 10955830
+            full_step_ns: 38329887
+            gradient_tensors: 21
+            mean_nll: 3.5751540660858154
+            optimizer_ns: 339355
+          schema_version: 1
+          supervised_count: 480
+          timing_boundaries:
+            backward: Mean NLL backward and collection of parameter gradients.
+            forward: Masked decoder logits and next-token mean NLL on the device.
+            full_step: Decoder, NLL, backward, nonempty gradient check, finite loss
+              read, and AdamW. The benchmark uses checked collation and omits the
+              ordinary train-step mask/count and finite-gradient scans.
+            optimizer: One default AdamW step with the collected gradients.
+            synchronization: Native and composed Flex operations execute eagerly on
+              the CPU. The loss scalar is read before AdamW. No additional device
+              synchronization is needed.
+          tokens: 256
+          warm_peak_rss_bytes: 29036544
+          warmups: 2
+          weight_seed: 42
+        measured_updates: 5
+        measured_supervised_tokens: 2400
+        measured_full_step_ns: 321138175
+        supervised_tokens_per_second: 7473.418568191091
+        observed_peak_rss_bytes: 29306880
+        latency_ms:
+          forward:
+            samples: 5
+            p50: 10.95583
+            p95: 32.547974
+          backward:
+            samples: 5
+            p50: 27.392305
+            p95: 95.742674
+          optimizer:
+            samples: 5
+            p50: 0.339355
+            p95: 1.788605
+          full_step:
+            samples: 5
+            p50: 41.135228
+            p95: 129.884683
+  - order:
+    - candidate
+    - baseline
+    runs:
+      candidate:
+        process_id: 215962
+        process_wall_ns: 251853611
+        source:
+          attention_path: Composed learned PaperRatio with Flex cumulative sums.
+          backend: flex
+          batch_size: 2
+          config:
+            attention:
+              beta:
+                kind: learned
+              mode: race_paper_ratio
+              planes_per_table: 3
+              semantics_version: 1
+              tables: 3
+            execution:
+              device: flex
+              reference_budget_bytes: 536870912
+            model:
+              ffn_width: 128
+              head_dim: 16
+              heads: 4
+              kv_heads: 4
+              layers: 2
+              max_positions: 256
+              rotary_base: 10000.0
+              rotary_dim: 16
+              vocab_size: 64
+              width: 64
+            schema_version: 1
+          dtype: f32
+          input_sha256: 8b20d7ea7555a83cf2f57542e2e4bab035438341d8e7c07088f44efc20e54d9f
+          iterations: 5
+          lane_supervised_counts:
+          - 256
+          - 224
+          learning_rate: 0.001
+          memory_method: Linux /proc/self/status VmHWM in KiB, converted to bytes.
+            This is the process lifetime resident high-water mark at the end of warmups
+            and after all measured updates and includes startup, the allocator, and
+            operator workspace.
+          optimizer: adamw_default
+          peak_rss_bytes: 29487104
+          plane_seed: 99
+          route: composed-race
+          samples:
+          - backward_ns: 24608418
+            forward_ns: 9180495
+            full_step_ns: 34105745
+            gradient_tensors: 21
+            mean_nll: 4.082695960998535
+            optimizer_ns: 309952
+          - backward_ns: 26738752
+            forward_ns: 9293264
+            full_step_ns: 36353064
+            gradient_tensors: 21
+            mean_nll: 3.954314708709717
+            optimizer_ns: 315389
+          - backward_ns: 29768906
+            forward_ns: 13457236
+            full_step_ns: 43546369
+            gradient_tensors: 21
+            mean_nll: 3.8269331455230713
+            optimizer_ns: 311934
+          - backward_ns: 20253109
+            forward_ns: 7744947
+            full_step_ns: 28266416
+            gradient_tensors: 21
+            mean_nll: 3.7005486488342285
+            optimizer_ns: 262601
+          - backward_ns: 20843239
+            forward_ns: 7897515
+            full_step_ns: 29015243
+            gradient_tensors: 21
+            mean_nll: 3.5751540660858154
+            optimizer_ns: 268700
+          schema_version: 1
+          supervised_count: 480
+          timing_boundaries:
+            backward: Mean NLL backward and collection of parameter gradients.
+            forward: Masked decoder logits and next-token mean NLL on the device.
+            full_step: Decoder, NLL, backward, nonempty gradient check, finite loss
+              read, and AdamW. The benchmark uses checked collation and omits the
+              ordinary train-step mask/count and finite-gradient scans.
+            optimizer: One default AdamW step with the collected gradients.
+            synchronization: Native and composed Flex operations execute eagerly on
+              the CPU. The loss scalar is read before AdamW. No additional device
+              synchronization is needed.
+          tokens: 256
+          warm_peak_rss_bytes: 29147136
+          warmups: 2
+          weight_seed: 42
+        measured_updates: 5
+        measured_supervised_tokens: 2400
+        measured_full_step_ns: 171286837
+        supervised_tokens_per_second: 14011.584556261028
+        observed_peak_rss_bytes: 29487104
+        latency_ms:
+          forward:
+            samples: 5
+            p50: 9.180495
+            p95: 13.457236
+          backward:
+            samples: 5
+            p50: 24.608418
+            p95: 29.768906
+          optimizer:
+            samples: 5
+            p50: 0.309952
+            p95: 0.315389
+          full_step:
+            samples: 5
+            p50: 34.105745
+            p95: 43.546369
+      baseline:
+        process_id: 215967
+        process_wall_ns: 258905960
+        source:
+          attention_path: Composed learned PaperRatio with Flex cumulative sums.
+          backend: flex
+          batch_size: 2
+          config:
+            attention:
+              beta:
+                kind: learned
+              mode: race_paper_ratio
+              planes_per_table: 3
+              semantics_version: 1
+              tables: 3
+            execution:
+              device: flex
+              reference_budget_bytes: 536870912
+            model:
+              ffn_width: 128
+              head_dim: 16
+              heads: 4
+              kv_heads: 4
+              layers: 2
+              max_positions: 256
+              rotary_base: 10000.0
+              rotary_dim: 16
+              vocab_size: 64
+              width: 64
+            schema_version: 1
+          dtype: f32
+          input_sha256: 8b20d7ea7555a83cf2f57542e2e4bab035438341d8e7c07088f44efc20e54d9f
+          iterations: 5
+          lane_supervised_counts:
+          - 256
+          - 224
+          learning_rate: 0.001
+          memory_method: Linux /proc/self/status VmHWM in KiB, converted to bytes.
+            This is the process lifetime resident high-water mark at the end of warmups
+            and after all measured updates and includes startup, the allocator, and
+            operator workspace.
+          optimizer: adamw_default
+          peak_rss_bytes: 32903168
+          plane_seed: 99
+          route: composed-race
+          samples:
+          - backward_ns: 27177535
+            forward_ns: 14301925
+            full_step_ns: 41766368
+            gradient_tensors: 21
+            mean_nll: 4.082695960998535
+            optimizer_ns: 280989
+          - backward_ns: 26290183
+            forward_ns: 7364170
+            full_step_ns: 33935212
+            gradient_tensors: 21
+            mean_nll: 3.954314708709717
+            optimizer_ns: 274870
+          - backward_ns: 27424724
+            forward_ns: 9154818
+            full_step_ns: 36913249
+            gradient_tensors: 21
+            mean_nll: 3.8269331455230713
+            optimizer_ns: 327748
+          - backward_ns: 25846562
+            forward_ns: 7926357
+            full_step_ns: 34049751
+            gradient_tensors: 21
+            mean_nll: 3.7005486488342285
+            optimizer_ns: 271153
+          - backward_ns: 25678743
+            forward_ns: 7962221
+            full_step_ns: 33967291
+            gradient_tensors: 21
+            mean_nll: 3.5751540660858154
+            optimizer_ns: 320468
+          schema_version: 1
+          supervised_count: 480
+          timing_boundaries:
+            backward: Mean NLL backward and collection of parameter gradients.
+            forward: Masked decoder logits and next-token mean NLL on the device.
+            full_step: Decoder, NLL, backward, nonempty gradient check, finite loss
+              read, and AdamW. The benchmark uses checked collation and omits the
+              ordinary train-step mask/count and finite-gradient scans.
+            optimizer: One default AdamW step with the collected gradients.
+            synchronization: Native and composed Flex operations execute eagerly on
+              the CPU. The loss scalar is read before AdamW. No additional device
+              synchronization is needed.
+          tokens: 256
+          warm_peak_rss_bytes: 32829440
+          warmups: 2
+          weight_seed: 42
+        measured_updates: 5
+        measured_supervised_tokens: 2400
+        measured_full_step_ns: 180631871
+        supervised_tokens_per_second: 13286.691804238688
+        observed_peak_rss_bytes: 32903168
+        latency_ms:
+          forward:
+            samples: 5
+            p50: 7.962221
+            p95: 14.301925
+          backward:
+            samples: 5
+            p50: 26.290183
+            p95: 27.424724
+          optimizer:
+            samples: 5
+            p50: 0.280989
+            p95: 0.327748
+          full_step:
+            samples: 5
+            p50: 34.049751
+            p95: 41.766368
+  - order:
+    - baseline
+    - candidate
+    runs:
+      baseline:
+        process_id: 215972
+        process_wall_ns: 261385273
+        source:
+          attention_path: Composed learned PaperRatio with Flex cumulative sums.
+          backend: flex
+          batch_size: 2
+          config:
+            attention:
+              beta:
+                kind: learned
+              mode: race_paper_ratio
+              planes_per_table: 3
+              semantics_version: 1
+              tables: 3
+            execution:
+              device: flex
+              reference_budget_bytes: 536870912
+            model:
+              ffn_width: 128
+              head_dim: 16
+              heads: 4
+              kv_heads: 4
+              layers: 2
+              max_positions: 256
+              rotary_base: 10000.0
+              rotary_dim: 16
+              vocab_size: 64
+              width: 64
+            schema_version: 1
+          dtype: f32
+          input_sha256: 8b20d7ea7555a83cf2f57542e2e4bab035438341d8e7c07088f44efc20e54d9f
+          iterations: 5
+          lane_supervised_counts:
+          - 256
+          - 224
+          learning_rate: 0.001
+          memory_method: Linux /proc/self/status VmHWM in KiB, converted to bytes.
+            This is the process lifetime resident high-water mark at the end of warmups
+            and after all measured updates and includes startup, the allocator, and
+            operator workspace.
+          optimizer: adamw_default
+          peak_rss_bytes: 33320960
+          plane_seed: 99
+          route: composed-race
+          samples:
+          - backward_ns: 26529060
+            forward_ns: 8889562
+            full_step_ns: 35827751
+            gradient_tensors: 21
+            mean_nll: 4.082695960998535
+            optimizer_ns: 402870
+          - backward_ns: 27658232
+            forward_ns: 8572961
+            full_step_ns: 36521736
+            gradient_tensors: 21
+            mean_nll: 3.954314708709717
+            optimizer_ns: 284063
+          - backward_ns: 27354759
+            forward_ns: 8089470
+            full_step_ns: 35784135
+            gradient_tensors: 21
+            mean_nll: 3.8269331455230713
+            optimizer_ns: 333627
+          - backward_ns: 26402041
+            forward_ns: 8310549
+            full_step_ns: 35024685
+            gradient_tensors: 21
+            mean_nll: 3.7005486488342285
+            optimizer_ns: 286026
+          - backward_ns: 24669919
+            forward_ns: 7581203
+            full_step_ns: 32524860
+            gradient_tensors: 21
+            mean_nll: 3.5751540660858154
+            optimizer_ns: 268269
+          schema_version: 1
+          supervised_count: 480
+          timing_boundaries:
+            backward: Mean NLL backward and collection of parameter gradients.
+            forward: Masked decoder logits and next-token mean NLL on the device.
+            full_step: Decoder, NLL, backward, nonempty gradient check, finite loss
+              read, and AdamW. The benchmark uses checked collation and omits the
+              ordinary train-step mask/count and finite-gradient scans.
+            optimizer: One default AdamW step with the collected gradients.
+            synchronization: Native and composed Flex operations execute eagerly on
+              the CPU. The loss scalar is read before AdamW. No additional device
+              synchronization is needed.
+          tokens: 256
+          warm_peak_rss_bytes: 33075200
+          warmups: 2
+          weight_seed: 42
+        measured_updates: 5
+        measured_supervised_tokens: 2400
+        measured_full_step_ns: 175683167
+        supervised_tokens_per_second: 13660.955918446074
+        observed_peak_rss_bytes: 33320960
+        latency_ms:
+          forward:
+            samples: 5
+            p50: 8.310549
+            p95: 8.889562
+          backward:
+            samples: 5
+            p50: 26.52906
+            p95: 27.658232
+          optimizer:
+            samples: 5
+            p50: 0.286026
+            p95: 0.40287
+          full_step:
+            samples: 5
+            p50: 35.784135
+            p95: 36.521736
+      candidate:
+        process_id: 215977
+        process_wall_ns: 225885416
+        source:
+          attention_path: Composed learned PaperRatio with Flex cumulative sums.
+          backend: flex
+          batch_size: 2
+          config:
+            attention:
+              beta:
+                kind: learned
+              mode: race_paper_ratio
+              planes_per_table: 3
+              semantics_version: 1
+              tables: 3
+            execution:
+              device: flex
+              reference_budget_bytes: 536870912
+            model:
+              ffn_width: 128
+              head_dim: 16
+              heads: 4
+              kv_heads: 4
+              layers: 2
+              max_positions: 256
+              rotary_base: 10000.0
+              rotary_dim: 16
+              vocab_size: 64
+              width: 64
+            schema_version: 1
+          dtype: f32
+          input_sha256: 8b20d7ea7555a83cf2f57542e2e4bab035438341d8e7c07088f44efc20e54d9f
+          iterations: 5
+          lane_supervised_counts:
+          - 256
+          - 224
+          learning_rate: 0.001
+          memory_method: Linux /proc/self/status VmHWM in KiB, converted to bytes.
+            This is the process lifetime resident high-water mark at the end of warmups
+            and after all measured updates and includes startup, the allocator, and
+            operator workspace.
+          optimizer: adamw_default
+          peak_rss_bytes: 29396992
+          plane_seed: 99
+          route: composed-race
+          samples:
+          - backward_ns: 21366909
+            forward_ns: 8813700
+            full_step_ns: 30468478
+            gradient_tensors: 21
+            mean_nll: 4.082695960998535
+            optimizer_ns: 282231
+          - backward_ns: 26755221
+            forward_ns: 7849844
+            full_step_ns: 35002226
+            gradient_tensors: 21
+            mean_nll: 3.954314708709717
+            optimizer_ns: 389200
+          - backward_ns: 21927474
+            forward_ns: 8415025
+            full_step_ns: 30616748
+            gradient_tensors: 21
+            mean_nll: 3.8269331455230713
+            optimizer_ns: 267509
+          - backward_ns: 21084019
+            forward_ns: 7752498
+            full_step_ns: 29328780
+            gradient_tensors: 21
+            mean_nll: 3.7005486488342285
+            optimizer_ns: 485443
+          - backward_ns: 23970808
+            forward_ns: 7579361
+            full_step_ns: 31851387
+            gradient_tensors: 21
+            mean_nll: 3.5751540660858154
+            optimizer_ns: 294629
+          schema_version: 1
+          supervised_count: 480
+          timing_boundaries:
+            backward: Mean NLL backward and collection of parameter gradients.
+            forward: Masked decoder logits and next-token mean NLL on the device.
+            full_step: Decoder, NLL, backward, nonempty gradient check, finite loss
+              read, and AdamW. The benchmark uses checked collation and omits the
+              ordinary train-step mask/count and finite-gradient scans.
+            optimizer: One default AdamW step with the collected gradients.
+            synchronization: Native and composed Flex operations execute eagerly on
+              the CPU. The loss scalar is read before AdamW. No additional device
+              synchronization is needed.
+          tokens: 256
+          warm_peak_rss_bytes: 29143040
+          warmups: 2
+          weight_seed: 42
+        measured_updates: 5
+        measured_supervised_tokens: 2400
+        measured_full_step_ns: 157267619
+        supervised_tokens_per_second: 15260.611276883386
+        observed_peak_rss_bytes: 29396992
+        latency_ms:
+          forward:
+            samples: 5
+            p50: 7.849844
+            p95: 8.8137
+          backward:
+            samples: 5
+            p50: 21.927474
+            p95: 26.755221
+          optimizer:
+            samples: 5
+            p50: 0.294629
+            p95: 0.485443
+          full_step:
+            samples: 5
+            p50: 30.616748
+            p95: 35.002226
+  baseline:
+    sample_count: 15
+    median_full_step_ms: 34.571891
+    median_forward_ms: 7.962221
+    median_backward_ms: 26.302011
+    supervised_tokens_per_second: 13678.751106770074
+    max_observed_peak_rss_bytes: 33320960
+  candidate:
+    sample_count: 15
+    median_full_step_ms: 34.105745
+    median_forward_ms: 8.415025
+    median_backward_ms: 24.608418
+    supervised_tokens_per_second: 11082.16355927854
+    max_observed_peak_rss_bytes: 29487104
+  median_full_step_speedup: 1.0136676680131163
+- sequence_width: 1024
+  rounds:
+  - order:
+    - baseline
+    - candidate
+    runs:
+      baseline:
+        process_id: 215982
+        process_wall_ns: 1337256232
+        source:
+          attention_path: Composed learned PaperRatio with Flex cumulative sums.
+          backend: flex
+          batch_size: 2
+          config:
+            attention:
+              beta:
+                kind: learned
+              mode: race_paper_ratio
+              planes_per_table: 3
+              semantics_version: 1
+              tables: 3
+            execution:
+              device: flex
+              reference_budget_bytes: 536870912
+            model:
+              ffn_width: 128
+              head_dim: 16
+              heads: 4
+              kv_heads: 4
+              layers: 2
+              max_positions: 1024
+              rotary_base: 10000.0
+              rotary_dim: 16
+              vocab_size: 64
+              width: 64
+            schema_version: 1
+          dtype: f32
+          input_sha256: 00bbcabe898da9237b9726054b8a9c1acd0040ce4d69de97bbb94ac99ee02c70
+          iterations: 5
+          lane_supervised_counts:
+          - 1024
+          - 896
+          learning_rate: 0.001
+          memory_method: Linux /proc/self/status VmHWM in KiB, converted to bytes.
+            This is the process lifetime resident high-water mark at the end of warmups
+            and after all measured updates and includes startup, the allocator, and
+            operator workspace.
+          optimizer: adamw_default
+          peak_rss_bytes: 98525184
+          plane_seed: 99
+          route: composed-race
+          samples:
+          - backward_ns: 113915615
+            forward_ns: 30498623
+            full_step_ns: 144761175
+            gradient_tensors: 21
+            mean_nll: 4.100351810455322
+            optimizer_ns: 340087
+          - backward_ns: 121996443
+            forward_ns: 34637341
+            full_step_ns: 156929945
+            gradient_tensors: 21
+            mean_nll: 3.9752721786499023
+            optimizer_ns: 289822
+          - backward_ns: 111995992
+            forward_ns: 28854905
+            full_step_ns: 141206497
+            gradient_tensors: 21
+            mean_nll: 3.8510632514953613
+            optimizer_ns: 348600
+          - backward_ns: 281458777
+            forward_ns: 42543272
+            full_step_ns: 324312231
+            gradient_tensors: 21
+            mean_nll: 3.7276999950408936
+            optimizer_ns: 303743
+          - backward_ns: 108312405
+            forward_ns: 28944820
+            full_step_ns: 137608428
+            gradient_tensors: 21
+            mean_nll: 3.605109453201294
+            optimizer_ns: 345515
+          schema_version: 1
+          supervised_count: 1920
+          timing_boundaries:
+            backward: Mean NLL backward and collection of parameter gradients.
+            forward: Masked decoder logits and next-token mean NLL on the device.
+            full_step: Decoder, NLL, backward, nonempty gradient check, finite loss
+              read, and AdamW. The benchmark uses checked collation and omits the
+              ordinary train-step mask/count and finite-gradient scans.
+            optimizer: One default AdamW step with the collected gradients.
+            synchronization: Native and composed Flex operations execute eagerly on
+              the CPU. The loss scalar is read before AdamW. No additional device
+              synchronization is needed.
+          tokens: 1024
+          warm_peak_rss_bytes: 98525184
+          warmups: 2
+          weight_seed: 42
+        measured_updates: 5
+        measured_supervised_tokens: 9600
+        measured_full_step_ns: 904818276
+        supervised_tokens_per_second: 10609.865267575564
+        observed_peak_rss_bytes: 98525184
+        latency_ms:
+          forward:
+            samples: 5
+            p50: 30.498623
+            p95: 42.543272
+          backward:
+            samples: 5
+            p50: 113.915615
+            p95: 281.458777
+          optimizer:
+            samples: 5
+            p50: 0.340087
+            p95: 0.3486
+          full_step:
+            samples: 5
+            p50: 144.761175
+            p95: 324.312231
+      candidate:
+        process_id: 215987
+        process_wall_ns: 938303818
+        source:
+          attention_path: Composed learned PaperRatio with Flex cumulative sums.
+          backend: flex
+          batch_size: 2
+          config:
+            attention:
+              beta:
+                kind: learned
+              mode: race_paper_ratio
+              planes_per_table: 3
+              semantics_version: 1
+              tables: 3
+            execution:
+              device: flex
+              reference_budget_bytes: 536870912
+            model:
+              ffn_width: 128
+              head_dim: 16
+              heads: 4
+              kv_heads: 4
+              layers: 2
+              max_positions: 1024
+              rotary_base: 10000.0
+              rotary_dim: 16
+              vocab_size: 64
+              width: 64
+            schema_version: 1
+          dtype: f32
+          input_sha256: 00bbcabe898da9237b9726054b8a9c1acd0040ce4d69de97bbb94ac99ee02c70
+          iterations: 5
+          lane_supervised_counts:
+          - 1024
+          - 896
+          learning_rate: 0.001
+          memory_method: Linux /proc/self/status VmHWM in KiB, converted to bytes.
+            This is the process lifetime resident high-water mark at the end of warmups
+            and after all measured updates and includes startup, the allocator, and
+            operator workspace.
+          optimizer: adamw_default
+          peak_rss_bytes: 85098496
+          plane_seed: 99
+          route: composed-race
+          samples:
+          - backward_ns: 85986565
+            forward_ns: 35403879
+            full_step_ns: 121698703
+            gradient_tensors: 21
+            mean_nll: 4.100351810455322
+            optimizer_ns: 301009
+          - backward_ns: 94366575
+            forward_ns: 36391971
+            full_step_ns: 131102098
+            gradient_tensors: 21
+            mean_nll: 3.9752721786499023
+            optimizer_ns: 336491
+          - backward_ns: 82175008
+            forward_ns: 38375830
+            full_step_ns: 120855963
+            gradient_tensors: 21
+            mean_nll: 3.8510632514953613
+            optimizer_ns: 297694
+          - backward_ns: 99465064
+            forward_ns: 39946114
+            full_step_ns: 139709182
+            gradient_tensors: 21
+            mean_nll: 3.7276999950408936
+            optimizer_ns: 291073
+          - backward_ns: 81641643
+            forward_ns: 42031520
+            full_step_ns: 123974532
+            gradient_tensors: 21
+            mean_nll: 3.605109453201294
+            optimizer_ns: 293597
+          schema_version: 1
+          supervised_count: 1920
+          timing_boundaries:
+            backward: Mean NLL backward and collection of parameter gradients.
+            forward: Masked decoder logits and next-token mean NLL on the device.
+            full_step: Decoder, NLL, backward, nonempty gradient check, finite loss
+              read, and AdamW. The benchmark uses checked collation and omits the
+              ordinary train-step mask/count and finite-gradient scans.
+            optimizer: One default AdamW step with the collected gradients.
+            synchronization: Native and composed Flex operations execute eagerly on
+              the CPU. The loss scalar is read before AdamW. No additional device
+              synchronization is needed.
+          tokens: 1024
+          warm_peak_rss_bytes: 85098496
+          warmups: 2
+          weight_seed: 42
+        measured_updates: 5
+        measured_supervised_tokens: 9600
+        measured_full_step_ns: 637340478
+        supervised_tokens_per_second: 15062.592650831131
+        observed_peak_rss_bytes: 85098496
+        latency_ms:
+          forward:
+            samples: 5
+            p50: 38.37583
+            p95: 42.03152
+          backward:
+            samples: 5
+            p50: 85.986565
+            p95: 99.465064
+          optimizer:
+            samples: 5
+            p50: 0.297694
+            p95: 0.336491
+          full_step:
+            samples: 5
+            p50: 123.974532
+            p95: 139.709182
+  - order:
+    - candidate
+    - baseline
+    runs:
+      candidate:
+        process_id: 215992
+        process_wall_ns: 936441761
+        source:
+          attention_path: Composed learned PaperRatio with Flex cumulative sums.
+          backend: flex
+          batch_size: 2
+          config:
+            attention:
+              beta:
+                kind: learned
+              mode: race_paper_ratio
+              planes_per_table: 3
+              semantics_version: 1
+              tables: 3
+            execution:
+              device: flex
+              reference_budget_bytes: 536870912
+            model:
+              ffn_width: 128
+              head_dim: 16
+              heads: 4
+              kv_heads: 4
+              layers: 2
+              max_positions: 1024
+              rotary_base: 10000.0
+              rotary_dim: 16
+              vocab_size: 64
+              width: 64
+            schema_version: 1
+          dtype: f32
+          input_sha256: 00bbcabe898da9237b9726054b8a9c1acd0040ce4d69de97bbb94ac99ee02c70
+          iterations: 5
+          lane_supervised_counts:
+          - 1024
+          - 896
+          learning_rate: 0.001
+          memory_method: Linux /proc/self/status VmHWM in KiB, converted to bytes.
+            This is the process lifetime resident high-water mark at the end of warmups
+            and after all measured updates and includes startup, the allocator, and
+            operator workspace.
+          optimizer: adamw_default
+          peak_rss_bytes: 85233664
+          plane_seed: 99
+          route: composed-race
+          samples:
+          - backward_ns: 81198814
+            forward_ns: 39677114
+            full_step_ns: 121182504
+            gradient_tensors: 21
+            mean_nll: 4.100351810455322
+            optimizer_ns: 299235
+          - backward_ns: 83456551
+            forward_ns: 36069000
+            full_step_ns: 119897946
+            gradient_tensors: 21
+            mean_nll: 3.9752721786499023
+            optimizer_ns: 364243
+          - backward_ns: 79262169
+            forward_ns: 37758346
+            full_step_ns: 117326721
+            gradient_tensors: 21
+            mean_nll: 3.8510632514953613
+            optimizer_ns: 298434
+          - backward_ns: 79521105
+            forward_ns: 35185183
+            full_step_ns: 115008058
+            gradient_tensors: 21
+            mean_nll: 3.7276999950408936
+            optimizer_ns: 294238
+          - backward_ns: 173154489
+            forward_ns: 36773029
+            full_step_ns: 210530726
+            gradient_tensors: 21
+            mean_nll: 3.605109453201294
+            optimizer_ns: 595086
+          schema_version: 1
+          supervised_count: 1920
+          timing_boundaries:
+            backward: Mean NLL backward and collection of parameter gradients.
+            forward: Masked decoder logits and next-token mean NLL on the device.
+            full_step: Decoder, NLL, backward, nonempty gradient check, finite loss
+              read, and AdamW. The benchmark uses checked collation and omits the
+              ordinary train-step mask/count and finite-gradient scans.
+            optimizer: One default AdamW step with the collected gradients.
+            synchronization: Native and composed Flex operations execute eagerly on
+              the CPU. The loss scalar is read before AdamW. No additional device
+              synchronization is needed.
+          tokens: 1024
+          warm_peak_rss_bytes: 85233664
+          warmups: 2
+          weight_seed: 42
+        measured_updates: 5
+        measured_supervised_tokens: 9600
+        measured_full_step_ns: 683945955
+        supervised_tokens_per_second: 14036.196763529364
+        observed_peak_rss_bytes: 85233664
+        latency_ms:
+          forward:
+            samples: 5
+            p50: 36.773029
+            p95: 39.677114
+          backward:
+            samples: 5
+            p50: 81.198814
+            p95: 173.154489
+          optimizer:
+            samples: 5
+            p50: 0.299235
+            p95: 0.595086
+          full_step:
+            samples: 5
+            p50: 119.897946
+            p95: 210.530726
+      baseline:
+        process_id: 215997
+        process_wall_ns: 984712206
+        source:
+          attention_path: Composed learned PaperRatio with Flex cumulative sums.
+          backend: flex
+          batch_size: 2
+          config:
+            attention:
+              beta:
+                kind: learned
+              mode: race_paper_ratio
+              planes_per_table: 3
+              semantics_version: 1
+              tables: 3
+            execution:
+              device: flex
+              reference_budget_bytes: 536870912
+            model:
+              ffn_width: 128
+              head_dim: 16
+              heads: 4
+              kv_heads: 4
+              layers: 2
+              max_positions: 1024
+              rotary_base: 10000.0
+              rotary_dim: 16
+              vocab_size: 64
+              width: 64
+            schema_version: 1
+          dtype: f32
+          input_sha256: 00bbcabe898da9237b9726054b8a9c1acd0040ce4d69de97bbb94ac99ee02c70
+          iterations: 5
+          lane_supervised_counts:
+          - 1024
+          - 896
+          learning_rate: 0.001
+          memory_method: Linux /proc/self/status VmHWM in KiB, converted to bytes.
+            This is the process lifetime resident high-water mark at the end of warmups
+            and after all measured updates and includes startup, the allocator, and
+            operator workspace.
+          optimizer: adamw_default
+          peak_rss_bytes: 98557952
+          plane_seed: 99
+          route: composed-race
+          samples:
+          - backward_ns: 104470944
+            forward_ns: 29383543
+            full_step_ns: 134137859
+            gradient_tensors: 21
+            mean_nll: 4.100351810455322
+            optimizer_ns: 276843
+          - backward_ns: 105796620
+            forward_ns: 34547063
+            full_step_ns: 140646123
+            gradient_tensors: 21
+            mean_nll: 3.9752721786499023
+            optimizer_ns: 296442
+          - backward_ns: 104218087
+            forward_ns: 28331086
+            full_step_ns: 132865414
+            gradient_tensors: 21
+            mean_nll: 3.8510632514953613
+            optimizer_ns: 309732
+          - backward_ns: 108274380
+            forward_ns: 29705978
+            full_step_ns: 138386483
+            gradient_tensors: 21
+            mean_nll: 3.7276999950408936
+            optimizer_ns: 399075
+          - backward_ns: 107638191
+            forward_ns: 30723128
+            full_step_ns: 138698211
+            gradient_tensors: 21
+            mean_nll: 3.605109453201294
+            optimizer_ns: 330342
+          schema_version: 1
+          supervised_count: 1920
+          timing_boundaries:
+            backward: Mean NLL backward and collection of parameter gradients.
+            forward: Masked decoder logits and next-token mean NLL on the device.
+            full_step: Decoder, NLL, backward, nonempty gradient check, finite loss
+              read, and AdamW. The benchmark uses checked collation and omits the
+              ordinary train-step mask/count and finite-gradient scans.
+            optimizer: One default AdamW step with the collected gradients.
+            synchronization: Native and composed Flex operations execute eagerly on
+              the CPU. The loss scalar is read before AdamW. No additional device
+              synchronization is needed.
+          tokens: 1024
+          warm_peak_rss_bytes: 98557952
+          warmups: 2
+          weight_seed: 42
+        measured_updates: 5
+        measured_supervised_tokens: 9600
+        measured_full_step_ns: 684734090
+        supervised_tokens_per_second: 14020.04097678268
+        observed_peak_rss_bytes: 98557952
+        latency_ms:
+          forward:
+            samples: 5
+            p50: 29.705978
+            p95: 34.547063
+          backward:
+            samples: 5
+            p50: 105.79662
+            p95: 108.27438
+          optimizer:
+            samples: 5
+            p50: 0.309732
+            p95: 0.399075
+          full_step:
+            samples: 5
+            p50: 138.386483
+            p95: 140.646123
+  - order:
+    - baseline
+    - candidate
+    runs:
+      baseline:
+        process_id: 216002
+        process_wall_ns: 1034011122
+        source:
+          attention_path: Composed learned PaperRatio with Flex cumulative sums.
+          backend: flex
+          batch_size: 2
+          config:
+            attention:
+              beta:
+                kind: learned
+              mode: race_paper_ratio
+              planes_per_table: 3
+              semantics_version: 1
+              tables: 3
+            execution:
+              device: flex
+              reference_budget_bytes: 536870912
+            model:
+              ffn_width: 128
+              head_dim: 16
+              heads: 4
+              kv_heads: 4
+              layers: 2
+              max_positions: 1024
+              rotary_base: 10000.0
+              rotary_dim: 16
+              vocab_size: 64
+              width: 64
+            schema_version: 1
+          dtype: f32
+          input_sha256: 00bbcabe898da9237b9726054b8a9c1acd0040ce4d69de97bbb94ac99ee02c70
+          iterations: 5
+          lane_supervised_counts:
+          - 1024
+          - 896
+          learning_rate: 0.001
+          memory_method: Linux /proc/self/status VmHWM in KiB, converted to bytes.
+            This is the process lifetime resident high-water mark at the end of warmups
+            and after all measured updates and includes startup, the allocator, and
+            operator workspace.
+          optimizer: adamw_default
+          peak_rss_bytes: 98668544
+          plane_seed: 99
+          route: composed-race
+          samples:
+          - backward_ns: 112445400
+            forward_ns: 29697440
+            full_step_ns: 142439813
+            gradient_tensors: 21
+            mean_nll: 4.100351810455322
+            optimizer_ns: 290052
+          - backward_ns: 109515969
+            forward_ns: 31004026
+            full_step_ns: 140812560
+            gradient_tensors: 21
+            mean_nll: 3.9752721786499023
+            optimizer_ns: 286416
+          - backward_ns: 113907779
+            forward_ns: 33507365
+            full_step_ns: 147729662
+            gradient_tensors: 21
+            mean_nll: 3.8510632514953613
+            optimizer_ns: 308439
+          - backward_ns: 106646264
+            forward_ns: 34046938
+            full_step_ns: 140988592
+            gradient_tensors: 21
+            mean_nll: 3.7276999950408936
+            optimizer_ns: 287819
+          - backward_ns: 127382978
+            forward_ns: 30490411
+            full_step_ns: 158177142
+            gradient_tensors: 21
+            mean_nll: 3.605109453201294
+            optimizer_ns: 297674
+          schema_version: 1
+          supervised_count: 1920
+          timing_boundaries:
+            backward: Mean NLL backward and collection of parameter gradients.
+            forward: Masked decoder logits and next-token mean NLL on the device.
+            full_step: Decoder, NLL, backward, nonempty gradient check, finite loss
+              read, and AdamW. The benchmark uses checked collation and omits the
+              ordinary train-step mask/count and finite-gradient scans.
+            optimizer: One default AdamW step with the collected gradients.
+            synchronization: Native and composed Flex operations execute eagerly on
+              the CPU. The loss scalar is read before AdamW. No additional device
+              synchronization is needed.
+          tokens: 1024
+          warm_peak_rss_bytes: 98668544
+          warmups: 2
+          weight_seed: 42
+        measured_updates: 5
+        measured_supervised_tokens: 9600
+        measured_full_step_ns: 730147769
+        supervised_tokens_per_second: 13148.02346537061
+        observed_peak_rss_bytes: 98668544
+        latency_ms:
+          forward:
+            samples: 5
+            p50: 31.004026
+            p95: 34.046938
+          backward:
+            samples: 5
+            p50: 112.4454
+            p95: 127.382978
+          optimizer:
+            samples: 5
+            p50: 0.290052
+            p95: 0.308439
+          full_step:
+            samples: 5
+            p50: 142.439813
+            p95: 158.177142
+      candidate:
+        process_id: 216007
+        process_wall_ns: 822506502
+        source:
+          attention_path: Composed learned PaperRatio with Flex cumulative sums.
+          backend: flex
+          batch_size: 2
+          config:
+            attention:
+              beta:
+                kind: learned
+              mode: race_paper_ratio
+              planes_per_table: 3
+              semantics_version: 1
+              tables: 3
+            execution:
+              device: flex
+              reference_budget_bytes: 536870912
+            model:
+              ffn_width: 128
+              head_dim: 16
+              heads: 4
+              kv_heads: 4
+              layers: 2
+              max_positions: 1024
+              rotary_base: 10000.0
+              rotary_dim: 16
+              vocab_size: 64
+              width: 64
+            schema_version: 1
+          dtype: f32
+          input_sha256: 00bbcabe898da9237b9726054b8a9c1acd0040ce4d69de97bbb94ac99ee02c70
+          iterations: 5
+          lane_supervised_counts:
+          - 1024
+          - 896
+          learning_rate: 0.001
+          memory_method: Linux /proc/self/status VmHWM in KiB, converted to bytes.
+            This is the process lifetime resident high-water mark at the end of warmups
+            and after all measured updates and includes startup, the allocator, and
+            operator workspace.
+          optimizer: adamw_default
+          peak_rss_bytes: 84967424
+          plane_seed: 99
+          route: composed-race
+          samples:
+          - backward_ns: 79954190
+            forward_ns: 41902188
+            full_step_ns: 122157256
+            gradient_tensors: 21
+            mean_nll: 4.100351810455322
+            optimizer_ns: 293837
+          - backward_ns: 81806914
+            forward_ns: 29280098
+            full_step_ns: 111503012
+            gradient_tensors: 21
+            mean_nll: 3.9752721786499023
+            optimizer_ns: 408579
+          - backward_ns: 82308357
+            forward_ns: 28255883
+            full_step_ns: 110905047
+            gradient_tensors: 21
+            mean_nll: 3.8510632514953613
+            optimizer_ns: 333977
+          - backward_ns: 86074016
+            forward_ns: 28242113
+            full_step_ns: 114611789
+            gradient_tensors: 21
+            mean_nll: 3.7276999950408936
+            optimizer_ns: 288470
+          - backward_ns: 93777876
+            forward_ns: 30253862
+            full_step_ns: 124362070
+            gradient_tensors: 21
+            mean_nll: 3.605109453201294
+            optimizer_ns: 322931
+          schema_version: 1
+          supervised_count: 1920
+          timing_boundaries:
+            backward: Mean NLL backward and collection of parameter gradients.
+            forward: Masked decoder logits and next-token mean NLL on the device.
+            full_step: Decoder, NLL, backward, nonempty gradient check, finite loss
+              read, and AdamW. The benchmark uses checked collation and omits the
+              ordinary train-step mask/count and finite-gradient scans.
+            optimizer: One default AdamW step with the collected gradients.
+            synchronization: Native and composed Flex operations execute eagerly on
+              the CPU. The loss scalar is read before AdamW. No additional device
+              synchronization is needed.
+          tokens: 1024
+          warm_peak_rss_bytes: 84967424
+          warmups: 2
+          weight_seed: 42
+        measured_updates: 5
+        measured_supervised_tokens: 9600
+        measured_full_step_ns: 583539174
+        supervised_tokens_per_second: 16451.337678316693
+        observed_peak_rss_bytes: 84967424
+        latency_ms:
+          forward:
+            samples: 5
+            p50: 29.280098
+            p95: 41.902188
+          backward:
+            samples: 5
+            p50: 82.308357
+            p95: 93.777876
+          optimizer:
+            samples: 5
+            p50: 0.322931
+            p95: 0.408579
+          full_step:
+            samples: 5
+            p50: 114.611789
+            p95: 124.36207
+  baseline:
+    sample_count: 15
+    median_full_step_ms: 140.988592
+    median_forward_ms: 30.498623
+    median_backward_ms: 109.515969
+    supervised_tokens_per_second: 12415.397820373882
+    max_observed_peak_rss_bytes: 98668544
+  candidate:
+    sample_count: 15
+    median_full_step_ms: 121.182504
+    median_forward_ms: 36.391971
+    median_backward_ms: 82.308357
+    supervised_tokens_per_second: 15119.494348544842
+    max_observed_peak_rss_bytes: 85233664
+  median_full_step_speedup: 1.1634401612958916
+- sequence_width: 2048
+  rounds:
+  - order:
+    - baseline
+    - candidate
+    runs:
+      baseline:
+        process_id: 216012
+        process_wall_ns: 2207122053
+        source:
+          attention_path: Composed learned PaperRatio with Flex cumulative sums.
+          backend: flex
+          batch_size: 2
+          config:
+            attention:
+              beta:
+                kind: learned
+              mode: race_paper_ratio
+              planes_per_table: 3
+              semantics_version: 1
+              tables: 3
+            execution:
+              device: flex
+              reference_budget_bytes: 536870912
+            model:
+              ffn_width: 128
+              head_dim: 16
+              heads: 4
+              kv_heads: 4
+              layers: 2
+              max_positions: 2048
+              rotary_base: 10000.0
+              rotary_dim: 16
+              vocab_size: 64
+              width: 64
+            schema_version: 1
+          dtype: f32
+          input_sha256: 46abb4827d3c5649a5421bb41ca09eb19ed443259fad9db348096030ad36f600
+          iterations: 5
+          lane_supervised_counts:
+          - 2048
+          - 1792
+          learning_rate: 0.001
+          memory_method: Linux /proc/self/status VmHWM in KiB, converted to bytes.
+            This is the process lifetime resident high-water mark at the end of warmups
+            and after all measured updates and includes startup, the allocator, and
+            operator workspace.
+          optimizer: adamw_default
+          peak_rss_bytes: 186707968
+          plane_seed: 99
+          route: composed-race
+          samples:
+          - backward_ns: 235925922
+            forward_ns: 68300349
+            full_step_ns: 304525537
+            gradient_tensors: 21
+            mean_nll: 4.103460311889648
+            optimizer_ns: 292937
+          - backward_ns: 303769861
+            forward_ns: 61575216
+            full_step_ns: 365712714
+            gradient_tensors: 21
+            mean_nll: 3.9792263507843018
+            optimizer_ns: 361508
+          - backward_ns: 223400238
+            forward_ns: 60915243
+            full_step_ns: 284604532
+            gradient_tensors: 21
+            mean_nll: 3.855874538421631
+            optimizer_ns: 283032
+          - backward_ns: 223296765
+            forward_ns: 57941943
+            full_step_ns: 281556431
+            gradient_tensors: 21
+            mean_nll: 3.733360528945923
+            optimizer_ns: 311404
+          - backward_ns: 227720084
+            forward_ns: 58525402
+            full_step_ns: 286540946
+            gradient_tensors: 21
+            mean_nll: 3.6116209030151367
+            optimizer_ns: 288349
+          schema_version: 1
+          supervised_count: 3840
+          timing_boundaries:
+            backward: Mean NLL backward and collection of parameter gradients.
+            forward: Masked decoder logits and next-token mean NLL on the device.
+            full_step: Decoder, NLL, backward, nonempty gradient check, finite loss
+              read, and AdamW. The benchmark uses checked collation and omits the
+              ordinary train-step mask/count and finite-gradient scans.
+            optimizer: One default AdamW step with the collected gradients.
+            synchronization: Native and composed Flex operations execute eagerly on
+              the CPU. The loss scalar is read before AdamW. No additional device
+              synchronization is needed.
+          tokens: 2048
+          warm_peak_rss_bytes: 186707968
+          warmups: 2
+          weight_seed: 42
+        measured_updates: 5
+        measured_supervised_tokens: 19200
+        measured_full_step_ns: 1522940160
+        supervised_tokens_per_second: 12607.192655553847
+        observed_peak_rss_bytes: 186707968
+        latency_ms:
+          forward:
+            samples: 5
+            p50: 60.915243
+            p95: 68.300349
+          backward:
+            samples: 5
+            p50: 227.720084
+            p95: 303.769861
+          optimizer:
+            samples: 5
+            p50: 0.292937
+            p95: 0.361508
+          full_step:
+            samples: 5
+            p50: 286.540946
+            p95: 365.712714
+      candidate:
+        process_id: 216017
+        process_wall_ns: 1751522413
+        source:
+          attention_path: Composed learned PaperRatio with Flex cumulative sums.
+          backend: flex
+          batch_size: 2
+          config:
+            attention:
+              beta:
+                kind: learned
+              mode: race_paper_ratio
+              planes_per_table: 3
+              semantics_version: 1
+              tables: 3
+            execution:
+              device: flex
+              reference_budget_bytes: 536870912
+            model:
+              ffn_width: 128
+              head_dim: 16
+              heads: 4
+              kv_heads: 4
+              layers: 2
+              max_positions: 2048
+              rotary_base: 10000.0
+              rotary_dim: 16
+              vocab_size: 64
+              width: 64
+            schema_version: 1
+          dtype: f32
+          input_sha256: 46abb4827d3c5649a5421bb41ca09eb19ed443259fad9db348096030ad36f600
+          iterations: 5
+          lane_supervised_counts:
+          - 2048
+          - 1792
+          learning_rate: 0.001
+          memory_method: Linux /proc/self/status VmHWM in KiB, converted to bytes.
+            This is the process lifetime resident high-water mark at the end of warmups
+            and after all measured updates and includes startup, the allocator, and
+            operator workspace.
+          optimizer: adamw_default
+          peak_rss_bytes: 161001472
+          plane_seed: 99
+          route: composed-race
+          samples:
+          - backward_ns: 173893087
+            forward_ns: 65850969
+            full_step_ns: 240050442
+            gradient_tensors: 21
+            mean_nll: 4.103460311889648
+            optimizer_ns: 299105
+          - backward_ns: 170213852
+            forward_ns: 56590458
+            full_step_ns: 227168282
+            gradient_tensors: 21
+            mean_nll: 3.9792263507843018
+            optimizer_ns: 356751
+          - backward_ns: 287998128
+            forward_ns: 53771133
+            full_step_ns: 342146612
+            gradient_tensors: 21
+            mean_nll: 3.855874538421631
+            optimizer_ns: 369680
+          - backward_ns: 176439367
+            forward_ns: 54868306
+            full_step_ns: 231596462
+            gradient_tensors: 21
+            mean_nll: 3.733360528945923
+            optimizer_ns: 280457
+          - backward_ns: 183575660
+            forward_ns: 54075285
+            full_step_ns: 237953175
+            gradient_tensors: 21
+            mean_nll: 3.6116209030151367
+            optimizer_ns: 293006
+          schema_version: 1
+          supervised_count: 3840
+          timing_boundaries:
+            backward: Mean NLL backward and collection of parameter gradients.
+            forward: Masked decoder logits and next-token mean NLL on the device.
+            full_step: Decoder, NLL, backward, nonempty gradient check, finite loss
+              read, and AdamW. The benchmark uses checked collation and omits the
+              ordinary train-step mask/count and finite-gradient scans.
+            optimizer: One default AdamW step with the collected gradients.
+            synchronization: Native and composed Flex operations execute eagerly on
+              the CPU. The loss scalar is read before AdamW. No additional device
+              synchronization is needed.
+          tokens: 2048
+          warm_peak_rss_bytes: 161001472
+          warmups: 2
+          weight_seed: 42
+        measured_updates: 5
+        measured_supervised_tokens: 19200
+        measured_full_step_ns: 1278914973
+        supervised_tokens_per_second: 15012.725947653755
+        observed_peak_rss_bytes: 161001472
+        latency_ms:
+          forward:
+            samples: 5
+            p50: 54.868306
+            p95: 65.850969
+          backward:
+            samples: 5
+            p50: 176.439367
+            p95: 287.998128
+          optimizer:
+            samples: 5
+            p50: 0.299105
+            p95: 0.36968
+          full_step:
+            samples: 5
+            p50: 237.953175
+            p95: 342.146612
+  - order:
+    - candidate
+    - baseline
+    runs:
+      candidate:
+        process_id: 216037
+        process_wall_ns: 1937408626
+        source:
+          attention_path: Composed learned PaperRatio with Flex cumulative sums.
+          backend: flex
+          batch_size: 2
+          config:
+            attention:
+              beta:
+                kind: learned
+              mode: race_paper_ratio
+              planes_per_table: 3
+              semantics_version: 1
+              tables: 3
+            execution:
+              device: flex
+              reference_budget_bytes: 536870912
+            model:
+              ffn_width: 128
+              head_dim: 16
+              heads: 4
+              kv_heads: 4
+              layers: 2
+              max_positions: 2048
+              rotary_base: 10000.0
+              rotary_dim: 16
+              vocab_size: 64
+              width: 64
+            schema_version: 1
+          dtype: f32
+          input_sha256: 46abb4827d3c5649a5421bb41ca09eb19ed443259fad9db348096030ad36f600
+          iterations: 5
+          lane_supervised_counts:
+          - 2048
+          - 1792
+          learning_rate: 0.001
+          memory_method: Linux /proc/self/status VmHWM in KiB, converted to bytes.
+            This is the process lifetime resident high-water mark at the end of warmups
+            and after all measured updates and includes startup, the allocator, and
+            operator workspace.
+          optimizer: adamw_default
+          peak_rss_bytes: 161271808
+          plane_seed: 99
+          route: composed-race
+          samples:
+          - backward_ns: 183738532
+            forward_ns: 78217965
+            full_step_ns: 262303734
+            gradient_tensors: 21
+            mean_nll: 4.103460311889648
+            optimizer_ns: 339506
+          - backward_ns: 214915785
+            forward_ns: 84415082
+            full_step_ns: 299629331
+            gradient_tensors: 21
+            mean_nll: 3.9792263507843018
+            optimizer_ns: 290913
+          - backward_ns: 203373505
+            forward_ns: 75683989
+            full_step_ns: 279413073
+            gradient_tensors: 21
+            mean_nll: 3.855874538421631
+            optimizer_ns: 348018
+          - backward_ns: 246714822
+            forward_ns: 70325405
+            full_step_ns: 317345982
+            gradient_tensors: 21
+            mean_nll: 3.733360528945923
+            optimizer_ns: 297362
+          - backward_ns: 184737183
+            forward_ns: 68689532
+            full_step_ns: 253779049
+            gradient_tensors: 21
+            mean_nll: 3.6116209030151367
+            optimizer_ns: 344232
+          schema_version: 1
+          supervised_count: 3840
+          timing_boundaries:
+            backward: Mean NLL backward and collection of parameter gradients.
+            forward: Masked decoder logits and next-token mean NLL on the device.
+            full_step: Decoder, NLL, backward, nonempty gradient check, finite loss
+              read, and AdamW. The benchmark uses checked collation and omits the
+              ordinary train-step mask/count and finite-gradient scans.
+            optimizer: One default AdamW step with the collected gradients.
+            synchronization: Native and composed Flex operations execute eagerly on
+              the CPU. The loss scalar is read before AdamW. No additional device
+              synchronization is needed.
+          tokens: 2048
+          warm_peak_rss_bytes: 161271808
+          warmups: 2
+          weight_seed: 42
+        measured_updates: 5
+        measured_supervised_tokens: 19200
+        measured_full_step_ns: 1412471169
+        supervised_tokens_per_second: 13593.197809193654
+        observed_peak_rss_bytes: 161271808
+        latency_ms:
+          forward:
+            samples: 5
+            p50: 75.683989
+            p95: 84.415082
+          backward:
+            samples: 5
+            p50: 203.373505
+            p95: 246.714822
+          optimizer:
+            samples: 5
+            p50: 0.339506
+            p95: 0.348018
+          full_step:
+            samples: 5
+            p50: 279.413073
+            p95: 317.345982
+      baseline:
+        process_id: 216042
+        process_wall_ns: 2240208973
+        source:
+          attention_path: Composed learned PaperRatio with Flex cumulative sums.
+          backend: flex
+          batch_size: 2
+          config:
+            attention:
+              beta:
+                kind: learned
+              mode: race_paper_ratio
+              planes_per_table: 3
+              semantics_version: 1
+              tables: 3
+            execution:
+              device: flex
+              reference_budget_bytes: 536870912
+            model:
+              ffn_width: 128
+              head_dim: 16
+              heads: 4
+              kv_heads: 4
+              layers: 2
+              max_positions: 2048
+              rotary_base: 10000.0
+              rotary_dim: 16
+              vocab_size: 64
+              width: 64
+            schema_version: 1
+          dtype: f32
+          input_sha256: 46abb4827d3c5649a5421bb41ca09eb19ed443259fad9db348096030ad36f600
+          iterations: 5
+          lane_supervised_counts:
+          - 2048
+          - 1792
+          learning_rate: 0.001
+          memory_method: Linux /proc/self/status VmHWM in KiB, converted to bytes.
+            This is the process lifetime resident high-water mark at the end of warmups
+            and after all measured updates and includes startup, the allocator, and
+            operator workspace.
+          optimizer: adamw_default
+          peak_rss_bytes: 186978304
+          plane_seed: 99
+          route: composed-race
+          samples:
+          - backward_ns: 236157031
+            forward_ns: 60800740
+            full_step_ns: 297368783
+            gradient_tensors: 21
+            mean_nll: 4.103460311889648
+            optimizer_ns: 404212
+          - backward_ns: 239125263
+            forward_ns: 62380855
+            full_step_ns: 301871172
+            gradient_tensors: 21
+            mean_nll: 3.9792263507843018
+            optimizer_ns: 357823
+          - backward_ns: 244848489
+            forward_ns: 63195828
+            full_step_ns: 308362712
+            gradient_tensors: 21
+            mean_nll: 3.855874538421631
+            optimizer_ns: 312105
+          - backward_ns: 260009434
+            forward_ns: 143177318
+            full_step_ns: 403544235
+            gradient_tensors: 21
+            mean_nll: 3.733360528945923
+            optimizer_ns: 351344
+          - backward_ns: 238265402
+            forward_ns: 60287396
+            full_step_ns: 298898934
+            gradient_tensors: 21
+            mean_nll: 3.6116209030151367
+            optimizer_ns: 340277
+          schema_version: 1
+          supervised_count: 3840
+          timing_boundaries:
+            backward: Mean NLL backward and collection of parameter gradients.
+            forward: Masked decoder logits and next-token mean NLL on the device.
+            full_step: Decoder, NLL, backward, nonempty gradient check, finite loss
+              read, and AdamW. The benchmark uses checked collation and omits the
+              ordinary train-step mask/count and finite-gradient scans.
+            optimizer: One default AdamW step with the collected gradients.
+            synchronization: Native and composed Flex operations execute eagerly on
+              the CPU. The loss scalar is read before AdamW. No additional device
+              synchronization is needed.
+          tokens: 2048
+          warm_peak_rss_bytes: 186978304
+          warmups: 2
+          weight_seed: 42
+        measured_updates: 5
+        measured_supervised_tokens: 19200
+        measured_full_step_ns: 1610045836
+        supervised_tokens_per_second: 11925.126335347388
+        observed_peak_rss_bytes: 186978304
+        latency_ms:
+          forward:
+            samples: 5
+            p50: 62.380855
+            p95: 143.177318
+          backward:
+            samples: 5
+            p50: 239.125263
+            p95: 260.009434
+          optimizer:
+            samples: 5
+            p50: 0.351344
+            p95: 0.404212
+          full_step:
+            samples: 5
+            p50: 301.871172
+            p95: 403.544235
+  - order:
+    - baseline
+    - candidate
+    runs:
+      baseline:
+        process_id: 216047
+        process_wall_ns: 2233358994
+        source:
+          attention_path: Composed learned PaperRatio with Flex cumulative sums.
+          backend: flex
+          batch_size: 2
+          config:
+            attention:
+              beta:
+                kind: learned
+              mode: race_paper_ratio
+              planes_per_table: 3
+              semantics_version: 1
+              tables: 3
+            execution:
+              device: flex
+              reference_budget_bytes: 536870912
+            model:
+              ffn_width: 128
+              head_dim: 16
+              heads: 4
+              kv_heads: 4
+              layers: 2
+              max_positions: 2048
+              rotary_base: 10000.0
+              rotary_dim: 16
+              vocab_size: 64
+              width: 64
+            schema_version: 1
+          dtype: f32
+          input_sha256: 46abb4827d3c5649a5421bb41ca09eb19ed443259fad9db348096030ad36f600
+          iterations: 5
+          lane_supervised_counts:
+          - 2048
+          - 1792
+          learning_rate: 0.001
+          memory_method: Linux /proc/self/status VmHWM in KiB, converted to bytes.
+            This is the process lifetime resident high-water mark at the end of warmups
+            and after all measured updates and includes startup, the allocator, and
+            operator workspace.
+          optimizer: adamw_default
+          peak_rss_bytes: 186294272
+          plane_seed: 99
+          route: composed-race
+          samples:
+          - backward_ns: 229938688
+            forward_ns: 58687985
+            full_step_ns: 288929264
+            gradient_tensors: 21
+            mean_nll: 4.103460311889648
+            optimizer_ns: 295521
+          - backward_ns: 233745799
+            forward_ns: 57336752
+            full_step_ns: 291426383
+            gradient_tensors: 21
+            mean_nll: 3.9792263507843018
+            optimizer_ns: 337462
+          - backward_ns: 246070560
+            forward_ns: 58299195
+            full_step_ns: 304670202
+            gradient_tensors: 21
+            mean_nll: 3.855874538421631
+            optimizer_ns: 294258
+          - backward_ns: 224981674
+            forward_ns: 59240096
+            full_step_ns: 284516339
+            gradient_tensors: 21
+            mean_nll: 3.733360528945923
+            optimizer_ns: 288660
+          - backward_ns: 233546423
+            forward_ns: 58564110
+            full_step_ns: 292436168
+            gradient_tensors: 21
+            mean_nll: 3.6116209030151367
+            optimizer_ns: 318885
+          schema_version: 1
+          supervised_count: 3840
+          timing_boundaries:
+            backward: Mean NLL backward and collection of parameter gradients.
+            forward: Masked decoder logits and next-token mean NLL on the device.
+            full_step: Decoder, NLL, backward, nonempty gradient check, finite loss
+              read, and AdamW. The benchmark uses checked collation and omits the
+              ordinary train-step mask/count and finite-gradient scans.
+            optimizer: One default AdamW step with the collected gradients.
+            synchronization: Native and composed Flex operations execute eagerly on
+              the CPU. The loss scalar is read before AdamW. No additional device
+              synchronization is needed.
+          tokens: 2048
+          warm_peak_rss_bytes: 186294272
+          warmups: 2
+          weight_seed: 42
+        measured_updates: 5
+        measured_supervised_tokens: 19200
+        measured_full_step_ns: 1461978356
+        supervised_tokens_per_second: 13132.889362693137
+        observed_peak_rss_bytes: 186294272
+        latency_ms:
+          forward:
+            samples: 5
+            p50: 58.56411
+            p95: 59.240096
+          backward:
+            samples: 5
+            p50: 233.546423
+            p95: 246.07056
+          optimizer:
+            samples: 5
+            p50: 0.295521
+            p95: 0.337462
+          full_step:
+            samples: 5
+            p50: 291.426383
+            p95: 304.670202
+      candidate:
+        process_id: 216052
+        process_wall_ns: 1941097680
+        source:
+          attention_path: Composed learned PaperRatio with Flex cumulative sums.
+          backend: flex
+          batch_size: 2
+          config:
+            attention:
+              beta:
+                kind: learned
+              mode: race_paper_ratio
+              planes_per_table: 3
+              semantics_version: 1
+              tables: 3
+            execution:
+              device: flex
+              reference_budget_bytes: 536870912
+            model:
+              ffn_width: 128
+              head_dim: 16
+              heads: 4
+              kv_heads: 4
+              layers: 2
+              max_positions: 2048
+              rotary_base: 10000.0
+              rotary_dim: 16
+              vocab_size: 64
+              width: 64
+            schema_version: 1
+          dtype: f32
+          input_sha256: 46abb4827d3c5649a5421bb41ca09eb19ed443259fad9db348096030ad36f600
+          iterations: 5
+          lane_supervised_counts:
+          - 2048
+          - 1792
+          learning_rate: 0.001
+          memory_method: Linux /proc/self/status VmHWM in KiB, converted to bytes.
+            This is the process lifetime resident high-water mark at the end of warmups
+            and after all measured updates and includes startup, the allocator, and
+            operator workspace.
+          optimizer: adamw_default
+          peak_rss_bytes: 161140736
+          plane_seed: 99
+          route: composed-race
+          samples:
+          - backward_ns: 203064405
+            forward_ns: 65114331
+            full_step_ns: 268499033
+            gradient_tensors: 21
+            mean_nll: 4.103460311889648
+            optimizer_ns: 312756
+          - backward_ns: 207778236
+            forward_ns: 68711344
+            full_step_ns: 276818369
+            gradient_tensors: 21
+            mean_nll: 3.9792263507843018
+            optimizer_ns: 321508
+          - backward_ns: 291789806
+            forward_ns: 68831654
+            full_step_ns: 360980715
+            gradient_tensors: 21
+            mean_nll: 3.855874538421631
+            optimizer_ns: 351654
+          - backward_ns: 166188782
+            forward_ns: 58296028
+            full_step_ns: 224773730
+            gradient_tensors: 21
+            mean_nll: 3.733360528945923
+            optimizer_ns: 281589
+          - backward_ns: 177431109
+            forward_ns: 56546825
+            full_step_ns: 234269688
+            gradient_tensors: 21
+            mean_nll: 3.6116209030151367
+            optimizer_ns: 284133
+          schema_version: 1
+          supervised_count: 3840
+          timing_boundaries:
+            backward: Mean NLL backward and collection of parameter gradients.
+            forward: Masked decoder logits and next-token mean NLL on the device.
+            full_step: Decoder, NLL, backward, nonempty gradient check, finite loss
+              read, and AdamW. The benchmark uses checked collation and omits the
+              ordinary train-step mask/count and finite-gradient scans.
+            optimizer: One default AdamW step with the collected gradients.
+            synchronization: Native and composed Flex operations execute eagerly on
+              the CPU. The loss scalar is read before AdamW. No additional device
+              synchronization is needed.
+          tokens: 2048
+          warm_peak_rss_bytes: 161140736
+          warmups: 2
+          weight_seed: 42
+        measured_updates: 5
+        measured_supervised_tokens: 19200
+        measured_full_step_ns: 1365341535
+        supervised_tokens_per_second: 14062.415525943843
+        observed_peak_rss_bytes: 161140736
+        latency_ms:
+          forward:
+            samples: 5
+            p50: 65.114331
+            p95: 68.831654
+          backward:
+            samples: 5
+            p50: 203.064405
+            p95: 291.789806
+          optimizer:
+            samples: 5
+            p50: 0.312756
+            p95: 0.351654
+          full_step:
+            samples: 5
+            p50: 268.499033
+            p95: 360.980715
+  baseline:
+    sample_count: 15
+    median_full_step_ms: 297.368783
+    median_forward_ms: 60.287396
+    median_backward_ms: 235.925922
+    supervised_tokens_per_second: 12535.461776744596
+    max_observed_peak_rss_bytes: 186978304
+  candidate:
+    sample_count: 15
+    median_full_step_ms: 262.303734
+    median_forward_ms: 65.850969
+    median_backward_ms: 184.737183
+    supervised_tokens_per_second: 14198.636089518315
+    max_observed_peak_rss_bytes: 161271808
+  median_full_step_speedup: 1.1336810897247844

@@ -1,0 +1,785 @@
+warning: unused workspace dependency `burn-tensor-testgen`
+   --> Cargo.toml:221:1
+    |
+221 | burn-tensor-testgen = { path = "crates/burn-tensor-testgen", version = "0.23.0-pre.2", default-features = false }
+    | ^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `burn-tensor-testgen`
+warning: unused workspace dependency `cfg-if`
+   --> Cargo.toml:146:1
+    |
+146 | cfg-if = "1.0.5"
+    | ^^^^^^
+    |
+help: consider removing the workspace dependency `cfg-if`
+warning: unused workspace dependency `dashmap`
+  --> Cargo.toml:44:1
+   |
+44 | dashmap = "6.2.1"
+   | ^^^^^^^
+   |
+help: consider removing the workspace dependency `dashmap`
+warning: unused workspace dependency `float-cmp`
+  --> Cargo.toml:53:1
+   |
+53 | float-cmp = "0.10.0"
+   | ^^^^^^^^^
+   |
+help: consider removing the workspace dependency `float-cmp`
+warning: unused workspace dependency `insta`
+  --> Cargo.toml:63:1
+   |
+63 | insta = "1.48.0"
+   | ^^^^^
+   |
+help: consider removing the workspace dependency `insta`
+warning: unused workspace dependency `js-sys`
+  --> Cargo.toml:66:1
+   |
+66 | js-sys = "0.3.106"
+   | ^^^^^^
+   |
+help: consider removing the workspace dependency `js-sys`
+warning: unused workspace dependency `libc`
+   --> Cargo.toml:172:1
+    |
+172 | libc = "0.2.189"
+    | ^^^^
+    |
+help: consider removing the workspace dependency `libc`
+warning: unused workspace dependency `lzma-rust2`
+  --> Cargo.toml:69:1
+   |
+69 | lzma-rust2 = "0.21.0"
+   | ^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `lzma-rust2`
+warning: unused workspace dependency `opentelemetry`
+  --> Cargo.toml:70:1
+   |
+70 | opentelemetry = "0.33.0"
+   | ^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `opentelemetry`
+warning: unused workspace dependency `opentelemetry-aws`
+  --> Cargo.toml:71:1
+   |
+71 | opentelemetry-aws = "0.21.0"
+   | ^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `opentelemetry-aws`
+warning: unused workspace dependency `opentelemetry-otlp`
+  --> Cargo.toml:72:1
+   |
+72 | opentelemetry-otlp = "0.33.0"
+   | ^^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `opentelemetry-otlp`
+warning: unused workspace dependency `opentelemetry_sdk`
+  --> Cargo.toml:73:1
+   |
+73 | opentelemetry_sdk = "0.33.0"
+   | ^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `opentelemetry_sdk`
+warning: unused workspace dependency `portable-atomic-util`
+   --> Cargo.toml:181:1
+    |
+181 | portable-atomic-util = { version = "0.2.8", features = ["alloc"] }
+    | ^^^^^^^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `portable-atomic-util`
+warning: unused workspace dependency `pretty_assertions`
+  --> Cargo.toml:80:1
+   |
+80 | pretty_assertions = "1.4.1"
+   | ^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `pretty_assertions`
+warning: unused workspace dependency `tracing-opentelemetry`
+   --> Cargo.toml:116:1
+    |
+116 | tracing-opentelemetry = "0.34.0"
+    | ^^^^^^^^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `tracing-opentelemetry`
+warning: workspace (manifest) generated 15 warnings
+warning: missing `[lints]` to inherit `[workspace.lints]`
+  --> crates/burn-store/safetensors-tests/Cargo.toml
+   = note: `cargo::missing_lints_inheritance` is set to `warn` by default
+help: to inherit `workspace.lints, add:
+   |
+12 ~ serde = { workspace = true }
+13 + [lints]
+14 + workspace = true
+   |
+help: to clarify your intent to not inherit, add:
+   |
+12 ~ serde = { workspace = true }
+13 + [lints]
+   |
+warning: `safetensors-tests` (manifest) generated 1 warning
+warning: missing `[lints]` to inherit `[workspace.lints]`
+  --> crates/burn-store/pytorch-tests/Cargo.toml
+   = note: `cargo::missing_lints_inheritance` is set to `warn` by default
+help: to inherit `workspace.lints, add:
+   |
+10 ~ serde = { workspace = true }
+11 + [lints]
+12 + workspace = true
+   |
+help: to clarify your intent to not inherit, add:
+   |
+10 ~ serde = { workspace = true }
+11 + [lints]
+   |
+warning: `pytorch-tests` (manifest) generated 1 warning
+   Compiling burn-flex v0.23.0-pre.2 (/workspace/burn/crates/burn-flex)
+    Finished `release` profile [optimized] target(s) in 46.07s
+     Running unittests src/lib.rs (target/release/build/burn-flex/1aff04866ad7d138/out/burn_flex-1aff04866ad7d138)
+
+running 465 tests
+test backend::tests::bool_empty_preserves_native_dtype ... ok
+test backend::tests::bool_empty_preserves_u8_dtype ... ok
+test backend::tests::comparison_preserves_out_dtype_native ... ok
+test backend::tests::bool_not_preserves_u8_dtype ... ok
+test backend::tests::comparison_preserves_out_dtype_u8 ... ok
+test backend::tests::device_prints_as_cpu ... ok
+test backend::tests::does_not_support_bool_u32 ... ok
+test backend::tests::supports_bool_native ... ok
+test backend::tests::comparison_u32_panics - should panic ... ok
+test backend::tests::supports_bool_u8 ... ok
+test backend::tests::keyed_draws_replay_without_advancing_the_default_generator ... ok
+test backend::tests::supports_every_symmetric_quantized_scheme ... ok
+test layout::tests::test_contiguous_layout ... ok
+test layout::tests::test_contiguous_offsets ... ok
+test layout::tests::test_flip_1d ... ok
+test layout::tests::test_flip_2d_axis0 ... ok
+test layout::tests::test_flip_2d_axis1 ... ok
+test layout::tests::test_flip_both_axes ... ok
+test layout::tests::test_index ... ok
+test layout::tests::test_narrow ... ok
+test layout::tests::test_transpose ... ok
+test ops::activation::tests::test_layer_norm_beta_length_mismatch_panics - should panic ... ok
+test ops::activation::tests::test_layer_norm_empty_last_dim_returns_input ... ok
+test ops::activation::tests::test_layer_norm_2d_with_beta ... ok
+test ops::activation::tests::test_layer_norm_f64_no_beta ... ok
+test ops::activation::tests::test_layer_norm_bf16_via_f32_cast ... ok
+test ops::activation::tests::test_layer_norm_f16_via_f32_cast ... ok
+test ops::activation::tests::test_layer_norm_gamma_dtype_mismatch_panics - should panic ... ok
+test ops::activation::tests::test_layer_norm_f64_with_beta_multi_chunk ... ok
+test ops::activation::tests::test_layer_norm_gamma_length_mismatch_panics - should panic ... ok
+test ops::activation::tests::test_layer_norm_gamma_rank_mismatch_panics - should panic ... ok
+test ops::activation::tests::test_layer_norm_no_beta ... ok
+test ops::activation::tests::test_layer_norm_simd_body_plus_scalar_tail ... ok
+test ops::activation::tests::test_layer_norm_large_mean_small_spread ... ok
+test ops::activation::tests::test_layer_norm_with_affine ... ok
+test ops::activation::tests::test_softmax_bf16 ... ok
+test ops::activation::tests::test_layer_norm_multi_chunk_rayon ... ok
+test ops::activation::tests::test_softmax_dim_out_of_range_panics - should panic ... ok
+test ops::activation::tests::test_softmax_empty_last_dim_returns_input ... ok
+test ops::activation::tests::test_softmax_f16 ... ok
+test ops::activation::tests::test_softmax_f64 ... ok
+test ops::activation::tests::test_softmax_multi_chunk_bf16 ... ok
+test ops::activation::tests::test_softmax_multi_chunk_f64 ... ok
+test ops::activation::tests::test_softmax_simd_body_plus_scalar_tail ... ok
+test ops::activation::tests::test_softmax_multi_chunk_rayon ... ok
+test ops::activation::tests::test_softmax_multi_chunk_f16 ... ok
+test ops::activation::tests::test_softmax_simd_body_row ... ok
+test ops::attention::tests::test_attention_empty_sequence ... ok
+test ops::attention::tests::test_bias_incompatible_dim_panics - should panic ... ok
+test ops::attention::tests::test_f16_attention ... ok
+test ops::attention::tests::test_f64_flash_attention ... ok
+test ops::attention::tests::test_flash_bool_mask_broadcast_across_batch_and_heads ... ok
+test ops::attention::tests::test_flash_bias_broadcast_across_batch_and_heads ... ok
+test ops::attention::tests::test_attention_gqa_mqa ... ok
+test ops::attention::tests::test_mask_wrong_rank_panics - should panic ... ok
+test ops::attention::tests::test_multi_tile_causal ... ok
+test ops::attention::tests::test_multi_tile_seq_kv ... ok
+test ops::attention::tests::test_non_uniform_scores_across_tiles ... ok
+test ops::attention::tests::test_partial_last_tile ... ok
+test ops::attention::tests::test_tile_boundary_mask ... ok
+test ops::binary::tests::test_binary_add_bf16 ... ok
+test ops::binary::tests::simd_zip_map_keeps_operand_order_on_every_path ... ok
+test ops::binary::tests::test_binary_add_f16 ... ok
+test ops::binary::tests::test_binary_bf16_transposed ... ok
+test ops::binary::tests::test_binary_broadcast_all_ops_and_patterns_f32 ... ok
+test ops::binary::tests::test_binary_broadcast_lhs_3d_shared_row_sub_f32 ... ok
+test ops::binary::tests::test_binary_broadcast_lhs_all_ops_and_patterns_f32 ... ok
+test ops::attention::tests::test_naive_matches_flash ... ok
+test ops::binary::tests::test_binary_broadcast_lhs_permuted_rhs_sub_f32 ... ok
+test ops::binary::tests::test_binary_broadcast_lhs_non_unique_rhs_sub_f32 ... ok
+test ops::binary::tests::test_binary_broadcast_non_unique_lhs_f32 ... ok
+test ops::binary::tests::test_binary_f16_transposed ... ok
+test ops::binary::tests::test_binary_fully_broadcast_scalar_f32 ... ok
+test ops::binary::tests::test_binary_fully_broadcast_scalar_lhs_div_f32 ... ok
+test ops::binary::tests::test_binary_mul_bf16 ... ok
+test ops::binary::tests::test_binary_mul_f16 ... ok
+test ops::binary::tests::test_binary_per_row_scalar_broadcast_f32 ... ok
+test ops::binary::tests::test_binary_permuted_lhs_per_row_scalar_sub ... ok
+test ops::binary::tests::test_binary_shared_row_broadcast_f32 ... ok
+test ops::binary::tests::test_binary_swapped_inplace_shared_lhs_f32 ... ok
+test ops::binary::tests::test_binary_permuted_lhs_broadcast_rhs ... ok
+test ops::binary::tests::test_scalar_bf16 ... ok
+test ops::binary::tests::test_scalar_bf16_non_representable ... ok
+test ops::binary::tests::test_scalar_f16 ... ok
+test ops::binary::tests::test_scalar_f16_non_representable ... ok
+test ops::bool::tests::test_bool_into_float_f64 ... ok
+test ops::bool::tests::test_bool_into_int_u8 ... ok
+test ops::comparison::tests::test_any_float_dim_narrowed ... ok
+test ops::comparison::tests::test_any_float_dim_transposed ... ok
+test ops::conv::tests::test_conv1d_direct_path ... ok
+test ops::conv::tests::test_conv1d_direct_path_f64 ... ok
+test ops::conv::tests::test_conv1d_depthwise_stride_batch_bias ... ok
+test ops::conv::tests::test_conv1d_direct_path_kw2 ... ok
+test ops::conv::tests::test_conv1d_direct_path_with_bias ... ok
+test ops::conv::tests::test_conv1d_depthwise ... ok
+test ops::conv::tests::test_conv2d_bf16 ... ok
+test ops::conv::tests::test_conv1d_small_channel_3in ... ok
+test ops::conv::tests::test_conv2d_depthwise_3x3_no_pad ... ok
+test ops::conv::tests::test_conv2d_depthwise_3x3_pad1 ... ok
+test ops::conv::tests::test_conv2d_depthwise_5x5_pad2 ... ok
+test ops::conv::tests::test_conv2d_depthwise_asymmetric_kernel ... ok
+test ops::conv::tests::test_conv2d_depthwise_bias_length_mismatch_panics ... ok
+test ops::conv::tests::test_conv2d_depthwise_dilated ... ok
+test ops::conv::tests::test_conv2d_depthwise_f16 ... ok
+test ops::conv::tests::test_conv2d_depthwise_3x3_stride2_pad1 ... ok
+test ops::conv::tests::test_conv2d_depthwise_f64 ... ok
+test ops::conv::tests::test_conv2d_depthwise_7x7_pad3 ... ok
+test ops::conv::tests::test_conv2d_depthwise_oh_outer_k3x3_stride2 ... ok
+test ops::conv::tests::test_conv2d_depthwise_oh_outer_k1x5 ... ok
+test ops::conv::tests::test_conv2d_depthwise_oh_outer_k3x3 ... ok
+test ops::conv::tests::test_conv2d_depthwise_predicate_triggers ... ok
+test ops::conv::tests::test_conv2d_depthwise_single_channel ... ok
+test ops::conv::tests::test_conv2d_f16 ... ok
+test ops::conv::tests::test_conv2d_f64 ... ok
+test ops::conv::tests::test_conv2d_im2col_nchw_tiled_matches_untiled ... ok
+test ops::conv::tests::test_conv2d_depthwise_with_bias ... ok
+test ops::conv::tests::test_conv2d_padding_with_non_finite_weight_is_path_independent ... ok
+test ops::conv::tests::test_conv2d_depthwise_oh_outer_k5x1 ... ok
+test ops::conv::tests::test_conv2d_small_channel_2in_4out_dilated ... ok
+test ops::conv::tests::test_conv2d_small_channel_3in_16out_k5x5_pad2 ... ok
+test ops::conv::tests::test_conv2d_small_channel_3in_8out_k3x3_pad1 ... ok
+test ops::conv::tests::test_conv2d_small_channel_asymmetric_kernel ... ok
+test ops::conv::tests::test_conv2d_small_channel_4in_8out_k3x3_stride2 ... ok
+test ops::conv::tests::test_conv2d_small_channel_bias_length_mismatch_panics ... ok
+test ops::conv::tests::test_conv2d_small_channel_f64 ... ok
+test ops::conv::tests::test_conv2d_small_channel_f16 ... ok
+test ops::conv::tests::test_conv2d_small_channel_3in_3out_k3x3_no_pad ... ok
+test ops::conv::tests::test_conv2d_small_channel_oh_outer_k1x5_sobel ... ok
+test ops::conv::tests::test_conv2d_small_channel_oh_outer_k5x1_sobel ... ok
+test ops::conv::tests::test_conv2d_small_channel_oh_outer_k3x3 ... ok
+test ops::attention::tests::test_attention_parallel_multihead_parity ... ok
+test ops::conv::tests::test_conv2d_small_channel_oh_outer_k3x3_stride2 ... ok
+test ops::conv::tests::test_conv2d_small_channel_threshold_exact ... ok
+test ops::conv::tests::test_conv_plane_accumulate_accumulates_into_prefilled ... ok
+test ops::conv::tests::test_valid_out_range_basics ... ok
+test ops::conv::tests::test_conv2d_small_channel_single_input ... ok
+test ops::conv::tests::test_conv2d_small_channel_with_bias ... ok
+test ops::conv::tests::test_conv2d_small_channel_oh_outer_with_bias_and_dilation ... ok
+test ops::conv_transpose::tests::test_conv_transpose2d_f16 ... ok
+test ops::conv_transpose::tests::test_conv_transpose2d_f64 ... ok
+test ops::conv_transpose::tests::test_conv_transpose_empty_output_group ... ok
+test ops::conv_transpose::tests::test_column_buffer_limit_f64 ... ok
+test ops::conv_transpose::tests::test_column_buffer_limit_f32 ... ok
+test ops::conv_transpose::tests::test_conv_transpose_parallel_channels_f32 ... ok
+test ops::conv_transpose::tests::test_column_buffer_limit_f16 ... ok
+test ops::conv_transpose::tests::test_conv_transpose_parallel_channels_lower_limit_and_serial_tail_f32 ... ok
+test ops::conv_transpose::tests::test_conv_transpose_parallel_channels_lower_limit_and_serial_tail_f16 ... ok
+test ops::conv_transpose::tests::test_conv_transpose_tiles_cross_rows_and_planes ... ok
+test ops::conv_transpose::tests::test_conv_transpose_tiles_empty_channels ... ok
+test ops::conv_transpose::tests::test_tiles_f16_addition_order ... ok
+test ops::conv_transpose::tests::test_tiles_f32_addition_order ... ok
+test ops::conv_transpose::tests::test_tiles_f64_addition_order ... ok
+test ops::cumulative::tests::f32_scan_accepts_empty_and_width_one_axes ... ok
+test ops::conv_transpose::tests::test_conv_transpose_parallel_channels_lower_limit_and_serial_tail_f64 ... ok
+test ops::expand::tests::test_broadcast_binary_with_flipped ... ok
+test ops::expand::tests::test_expand_1d_to_2d ... ok
+test ops::expand::tests::test_expand_1d_to_scalar_panics - should panic ... ok
+test ops::conv_transpose::tests::test_conv_transpose_parallel_channels_f64 ... ok
+test ops::expand::tests::test_expand_broadcast_dim ... ok
+test ops::expand::tests::test_expand_flipped_1d ... ok
+test ops::expand::tests::test_expand_narrowed_preserves_offset ... ok
+test ops::expand::tests::test_expand_same_shape ... ok
+test ops::expand::tests::test_expand_to_fewer_dims_panics - should panic ... ok
+test ops::expand::tests::test_expand_transposed ... ok
+test ops::flip::tests::test_flip_is_zero_copy ... ok
+test ops::float::tests::clamp_checks_bounds_in_the_tensor_precision ... ok
+test ops::expand::tests::test_expand_flipped_2d_preserves_negative_stride ... ok
+test ops::float::tests::powi_scalar_preserves_f32_subnormal ... ok
+test ops::float::tests::powi_scalar_preserves_f64_subnormal ... ok
+test ops::float::tests::powi_simd_matches_scalar_bitwise ... ok
+test ops::float::tests::clamp_panics_when_min_exceeds_max - should panic ... ok
+test ops::float::tests::test_float_argmax_i32_out_dtype ... ok
+test ops::float::tests::test_float_argmax_i64_out_dtype ... ok
+test ops::float::tests::test_float_argmin_i32_out_dtype ... ok
+test ops::float::tests::test_float_into_int_i32 ... ok
+test ops::float::tests::test_float_max_dim_with_indices_i32 ... ok
+test ops::float::tests::test_float_min_dim_with_indices_i32 ... ok
+test ops::float::tests::test_float_random_f16 ... ok
+test ops::float::tests::test_float_into_int_u8 ... ok
+test ops::float::tests::test_float_random_f64 ... ok
+test ops::gather_scatter::tests::test_gather_nd_checks_each_coordinate_bound - should panic ... ok
+test ops::gather_scatter::tests::test_gather_with_i32_indices ... ok
+test ops::gather_scatter::tests::test_scatter_nd_checks_negative_coordinate - should panic ... ok
+test ops::gather_scatter::tests::test_select_with_i32_indices ... ok
+test ops::int::tests::test_i64_remainder_overflow ... ok
+test ops::int::tests::test_int_abs_min_value ... ok
+test ops::int::tests::test_int_cummax_u16 ... ok
+test ops::int::tests::test_int_cummin_i32 ... ok
+test ops::int::tests::test_int_cumprod_u8 ... ok
+test ops::int::tests::test_int_cumsum_i32 ... ok
+test ops::int::tests::test_int_gather_i32 ... ok
+test ops::int::tests::test_int_into_float_f64 ... ok
+test ops::int::tests::test_int_mask_fill_i16 ... ok
+test ops::int::tests::test_int_mask_fill_i32 ... ok
+test ops::int::tests::test_int_mask_fill_u32 ... ok
+test ops::int::tests::test_int_mask_fill_u8 ... ok
+test ops::int::tests::test_int_mask_where_i32 ... ok
+test ops::int::tests::test_int_mask_where_u8 ... ok
+test ops::int::tests::test_int_mean_i32 ... ok
+test ops::int::tests::test_int_neg_min_value ... ok
+test ops::int::tests::test_int_random_i32 ... ok
+test ops::int::tests::test_int_random_u8 ... ok
+test ops::int::tests::test_int_scatter_add_i32 ... ok
+test ops::int::tests::test_int_select_add_u8 ... ok
+test ops::int::tests::test_int_select_u16 ... ok
+test ops::int::tests::test_int_shift_masks_to_operand_width ... ok
+test ops::int::tests::test_int_shift_negative_amount ... ok
+test ops::int::tests::test_shift_scalar_accepts_any_int_amount ... ok
+test ops::int::tests::test_u64_add_scalar_large ... ok
+test ops::int::tests::test_u64_div_large_values ... ok
+test ops::int::tests::test_u64_greater_elem_large ... ok
+test ops::int::tests::test_u64_remainder_large_values ... ok
+test ops::int::tests::test_u64_right_shift_broadcast ... ok
+test ops::int::tests::test_u64_right_shift_is_logical ... ok
+test ops::interpolate::tests::test_bicubic_axis_taps_match_direct_computation ... ok
+test ops::interpolate::tests::test_bicubic_basic ... ok
+test ops::cumulative::tests::f32_scan_keeps_order_across_large_outer_blocks_and_views ... ok
+test ops::gather_scatter::tests::test_select_2d_dim0_large ... ok
+test ops::interpolate::tests::test_bicubic_matches_reference_for_all_dtypes ... ok
+test ops::interpolate::tests::test_bilinear_upsample_2x ... ok
+test ops::interpolate::tests::test_downsample ... ok
+test ops::interpolate::tests::test_lanczos3_skips_out_of_bounds_taps ... ok
+test ops::interpolate::tests::test_lanczos3_axis_taps_match_direct_computation ... ok
+test ops::interpolate::tests::test_nearest_backward ... ok
+test ops::interpolate::tests::test_nearest_upsample_2x ... ok
+test ops::mask::tests::test_mask_fill_inplace_pointer_reuse ... ok
+test ops::mask::tests::test_mask_fill_inplace_with_start_offset ... ok
+test ops::mask::tests::test_mask_where_mixed_broadcasting ... ok
+test ops::mask::tests::test_mask_where_preserves_bool_store_with_unique_value ... ok
+test ops::matmul::tests::test_matmul_batched_transposed_f16 ... ok
+test ops::matmul::tests::test_matmul_batched_transposed_f64 ... ok
+test ops::matmul::tests::test_matmul_bf16 ... ok
+test ops::matmul::tests::test_matmul_f16 ... ok
+test ops::matmul::tests::test_matmul_f64 ... ok
+test ops::module::tests::test_conv3d_asymmetric_end_padding ... ok
+test ops::pool::tests::test_adaptive_avg_pool_backward ... ok
+test ops::pool::tests::test_avg_pool2d_count_include_pad ... ok
+test ops::pool::tests::test_avg_pool3d_backward_ceil_mode_nonuniform_gradient ... ok
+test ops::pool::tests::test_avg_pool_backward ... ok
+test ops::pool::tests::test_max_pool2d_bf16 ... ok
+test ops::pool::tests::test_max_pool2d_f16 ... ok
+test ops::pool::tests::test_max_pool2d_f64 ... ok
+test ops::pool::tests::test_max_pool_backward ... ok
+test ops::pool::tests::test_pool_output_size ... ok
+test ops::pool::tests::test_pool_output_size_degenerate_input_ceil_panics - should panic ... ok
+test ops::pool::tests::test_pool_output_size_degenerate_input_floor_panics - should panic ... ok
+test ops::pool::tests::test_pool_output_size_zero_kernel_panics - should panic ... ok
+test ops::pool::tests::test_pool_output_size_zero_stride_panics - should panic ... ok
+test ops::qtensor::tests::a_packed_tensor_keeps_its_scheme_through_its_data ... ok
+test ops::qtensor::tests::a_reshape_that_drops_the_packed_axis_packs_innermost ... ok
+test ops::qtensor::tests::argmax_over_float_codes_follows_the_values ... ok
+test ops::qtensor::tests::float_formats_reconstruct_values_on_their_grid ... ok
+test ops::qtensor::tests::float_schemes_keep_their_layout_through_their_data ... ok
+test ops::qtensor::tests::global_reductions_follow_a_swap_of_the_packed_axis ... ok
+test ops::qtensor::tests::swapping_the_packed_axis_moves_the_store_with_it ... ok
+test ops::qtensor::tests::test_block_quantized_flip_dequantize ... ok
+test ops::qtensor::tests::test_block_quantized_select ... ok
+test ops::qtensor::tests::test_block_quantized_transpose_dequantize ... ok
+test ops::qtensor::tests::test_dequantize_f16 ... ok
+test ops::qtensor::tests::test_dequantize_f64 ... ok
+test ops::qtensor::tests::test_per_block_quantize_dequantize ... ok
+test ops::qtensor::tests::test_q_from_data_into_data_roundtrip ... ok
+test ops::qtensor::tests::test_quantize_dequantize_negative_values ... ok
+test ops::qtensor::tests::test_quantize_dequantize_roundtrip ... ok
+test ops::qtensor::tests::test_quantize_dynamic_block ... ok
+test ops::qtensor::tests::test_quantize_dynamic_f64_tensor ... ok
+test ops::qtensor::tests::test_quantize_dynamic_honors_scale_dtype_precision ... ok
+test ops::qtensor::tests::test_quantize_dynamic_q8f ... ok
+test ops::qtensor::tests::test_quantize_dynamic_roundtrip ... ok
+test ops::qtensor::tests::test_quantize_zero_tensor ... ok
+test ops::reduce::tests::test_argmax_i32 ... ok
+test ops::reduce::tests::test_argmax_scalar_and_simd_paths_agree_on_leading_nan ... ok
+test ops::reduce::tests::test_argmax_u16 ... ok
+test ops::reduce::tests::test_argmax_u32 ... ok
+test ops::reduce::tests::test_argmax_u64 ... ok
+test ops::reduce::tests::test_argmax_u8 ... ok
+test ops::reduce::tests::test_argmin_u16 ... ok
+test ops::reduce::tests::test_argmin_u32 ... ok
+test ops::reduce::tests::test_argmin_u64 ... ok
+test ops::reduce::tests::test_argmin_u8 ... ok
+test ops::reduce::tests::test_layout_covers_storage_once ... ok
+test ops::reduce::tests::test_max_dim_u64 ... ok
+test ops::reduce::tests::test_max_dim_with_indices_u32 ... ok
+test ops::reduce::tests::test_max_dim_zero_size_panics - should panic ... ok
+test ops::reduce::tests::test_max_u32 ... ok
+test ops::reduce::tests::test_mean_dim_f16_zero_outer_dim ... ok
+test ops::reduce::tests::test_mean_dim_i16_large_dimension ... ok
+test ops::reduce::tests::test_mean_dim_i8_large_dimension ... ok
+test ops::reduce::tests::test_mean_dim_u8 ... ok
+test ops::reduce::tests::test_mean_f16_overflow_intermediate_sum ... ok
+test ops::reduce::tests::test_min_dim_u16 ... ok
+test ops::reduce::tests::test_min_dim_zero_size_panics - should panic ... ok
+test ops::reduce::tests::test_min_u8 ... ok
+test ops::reduce::tests::test_prod_u16 ... ok
+test ops::mask::tests::test_mask_where_inplace_pointer_reuse ... ok
+test ops::reduce::tests::test_sum_dim_bf16_zero_outer_dim ... ok
+test ops::reduce::tests::test_sum_dim_f32_zero_inner_dim ... ok
+test ops::reduce::tests::test_sum_dim_f32_zero_outer_dim ... ok
+test ops::reduce::tests::test_sum_dim_f64_zero_outer_dim ... ok
+test ops::reduce::tests::test_sum_dim_i32 ... ok
+test ops::reduce::tests::test_sum_dim_i8_zero_outer_dim ... ok
+test ops::reduce::tests::test_sum_dim_permute_size_one ... ok
+test ops::reduce::tests::test_sum_dim_swap_dims_size_one ... ok
+test ops::reduce::tests::test_sum_dim_u8 ... ok
+test ops::reduce::tests::test_sum_i32 ... ok
+test ops::reduce::tests::test_sum_mean_dim_strided_transposed_rows ... ok
+test ops::reduce::tests::test_sum_u32 ... ok
+test ops::reduce::tests::test_sum_u64 ... ok
+test ops::slice::tests::test_slice_assign_2d_full_row ... ok
+test ops::slice::tests::test_slice_assign_broadcast_scalar_1d_contiguous ... ok
+test ops::slice::tests::test_slice_assign_broadcast_scalar_2d_inner_contiguous ... ok
+test ops::slice::tests::test_slice_assign_broadcast_scalar_2d_stepped_rows ... ok
+test ops::slice::tests::test_slice_assign_broadcast_scalar_3d_inner_contiguous ... ok
+test ops::slice::tests::test_slice_assign_broadcast_scalar_i64 ... ok
+test ops::slice::tests::test_slice_assign_broadcast_scalar_nd_strided_fallback ... ok
+test ops::slice::tests::test_slice_assign_broadcast_scalar_strided_fallback ... ok
+test ops::slice::tests::test_slice_assign_shared_destination_copies ... ok
+test ops::slice::tests::test_slice_assign_shared_prefix_view_compacts ... ok
+test ops::slice::tests::test_slice_assign_unique_destination_writes_in_place ... ok
+test ops::slice::tests::test_slice_assign_unique_non_prefix_destinations_are_normalized ... ok
+test ops::slice::tests::test_slice_assign_unique_prefix_view_writes_in_place ... ok
+test ops::slice::tests::test_slice_negative_step_empty_range_underflow_guard ... ok
+test ops::slice::tests::test_slice_negative_stride_view ... ok
+test ops::interpolate::tests::test_lanczos3_matches_reference_for_all_dtypes ... ok
+test ops::sort::tests::sort_along_last_dim_descending ... ok
+test ops::sort::tests::argsort_last_dim_descending ... ok
+test ops::sort::tests::sort_along_last_dim_small_serial ... ok
+test ops::conv_transpose::tests::test_conv_transpose_parallel_channels_f16 ... ok
+test ops::sort::tests::argsort_last_dim_ascending ... ok
+test ops::sort::tests::sort_with_indices_last_dim_ascending ... ok
+test ops::unary::tests::test_erf_f32_full_f32_precision ... ok
+test ops::unary::tests::round_ties_even_sign_of_zero_matches_on_every_layout ... ok
+test ops::unary::tests::test_erf_f64_is_full_precision ... ok
+test ops::unary::tests::test_round_ties_even_large_float ... ok
+test quant_codes::tests::codes_round_to_the_nearest_value_and_saturate ... ok
+test quant_codes::tests::every_finite_float_code_decodes_and_encodes_back ... ok
+test quant_codes::tests::float_codes_decode_to_their_format_values ... ok
+test simd::aligned::tests::test_alignment ... ok
+test simd::aligned::tests::test_from_slice ... ok
+test ops::sort::tests::sort_along_last_dim_large_parallel ... ok
+test simd::aligned::tests::test_zeroed ... ok
+test simd::kernels::tests::test_max_f32_negative ... ok
+test simd::kernels::tests::test_max_f32 ... ok
+test simd::kernels::tests::test_max_f32_small ... ok
+test simd::kernels::tests::test_max_min_f32_nan_propagation ... ok
+test simd::kernels::tests::test_min_f32 ... ok
+test simd::kernels::tests::test_min_f32_small ... ok
+test simd::kernels::tests::test_min_f32_negative ... ok
+test simd::kernels::tests::test_scatter_add_f32 ... ok
+test simd::kernels::tests::test_sum_f32 ... ok
+test simd::kernels::tests::test_sum_f32_empty ... ok
+test simd::kernels::tests::test_sum_f32_small ... ok
+test simd::kernels::tests::test_sum_rows_f32 ... ok
+test simd::portable::tests::acos_f32_within_1_ulp_of_libm ... ok
+test simd::portable::tests::asin_f32_within_2_ulp_of_libm ... ok
+test simd::portable::tests::atan2_f32_within_3_ulp_of_libm ... ok
+test simd::portable::tests::bool_not_inplace_u8_output_is_normalized_0_or_1 ... ok
+test simd::portable::tests::bool_not_u8_edge_cases ... ok
+test simd::portable::tests::bool_not_u8_output_is_normalized_0_or_1 ... ok
+test ops::sort::tests::sort_with_indices_last_dim_descending ... ok
+test simd::portable::tests::atan_f32_within_3_ulp_of_libm ... ok
+test simd::portable::tests::cos_f32_within_2_ulp_of_libm ... ok
+test simd::portable::tests::exp_f32_special_values ... ok
+test simd::portable::tests::exp_f32_within_2_ulp_of_libm ... ok
+test simd::portable::tests::erf_f32_within_1_ulp_of_libm ... ok
+test simd::portable::tests::hypot_f32_matches_libm_at_the_overflow_edge ... ok
+test simd::portable::tests::gelu_f32_matches_f64_reference ... ok
+test simd::portable::tests::hypot_f32_within_1_ulp_of_libm ... ok
+test simd::portable::tests::atanh_f32_matches_libm_bitwise ... ok
+test simd::portable::tests::log_sigmoid_f32_matches_stable_scalar ... ok
+test simd::portable::tests::ln_f32_matches_libm_bitwise ... ok
+test simd::portable::tests::rounding_matches_scalar_bitwise ... ok
+test simd::portable::tests::sigmoid_f32_matches_stable_scalar ... ok
+test simd::portable::tests::ln_1p_f32_matches_libm_bitwise ... ok
+test simd::portable::tests::cosh_f32_within_2_ulp_of_libm ... ok
+test simd::portable::tests::sin_f32_within_2_ulp_of_libm ... ok
+test simd::portable::tests::tanh_f32_within_2_ulp_of_libm ... ok
+test simd::portable::tests::test_abs_inplace_f32 ... ok
+test simd::portable::tests::test_add_inplace_f32 ... ok
+test simd::portable::tests::test_bool_and_inplace_u8 ... ok
+test simd::portable::tests::test_bool_and_u8 ... ok
+test simd::portable::tests::test_bool_not_inplace_u8 ... ok
+test simd::portable::tests::test_bool_not_u8 ... ok
+test simd::portable::tests::test_bool_or_inplace_u8 ... ok
+test simd::portable::tests::test_bool_or_u8 ... ok
+test simd::portable::tests::test_bool_xor_inplace_u8 ... ok
+test simd::portable::tests::test_bool_xor_u8 ... ok
+test simd::portable::tests::test_cmp_eq_f32 ... ok
+test simd::portable::tests::test_cmp_ge_f32 ... ok
+test simd::portable::tests::test_cmp_gt_f32 ... ok
+test simd::portable::tests::test_cmp_ne_f32 ... ok
+test simd::portable::tests::test_cmp_scalar_gt_f32 ... ok
+test simd::portable::tests::test_div_inplace_f32 ... ok
+test simd::portable::tests::test_mask_fill_empty ... ok
+test simd::portable::tests::test_mask_fill_f32_basic ... ok
+test simd::portable::tests::test_mask_fill_f32_lane_boundary ... ok
+test simd::portable::tests::test_mask_fill_f64_basic ... ok
+test simd::portable::tests::test_mask_fill_i64_basic ... ok
+test simd::portable::tests::test_mask_fill_u8_basic ... ok
+test simd::portable::tests::test_mask_where_empty ... ok
+test simd::portable::tests::test_mask_where_f32_all_false ... ok
+test simd::portable::tests::test_mask_where_f32_all_true ... ok
+test simd::portable::tests::test_mask_where_f32_basic ... ok
+test simd::portable::tests::test_mask_where_f32_lane_boundary ... ok
+test simd::portable::tests::test_mask_where_f32_nan ... ok
+test simd::portable::tests::test_mask_where_f64_basic ... ok
+test simd::portable::tests::test_mask_where_f64_lane_boundary ... ok
+test simd::portable::tests::test_mask_where_i64_basic ... ok
+test simd::portable::tests::test_mask_where_u8_basic ... ok
+test simd::portable::tests::test_mask_where_u8_lane_boundary ... ok
+test simd::portable::tests::test_mul_inplace_f32 ... ok
+test simd::portable::tests::test_rdiv_inplace_f32 ... ok
+test simd::portable::tests::test_rdiv_inplace_f32_long ... ok
+test simd::portable::tests::test_recip_inplace_f32 ... ok
+test simd::portable::tests::test_reversed_kernels_match_swapped_natural_kernels ... ok
+test simd::portable::tests::test_rsub_inplace_f32 ... ok
+test simd::portable::tests::test_rsub_inplace_f32_long ... ok
+test simd::portable::tests::test_sub_inplace_f32 ... ok
+test simd::portable::tests::map_to_vec_parallel_writes_every_element ... ok
+test strided_index::tests::test_contiguous_iteration ... ok
+test strided_index::tests::test_narrowed_iteration ... ok
+test strided_index::tests::test_transposed_iteration ... ok
+test tensor::tests::test_batched_transpose_parity ... ok
+test tensor::tests::test_clone_is_cheap ... ok
+test tensor::tests::test_collapse_for_copy_all_size1 ... ok
+test tensor::tests::test_collapse_for_copy_already_contiguous_3d ... ok
+test tensor::tests::test_collapse_for_copy_squeezes_size1_and_merges_contig ... ok
+test tensor::tests::test_collapse_for_copy_transpose_2d ... ok
+test tensor::tests::test_cow_on_mutation ... ok
+test tensor::tests::test_from_data_roundtrip ... ok
+test tensor::tests::test_into_data_narrowed_at_offset_zero ... ok
+test tensor::tests::test_negative_stride_flip_acceleration ... ok
+test tensor::tests::test_reshape ... ok
+test tensor::tests::test_reshape_preserves_offset_zero_copy ... ok
+test tensor::tests::test_shared_export_preserves_typed_allocation ... ok
+test simd::portable::tests::tan_f32_within_4_ulp_of_libm ... ok
+test tensor::tests::test_to_contiguous_2d_parallel_row_stride_gt_col_stride ... ok
+test tensor::tests::test_to_contiguous_2d_row_stride_gt_col_stride ... ok
+test tensor::tests::test_to_contiguous_2d_parallel_row_stride_le_col_stride ... ok
+test tensor::tests::test_to_contiguous_2d_row_stride_lt_col_stride ... ok
+test tensor::tests::test_to_contiguous_3d_inner_stride1_matches_naive ... ok
+test tensor::tests::test_to_contiguous_4d_permuted_matches_naive ... ok
+test tensor::tests::test_to_contiguous_prefix_view_shrinks_buffer ... ok
+test tensor::tests::test_to_contiguous_zero_sized_narrowed ... ok
+test tensor::tests::test_to_contiguous_zero_sized_negative_stride ... ok
+test tensor::tests::test_transpose ... ok
+test tensor::tests::test_transpose_unit_dim_zero_copy ... ok
+test zip::tests::test_collapse_contiguous_pair_merges_fully ... ok
+test zip::tests::test_collapse_leading_broadcast_merges_inner ... ok
+test zip::tests::test_collapse_rejects_negative_strides ... ok
+test zip::tests::test_dense_from_zero_accepts_size_one_dim_with_stride_zero ... ok
+test zip::tests::test_dense_from_zero_rejects_broadcast_offset_and_transpose ... ok
+test zip::tests::test_zip3_apply_inplace_broadcasting ... ok
+test zip::tests::test_zip3_map_broadcasting ... ok
+test zip::tests::test_zip_apply_inplace_general_strided_source ... ok
+test zip::tests::test_zip_apply_inplace_leaves_trailing_storage_untouched ... ok
+test zip::tests::test_zip_apply_inplace_matches_zip_map_broadcast_shapes ... ok
+test zip::tests::test_zip_apply_inplace_single_element_and_empty ... ok
+test zip::tests::test_zip_map_empty ... ok
+test zip::tests::test_zip_map_general_strided_inner ... ok
+test zip::tests::test_zip_map_matches_strided_iter_broadcast_shapes ... ok
+test zip::tests::test_zip_map_offset_views ... ok
+test zip::tests::test_zip_map_single_element ... ok
+test simd::portable::tests::zip_maps_parallel_pair_every_element ... ok
+test simd::portable::tests::sinh_f32_within_2_ulp_of_libm ... ok
+
+test result: ok. 465 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
+
+warning: unused workspace dependency `burn-tensor-testgen`
+   --> Cargo.toml:221:1
+    |
+221 | burn-tensor-testgen = { path = "crates/burn-tensor-testgen", version = "0.23.0-pre.2", default-features = false }
+    | ^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `burn-tensor-testgen`
+warning: unused workspace dependency `cfg-if`
+   --> Cargo.toml:146:1
+    |
+146 | cfg-if = "1.0.5"
+    | ^^^^^^
+    |
+help: consider removing the workspace dependency `cfg-if`
+warning: unused workspace dependency `dashmap`
+  --> Cargo.toml:44:1
+   |
+44 | dashmap = "6.2.1"
+   | ^^^^^^^
+   |
+help: consider removing the workspace dependency `dashmap`
+warning: unused workspace dependency `float-cmp`
+  --> Cargo.toml:53:1
+   |
+53 | float-cmp = "0.10.0"
+   | ^^^^^^^^^
+   |
+help: consider removing the workspace dependency `float-cmp`
+warning: unused workspace dependency `insta`
+  --> Cargo.toml:63:1
+   |
+63 | insta = "1.48.0"
+   | ^^^^^
+   |
+help: consider removing the workspace dependency `insta`
+warning: unused workspace dependency `js-sys`
+  --> Cargo.toml:66:1
+   |
+66 | js-sys = "0.3.106"
+   | ^^^^^^
+   |
+help: consider removing the workspace dependency `js-sys`
+warning: unused workspace dependency `libc`
+   --> Cargo.toml:172:1
+    |
+172 | libc = "0.2.189"
+    | ^^^^
+    |
+help: consider removing the workspace dependency `libc`
+warning: unused workspace dependency `lzma-rust2`
+  --> Cargo.toml:69:1
+   |
+69 | lzma-rust2 = "0.21.0"
+   | ^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `lzma-rust2`
+warning: unused workspace dependency `opentelemetry`
+  --> Cargo.toml:70:1
+   |
+70 | opentelemetry = "0.33.0"
+   | ^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `opentelemetry`
+warning: unused workspace dependency `opentelemetry-aws`
+  --> Cargo.toml:71:1
+   |
+71 | opentelemetry-aws = "0.21.0"
+   | ^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `opentelemetry-aws`
+warning: unused workspace dependency `opentelemetry-otlp`
+  --> Cargo.toml:72:1
+   |
+72 | opentelemetry-otlp = "0.33.0"
+   | ^^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `opentelemetry-otlp`
+warning: unused workspace dependency `opentelemetry_sdk`
+  --> Cargo.toml:73:1
+   |
+73 | opentelemetry_sdk = "0.33.0"
+   | ^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `opentelemetry_sdk`
+warning: unused workspace dependency `portable-atomic-util`
+   --> Cargo.toml:181:1
+    |
+181 | portable-atomic-util = { version = "0.2.8", features = ["alloc"] }
+    | ^^^^^^^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `portable-atomic-util`
+warning: unused workspace dependency `pretty_assertions`
+  --> Cargo.toml:80:1
+   |
+80 | pretty_assertions = "1.4.1"
+   | ^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `pretty_assertions`
+warning: unused workspace dependency `tracing-opentelemetry`
+   --> Cargo.toml:116:1
+    |
+116 | tracing-opentelemetry = "0.34.0"
+    | ^^^^^^^^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `tracing-opentelemetry`
+warning: workspace (manifest) generated 15 warnings
+warning: missing `[lints]` to inherit `[workspace.lints]`
+  --> crates/burn-store/safetensors-tests/Cargo.toml
+   = note: `cargo::missing_lints_inheritance` is set to `warn` by default
+help: to inherit `workspace.lints, add:
+   |
+12 ~ serde = { workspace = true }
+13 + [lints]
+14 + workspace = true
+   |
+help: to clarify your intent to not inherit, add:
+   |
+12 ~ serde = { workspace = true }
+13 + [lints]
+   |
+warning: `safetensors-tests` (manifest) generated 1 warning
+warning: missing `[lints]` to inherit `[workspace.lints]`
+  --> crates/burn-store/pytorch-tests/Cargo.toml
+   = note: `cargo::missing_lints_inheritance` is set to `warn` by default
+help: to inherit `workspace.lints, add:
+   |
+10 ~ serde = { workspace = true }
+11 + [lints]
+12 + workspace = true
+   |
+help: to clarify your intent to not inherit, add:
+   |
+10 ~ serde = { workspace = true }
+11 + [lints]
+   |
+warning: `pytorch-tests` (manifest) generated 1 warning
+   Compiling bytemuck v1.25.2
+   Compiling serde v1.0.229
+   Compiling thiserror v2.0.21
+   Compiling num-complex v0.4.6
+   Compiling dyn-stack v0.13.2
+   Compiling half v2.7.1
+   Compiling smallvec v1.16.4
+   Compiling pulp v0.22.3
+   Compiling parking_lot_core v0.9.12
+   Compiling cubecl-zspace v0.12.0-pre.2
+   Compiling ciborium-ll v0.2.2
+   Compiling parking_lot v0.12.5
+   Compiling ciborium v0.2.2
+   Compiling cubecl-environment v0.12.0-pre.2
+   Compiling float8 v0.7.0
+   Compiling rustfft v6.4.1
+   Compiling cubecl-common v0.12.0-pre.2
+   Compiling gemm-common v0.19.0
+   Compiling gemm-f32 v0.19.0
+   Compiling burn-std v0.23.0-pre.2 (/workspace/burn/crates/burn-std)
+   Compiling gemm-f16 v0.19.0
+   Compiling gemm-f64 v0.19.0
+   Compiling gemm-c64 v0.19.0
+   Compiling burn-backend v0.23.0-pre.2 (/workspace/burn/crates/burn-backend)
+   Compiling gemm-c32 v0.19.0
+   Compiling gemm v0.19.0
+   Compiling burn-ir v0.23.0-pre.2 (/workspace/burn/crates/burn-ir)
+   Compiling realfft v3.5.0
+   Compiling burn-flex v0.23.0-pre.2 (/workspace/burn/crates/burn-flex)
+    Finished `release` profile [optimized] target(s) in 30.77s
+     Running unittests src/lib.rs (target/release/build/burn-flex/ed0683940018937a/out/burn_flex-ed0683940018937a)
+
+running 2 tests
+test ops::cumulative::tests::f32_scan_accepts_empty_and_width_one_axes ... ok
+test ops::cumulative::tests::f32_scan_keeps_order_across_large_outer_blocks_and_views ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 371 filtered out; finished in 0.01s
+

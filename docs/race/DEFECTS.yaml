@@ -200,7 +200,7 @@ defects:
       - {file: WORK_LOG.yaml, id: RACEW006, rel: related}
   - id: RACEDEF006
     summary: The composed Flex FP32 prefix scan executes independent batch and head streams serially.
-    status: Open
+    status: Verified
     severity: Low
     owner: main
     reported_on: '2026-12-04'
@@ -216,9 +216,13 @@ defects:
     expected: The native Flex prefix path can distribute independent batch and head streams across the configured CPU workers.
     observed: The generic composed path uses serial outer-stream loops even when Rayon is enabled.
     diagnosis: FP32 Flex cumsum delegates to the shared serial cumulative_op implementation.
-    resolution: Compare the serial scan in the composed correctness baseline with the opt-in parallel native path.
+    fix_ref: crates/burn-flex/src/ops/cumulative.rs
+    regression_test: f32_scan_keeps_order_across_large_outer_blocks_and_views
+    resolution: Dispatch large FP32 sums by complete independent streams with Rayon. Preserve serial order and the serial fallback. Read a qualifying full-backing reversal directly during backward.
     verification:
       - {ref: evidence/RACEG03/FLEX_TRAINING.yaml, result: Passed}
+      - {ref: evidence/RACEI05/RACEI05-U1-9f26f1c9706a.yaml, result: Passed}
+      - {ref: evidence/RACEI05/FLEX_SCAN.yaml, result: Passed}
     refs:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEB03, rel: affects}
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEG01, rel: affects}
@@ -1324,3 +1328,25 @@ defects:
     refs:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI04, rel: affects}
       - {file: WORK_LOG.yaml, id: RACEW043, rel: related}
+  - id: RACEDEF058
+    summary: Initial FP32 scan change increased composed Flex training step time on the matched CPU workload.
+    status: Verified
+    severity: Medium
+    owner: main
+    reported_on: '2026-12-05'
+    affected_revision: 72bbd69452ad6581a4e193a83b6de2cb53b83a8d
+    steps_to_reproduce:
+      - Compare the release baseline and initial RACEI05 candidate 481e0b5f91486e300dd50cad79e03cb79010ef8ecf4f262ee54ff63673d4918e with the same native-flex and autodiff build features and four workers.
+      - Run race-i05-cpu-scan.py across its four matched masked training widths.
+    expected: The CPU scan change preserves short-workload performance and reduces the cost of eligible large scans.
+    observed: The median full step was slower at all four measured widths, including the short serial shape. At 2,048 positions forward improved while backward took longer.
+    diagnosis: The draft rewrote the serial loop and also continued copying negative-stride scan inputs during backward. The whole-step measurement does not isolate either cause.
+    fix_ref: crates/burn-flex/src/ops/cumulative.rs
+    regression_test: Repeat the same-build-feature paired benchmark and exact FP32 forward and flipped-axis scan checks.
+    resolution: Restore the original serial kernel and avoid copying full reversed scan-axis views in the eligible path. The repaired benchmark reduced both long-shape medians, retained short-shape variance and recorded the slower 256-position aggregate throughput.
+    verification:
+      - {ref: evidence/RACEI05/INITIAL_FLEX_SCAN.yaml, result: Failed}
+      - {ref: evidence/RACEI05/FLEX_SCAN.yaml, result: Passed}
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI05, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW044, rel: related}

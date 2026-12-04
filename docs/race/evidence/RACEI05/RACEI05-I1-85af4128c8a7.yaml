@@ -1,0 +1,53 @@
+schema_version: 1
+requirement_id: RACEI05
+stage: I1
+argv:
+- bash
+- -euc
+- "printf \"%s\\n\" \"7c81dc55ee33db482ac188a272b5787c0347c1f50dc81766486e4901979ca7b4\
+  \  target/race-i05-baseline/race-train-bench\" \"10b71e6924e2414ca236acaa234b00af3cb5b4ff453c202bbe6e7459da55aad8\
+  \  target/race-i05-baseline/race-cli\" | sha256sum -c -\ncargo +stable build --release\
+  \ --offline --locked -p race-language-model --features native-flex,autodiff --example\
+  \ race-train-bench\npython3 -B race/scripts/race-i05-cpu-scan.py target/race-i05-baseline/race-train-bench\
+  \ target/release/examples/race-train-bench --baseline-revision 72bbd69452ad6581a4e193a83b6de2cb53b83a8d\
+  \ --output target/race-i05-cpu-scan.yaml\ncargo +stable build --release --offline\
+  \ --locked -p race-language-model --features native-flex,autodiff,service --bin\
+  \ race-language-model\npython3 -B - <<\"RACE_LONG_CACHE\"\nfrom hashlib import sha256\n\
+  import json\nimport os\nfrom pathlib import Path\nfrom runpy import run_path\nfrom\
+  \ tempfile import TemporaryDirectory\n\ndriver=run_path(\"race/scripts/race-i02-cache-bench.py\"\
+  )\nold=Path(\"target/race-i05-baseline/race-cli\").resolve()\nnew=Path(\"target/release/race-language-model\"\
+  ).resolve()\nwith TemporaryDirectory(dir=\"target\", prefix=\"race-i05-cache-\"\
+  ) as directory:\n    root=Path(directory).resolve()\n    inputs=driver[\"fixture_inputs\"\
+  ](new, root, os.environ)\n    driver[\"prepare_pair\"](new, os.environ, root/\"\
+  capacity\", inputs, 2048)\n    model=root/\"capacity/race\"\n    for length in (256,\
+  \ 2044):\n        tokens=\",\".join([\"1\", *(str(3 + index % 2) for index in range(length\
+  \ - 1))])\n        for command, options in ((\"logits\", (\"--expect-mode\", \"\
+  paper-ratio-fixed\")),\n                                 (\"generate\", (\"--readout\"\
+  , \"composed\", \"--greedy\", \"--max-new-tokens\", \"4\"))):\n            args=(command,\
+  \ \"--model\", model, \"--tokens\", tokens, *options)\n            before,after=(driver[\"\
+  run\"](binary, os.environ, *args) for binary in (old,new))\n            assert before==after,\
+  \ (command,length)\n            result=json.loads(after)\n            if command==\"\
+  logits\":\n                assert len(result[\"logits\"])==64 and result[\"token_count\"\
+  ]==length\n            else:\n                assert result[\"prompt_token_count\"\
+  ]==length and result[\"generated_ids\"]\n            print(command, length, \"byte-identical\"\
+  , sha256(after.encode()).hexdigest())\nRACE_LONG_CACHE\ncargo +stable test --release\
+  \ --offline --locked -p race-language-model --features native-flex,autodiff,service\
+  \ --all-targets -- --test-threads=4\ncd crates/burn-backend-tests\ncargo +stable\
+  \ test --release --offline --locked --no-default-features -p burn-backend-tests\
+  \ --features flex-rayon,std --test tensor --test autodiff -- --test-threads=4"
+cwd: .
+started: '2026-12-04T23:13:11.389196+00:00'
+duration_seconds: 278.762
+candidate:
+  revision: 72bbd69452ad6581a4e193a83b6de2cb53b83a8d
+  fingerprint: 481e0b5f91486e300dd50cad79e03cb79010ef8ecf4f262ee54ff63673d4918e
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI05/RACEI05-I1-85af4128c8a7.log
+log_sha256: ea19c057798e75de0ef88daed49f1ba9c7e63f82f975435e69b0fecd5815f7c3

@@ -1825,7 +1825,7 @@ phases:
         acceptance_evidence_required: Report latency, throughput, cache/workspace bytes and hardware details against
           the exact comparator. For batched serving claims include F05.
         status: Deferred
-        reason: The user requested CPU-only work for now. Reopening also requires an exposed GPU and verified RACE and Exact cache routes on it.
+        reason: The user requested GPU source implementation with device execution deferred. Reopening the measurement also requires an exposed GPU and verified RACE and Exact cache routes on it.
         affected_scope: GPU generation latency, throughput, cache and workspace measurements against an Exact GPU comparator.
         sources:
           - race_feasabilty.md#11-kernel-engineering-details-and-capacity-model
@@ -1833,6 +1833,7 @@ phases:
           - {file: WORK_LOG.yaml, id: RACEW039, rel: related}
           - {file: DECISIONS.yaml, id: RACEDEC041, rel: related}
           - {file: DECISIONS.yaml, id: RACEDEC045, rel: related}
+          - {file: DECISIONS.yaml, id: RACEDEC047, rel: related}
           - {file: DEFECTS.yaml, id: RACEDEF054, rel: defect}
           - file: IMPLEMENTATION_TRACKER.yaml
             id: RACEF01
@@ -2041,15 +2042,66 @@ phases:
         acceptance_evidence_required: Preserve bitwise FP32 prefix results across independent outer streams and
           serial and Rayon execution. Verify RACE loss and cache behavior and measure the composed CPU route
           against a release binary built before the change on short and long shapes.
-        status: Planned
+        status: Verified
         sources:
           - tasks.md#phase-i
           - race_feasabilty.md#111-flex-path-implementation-order
         refs:
+          - {file: WORK_LOG.yaml, id: RACEW044, rel: related}
           - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEB03, rel: depends_on}
           - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI02, rel: depends_on}
           - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI04, rel: depends_on}
           - {file: DECISIONS.yaml, id: RACEDEC045, rel: related}
           - {file: DEFECTS.yaml, id: RACEDEF006, rel: defect}
+          - {file: DEFECTS.yaml, id: RACEDEF058, rel: defect}
+          - {file: DECISIONS.yaml, id: RACEDEC046, rel: related}
+        implementation:
+          - ref: crates/burn-flex/src/ops/cumulative.rs
+            summary: Parallel eligible composed FP32 sums with ordered per-stream arithmetic and kernel regression coverage.
+          - ref: race/scripts/race-i05-cpu-scan.py
+            summary: Compare pre-change and patched release binaries on the same composed Flex training workload.
+        verification:
+          - ref: docs/race/evidence/RACEI05/RACEI05-U1-9f26f1c9706a.yaml
+            command: Command recorded in U1 receipt
+            result: Passed
+            scope: 465 Flex release tests and two focused no-Rayon tests passed, including exact comparison of large reversed,
+              strided, original-layout, empty and short FP32 scans.
+          - ref: docs/race/evidence/RACEI05/RACEI05-Q1-e9b7a4dd6af6.yaml
+            command: Strict release Flex Clippy, no-default feature Clippy, formatting, and script checks.
+            result: Passed
+          - ref: docs/race/evidence/RACEI05/RACEI05-I1-13c4fc2c9d0f.yaml
+            command: Compare the same release workload and fresh composed cache at 256 and 2,044 tokens, then run RACE and the Flex tensor and autodiff suites.
+            result: Passed
+            scope: 1,951 tensor tests, 748 autodiff tests and 135 RACE tests plus one comparator test passed. Both CLI checks matched byte for byte at both lengths.
+          - ref: evidence/RACEI05/FLEX_SCAN.yaml
+            command: Independent recomputation of 24 processes and 120 timed steps across four paired shape groups.
+            result: Passed
+            scope: Long-shape full-step medians improved with matching losses. The short case varies by round and the 256-position aggregate throughput fell.
+          - ref: WORK_LOG.yaml
+            command: python3 -B docs/race/workflow.py gate RACEI05
+            result: Passed
+            scope: Independent review and closure gate.
+  - id: J
+    title: CUDA source implementation
+    former_anchor: '#phase-j-cuda-source-implementation'
+    dependency_and_exit: Start from verified CubeCL CPU and native Flex kernels. Keep CUDA source review and later device validation separate.
+    sources:
+      - tasks.md#phase-j
+      - race_feasabilty.md#113-engine-compatibility-progression
+    refs: []
+    requirements:
+      - id: RACEJ01
+        requirement: CUDA projected causal forward and carried summaries
+        acceptance_evidence_required: Implement an opt-in plain unfused FP32 CUDA projected context and compact A/U summaries.
+          Add device, layout, mask, carry and workspace checks and write deferred GPU parity tests. Device execution and numerical validation are pending.
+        status: Planned
+        sources:
+          - tasks.md#phase-j
+          - operator_contract.md#inputs-and-inclusive-prefix
+        refs:
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEG04, rel: depends_on}
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH02, rel: depends_on}
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH04, rel: related}
+          - {file: DECISIONS.yaml, id: RACEDEC047, rel: related}
         implementation: []
         verification: []

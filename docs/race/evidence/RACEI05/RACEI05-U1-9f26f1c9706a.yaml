@@ -1,0 +1,25 @@
+schema_version: 1
+requirement_id: RACEI05
+stage: U1
+argv:
+- bash
+- -euc
+- cargo +stable test --release --offline --locked -p burn-flex --lib -- --test-threads=4;
+  cargo +stable test --release --offline --locked -p burn-flex --no-default-features
+  --features std --lib ops::cumulative::tests -- --test-threads=4
+cwd: .
+started: '2026-12-04T23:21:06.536619+00:00'
+duration_seconds: 67.269
+candidate:
+  revision: 72bbd69452ad6581a4e193a83b6de2cb53b83a8d
+  fingerprint: 3d8b298964e2db581395f45db78c176c88709980dc8906587534328e00a0cd91
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI05/RACEI05-U1-9f26f1c9706a.log
+log_sha256: 0d3125cd57a235672223b334eb4cfbf530c13597e59142e7050136d850ec3e7c

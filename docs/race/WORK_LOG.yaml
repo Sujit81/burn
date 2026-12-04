@@ -4822,3 +4822,146 @@ cards:
             date: '2026-12-05'
             summary: Closed after independent review and acceptance checks.
             fingerprint: bdf1051362b13898a1fb42b2ce01149cea481be9386a902db63c06910ac78ca0
+  - id: RACEW044
+    requirement_id: RACEI05
+    owner: main
+    base_revision: 72bbd69452ad6581a4e193a83b6de2cb53b83a8d
+    brief:
+      goal: Resolve RACEDEF006 by parallelizing independent complete outer streams for large FP32 cumsum inputs and preserving
+        serial prefix arithmetic.
+      context: dev/01_race at 72bbd6945. Brief refreshed from current sources.
+      inputs:
+        - crates/burn-flex/src/ops/cumulative.rs
+        - crates/burn-flex/src/ops/mod.rs
+        - crates/burn-flex/src/tensor.rs
+        - examples/race-language-model/src/race/readout.rs
+        - docs/race/evidence/RACEI02/FLEX_TRAINING.yaml
+        - docs/race/evidence/RACEI02/FLEX_CACHE.yaml
+        - docs/race/DEFECTS.yaml
+      scope:
+        - crates/burn-flex/src/ops/cumulative.rs
+        - race/scripts/race-i05-cpu-scan.py
+        - docs/race/evidence/RACEI05/
+      acceptance: Check bitwise FP32 order across large, offset, flipped, strided, empty and small shapes. Exercise no-Rayon
+        Flex, general Flex tensor/autodiff, and RACE training/caches. Compare pre-change and candidate release binaries
+        with the same features and four workers, reusing G03 training fixtures.
+      constraints: CPU only. Keep release offline locked and artifact output under target. Keep other cumulative operations
+        on the serial path. Preserve existing RACE semantics and GPU criteria.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI05
+        rel: related
+      - file: STATE.yaml
+        id: RACEST136
+        rel: related
+      - {file: DECISIONS.yaml, id: RACEDEC045, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF006, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF058, rel: related}
+      - {file: DECISIONS.yaml, id: RACEDEC046, rel: related}
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: FP32 cumsum dispatches independent outer streams without reassociation. Added scalar-oracle layout tests and
+              a release same-feature comparison runner.
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Rust formatting, strict Flex Clippy with default and no-default features, Python parsing and workflow validation.
+            receipt: docs/race/evidence/RACEI05/RACEI05-Q1-06cce69a439e.yaml
+          - stage: U1
+            result: Passed
+            actor: runner
+            date: '2026-12-05'
+            summary: 465 release Flex library tests with Rayon plus two no-Rayon focused tests passed.
+            receipt: docs/race/evidence/RACEI05/RACEI05-U1-281e86b20b34.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Compare four same-feature composed training shapes, verify fresh long composed cache generation, and run the
+              Flex tensor/autodiff and RACE suites.
+            receipt: docs/race/evidence/RACEI05/RACEI05-I1-85af4128c8a7.yaml
+          - stage: RV
+            result: Failed
+            actor: reviewer
+            date: '2026-12-05'
+            summary: Initial candidate preserved measured numerical behavior but increased all four matched full-step medians, including
+              the serial short shape.
+            findings:
+              - RACEDEF058
+            fingerprint: 481e0b5f91486e300dd50cad79e03cb79010ef8ecf4f262ee54ff63673d4918e
+      - number: 2
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Restored the original serial implementation and isolated eligible FP32 scans. Use prior output rows and scan
+              full time-reversed backing directly to remove the flipped-view copy.
+            findings:
+              - RACEDEF058
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Repeat Rust formatting and strict default/no-default Flex Clippy after restoring serial scan and optimizing
+              full-backing reversal.
+            receipt: docs/race/evidence/RACEI05/RACEI05-Q1-e9b7a4dd6af6.yaml
+          - stage: U1
+            result: Passed
+            actor: runner
+            date: '2026-12-05'
+            summary: Repaired scan passed 465 release Flex tests with Rayon and two focused no-Rayon tests.
+            receipt: docs/race/evidence/RACEI05/RACEI05-U1-9f26f1c9706a.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Recheck four same-feature composed training widths, fresh long composed cache generation and Flex tensor/autodiff
+              and RACE suites on repaired FP32 dispatch.
+            receipt: docs/race/evidence/RACEI05/RACEI05-I1-13c4fc2c9d0f.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-05'
+            summary: Independent review accepted the isolated FP32 dispatch and exact ordered reversal. Recomputed both CPU reports,
+              replayed default and no-Rayon tests and pre-change/candidate cache at T170/171/256/2044, and confirmed all frozen
+              receipts and use of four workers.
+            fingerprint: 3d8b298964e2db581395f45db78c176c88709980dc8906587534328e00a0cd91
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: RV2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Closed after independent review and acceptance checks.
+            fingerprint: 3d8b298964e2db581395f45db78c176c88709980dc8906587534328e00a0cd91
