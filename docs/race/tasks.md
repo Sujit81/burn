@@ -1,0 +1,44 @@
+# RACE implementation roadmap
+
+Deliver a Burn decoder-only model that trains with PaperRatio on Flex CPU, exports a reproducible checkpoint, and generates tokens through a per-layer summary cache. Keep RepoBucketMean as a distinct reference for reproducing the authors' code. Phases A–E form the first delivery. [Detailed implementation plan](race_feasabilty.md) · [Workflow policy](WORKFLOW.yaml) · [Requirements and status](IMPLEMENTATION_TRACKER.yaml)
+
+## First delivery
+
+| Phase | High-level task | Requirement IDs | Exit evidence |
+|---|---|---|---|
+| [A. Semantics and fixtures](#phase-a) | Freeze the paper and repository equations, layouts, visibility, and numerical policies. Build independent fixtures for context, final summaries, and gradients. | RACEA01–RACEA04 | Unequal-mass and multi-table cases distinguish the equations. Fixed-plane and gradient fixtures have pinned sources and tolerances. |
+| B. Flex tensor reference | Build the validated Q/K/V operator using Burn tensor operations. Implement both readouts and verify causality, padding, and autodiff. | RACEB01–RACEB05 | Both modes match their oracles. Q/K/V and applicable beta gradients pass. |
+| C. Model, data, and training | Add the decoder-only example, shared exact/RACE context seam, offline token fixture, batching, training, and evaluation. | RACEC01–RACEC07 | Matched exact and PaperRatio smoke runs produce finite losses, parameter updates, frozen planes, and token-weighted evaluation. Validate accumulation when enabled. |
+| D. Artifacts and resume | Version the configuration and tokenizer identity, persist planes and model state, verify resume, and provide exact-weight initialization. | RACED01–RACED04 | Resume matches the next uninterrupted update. A fresh inference process loads the export and reproduces logits. |
+| E. Single-request generation | Implement per-layer cache ownership, prompt prefill, chunked append, one-token decode, sampling, and failure handling. | RACEE01–RACEE06 | Cached layer states and per-token logits agree with full-prefix execution. A fresh process generates from the export, and cache bytes stay fixed with prefix length. |
+
+## Follow-up work
+
+| Phase | High-level task | Requirement IDs | When to proceed |
+|---|---|---|---|
+| F. Batched inference and serving | Add the exact cached comparator, mixed-length batching, slot lifecycle, service transport, and runtime measurements. | RACEF01–RACEF05 | After single-request parity. Require request isolation, cancellation and slot-reuse checks, and measured latency and throughput. |
+| G. Streaming training kernels | Optimize Flex forward and backward, measure peak memory and throughput, and bring up CubeCL when justified. | RACEG01–RACEG04 | After the reference gradients and model path are stable. This can proceed independently of serving. Require numerical parity and measured memory improvement. |
+| H. Native inference and backend coverage | Port prefill and decode, validate execution capabilities, and measure the target device. | RACEH01–RACEH04 | After cache correctness and a qualifying native backend. Require cache and logit parity before making speed or capacity claims. |
+| I. Quality and release scope | Compare matched model quality, measure performance crossover, decide on features, and document supported configurations. | RACEI01–RACEI04 | Begin quality evaluation after runnable training and reproducible artifacts. Cite serving and kernel results only for configurations that passed those gates. |
+
+Phase summaries show delivery order. Use each requirement's dependencies in the tracker to choose work that is ready.
+
+## Phase A
+
+The first work card is **RACEW001**, covering **RACEA01**. Its deliverable is the [versioned operator contract](operator_contract.md) and [exact readout fixtures](fixtures/mode_contract_v1.yaml). Write the versioned causal semantics for PaperRatio and RepoBucketMean and pin the unequal-bucket-mass and multi-table expectations. Then use **RACEA02** to freeze the assignment and plane conventions, **RACEA03** to create independent forward and summary oracles, and **RACEA04** to add visibility and gradient fixtures. The current selection is recorded in [STATE.yaml](STATE.yaml).
+
+```sh
+python3 -B docs/race/workflow.py status
+python3 -B docs/race/workflow.py brief RACEA01
+```
+
+## Keep the plan and trackers aligned
+
+| When | Update |
+|---|---|
+| Start or resume a requirement | Confirm its dependencies, open or resume its brief in [WORK_LOG.yaml](WORK_LOG.yaml), and record the status change in [IMPLEMENTATION_TRACKER.yaml](IMPLEMENTATION_TRACKER.yaml) and [STATE.yaml](STATE.yaml). |
+| Implement, test, or review | Record stage attempts and receipts in the work log. Link acceptance evidence to the requirement and file failures in [DEFECTS.yaml](DEFECTS.yaml). |
+| Change scope, sequencing, semantics, or a release gate | Record the affected requirement and rationale in [DECISIONS.yaml](DECISIONS.yaml). Update this roadmap for delivery-level changes and the feasibility plan for design changes. |
+| Close a requirement or move to the next phase | Validate the current evidence, update the requirement status and state trail together, and select the next eligible requirement. |
+
+Run `python3 -B docs/race/workflow.py check` after tracking changes and `python3 -B docs/race/workflow.py gate <ID>` before closing implementation. Live statuses and stage results stay in YAML.

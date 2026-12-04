@@ -1,0 +1,59 @@
+schema_version: 1
+requirement_id: RACEA01
+stage: Q1
+argv:
+- python3
+- -B
+- -c
+- "\"\"\"Independent acceptance check for the first RACE work card.\"\"\"\nfrom fractions\
+  \ import Fraction\nfrom hashlib import sha256\nfrom pathlib import Path\nimport\
+  \ sys\nimport yaml\n\ndocument = Path(\"docs/race/operator_contract.md\")\nfixture\
+  \ = Path(\"docs/race/fixtures/mode_contract_v1.yaml\")\nassert document.is_file()\n\
+  raw = yaml.safe_load(fixture.read_text())\nassert raw[\"semantics_version\"] ==\
+  \ 1\neps = Fraction(raw[\"repo_bucket_mean_epsilon\"])\nassert eps == Fraction(1,\
+  \ 10**6)\ncases = {case[\"id\"]: case for case in raw[\"cases\"]}\nassert len(cases)\
+  \ == len(raw[\"cases\"])\nassert {\"unequal_bucket_mass\", \"multi_table_reduction\"\
+  } <= cases.keys()\n\ndef numeric(node):\n    if isinstance(node, list):\n      \
+  \  return [numeric(child) for child in node]\n    return Fraction(node)\n\nfor name,\
+  \ case in cases.items():\n    query, key, values = (numeric(case[k]) for k in (\"\
+  query_assignments\", \"key_assignments\", \"values\"))\n    valid = case[\"validity\"\
+  ]\n    assert len(query) == len(key) == len(values) == len(valid) and all(type(i)\
+  \ is bool for i in valid)\n    assert len(query) >= 1\n    L, R, D = len(query[0]),\
+  \ len(query[0][0]), len(values[0])\n    assert L > 0 and R > 0 and D > 0\n    for\
+  \ tensor in (query, key):\n        for step in tensor:\n            assert len(step)\
+  \ == L\n            assert all(len(row) == R and sum(row) == 1 and min(row) >= 0\
+  \ for row in step)\n    assert all(len(row) == D for row in values)\n    if sys.argv[1]\
+  \ == \"quality\":\n        continue\n    paper, repo = [], []\n    for t in range(len(query)):\n\
+  \        prefix = [j for j in range(t + 1) if valid[j]]\n        scores = [sum(query[t][l][r]\
+  \ * key[j][l][r] for l in range(L) for r in range(R))\n                  for j in\
+  \ prefix]\n        # Compute PaperRatio directly in token space with explicit pairwise\
+  \ overlaps.\n        paper.append([\n            sum(score * values[j][d] for score,\
+  \ j in zip(scores, prefix, strict=True)) / sum(scores)\n            if valid[t]\
+  \ and sum(scores) else 0 for d in range(D)\n        ])\n        # Compute the effective\
+  \ token weights after the repository's bucket normalization.\n        masses = [[sum(key[j][l][r]\
+  \ for j in prefix) for r in range(R)] for l in range(L)]\n        weights = [sum(query[t][l][r]\
+  \ * key[j][l][r] / (masses[l][r] + eps)\n                       for l in range(L)\
+  \ for r in range(R)) for j in prefix]\n        repo.append([sum(w * values[j][d]\
+  \ for w, j in zip(weights, prefix, strict=True))\n                     if valid[t]\
+  \ else 0 for d in range(D)])\n    assert paper == numeric(case[\"expected_context\"\
+  ][\"PaperRatio\"]), (name, paper)\n    assert repo == numeric(case[\"expected_context\"\
+  ][\"RepoBucketMean\"]), (name, repo)\n    assert paper != repo, name\n    if name\
+  \ == \"unequal_bucket_mass\":\n        assert L == 1\n        assert any(len({sum(key[j][0][r]\
+  \ for j in range(t + 1) if valid[j])\n                        for r in range(R)})\
+  \ > 1 for t in range(len(key)) if valid[t])\n    if name == \"multi_table_reduction\"\
+  :\n        assert L > 1\n        assert any([x / L for x in row] != row for row\
+  \ in repo)\n    print(f\"{name}: both modes match direct exact-rational readouts\"\
+  )\nfor path in (document, fixture):\n    print(sha256(path.read_bytes()).hexdigest(),\
+  \ path)"
+- quality
+cwd: .
+started: '2026-12-04T13:44:45.234289+00:00'
+duration_seconds: 0.033
+candidate:
+  revision: 84fcfd46f704259494ab5ce578e8502d28492e58
+  fingerprint: 07114e86ba8acf658dd63fe319d96a9b16550be9566b18eb2cdc60da8accf845
+changed_during_run: false
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEA01/RACEA01-Q1-154e362665cc.log
+log_sha256: 9457dc33e0e6f9d9486973a76758c5a57cc6f55ddb6759be7f90fdeaef726683

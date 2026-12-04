@@ -8,7 +8,7 @@
 - [Kernel engineering and capacity](#11-kernel-engineering-details-and-capacity-model)
 - [Delivery sequence and command contracts](#12-delivery-sequence-evidence-and-gono-go-points)
 
-Track work in [IMPLEMENTATION_TRACKER.yaml](IMPLEMENTATION_TRACKER.yaml), file issues in [DEFECTS.yaml](DEFECTS.yaml), and record changes to the plan in [DECISIONS.yaml](DECISIONS.yaml). [STATE.yaml](STATE.yaml) holds the current phase and status trail. Use [WORKFLOW.yaml](WORKFLOW.yaml) for execution policy and [WORK_LOG.yaml](WORK_LOG.yaml) for briefs and stage evidence. Run `python3 -B docs/race/workflow.py check` before committing updates to these records.
+See the [high-level task roadmap](tasks.md) for delivery sequencing. Track work in [IMPLEMENTATION_TRACKER.yaml](IMPLEMENTATION_TRACKER.yaml), file issues in [DEFECTS.yaml](DEFECTS.yaml), and record changes to the plan in [DECISIONS.yaml](DECISIONS.yaml). [STATE.yaml](STATE.yaml) holds the current phase and status trail. Use [WORKFLOW.yaml](WORKFLOW.yaml) for execution policy and [WORK_LOG.yaml](WORK_LOG.yaml) for briefs and stage evidence. Run `python3 -B docs/race/workflow.py check` before committing updates to these records.
 
 ## Decision
 

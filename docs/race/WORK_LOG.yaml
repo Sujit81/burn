@@ -35,8 +35,124 @@ attempt_template:
     revision: null
     files: []
     checks: []
+    acceptance_evidence: []
+    defects: []
     deviations: []
     decisions_needed: []
     open_issues: []
+    proposed_status: null
+    roadmap_impact: null
+    next_requirement_id: null
     next_commands: []
-cards: []
+cards:
+  - id: RACEW001
+    requirement_id: RACEA01
+    owner: main
+    base_revision: 84fcfd46f704259494ab5ce578e8502d28492e58
+    brief:
+      goal: Freeze the versioned PaperRatio and RepoBucketMean context semantics.
+      context: Phase A, requirement RACEA01, branch dev/01_race.
+      inputs:
+        - race_feasabilty.md#1-define-the-operator
+        - race_burn.md
+        - RACEDEC001
+      scope:
+        - docs/race/operator_contract.md
+        - docs/race/fixtures/mode_contract_v1.yaml
+      acceptance: Unequal bucket mass and multiple tables distinguish the modes, with explicit epsilon and table reduction.
+      constraints: Limit this card to the operator contract and hand-verifiable fixtures. Preserve later assignment, oracle, gradient, and Rust work for their requirements.
+      handoff: Provide file paths, expected values, and self-check evidence for independent review.
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEA01, rel: related}
+      - {file: DECISIONS.yaml, id: RACEDEC001, rel: related}
+      - {file: STATE.yaml, id: RACEST004, rel: related}
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-04'
+            summary: Implemented the versioned causal-readout contract and exact rational fixtures for unequal bucket masses
+              and multiple tables. Research confirmed both source equations and the repository epsilon.
+            handoff:
+              revision: 84fcfd46f704259494ab5ce578e8502d28492e58
+              files:
+                - docs/race/operator_contract.md
+                - docs/race/fixtures/mode_contract_v1.yaml
+              checks:
+                - {cmd: 'python3 -B docs/race/workflow.py check', result: Passed, scope: CPU Python 3.12.14 and PyYAML 6.0.3}
+                - {cmd: 'python3 -B - (inline Fraction self-check)', result: Passed, scope: Both fixture cases and reduction discrimination}
+              acceptance_evidence:
+                - 'Unequal masses and multi-table distinctions: docs/race/fixtures/mode_contract_v1.yaml lines 5–40.'
+                - 'Epsilon, reductions, and metadata: docs/race/operator_contract.md lines 35–73.'
+              defects: []
+              deviations: []
+              decisions_needed: []
+              open_issues: []
+              proposed_status: Implemented
+              roadmap_impact: None.
+              next_requirement_id: RACEA02
+              next_commands:
+                - python3 -B docs/race/workflow.py check
+                - python3 -B docs/race/workflow.py gate RACEA01
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Validated fixture YAML, exact-rational scalar encoding, dimensions, table probabilities, and contract/fixture
+              digests.
+            receipt: docs/race/evidence/RACEA01/RACEA01-Q1-154e362665cc.yaml
+          - stage: U1
+            result: Passed
+            actor: runner
+            date: '2026-12-04'
+            summary: Both modes matched direct exact-rational readouts in both fixtures, and their reductions produced distinct
+              results.
+            receipt: docs/race/evidence/RACEA01/RACEA01-U1-3195ce14d3e7.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Validated the implemented work card, requirement links, state transitions, and stage receipts through
+              the workflow.
+            receipt: docs/race/evidence/RACEA01/RACEA01-I1-b7c691f1bb99.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-04'
+            summary: Independent source and fixture review passed without findings. Recomputed all 12 fixture scalars and
+              matched both candidate file hashes to checked evidence.
+            fingerprint: 07114e86ba8acf658dd63fe319d96a9b16550be9566b18eb2cdc60da8accf845
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: Independent review found no repairs. The checked contract and fixtures are unchanged.
+          - stage: RV2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: Independent review found no repairs. The checked contract and fixtures are unchanged.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: Independent review found no repairs. The checked contract and fixtures are unchanged.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: Independent review found no repairs. The checked contract and fixtures are unchanged.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: Independent review found no repairs. The checked contract and fixtures are unchanged.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Closed the card after stage-gate success and comparison of the reviewed document and fixture SHA-256
+              digests.
+            fingerprint: 07114e86ba8acf658dd63fe319d96a9b16550be9566b18eb2cdc60da8accf845

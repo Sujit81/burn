@@ -75,6 +75,9 @@ refs:
   - file: STATE.yaml
     id: RACESTATE
     rel: related
+sources:
+  - tasks.md
+
 phases:
   - id: A
     title: Semantic contract and fixtures
@@ -89,18 +92,31 @@ phases:
         requirement: Versioned RACE mode contract
         acceptance_evidence_required: Fixtures distinguish PaperRatio and RepoBucketMean on unequal bucket mass
           and multiple tables. The contract records epsilon and table reduction.
-        status: Planned
+        status: Verified
         sources:
           - race_feasabilty.md#1-define-the-operator
         refs:
+          - {file: WORK_LOG.yaml, id: RACEW001, rel: related}
           - file: DECISIONS.yaml
             id: RACEDEC001
             rel: related
           - file: STATE.yaml
             id: RACEST001
             rel: related
-        implementation: []
-        verification: []
+        implementation:
+          - ref: docs/race/operator_contract.md
+            summary: Version 1 equations, epsilon and normalization policies, inclusive visibility, zero handling, and metadata.
+          - ref: docs/race/fixtures/mode_contract_v1.yaml
+            summary: Exact-rational unequal-mass and multi-table readout fixtures for both modes.
+        verification:
+          - ref: docs/race/evidence/RACEA01/RACEA01-U1-3195ce14d3e7.yaml
+            command: Exact-rational acceptance check recorded inline in the U1 receipt.
+            result: Passed
+            scope: CPU Python and PyYAML, both mode contexts across both fixtures at the reviewed SHA-256 digests.
+          - ref: WORK_LOG.yaml
+            command: python3 -B docs/race/workflow.py gate RACEA01
+            result: Passed
+            scope: RACEW001 closure with receipt validation and an independent no-findings review.
       - id: RACEA02
         requirement: Assignment and plane conventions
         acceptance_evidence_required: Record corner order, table-softmax axis, plane shape/sharing, Q/K preprocessing

@@ -6,6 +6,7 @@ refs:
   - {file: STATE.yaml, id: RACESTATE, rel: related}
   - {file: WORK_LOG.yaml, id: RACEWORKLOG, rel: related}
 sources:
+  - tasks.md
   - race_feasabilty.md#12-delivery-sequence-evidence-and-gono-go-points
 goals:
   scope: Causal decoder-only RACE, starting with a Flex FP32 reference through cached generation.
@@ -35,6 +36,12 @@ roles:
   reviewer: Independently inspect the candidate and acceptance criteria, cite findings and triage with main.
   runner: Execute briefed commands and preserve complete logs and exit codes.
   publisher: Use current verified evidence and authorized paths and branch.
+  researcher: Investigate sources and alternatives, and report evidence and unresolved questions.
+delegation_profiles:
+  implementer: {model: gpt-6.2-sol, reasoning_effort: xhigh}
+  reviewer: {model: gpt-6.2-sol, reasoning_effort: xhigh}
+  researcher: {model: gpt-6.1-terra, reasoning_effort: high}
+  runner: {model: gpt-6-luna, reasoning_effort: low}
 stages:
   - {id: IM, purpose: Implement and self-check in the selected scope}
   - {id: Q1, purpose: Run relevant formatting and lint checks}
@@ -52,7 +59,7 @@ repair_stages: [FX, RV2, Q2, U2, I2]
 runtime:
   receipt_directory: target/race-workflow
   writer: Explicit workflow CLI for run receipts. Edit canonical YAML records together and validate before delivery.
-  retention: Keep cited logs and receipts available to reviewers. Publish durable evidence by reference when local artifacts cannot travel with the checkout.
+  retention: Keep bulk logs local. Archive reviewed, cited receipts and their matching logs under docs/race/evidence/<ID>/ before pushing a completed step.
   python: Python 3.11 or newer with PyYAML
   fingerprint_scope: Git HEAD plus code and configuration changes outside docs/race and AGENTS.md.
   boundary: AGENTS.md directs execution. The checker validates submitted records and local receipts when invoked.

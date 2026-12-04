@@ -158,6 +158,7 @@ class Project:
             "requirement": row,
             "prerequisites": result["prerequisites"],
             "design_locations": locations,
+            "delegation_profiles": self.policy["delegation_profiles"],
             "blocking_decisions": self.pending(identifier),
             "work_card": self.cards.get(identifier),
             "related_work": result["referenced_by"],
@@ -182,8 +183,9 @@ class Project:
     def read_receipt(self, identifier, attempt):
         path = (ROOT / attempt["receipt"]).resolve()
         log_dir = self.log_dir()
-        require(path.parent == log_dir and path.suffix == ".yaml",
-                f"{identifier}: receipt must be under {log_dir}")
+        archive = (DIRECTORY / "evidence" / identifier).resolve()
+        require(path.parent in {log_dir, archive} and path.suffix == ".yaml",
+                f"{identifier}: receipt must be in the run or requirement evidence directory")
         receipt = read_yaml(path)
         require(receipt["requirement_id"] == identifier and receipt["stage"] == attempt["stage"],
                 f"{identifier}: receipt names a different requirement or stage")

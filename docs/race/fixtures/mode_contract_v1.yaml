@@ -1,0 +1,40 @@
+# Synthetic assignment inputs isolate readout. A quoted n/d is an exact rational number.
+semantics_version: 1
+repo_bucket_mean_epsilon: '1/1000000'
+cases:
+  - id: unequal_bucket_mass
+    validity: [true, true]
+    query_assignments:
+      - [['1/2', '1/2']]
+      - [['1/2', '1/2']]
+    key_assignments:
+      - [[1, 0]]
+      - [['1/2', '1/2']]
+    values:
+      - [2]
+      - [8]
+    expected_context:
+      PaperRatio:
+        - [2]
+        - [5]
+      RepoBucketMean:
+        - ['1000000/1000001']
+        - ['4500005000000/750002000001']
+  - id: multi_table_reduction
+    validity: [true, true]
+    query_assignments:
+      - [[1, 0], [1, 0]]
+      - [[1, 0], [0, 1]]
+    key_assignments:
+      - [[1, 0], [1, 0]]
+      - [[1, 0], [0, 1]]
+    values:
+      - [4, 2]
+      - [4, 8]
+    expected_context:
+      PaperRatio:
+        - [4, 2]
+        - [4, 6]
+      RepoBucketMean:
+        - ['8000000/1000001', '4000000/1000001']
+        - ['16000012000000/2000003000001', '26000018000000/2000003000001']

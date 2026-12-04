@@ -1,0 +1,4 @@
+unequal_bucket_mass: both modes match direct exact-rational readouts
+multi_table_reduction: both modes match direct exact-rational readouts
+8b3375973c66a1e1eedce2d4e595cf09c47ac5cc3c0c24c63ccc7ea8fb5cb772 docs/race/operator_contract.md
+da92180cafbfd2bf000d6afd22dc2ffaffad1ebf19692a98765683438e393237 docs/race/fixtures/mode_contract_v1.yaml

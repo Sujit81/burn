@@ -18,7 +18,7 @@ execution modes.
 The Cloud environment has sufficient hardware for planned RACE CPU development and validation (4 vCPUs and 32 GiB RAM).
 
 This workflow applies to RACE implementation and tracking. Use [WORKFLOW.yaml](docs/race/WORKFLOW.yaml)
-for scope, version pins, roles and stages. The feasibility plan remains the design source.
+for scope, version pins, roles and stages. Use [tasks.md](docs/race/tasks.md) for delivery order and the feasibility plan for design.
 The tracker, defect log, decision ledger, state trail and work log are the canonical YAML records.
 
 - Start or resume with `python3 -B docs/race/workflow.py status`. Use
@@ -32,6 +32,7 @@ The tracker, defect log, decision ledger, state trail and work log are the canon
 - Follow **IM → Q1/U1/I1 → RV → FX/RV2/Q2/U2/I2 when needed → CL**.
   Record a reason for an inapplicable stage. The main session can implement and run checks.
   For an independent review use a distinct reviewer when authorized and available.
+  Delegation pins use `gpt-6.2-sol` (xhigh) for coding/review, `gpt-6.1-terra` (high) for research, and `gpt-6-luna` (low) for routine runs, tests, and training.
   For handoff, record the candidate revision, changed files, checks, defects, deviations,
   decisions needed and exact next commands. Main verifies evidence, inspects findings at source,
   checks the root cause and weighs alternatives before making a recommendation.
@@ -43,12 +44,45 @@ The tracker, defect log, decision ledger, state trail and work log are the canon
 - Propose blocking changes to project goals, public APIs, semantics, pins or agreed gates in
   `DECISIONS.yaml` and resolve them with the user when their approval is required.
   Main records routine decisions with rationale. Keep design documents free of live progress and
-  keep secrets, private data, checkpoints and generated logs out of commits.
+  keep secrets, private data, checkpoints and bulk logs out of commits. Archive only reviewed receipts and their cited logs.
 - Before closing implementation, review the scoped diff and run
   `python3 -B docs/race/workflow.py check` and `python3 -B docs/race/workflow.py gate <ID>`.
   Report actual checks, unavailable checks, outstanding defects and next work.
-  Commit or push only within the user's authorization, stage explicit paths and avoid destructive Git operations.
+  Commit and push each completed, validated RACE work step to the authorized branch before starting the next. Stage explicit paths and avoid destructive Git operations.
   These explicit checks are the workflow entry points. They work without lifecycle hooks or skill loading.
+
+### Agent briefing
+
+The main session assembles and passes briefs explicitly. Share file paths and relevant excerpts.
+Use `workflow.py brief <ID>` as input for a full brief, and select only the fields needed for a short brief.
+
+| Role | What to pass | Sources to include |
+|---|---|---|
+| Coder | Full brief with goal, requirement ID and stage, base revision, prerequisite status, allowed paths, acceptance criteria, constraints, exact self-checks and requested handoff. Include prior findings, defect reproducers and relevant decisions. | Requirement from `IMPLEMENTATION_TRACKER.yaml`, linked feasibility-plan sections, relevant code/tests, and applicable entries from `DECISIONS.yaml`, `DEFECTS.yaml` and `WORK_LOG.yaml`. |
+| Reviewer | Full brief with requirement and acceptance criteria, candidate revision and scoped diff, test receipts, known defects and intended review focus. Ask for findings with severity, file/line, impact and evidence. | Same requirement and relevant plan sections, candidate diff, and relevant decision, defect and work-log entries. For re-review, include the original findings and fix diff. |
+| Researcher | Short brief with the question, scope, target revision or runtime, sources to consult, and requested findings, alternatives, caveats and citations. | Selected plan or source excerpts and the relevant decision or defect ID when it informs the question. |
+| Runner | Command-only brief with requirement ID, stage, exact command, working directory, candidate revision, backend/features, timeout, success criteria and expected receipt/log. For established training runs, include config, dataset/checkpoint IDs, seed, device, resource budget and output path. | The command and referenced config or fixture paths, plus an exact defect reproducer for a rerun. |
+| Publisher | Short brief with authorized action, branch and remote, expected revision, exact paths to stage, commit message and current closure evidence. | Gate result and scoped file list. |
+
+Use `STATE.yaml` to select work and pass only the relevant status or blocker. For a follow-up, send
+the new stage, revision, changed scope, findings or defect IDs, and next command that changed.
+
+### Tracker-ready handback
+
+Each brief names the requirement/card and stage, the acceptance criteria the agent owns, and the
+evidence needed for the next tracker update. Require the handback to include:
+
+- **Work log:** role, base/candidate revision, changed paths, and checks with exact commands,
+  backend/config, exit/result, and receipt/log paths. State which checks did not run and why.
+- **Implementation tracker:** evidence for each criterion in scope, remaining gaps, and proposed
+  status. Review includes a verdict and source locations. Research cites sources and labels inferences.
+- **Defects and decisions:** defect IDs or repro, severity, expected/observed behavior and impact.
+  For a decision or deviation, give the proposed choice, alternatives, rationale, and affected IDs.
+- **State and roadmap:** blockers, exact next action/command, next requirement if known, and any
+  change to scope, sequencing, or a delivery gate.
+
+A routine runner returns only its requirement/stage, command receipt, result, and any failure or
+blocker. The main session checks the evidence and applies tracker updates.
 
 ## Repository Layout
 
