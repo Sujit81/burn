@@ -1217,3 +1217,23 @@ defects:
     refs:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEG04, rel: affects}
       - {file: WORK_LOG.yaml, id: RACEW035, rel: related}
+  - id: RACEDEF053
+    summary: The first H03 smoke driver rejects using the native autodiff binary for both training and inference.
+    status: Verified
+    severity: Low
+    owner: main
+    reported_on: '2026-12-05'
+    affected_revision: 81e747cdbf29b978740d61c1a85df9058b5f1261
+    steps_to_reproduce:
+      - Pass the native Flex service and autodiff executable as both training and native inference to race-h03-dispatch-smoke.py, with a separate plain Flex service executable for fallback.
+    expected: Independent processes can use a single executable with both training and inference features enabled.
+    observed: The initial driver fails its three-distinct-path assertion before loading or training an artifact.
+    diagnosis: The fixture needs different feature graphs for its two inference builds. Training can reuse either executable with autodiff enabled.
+    fix_ref: race/scripts/race-h03-dispatch-smoke.py
+    regression_test: I1 uses the native autodiff service executable for training and native inference and a separate plain service executable for fallback.
+    verification:
+      - {ref: evidence/RACEH03/RACEH03-I1-3f3be7270e61.yaml, result: Passed}
+    resolution: Require distinct inference profile paths and allow the training command to reuse the native executable.
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH03, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW038, rel: related}

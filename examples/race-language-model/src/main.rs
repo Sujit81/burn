@@ -1,6 +1,7 @@
 use burn::config::{Config, config_to_json};
 use burn_pack::{AtomicFile, Error as PackError};
 use clap::{Parser, Subcommand};
+use race_language_model::cache::CacheReadoutPreference;
 #[cfg(feature = "autodiff")]
 use race_language_model::checkpoint::EpochOptions;
 use race_language_model::config::RunConfig;
@@ -8,7 +9,7 @@ use race_language_model::data::{DEFAULT_SEED, DEFAULT_WINDOW, PrepareOptions, pr
 #[cfg(feature = "autodiff")]
 use race_language_model::inference::export_checkpoint;
 use race_language_model::inference::{
-    BosPolicy, GenerationPrompt, InferenceMode, SamplingPolicy, generate_model_bundle,
+    BosPolicy, GenerationPrompt, InferenceMode, SamplingPolicy, generate_model_bundle_with_readout,
     score_model_bundle,
 };
 #[cfg(feature = "autodiff")]
@@ -35,6 +36,26 @@ struct Args {
     run_dir: Option<PathBuf>,
     #[command(subcommand)]
     command: Option<Command>,
+}
+
+#[derive(Clone, Copy, clap::ValueEnum)]
+enum ReadoutArg {
+    /// Use the composed readout.
+    Composed,
+    /// Use the native Flex readout. Requires the native-flex feature.
+    NativeFlex,
+    /// Use native Flex when available, with the composed readout as fallback.
+    Auto,
+}
+
+impl From<ReadoutArg> for CacheReadoutPreference {
+    fn from(arg: ReadoutArg) -> Self {
+        match arg {
+            ReadoutArg::Composed => Self::Composed,
+            ReadoutArg::NativeFlex => Self::NativeFlex,
+            ReadoutArg::Auto => Self::Auto,
+        }
+    }
 }
 
 #[derive(Subcommand)]
@@ -149,6 +170,9 @@ enum Command {
         /// Directory containing a complete RACE model export.
         #[arg(long, value_name = "DIR")]
         model: PathBuf,
+        /// Cache readout for the model.
+        #[arg(long, value_enum, default_value_t = ReadoutArg::Composed)]
+        readout: ReadoutArg,
         /// Comma-separated prompt token IDs.
         #[arg(
             long,
@@ -189,6 +213,9 @@ enum Command {
         /// Directory containing a complete RACE model export.
         #[arg(long, value_name = "DIR")]
         model: PathBuf,
+        /// Cache readout for all requests.
+        #[arg(long, value_enum, default_value_t = ReadoutArg::Composed)]
+        readout: ReadoutArg,
         /// Loopback address. Use port zero to select an unused port.
         #[arg(long, default_value = "127.0.0.1:3000")]
         listen: std::net::SocketAddr,
@@ -420,6 +447,7 @@ fn run(args: Args) -> Result<String, Box<dyn Error>> {
         }
         Some(Command::Generate {
             model,
+            readout,
             tokens,
             prompt,
             max_new_tokens,
@@ -452,19 +480,26 @@ fn run(args: Args) -> Result<String, Box<dyn Error>> {
                 },
                 _ => SamplingPolicy::Greedy,
             };
-            let report = generate_model_bundle(&model, prompt, max_new_tokens, policy)?;
+            let report = generate_model_bundle_with_readout(
+                &model,
+                prompt,
+                max_new_tokens,
+                policy,
+                readout.into(),
+            )?;
             Ok(serde_json::to_string(&report)?)
         }
         #[cfg(feature = "service")]
         Some(Command::Serve {
             model,
+            readout,
             listen,
             max_sessions,
             queue_capacity,
             stream_capacity,
         }) => {
-            use race_language_model::service::{ServiceLimits, serve};
-            serve(
+            use race_language_model::service::{ServiceLimits, serve_with_readout};
+            serve_with_readout(
                 &model,
                 listen,
                 ServiceLimits {
@@ -472,6 +507,7 @@ fn run(args: Args) -> Result<String, Box<dyn Error>> {
                     queue_capacity,
                     stream_capacity,
                 },
+                readout.into(),
             )?;
             Ok(String::new())
         }

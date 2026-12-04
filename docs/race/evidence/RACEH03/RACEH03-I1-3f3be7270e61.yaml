@@ -1,0 +1,32 @@
+schema_version: 1
+requirement_id: RACEH03
+stage: I1
+argv:
+- bash
+- -euc
+- cargo +stable build --release --offline --locked -p race-language-model --features
+  flex,service --bin race-language-model && install -D -m 0755 target/release/race-language-model
+  target/race-h03-release/composed && cargo +stable test --release --offline --locked
+  -p race-language-model --features flex,service --lib -- --test-threads=4 --show-output
+  && cargo +stable build --release --offline --locked -p race-language-model --features
+  native-flex,service,autodiff --bin race-language-model && install -D -m 0755 target/release/race-language-model
+  target/race-h03-release/native && python3 -B race/scripts/race-h03-dispatch-smoke.py
+  target/race-h03-release/native target/race-h03-release/composed target/race-h03-release/native
+  && python3 -B race/scripts/race-f04-service-smoke.py target/race-h03-release/native
+  target/race-h03-release/composed && sha256sum target/race-h03-release/composed target/race-h03-release/native
+cwd: .
+started: '2026-12-04T20:37:43.329811+00:00'
+duration_seconds: 2.775
+candidate:
+  revision: 81e747cdbf29b978740d61c1a85df9058b5f1261
+  fingerprint: 04a6ef1c5ebbec51e498facbc3f3467c530250bbd7647a4634ad49086d290176
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEH03/RACEH03-I1-3f3be7270e61.log
+log_sha256: d2676ce9261bc3da6ce0774a4b3a8419ef3ef71050e268b0eb0c953846b96e50

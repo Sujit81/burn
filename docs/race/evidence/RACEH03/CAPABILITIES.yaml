@@ -1,0 +1,104 @@
+schema_version: 1
+requirement_id: RACEH03
+scope: RACE example capabilities on the validated CPU checkout.
+readout_selection:
+  default: composed
+  composed: Select the composed Flex RACE cache readout.
+  native-flex: Select the direct native Flex FP32 cache readout when native-flex is compiled.
+  auto:
+    native_flex_feature_present: native-flex
+    native_flex_feature_absent: composed
+    semantic_profile: Taken from the same verified immutable model bundle.
+  selection_boundary: Once per live verified cache handle. Artifact, workspace and computation errors propagate from the selected path.
+verified_routes:
+  - backend: Flex CPU
+    dtype: FP32
+    execution: Composed RACE training and cache inference
+    profiles: [paper-ratio-fixed, paper-ratio-learned, repo-bucket-mean]
+    enabled_by: flex for inference; flex and autodiff for training
+    decorators: Plain Flex inference and default Flex autodiff gradient tests
+    evidence:
+      - ../RACEB05/RACEB05-I1-ddd22114dd03.yaml
+      - ../RACEE05/RACEE05-I1-1be784df39b0.yaml
+      - ../RACEF04/RACEF04-I1-ee27b9ac0303.yaml
+  - backend: Flex CPU
+    dtype: FP32
+    execution: Native RACE cache prefill and one-token decode
+    profiles: [paper-ratio-fixed, paper-ratio-learned, repo-bucket-mean]
+    enabled_by: native-flex
+    decorators: Plain Flex with checked artifact and compact summaries
+    evidence:
+      - ../RACEH01/RACEH01-I1-4755dba4b736.yaml
+      - ../RACEH02/RACEH02-I1-2d2f083e89fb.yaml
+  - backend: Flex CPU
+    dtype: FP32
+    execution: Native projected RACE training context
+    profiles: [paper-ratio-fixed, paper-ratio-learned, repo-bucket-mean]
+    enabled_by: native-flex and autodiff
+    decorators: Flex autodiff with gradient checkpointing disabled
+    evidence:
+      - ../RACEG02/RACEG02-I1-10312007d158.yaml
+  - backend: Flex CPU
+    dtype: FP32
+    execution: Opt-in native RACE decoder training forward and backward
+    profiles: [paper-ratio-learned]
+    enabled_by: native-flex and autodiff
+    decorators: Flex autodiff with gradient checkpointing disabled
+    evidence:
+      - ../RACEG02/RACEG02-I1-10312007d158.yaml
+      - ../RACEG03/FLEX_TRAINING.yaml
+  - backend: CubeCL CPU
+    dtype: FP32
+    execution: Direct native projected RACE context forward and backward
+    profiles: [paper-ratio-fixed, paper-ratio-learned, repo-bucket-mean]
+    enabled_by: native-cubecl-cpu
+    decorators: Direct unfused CPU, plain or autodiff with gradient checkpointing disabled
+    evidence:
+      - ../RACEG04/CUBECL_CPU.yaml
+      - ../RACEG04/RACEG04-I1-3fa868b1b234.yaml
+  - backend: Flex CPU
+    dtype: FP32
+    execution: Ordinary Exact training and fixed-capacity Exact cache comparator
+    profiles: [exact]
+    enabled_by: flex for inference; flex and autodiff for training
+    decorators: Plain Flex cache inference and default Flex autodiff training
+    evidence:
+      - ../RACEC06/RACEC06-I1-972e3023ec39.yaml
+      - ../RACEF01/RACEF01-I1-aa0b73a4feb3.yaml
+rejections:
+  - case: Explicit native Flex request in a build without native-flex
+    result: NativeFlexUnavailable
+    evidence: RACEH03-I1-3f3be7270e61.yaml
+  - case: Exact bundle presented to a verified RACE cache loader
+    result: UnsupportedAttention
+    evidence: RACEH03-U1-d6ca9eaf6a8e.yaml
+  - case: A Flex key with CubeCL CPU query, value and planes
+    result: DeviceMismatch
+    evidence: ../RACEG04/RACEG04-U1-ce2c0a1d65ad.yaml
+  - case: F64 projected tensor at the CubeCL CPU RACE boundary
+    result: DTypeMismatch
+    evidence: ../RACEG04/RACEG04-I1-3fa868b1b234.yaml
+  - case: Fused CubeCL CPU or Balanced checkpointing in the direct CubeCL CPU training context
+    result: UnsupportedCubeclCpuDevice
+    evidence: ../RACEG04/RACEG04-I1-3fa868b1b234.yaml
+  - case: Balanced checkpointing in native Flex training
+    result: UnsupportedNativeTrainingDevice
+    evidence: ../RACEG02/RACEG02-I1-10312007d158.yaml
+  - case: Corrupt tokenizer supplied to generate or serve with Auto
+    result: Bundle checksum mismatch in both tested builds.
+    evidence: RACEH03-I1-3f3be7270e61.yaml
+dispatch_checks:
+  profile_selection: The packed budget fixture proves the actual readout selected in each release feature graph.
+  tested_cli_profiles: [paper-ratio-fixed, paper-ratio-learned, repo-bucket-mean]
+  loopback_profile: paper-ratio-learned
+  loopback_checks: Consistent CLI, JSON and SSE reports with greedy, seeded and cross-token stop requests, plus existing listener recovery.
+  binary_sha256:
+    plain_flex_service: cf736e401095bcfc5876379b9b02b4b1e6d0ae8b3193350ae62112b12c45e13f
+    native_flex_service_autodiff: 10b71e6924e2414ca236acaa234b00af3cb5b4ff453c202bbe6e7459da55aad8
+  evidence:
+    - RACEH03-Q1-22ba0f4d1831.yaml
+    - RACEH03-U1-d6ca9eaf6a8e.yaml
+    - RACEH03-I1-3f3be7270e61.yaml
+coverage_limits:
+  - GPU RACE and reduced precision require separate device, numerical and performance evidence.
+  - CubeCL CPU evidence covers projected context training. The verified artifact loader and cache generation in this branch use Flex.

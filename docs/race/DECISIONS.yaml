@@ -704,3 +704,20 @@ decisions:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH02, rel: governs}
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH03, rel: related}
       - {file: WORK_LOG.yaml, id: RACEW037, rel: related}
+  - id: RACEDEC040
+    status: Accepted
+    level: Routine
+    title: Resolve the inference readout once from an explicit preference
+    decision: Expose composed, native-flex and auto preferences in verified loading, generation and loopback serving. Auto selects native Flex when compiled and composed Flex otherwise. Explicit native selection requires the native-flex build feature.
+    rationale: The same verified RACE export has one attention meaning. Choosing the readout from build capability keeps cache ownership and scheduler admission consistent and surfaces verification and runtime errors from the selected route.
+    alternatives:
+      - Make native Flex the default when its feature is enabled.
+      - Repeat selection after an individual request's admission or computation fails.
+    consequences: The default path uses the composed readout. Automatic fallback preserves the attention profile from the bundle through prefill, decode and serving. Explicit native selection surfaces a typed capability error when the build lacks the feature.
+    sources:
+      - race_feasabilty.md#113-engine-compatibility-progression
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH03, rel: governs}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH04, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF002, rel: related}
+      - {file: WORK_LOG.yaml, id: RACEW038, rel: related}

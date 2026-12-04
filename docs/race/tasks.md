@@ -104,6 +104,8 @@ cargo +stable run --release --locked -p race-language-model --features flex,auto
 
 **RACEW037** covers **RACEH02**, the [native Flex carried one-token update](../../examples/race-language-model/src/race/native_flex.rs). Release tests compare each native decode through capacity, verify compact FP32 state and check a width-one packed failure and retry at different positions.
 
+**RACEW038** covers **RACEH03**, [readout selection and capability coverage](evidence/RACEH03/CAPABILITIES.yaml). Use `--readout composed`, `--readout native-flex` or `--readout auto` on `generate` and `serve`. Fresh release processes exercise all three RACE profiles and native and fallback loopback generation with the same verified bundles.
+
 ## Keep the plan and trackers aligned
 
 | When | Update |

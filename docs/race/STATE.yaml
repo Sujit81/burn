@@ -27,10 +27,10 @@ current:
   status: Active
   refs:
     - file: STATE.yaml
-      id: RACEST117
+      id: RACEST120
       rel: head
     - file: IMPLEMENTATION_TRACKER.yaml
-      id: RACEH03
+      id: RACEH04
       rel: next
 trail:
   - id: RACEST001
@@ -1701,3 +1701,47 @@ trail:
         id: RACEH02
         rel: records
       - {file: DECISIONS.yaml, id: RACEDEC039, rel: related}
+  - id: RACEST118
+    date: '2026-12-05'
+    status: Active
+    summary: Opened RACEW038 for inference capability selection and same-mode fallback on the sequential branch.
+    changes:
+      - requirement_id: RACEH03
+        status: In progress
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW038
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEH03
+        rel: records
+  - id: RACEST119
+    date: '2026-12-05'
+    status: Active
+    summary: Implemented RACEH03 and recorded its artifacts.
+    changes:
+      - requirement_id: RACEH03
+        status: Implemented
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW038
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEH03
+        rel: records
+  - id: RACEST120
+    date: '2026-12-05'
+    status: Active
+    summary: Verified explicit and automatic Flex readout selection, same-profile fallback, CLI and loopback parity, and typed capability errors. RACEH04 is next.
+    changes:
+      - requirement_id: RACEH03
+        status: Verified
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW038
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEH03
+        rel: records
+      - {file: DECISIONS.yaml, id: RACEDEC040, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF053, rel: related}

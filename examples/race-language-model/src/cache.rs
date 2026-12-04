@@ -20,6 +20,17 @@ pub struct CacheModelIdentity {
     pub tokenizer_sha256: String,
 }
 
+/// Readout preference for a verified RACE cache on plain FP32 Flex.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CacheReadoutPreference {
+    /// Use the composed readout.
+    Composed,
+    /// Require the native Flex readout and its compile-time feature.
+    NativeFlex,
+    /// Choose native Flex when compiled in and composed otherwise.
+    Auto,
+}
+
 /// Geometry for batch-one FP32 summaries with table-major slots.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SummaryLayout {
@@ -64,6 +75,7 @@ impl SummaryLayout {
 pub enum CacheError {
     UnsupportedAttention,
     UnsupportedDevice,
+    NativeFlexUnavailable,
     SummarySize,
     LayerAllocation(TryReserveError),
     WrongModel,
@@ -83,6 +95,9 @@ impl fmt::Display for CacheError {
             }
             Self::UnsupportedDevice => {
                 formatter.write_str("summary cache requires plain FP32 Flex")
+            }
+            Self::NativeFlexUnavailable => {
+                formatter.write_str("native Flex cache readout requires the native-flex feature")
             }
             Self::SummarySize => formatter.write_str("invalid or overflowing RACE summary size"),
             Self::LayerAllocation(error) => {
@@ -221,6 +236,33 @@ impl VerifiedRaceModel {
     #[cfg(feature = "native-flex")]
     pub fn load_native_flex(directory: &Path) -> Result<Self, Box<dyn Error>> {
         Self::load_with_readout(directory, CacheReadout::NativeFlex)
+    }
+
+    /// Load and verify a bundle with the requested readout for all sessions on this handle.
+    ///
+    /// `Auto` resolves from the build's features before the bundle is opened. The chosen
+    /// readout preserves the bundle's attention mode and handles all subsequent requests.
+    pub fn load_with_preference(
+        directory: &Path,
+        preference: CacheReadoutPreference,
+    ) -> Result<Self, Box<dyn Error>> {
+        #[cfg(feature = "native-flex")]
+        let readout = match preference {
+            CacheReadoutPreference::Composed => CacheReadout::Composed,
+            CacheReadoutPreference::NativeFlex | CacheReadoutPreference::Auto => {
+                CacheReadout::NativeFlex
+            }
+        };
+        #[cfg(not(feature = "native-flex"))]
+        let readout = match preference {
+            CacheReadoutPreference::Composed | CacheReadoutPreference::Auto => {
+                CacheReadout::Composed
+            }
+            CacheReadoutPreference::NativeFlex => {
+                return Err(CacheError::NativeFlexUnavailable.into());
+            }
+        };
+        Self::load_with_readout(directory, readout)
     }
 
     fn load_with_readout(directory: &Path, readout: CacheReadout) -> Result<Self, Box<dyn Error>> {
@@ -858,6 +900,13 @@ mod tests {
         config
     }
 
+    fn export_tight_cache_fixture(path: &Path) {
+        let mut config = fixture_config(FIXED, 8);
+        config.execution.reference_budget_bytes = Some(11_592);
+        let source = Decoder::init(&config, &Device::flex(), 46, 91).unwrap();
+        save_model_bundle(path, &source, TOKENIZER).unwrap();
+    }
+
     fn assert_summary_value<const RANK: usize>(tensor: &Tensor<RANK>, expected: f32) {
         assert_eq!(tensor.device(), Device::flex());
         assert!(!tensor.device().is_autodiff());
@@ -1033,11 +1082,16 @@ mod tests {
         let scratch = Scratch::create();
         let path = scratch.0.join("exact");
         export(&path, AttentionConfig::Exact {}, 8);
-        let error = VerifiedRaceModel::load(&path).unwrap_err();
-        assert!(matches!(
-            error.downcast_ref::<CacheError>(),
-            Some(CacheError::UnsupportedAttention)
-        ));
+        for preference in [
+            CacheReadoutPreference::Composed,
+            CacheReadoutPreference::Auto,
+        ] {
+            let error = VerifiedRaceModel::load_with_preference(&path, preference).unwrap_err();
+            assert!(matches!(
+                error.downcast_ref::<CacheError>(),
+                Some(CacheError::UnsupportedAttention)
+            ));
+        }
 
         assert!(SummaryLayout::checked(2, 2, 2, usize::BITS as usize, 2).is_none());
         assert!(SummaryLayout::checked(2, 2, usize::MAX, 2, 2).is_none());
@@ -1818,15 +1872,60 @@ mod tests {
     }
 
     #[test]
+    fn readout_preference_selects_the_verified_models_packed_admission() {
+        use CacheReadoutPreference::{Auto, Composed, NativeFlex};
+
+        let scratch = Scratch::create();
+        let path = scratch.0.join("readout-policy");
+        export_tight_cache_fixture(&path);
+        let default = VerifiedRaceModel::load(&path).unwrap();
+        let composed = VerifiedRaceModel::load_with_preference(&path, Composed).unwrap();
+        let auto = VerifiedRaceModel::load_with_preference(&path, Auto).unwrap();
+        assert_eq!(default.identity(), auto.identity());
+        assert_eq!(composed.identity(), auto.identity());
+        assert_eq!(composed.run_config(), auto.run_config());
+        assert_eq!(composed.layout(), auto.layout());
+        assert!(!default.same_instance(&auto));
+
+        // For this bundle the composed carried batch is over budget at [2, 5],
+        // while the native readout's checked buffers fit.
+        assert!(default.check_packed_batch([2, 5]).is_err());
+        assert!(composed.check_packed_batch([2, 5]).is_err());
+        #[cfg(feature = "native-flex")]
+        {
+            let native = VerifiedRaceModel::load_with_preference(&path, NativeFlex).unwrap();
+            assert_eq!(native.identity(), auto.identity());
+            assert_eq!(native.run_config(), auto.run_config());
+            assert_eq!(native.check_packed_batch([2, 5]).unwrap(), 10);
+            assert_eq!(auto.check_packed_batch([2, 5]).unwrap(), 10);
+            assert!(auto.check_packed_batch([2, 6]).is_err());
+        }
+        #[cfg(not(feature = "native-flex"))]
+        {
+            assert!(auto.check_packed_batch([2, 5]).is_err());
+            let missing = scratch.0.join("missing");
+            for directory in [&path, &missing] {
+                let error =
+                    VerifiedRaceModel::load_with_preference(directory, NativeFlex).unwrap_err();
+                assert!(matches!(
+                    error.downcast_ref::<CacheError>(),
+                    Some(CacheError::NativeFlexUnavailable)
+                ));
+                assert_eq!(
+                    error.to_string(),
+                    "native Flex cache readout requires the native-flex feature"
+                );
+            }
+        }
+    }
+
+    #[test]
     fn packed_batch_budget_uses_rectangular_width_and_omits_empty_lanes() {
         use crate::race::ReferenceInputError;
 
         let scratch = Scratch::create();
         let path = scratch.0.join("tight-budget");
-        let mut config = fixture_config(FIXED, 8);
-        config.execution.reference_budget_bytes = Some(11_592);
-        let source = Decoder::init(&config, &Device::flex(), 46, 91).unwrap();
-        save_model_bundle(&path, &source, TOKENIZER).unwrap();
+        export_tight_cache_fixture(&path);
         let model = VerifiedRaceModel::load(&path).unwrap();
         let mut first = prefilled(&model, 1, &[1]);
         let mut second = prefilled(&model, 2, &[1, 11]);
@@ -1924,10 +2023,7 @@ mod tests {
 
         let scratch = Scratch::create();
         let path = scratch.0.join("native-budget");
-        let mut config = fixture_config(FIXED, 8);
-        config.execution.reference_budget_bytes = Some(11_592);
-        let source = Decoder::init(&config, &Device::flex(), 46, 91).unwrap();
-        save_model_bundle(&path, &source, TOKENIZER).unwrap();
+        export_tight_cache_fixture(&path);
         let native = VerifiedRaceModel::load_native_flex(&path).unwrap();
         let composed = VerifiedRaceModel::load(&path).unwrap();
 

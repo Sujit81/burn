@@ -1,0 +1,28 @@
+schema_version: 1
+requirement_id: RACEH03
+stage: Q1
+argv:
+- bash
+- -euc
+- cargo +stable fmt --check -p race-language-model && cargo +stable clippy --release
+  --offline --locked -p race-language-model --features flex,service --all-targets
+  -- -D warnings && cargo +stable clippy --release --offline --locked -p race-language-model
+  --features native-flex,service,autodiff --all-targets -- -D warnings && cargo +stable
+  check --release --offline --locked -p race-language-model --no-default-features
+  && python3 -B race/scripts/race-h03-dispatch-smoke.py --help && git diff --check
+cwd: .
+started: '2026-12-04T20:36:36.285063+00:00'
+duration_seconds: 8.609
+candidate:
+  revision: 81e747cdbf29b978740d61c1a85df9058b5f1261
+  fingerprint: 04a6ef1c5ebbec51e498facbc3f3467c530250bbd7647a4634ad49086d290176
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEH03/RACEH03-Q1-22ba0f4d1831.log
+log_sha256: e8bec78e751123889d360f5805a582e8ad7e51d065ece17e3c5545b71e8ccdcc

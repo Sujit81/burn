@@ -1,0 +1,639 @@
+warning: unused workspace dependency `burn-tensor-testgen`
+   --> Cargo.toml:221:1
+    |
+221 | burn-tensor-testgen = { path = "crates/burn-tensor-testgen", version = "0.23.0-pre.2", default-features = false }
+    | ^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `burn-tensor-testgen`
+warning: unused workspace dependency `cfg-if`
+   --> Cargo.toml:146:1
+    |
+146 | cfg-if = "1.0.5"
+    | ^^^^^^
+    |
+help: consider removing the workspace dependency `cfg-if`
+warning: unused workspace dependency `dashmap`
+  --> Cargo.toml:44:1
+   |
+44 | dashmap = "6.2.1"
+   | ^^^^^^^
+   |
+help: consider removing the workspace dependency `dashmap`
+warning: unused workspace dependency `float-cmp`
+  --> Cargo.toml:53:1
+   |
+53 | float-cmp = "0.10.0"
+   | ^^^^^^^^^
+   |
+help: consider removing the workspace dependency `float-cmp`
+warning: unused workspace dependency `insta`
+  --> Cargo.toml:63:1
+   |
+63 | insta = "1.48.0"
+   | ^^^^^
+   |
+help: consider removing the workspace dependency `insta`
+warning: unused workspace dependency `js-sys`
+  --> Cargo.toml:66:1
+   |
+66 | js-sys = "0.3.106"
+   | ^^^^^^
+   |
+help: consider removing the workspace dependency `js-sys`
+warning: unused workspace dependency `libc`
+   --> Cargo.toml:172:1
+    |
+172 | libc = "0.2.189"
+    | ^^^^
+    |
+help: consider removing the workspace dependency `libc`
+warning: unused workspace dependency `lzma-rust2`
+  --> Cargo.toml:69:1
+   |
+69 | lzma-rust2 = "0.21.0"
+   | ^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `lzma-rust2`
+warning: unused workspace dependency `opentelemetry`
+  --> Cargo.toml:70:1
+   |
+70 | opentelemetry = "0.33.0"
+   | ^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `opentelemetry`
+warning: unused workspace dependency `opentelemetry-aws`
+  --> Cargo.toml:71:1
+   |
+71 | opentelemetry-aws = "0.21.0"
+   | ^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `opentelemetry-aws`
+warning: unused workspace dependency `opentelemetry-otlp`
+  --> Cargo.toml:72:1
+   |
+72 | opentelemetry-otlp = "0.33.0"
+   | ^^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `opentelemetry-otlp`
+warning: unused workspace dependency `opentelemetry_sdk`
+  --> Cargo.toml:73:1
+   |
+73 | opentelemetry_sdk = "0.33.0"
+   | ^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `opentelemetry_sdk`
+warning: unused workspace dependency `portable-atomic-util`
+   --> Cargo.toml:181:1
+    |
+181 | portable-atomic-util = { version = "0.2.8", features = ["alloc"] }
+    | ^^^^^^^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `portable-atomic-util`
+warning: unused workspace dependency `pretty_assertions`
+  --> Cargo.toml:80:1
+   |
+80 | pretty_assertions = "1.4.1"
+   | ^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `pretty_assertions`
+warning: unused workspace dependency `tracing-opentelemetry`
+   --> Cargo.toml:116:1
+    |
+116 | tracing-opentelemetry = "0.34.0"
+    | ^^^^^^^^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `tracing-opentelemetry`
+warning: workspace (manifest) generated 15 warnings
+warning: missing `[lints]` to inherit `[workspace.lints]`
+  --> crates/burn-store/safetensors-tests/Cargo.toml
+   = note: `cargo::missing_lints_inheritance` is set to `warn` by default
+help: to inherit `workspace.lints, add:
+   |
+12 ~ serde = { workspace = true }
+13 + [lints]
+14 + workspace = true
+   |
+help: to clarify your intent to not inherit, add:
+   |
+12 ~ serde = { workspace = true }
+13 + [lints]
+   |
+warning: `safetensors-tests` (manifest) generated 1 warning
+warning: missing `[lints]` to inherit `[workspace.lints]`
+  --> crates/burn-store/pytorch-tests/Cargo.toml
+   = note: `cargo::missing_lints_inheritance` is set to `warn` by default
+help: to inherit `workspace.lints, add:
+   |
+10 ~ serde = { workspace = true }
+11 + [lints]
+12 + workspace = true
+   |
+help: to clarify your intent to not inherit, add:
+   |
+10 ~ serde = { workspace = true }
+11 + [lints]
+   |
+warning: `pytorch-tests` (manifest) generated 1 warning
+    Finished `release` profile [optimized] target(s) in 0.56s
+warning: unused workspace dependency `burn-tensor-testgen`
+   --> Cargo.toml:221:1
+    |
+221 | burn-tensor-testgen = { path = "crates/burn-tensor-testgen", version = "0.23.0-pre.2", default-features = false }
+    | ^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `burn-tensor-testgen`
+warning: unused workspace dependency `cfg-if`
+   --> Cargo.toml:146:1
+    |
+146 | cfg-if = "1.0.5"
+    | ^^^^^^
+    |
+help: consider removing the workspace dependency `cfg-if`
+warning: unused workspace dependency `dashmap`
+  --> Cargo.toml:44:1
+   |
+44 | dashmap = "6.2.1"
+   | ^^^^^^^
+   |
+help: consider removing the workspace dependency `dashmap`
+warning: unused workspace dependency `float-cmp`
+  --> Cargo.toml:53:1
+   |
+53 | float-cmp = "0.10.0"
+   | ^^^^^^^^^
+   |
+help: consider removing the workspace dependency `float-cmp`
+warning: unused workspace dependency `insta`
+  --> Cargo.toml:63:1
+   |
+63 | insta = "1.48.0"
+   | ^^^^^
+   |
+help: consider removing the workspace dependency `insta`
+warning: unused workspace dependency `js-sys`
+  --> Cargo.toml:66:1
+   |
+66 | js-sys = "0.3.106"
+   | ^^^^^^
+   |
+help: consider removing the workspace dependency `js-sys`
+warning: unused workspace dependency `libc`
+   --> Cargo.toml:172:1
+    |
+172 | libc = "0.2.189"
+    | ^^^^
+    |
+help: consider removing the workspace dependency `libc`
+warning: unused workspace dependency `lzma-rust2`
+  --> Cargo.toml:69:1
+   |
+69 | lzma-rust2 = "0.21.0"
+   | ^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `lzma-rust2`
+warning: unused workspace dependency `opentelemetry`
+  --> Cargo.toml:70:1
+   |
+70 | opentelemetry = "0.33.0"
+   | ^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `opentelemetry`
+warning: unused workspace dependency `opentelemetry-aws`
+  --> Cargo.toml:71:1
+   |
+71 | opentelemetry-aws = "0.21.0"
+   | ^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `opentelemetry-aws`
+warning: unused workspace dependency `opentelemetry-otlp`
+  --> Cargo.toml:72:1
+   |
+72 | opentelemetry-otlp = "0.33.0"
+   | ^^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `opentelemetry-otlp`
+warning: unused workspace dependency `opentelemetry_sdk`
+  --> Cargo.toml:73:1
+   |
+73 | opentelemetry_sdk = "0.33.0"
+   | ^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `opentelemetry_sdk`
+warning: unused workspace dependency `portable-atomic-util`
+   --> Cargo.toml:181:1
+    |
+181 | portable-atomic-util = { version = "0.2.8", features = ["alloc"] }
+    | ^^^^^^^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `portable-atomic-util`
+warning: unused workspace dependency `pretty_assertions`
+  --> Cargo.toml:80:1
+   |
+80 | pretty_assertions = "1.4.1"
+   | ^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `pretty_assertions`
+warning: unused workspace dependency `tracing-opentelemetry`
+   --> Cargo.toml:116:1
+    |
+116 | tracing-opentelemetry = "0.34.0"
+    | ^^^^^^^^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `tracing-opentelemetry`
+warning: workspace (manifest) generated 15 warnings
+warning: missing `[lints]` to inherit `[workspace.lints]`
+  --> crates/burn-store/safetensors-tests/Cargo.toml
+   = note: `cargo::missing_lints_inheritance` is set to `warn` by default
+help: to inherit `workspace.lints, add:
+   |
+12 ~ serde = { workspace = true }
+13 + [lints]
+14 + workspace = true
+   |
+help: to clarify your intent to not inherit, add:
+   |
+12 ~ serde = { workspace = true }
+13 + [lints]
+   |
+warning: `safetensors-tests` (manifest) generated 1 warning
+warning: missing `[lints]` to inherit `[workspace.lints]`
+  --> crates/burn-store/pytorch-tests/Cargo.toml
+   = note: `cargo::missing_lints_inheritance` is set to `warn` by default
+help: to inherit `workspace.lints, add:
+   |
+10 ~ serde = { workspace = true }
+11 + [lints]
+12 + workspace = true
+   |
+help: to clarify your intent to not inherit, add:
+   |
+10 ~ serde = { workspace = true }
+11 + [lints]
+   |
+warning: `pytorch-tests` (manifest) generated 1 warning
+    Finished `release` profile [optimized] target(s) in 0.27s
+     Running unittests src/lib.rs (target/release/build/race-language-model/34eb7208bdfd499f/out/race_language_model-34eb7208bdfd499f)
+
+running 93 tests
+test artifact::tests::bundle_publication_preserves_existing_output_and_rejects_invalid_source ... ok
+test artifact::tests::pack_role_and_configured_tensor_count_are_checked_before_decoder_construction ... ok
+test batch::tests::collates_the_same_slice_that_was_validated ... ok
+test batch::tests::rejects_invalid_rows_vocabularies_and_supervision ... ok
+test batch::tests::shifts_eos_and_right_pads_both_paired_rows ... ok
+test batch::tests::terminal_inputs_and_zero_target_rows_keep_independent_masks ... ok
+test artifact::tests::bundle_rejects_bad_manifest_and_inconsistent_linked_bytes ... ok
+test cache::tests::append_proposal_checks_live_owner_session_and_position ... ok
+test cache::tests::batch_failures_preserve_all_committed_lanes_and_allow_retry ... ok
+test artifact::tests::model_bundle_round_trips_all_profiles_and_exact_parameter_bits ... ok
+test cache::tests::chunked_append_matches_every_one_shot_boundary_at_absolute_positions ... ok
+test cache::tests::decode_one_matches_full_forward_and_each_layer_prefix_through_capacity ... ok
+test artifact::tests::bundle_rejects_incompatible_native_tensor_tables_with_updated_digests ... ok
+test cache::tests::packed_batch_budget_uses_rectangular_width_and_omits_empty_lanes ... ok
+test cache::tests::prefill_does_not_change_state_on_wrong_or_overlapping_session ... ok
+test cache::tests::mixed_offset_batch_matches_standalone_and_preserves_parked_lane ... ok
+test cache::tests::prefill_rejects_nonfinite_outputs_before_commit ... ok
+test cache::tests::prefill_uses_verified_bos_and_pad_ids_and_bounds_committed_length ... ok
+test cache::tests::readout_preference_selects_the_verified_models_packed_admission ... ok
+test cache::tests::rejected_nonzero_appends_preserve_state_and_can_retry_within_budget ... ok
+test cache::tests::rejects_exact_and_overflowing_summary_geometry ... ok
+test cache::tests::reset_zeros_nonzero_layers_and_invalidates_old_generation ... ok
+test config::tests::rejects_invalid_model_and_position_geometry ... ok
+test config::tests::rejects_overflowing_decoder_weights_and_rotary_values ... ok
+test config::tests::rejects_overflowing_exact_scores_ffn_activations_and_logits ... ok
+test config::tests::rejects_unknown_json_fields_tags_and_mismatched_mode_options ... ok
+test config::tests::rejects_unsupported_semantics_and_unrepresentable_sketch ... ok
+test config::tests::smoke_defaults_round_trip_as_burn_json ... ok
+test config::tests::validates_reference_budgets_for_each_mode ... ok
+test data::tests::fixture_seed_divides_documents_before_windowing ... ok
+test cache::tests::prefill_matches_full_logits_and_every_masked_prefix_summary ... ok
+test data::tests::fixture_tokenizer_matches_smoke_config_and_special_ids ... ok
+test data::tests::invalid_window_precedes_input_reads ... ok
+test data::tests::malformed_tokenizer_or_documents_fail ... ok
+test cache::tests::verified_cache_preserves_failure_retry_reset_and_sibling_lifecycle ... ok
+test data::tests::split_reader_checks_schema_and_rows_even_with_matching_checksums ... ok
+test data::tests::windows_pair_every_token_once_and_keep_short_tail_and_eos ... ok
+test evaluation::tests::aggregates_nll_by_tokens_and_exponentiates_once ... ok
+test evaluation::tests::rejects_compatible_split_and_batcher_with_a_different_decoder_vocab ... ok
+test evaluation::tests::unequal_validation_windows_score_the_same_across_batch_groupings ... ok
+test data::tests::prepared_fixture_loads_and_collates ... ok
+test exact_cache::tests::exact_cached_bottom_right_uses_post_write_length_and_ignores_capacity_tail ... ok
+test data::tests::split_reader_rejects_corruption_and_checks_only_selected_shard_body ... ok
+test cache::tests::verified_profiles_have_fixed_plain_flex_summaries ... ok
+test exact_cache::tests::exact_cached_uneven_chunks_and_single_tokens_match_ordinary_forward ... ok
+test inference::tests::greedy_uses_numeric_ties_and_excludes_only_pad_and_bos ... ok
+test inference::tests::invalid_generation_options_are_rejected_before_loading ... ok
+test inference::tests::prompt_rejects_empty_ids_and_invalid_absolute_positions ... ok
+test inference::tests::prompt_rejects_non_finite_vocab_logits ... ok
+test inference::tests::seeded_temperature_top_k_and_top_p_keep_the_crossing_token ... ok
+test inference::tests::stop_text_holds_cross_word_prefixes_until_they_resolve ... ok
+test inference::tests::stop_text_preserves_utf8_and_truncates_at_the_earliest_complete_match ... ok
+test exact_cache::tests::exact_cache_rejects_nonexact_export_and_keeps_committed_prefix_on_failure ... ok
+test model::tests::collated_fixture_produces_distinct_exact_and_race_logits ... ok
+test model::tests::common_initialization_matches_across_modes_and_planes_are_layer_local ... ok
+test inference::tests::cursor_excludes_prompt_from_stops_and_preserves_terminal_order ... ok
+test inference::tests::artifact_generation_uses_verified_tokenizer_and_omits_terminal_decode ... ok
+test model::tests::projection_splits_heads_and_rotates_only_query_and_key_at_the_absolute_offset ... ok
+test race::assignment::tests::assignment_api_rejects_rank_shape_and_dtype_errors_before_projecting ... ok
+test race::assignment::tests::masked_nan_payloads_produce_uniform_rows_in_both_modes ... ok
+test race::assignment::tests::matches_fixed_plane_fixture_for_both_modes ... ok
+test race::assignment::tests::paper_unit_l2_preserves_direction_when_naive_squaring_overflows_or_underflows ... ok
+test model::tests::position_boundaries_metadata_and_batch_budget_are_checked ... ok
+test model::tests::full_modes_are_causal_with_right_padding_leading_holes_and_empty_rows ... ok
+test race::readout::tests::future_valid_token_changes_its_own_output_without_changing_prior_context ... ok
+test race::assignment::tests::preserves_batch_head_and_token_order_for_transposed_inputs ... ok
+test race::readout::tests::carried_context_inserts_current_row_without_exposing_the_future ... ok
+test race::readout::tests::matches_independent_context_and_final_summaries_with_inclusive_first_token ... ok
+test race::readout::tests::nan_padding_matches_trimmed_context_and_summaries_across_heads ... ok
+test race::readout::tests::public_forward_preserves_full_budget_and_empty_sequence_errors ... ok
+test race::readout::tests::repo_matches_pinned_reference_context_and_final_summaries ... ok
+test race::readout::tests::repo_normalizes_buckets_with_epsilon_and_sums_tables ... ok
+test race::readout::tests::valid_zero_overlap_returns_zero_context_with_nonempty_summaries ... ok
+test race::tests::flex::rejects_empty_full_forward_and_zero_head_or_sketch_dimensions ... ok
+test race::tests::flex::rejects_incompatible_heads_widths_and_mask_shape ... ok
+test race::tests::flex::rejects_malformed_actual_ranks_from_extension_wrappers ... ok
+test race::tests::flex::rejects_non_fp32_qkv_and_planes ... ok
+test race::tests::flex::validates_fp32_inputs_with_and_without_a_mask_and_enforces_the_budget ... ok
+test race::tests::rejects_sketch_and_buffer_overflow_without_allocating_tensors ... ok
+test scheduler::tests::abandoned_work_releases_capacity_only_after_ownership_ends ... ok
+test scheduler::tests::rectangle_budget_splits_ready_lanes_and_preserves_singleton_admission ... ok
+test scheduler::tests::failed_mixed_append_restores_healthy_lanes_for_retry ... ok
+test scheduler::tests::interleaved_requests_isolate_completion_cancellation_and_reuse ... ok
+test service::tests::disconnected_inflight_stream_holds_slot_until_worker_returns ... ok
+test service::tests::full_stream_parks_its_decode_without_blocking_other_requests ... ok
+test training::tests::next_token_nll_scores_eos_and_excludes_masked_sentinels_and_terminal_input ... ok
+test service::tests::model_failure_sends_one_terminal_error_and_releases_the_slot ... ok
+test transfer::tests::projection_probe_detects_a_square_weight_transpose ... ok
+test service::tests::reserved_ingress_capacity_returns_429_before_streaming ... ok
+test scheduler::tests::reload_keeps_old_weights_and_separates_even_identical_export_reloads ... ok
+test transfer::tests::projection_probe_rejects_identical_nonfinite_outputs ... ok
+test transfer::tests::transfer_enforces_compatible_modes_and_topology_and_provenance ... ok
+test transfer::tests::all_race_targets_keep_native_orientation_fresh_ids_and_seeded_state ... ok
+
+successes:
+
+---- cache::tests::chunked_append_matches_every_one_shot_boundary_at_absolute_positions stdout ----
+RacePaperRatio { semantics_version: 1, tables: 2, planes_per_table: 2, beta: Fixed } append max absolute errors (logits, A, U) [0.0, 2.3841858e-7, 5.9604645e-8]
+RacePaperRatio { semantics_version: 1, tables: 2, planes_per_table: 2, beta: Learned } append max absolute errors (logits, A, U) [1.1920929e-7, 1.1920929e-7, 5.9604645e-8]
+RaceRepoBucketMean { semantics_version: 1, tables: 2, planes_per_table: 2 } append max absolute errors (logits, A, U) [5.9604645e-8, 2.3841858e-7, 1.7881393e-7]
+
+---- cache::tests::decode_one_matches_full_forward_and_each_layer_prefix_through_capacity stdout ----
+Composed RacePaperRatio { semantics_version: 1, tables: 2, planes_per_table: 2, beta: Fixed } decode max absolute errors (logits, A, U) [0.0, 0.0, 0.0]
+Composed RacePaperRatio { semantics_version: 1, tables: 2, planes_per_table: 2, beta: Learned } decode max absolute errors (logits, A, U) [0.0, 0.0, 0.0]
+Composed RaceRepoBucketMean { semantics_version: 1, tables: 2, planes_per_table: 2 } decode max absolute errors (logits, A, U) [0.0, 0.0, 0.0]
+
+---- cache::tests::mixed_offset_batch_matches_standalone_and_preserves_parked_lane stdout ----
+RacePaperRatio { semantics_version: 1, tables: 2, planes_per_table: 2, beta: Fixed } mixed-offset batch maximum absolute error 1.1920929e-7
+RacePaperRatio { semantics_version: 1, tables: 2, planes_per_table: 2, beta: Learned } mixed-offset batch maximum absolute error 2.3841858e-7
+RaceRepoBucketMean { semantics_version: 1, tables: 2, planes_per_table: 2 } mixed-offset batch maximum absolute error 1.1920929e-7
+
+---- exact_cache::tests::exact_cached_uneven_chunks_and_single_tokens_match_ordinary_forward stdout ----
+Exact cache maximum absolute errors, chunk logits 1.1920929e-7, K/V 8.940697e-8, single logits 1.1920929e-7
+
+
+successes:
+    artifact::tests::bundle_publication_preserves_existing_output_and_rejects_invalid_source
+    artifact::tests::bundle_rejects_bad_manifest_and_inconsistent_linked_bytes
+    artifact::tests::bundle_rejects_incompatible_native_tensor_tables_with_updated_digests
+    artifact::tests::model_bundle_round_trips_all_profiles_and_exact_parameter_bits
+    artifact::tests::pack_role_and_configured_tensor_count_are_checked_before_decoder_construction
+    batch::tests::collates_the_same_slice_that_was_validated
+    batch::tests::rejects_invalid_rows_vocabularies_and_supervision
+    batch::tests::shifts_eos_and_right_pads_both_paired_rows
+    batch::tests::terminal_inputs_and_zero_target_rows_keep_independent_masks
+    cache::tests::append_proposal_checks_live_owner_session_and_position
+    cache::tests::batch_failures_preserve_all_committed_lanes_and_allow_retry
+    cache::tests::chunked_append_matches_every_one_shot_boundary_at_absolute_positions
+    cache::tests::decode_one_matches_full_forward_and_each_layer_prefix_through_capacity
+    cache::tests::mixed_offset_batch_matches_standalone_and_preserves_parked_lane
+    cache::tests::packed_batch_budget_uses_rectangular_width_and_omits_empty_lanes
+    cache::tests::prefill_does_not_change_state_on_wrong_or_overlapping_session
+    cache::tests::prefill_matches_full_logits_and_every_masked_prefix_summary
+    cache::tests::prefill_rejects_nonfinite_outputs_before_commit
+    cache::tests::prefill_uses_verified_bos_and_pad_ids_and_bounds_committed_length
+    cache::tests::readout_preference_selects_the_verified_models_packed_admission
+    cache::tests::rejected_nonzero_appends_preserve_state_and_can_retry_within_budget
+    cache::tests::rejects_exact_and_overflowing_summary_geometry
+    cache::tests::reset_zeros_nonzero_layers_and_invalidates_old_generation
+    cache::tests::verified_cache_preserves_failure_retry_reset_and_sibling_lifecycle
+    cache::tests::verified_profiles_have_fixed_plain_flex_summaries
+    config::tests::rejects_invalid_model_and_position_geometry
+    config::tests::rejects_overflowing_decoder_weights_and_rotary_values
+    config::tests::rejects_overflowing_exact_scores_ffn_activations_and_logits
+    config::tests::rejects_unknown_json_fields_tags_and_mismatched_mode_options
+    config::tests::rejects_unsupported_semantics_and_unrepresentable_sketch
+    config::tests::smoke_defaults_round_trip_as_burn_json
+    config::tests::validates_reference_budgets_for_each_mode
+    data::tests::fixture_seed_divides_documents_before_windowing
+    data::tests::fixture_tokenizer_matches_smoke_config_and_special_ids
+    data::tests::invalid_window_precedes_input_reads
+    data::tests::malformed_tokenizer_or_documents_fail
+    data::tests::prepared_fixture_loads_and_collates
+    data::tests::split_reader_checks_schema_and_rows_even_with_matching_checksums
+    data::tests::split_reader_rejects_corruption_and_checks_only_selected_shard_body
+    data::tests::windows_pair_every_token_once_and_keep_short_tail_and_eos
+    evaluation::tests::aggregates_nll_by_tokens_and_exponentiates_once
+    evaluation::tests::rejects_compatible_split_and_batcher_with_a_different_decoder_vocab
+    evaluation::tests::unequal_validation_windows_score_the_same_across_batch_groupings
+    exact_cache::tests::exact_cache_rejects_nonexact_export_and_keeps_committed_prefix_on_failure
+    exact_cache::tests::exact_cached_bottom_right_uses_post_write_length_and_ignores_capacity_tail
+    exact_cache::tests::exact_cached_uneven_chunks_and_single_tokens_match_ordinary_forward
+    inference::tests::artifact_generation_uses_verified_tokenizer_and_omits_terminal_decode
+    inference::tests::cursor_excludes_prompt_from_stops_and_preserves_terminal_order
+    inference::tests::greedy_uses_numeric_ties_and_excludes_only_pad_and_bos
+    inference::tests::invalid_generation_options_are_rejected_before_loading
+    inference::tests::prompt_rejects_empty_ids_and_invalid_absolute_positions
+    inference::tests::prompt_rejects_non_finite_vocab_logits
+    inference::tests::seeded_temperature_top_k_and_top_p_keep_the_crossing_token
+    inference::tests::stop_text_holds_cross_word_prefixes_until_they_resolve
+    inference::tests::stop_text_preserves_utf8_and_truncates_at_the_earliest_complete_match
+    model::tests::collated_fixture_produces_distinct_exact_and_race_logits
+    model::tests::common_initialization_matches_across_modes_and_planes_are_layer_local
+    model::tests::full_modes_are_causal_with_right_padding_leading_holes_and_empty_rows
+    model::tests::position_boundaries_metadata_and_batch_budget_are_checked
+    model::tests::projection_splits_heads_and_rotates_only_query_and_key_at_the_absolute_offset
+    race::assignment::tests::assignment_api_rejects_rank_shape_and_dtype_errors_before_projecting
+    race::assignment::tests::masked_nan_payloads_produce_uniform_rows_in_both_modes
+    race::assignment::tests::matches_fixed_plane_fixture_for_both_modes
+    race::assignment::tests::paper_unit_l2_preserves_direction_when_naive_squaring_overflows_or_underflows
+    race::assignment::tests::preserves_batch_head_and_token_order_for_transposed_inputs
+    race::readout::tests::carried_context_inserts_current_row_without_exposing_the_future
+    race::readout::tests::future_valid_token_changes_its_own_output_without_changing_prior_context
+    race::readout::tests::matches_independent_context_and_final_summaries_with_inclusive_first_token
+    race::readout::tests::nan_padding_matches_trimmed_context_and_summaries_across_heads
+    race::readout::tests::public_forward_preserves_full_budget_and_empty_sequence_errors
+    race::readout::tests::repo_matches_pinned_reference_context_and_final_summaries
+    race::readout::tests::repo_normalizes_buckets_with_epsilon_and_sums_tables
+    race::readout::tests::valid_zero_overlap_returns_zero_context_with_nonempty_summaries
+    race::tests::flex::rejects_empty_full_forward_and_zero_head_or_sketch_dimensions
+    race::tests::flex::rejects_incompatible_heads_widths_and_mask_shape
+    race::tests::flex::rejects_malformed_actual_ranks_from_extension_wrappers
+    race::tests::flex::rejects_non_fp32_qkv_and_planes
+    race::tests::flex::validates_fp32_inputs_with_and_without_a_mask_and_enforces_the_budget
+    race::tests::rejects_sketch_and_buffer_overflow_without_allocating_tensors
+    scheduler::tests::abandoned_work_releases_capacity_only_after_ownership_ends
+    scheduler::tests::failed_mixed_append_restores_healthy_lanes_for_retry
+    scheduler::tests::interleaved_requests_isolate_completion_cancellation_and_reuse
+    scheduler::tests::rectangle_budget_splits_ready_lanes_and_preserves_singleton_admission
+    scheduler::tests::reload_keeps_old_weights_and_separates_even_identical_export_reloads
+    service::tests::disconnected_inflight_stream_holds_slot_until_worker_returns
+    service::tests::full_stream_parks_its_decode_without_blocking_other_requests
+    service::tests::model_failure_sends_one_terminal_error_and_releases_the_slot
+    service::tests::reserved_ingress_capacity_returns_429_before_streaming
+    training::tests::next_token_nll_scores_eos_and_excludes_masked_sentinels_and_terminal_input
+    transfer::tests::all_race_targets_keep_native_orientation_fresh_ids_and_seeded_state
+    transfer::tests::projection_probe_detects_a_square_weight_transpose
+    transfer::tests::projection_probe_rejects_identical_nonfinite_outputs
+    transfer::tests::transfer_enforces_compatible_modes_and_topology_and_provenance
+
+test result: ok. 93 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+warning: unused workspace dependency `burn-tensor-testgen`
+   --> Cargo.toml:221:1
+    |
+221 | burn-tensor-testgen = { path = "crates/burn-tensor-testgen", version = "0.23.0-pre.2", default-features = false }
+    | ^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `burn-tensor-testgen`
+warning: unused workspace dependency `cfg-if`
+   --> Cargo.toml:146:1
+    |
+146 | cfg-if = "1.0.5"
+    | ^^^^^^
+    |
+help: consider removing the workspace dependency `cfg-if`
+warning: unused workspace dependency `dashmap`
+  --> Cargo.toml:44:1
+   |
+44 | dashmap = "6.2.1"
+   | ^^^^^^^
+   |
+help: consider removing the workspace dependency `dashmap`
+warning: unused workspace dependency `float-cmp`
+  --> Cargo.toml:53:1
+   |
+53 | float-cmp = "0.10.0"
+   | ^^^^^^^^^
+   |
+help: consider removing the workspace dependency `float-cmp`
+warning: unused workspace dependency `insta`
+  --> Cargo.toml:63:1
+   |
+63 | insta = "1.48.0"
+   | ^^^^^
+   |
+help: consider removing the workspace dependency `insta`
+warning: unused workspace dependency `js-sys`
+  --> Cargo.toml:66:1
+   |
+66 | js-sys = "0.3.106"
+   | ^^^^^^
+   |
+help: consider removing the workspace dependency `js-sys`
+warning: unused workspace dependency `libc`
+   --> Cargo.toml:172:1
+    |
+172 | libc = "0.2.189"
+    | ^^^^
+    |
+help: consider removing the workspace dependency `libc`
+warning: unused workspace dependency `lzma-rust2`
+  --> Cargo.toml:69:1
+   |
+69 | lzma-rust2 = "0.21.0"
+   | ^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `lzma-rust2`
+warning: unused workspace dependency `opentelemetry`
+  --> Cargo.toml:70:1
+   |
+70 | opentelemetry = "0.33.0"
+   | ^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `opentelemetry`
+warning: unused workspace dependency `opentelemetry-aws`
+  --> Cargo.toml:71:1
+   |
+71 | opentelemetry-aws = "0.21.0"
+   | ^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `opentelemetry-aws`
+warning: unused workspace dependency `opentelemetry-otlp`
+  --> Cargo.toml:72:1
+   |
+72 | opentelemetry-otlp = "0.33.0"
+   | ^^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `opentelemetry-otlp`
+warning: unused workspace dependency `opentelemetry_sdk`
+  --> Cargo.toml:73:1
+   |
+73 | opentelemetry_sdk = "0.33.0"
+   | ^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `opentelemetry_sdk`
+warning: unused workspace dependency `portable-atomic-util`
+   --> Cargo.toml:181:1
+    |
+181 | portable-atomic-util = { version = "0.2.8", features = ["alloc"] }
+    | ^^^^^^^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `portable-atomic-util`
+warning: unused workspace dependency `pretty_assertions`
+  --> Cargo.toml:80:1
+   |
+80 | pretty_assertions = "1.4.1"
+   | ^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `pretty_assertions`
+warning: unused workspace dependency `tracing-opentelemetry`
+   --> Cargo.toml:116:1
+    |
+116 | tracing-opentelemetry = "0.34.0"
+    | ^^^^^^^^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `tracing-opentelemetry`
+warning: workspace (manifest) generated 15 warnings
+warning: missing `[lints]` to inherit `[workspace.lints]`
+  --> crates/burn-store/safetensors-tests/Cargo.toml
+   = note: `cargo::missing_lints_inheritance` is set to `warn` by default
+help: to inherit `workspace.lints, add:
+   |
+12 ~ serde = { workspace = true }
+13 + [lints]
+14 + workspace = true
+   |
+help: to clarify your intent to not inherit, add:
+   |
+12 ~ serde = { workspace = true }
+13 + [lints]
+   |
+warning: `safetensors-tests` (manifest) generated 1 warning
+warning: missing `[lints]` to inherit `[workspace.lints]`
+  --> crates/burn-store/pytorch-tests/Cargo.toml
+   = note: `cargo::missing_lints_inheritance` is set to `warn` by default
+help: to inherit `workspace.lints, add:
+   |
+10 ~ serde = { workspace = true }
+11 + [lints]
+12 + workspace = true
+   |
+help: to clarify your intent to not inherit, add:
+   |
+10 ~ serde = { workspace = true }
+11 + [lints]
+   |
+warning: `pytorch-tests` (manifest) generated 1 warning
+    Finished `release` profile [optimized] target(s) in 0.22s
+paper-ratio-fixed CLI readout choices matched the composed report and kept the export unchanged.
+paper-ratio-learned CLI readout choices matched the composed report and kept the export unchanged.
+repo-bucket-mean CLI readout choices matched the composed report and kept the export unchanged.
+Native and fallback loopback JSON and SSE matched the CLI and suppressed a cross-token stop.
+Explicit native use without the feature failed before reading the bundle, and auto reported checksum failures.
+Loopback greedy text and seeded token-ID generation matched the CLI in JSON and reconstructed SSE.
+The cross-token stop stayed out of the reconstructed text, and the single service slot was reusable after disconnect.
+The service accepted requests again after the child listener recovered from file descriptor pressure.
+cf736e401095bcfc5876379b9b02b4b1e6d0ae8b3193350ae62112b12c45e13f  target/race-h03-release/composed
+10b71e6924e2414ca236acaa234b00af3cb5b4ff453c202bbe6e7459da55aad8  target/race-h03-release/native

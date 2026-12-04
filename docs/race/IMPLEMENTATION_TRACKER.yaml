@@ -1771,10 +1771,13 @@ phases:
         requirement: Dispatch, precision and decorator capabilities
         acceptance_evidence_required: Record supported backend/dtype/mode combinations, rejection and same-mode
           fallback. Verify fusion or lower precision only on routes claimed.
-        status: Planned
+        status: Verified
         sources:
           - race_feasabilty.md#11-kernel-engineering-details-and-capacity-model
         refs:
+          - {file: WORK_LOG.yaml, id: RACEW038, rel: related}
+          - {file: DECISIONS.yaml, id: RACEDEC040, rel: related}
+          - {file: DEFECTS.yaml, id: RACEDEF053, rel: defect}
           - {file: DEFECTS.yaml, id: RACEDEF002, rel: defect}
           - file: IMPLEMENTATION_TRACKER.yaml
             id: RACEH01
@@ -1782,8 +1785,41 @@ phases:
           - file: IMPLEMENTATION_TRACKER.yaml
             id: RACEH02
             rel: depends_on
-        implementation: []
-        verification: []
+        implementation:
+          - ref: examples/race-language-model/src/cache.rs
+            summary: Resolve composed, explicit native and auto once for each verified cache owner with typed feature errors.
+          - ref: examples/race-language-model/src/inference.rs
+            summary: Use selected native or composed verified readout for generation while preserving the default wrapper.
+          - ref: examples/race-language-model/src/service.rs
+            summary: Use one selected cache readout throughout loopback service and scheduler admission.
+          - ref: examples/race-language-model/src/main.rs
+            summary: Expose shared readout choices on generation and service commands.
+          - ref: race/scripts/race-h03-dispatch-smoke.py
+            summary: Replay verified exports across the two release feature profiles and compare CLI, loopback JSON and SSE.
+          - ref: race/scripts/race-f04-service-smoke.py
+            summary: Permit the shared loopback fixture to launch an explicit readout choice.
+        verification:
+          - ref: docs/race/evidence/RACEH03/RACEH03-U1-d6ca9eaf6a8e.yaml
+            command: Command recorded in U1 receipt
+            result: Passed
+            scope: 135 library tests and one comparator test pass, including actual readout selection and rejection of Exact in
+              verified RACE cache loading.
+          - ref: evidence/RACEH03/RACEH03-Q1-22ba0f4d1831.yaml
+            command: Command recorded in Q1 receipt
+            result: Passed
+            scope: Formatting, strict Clippy in both service profiles, no-default compilation, and script arguments.
+          - ref: evidence/RACEH03/RACEH03-I1-3f3be7270e61.yaml
+            command: Command recorded in I1 receipt
+            result: Passed
+            scope: 93 plain Flex tests, three actual profile CLI replays, native and fallback JSON and SSE, and listener recovery.
+          - ref: evidence/RACEH03/CAPABILITIES.yaml
+            command: Verification summary linking the release evidence
+            result: Passed
+            scope: Selection policy and verified backend, dtype, profile, and decorator capabilities and rejections.
+          - ref: WORK_LOG.yaml
+            command: python3 -B docs/race/workflow.py gate RACEH03
+            result: Passed
+            scope: Independent review and closure gate.
       - id: RACEH04
         requirement: GPU generation measurements
         acceptance_evidence_required: Report latency, throughput, cache/workspace bytes and hardware details against

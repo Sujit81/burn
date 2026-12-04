@@ -20,7 +20,7 @@ use futures_util::stream;
 use tokio::sync::{Notify, Semaphore, mpsc, oneshot};
 
 use crate::{
-    cache::{SessionId, VerifiedRaceModel},
+    cache::{CacheReadoutPreference, SessionId, VerifiedRaceModel},
     inference::{
         BosPolicy, GenerationCursor, GenerationPrompt, GenerationReport, GenerationStep,
         SamplingPolicy,
@@ -41,6 +41,16 @@ pub fn serve(
     listen: SocketAddr,
     limits: ServiceLimits,
 ) -> Result<(), Box<dyn Error>> {
+    serve_with_readout(directory, listen, limits, CacheReadoutPreference::Composed)
+}
+
+/// Listen on loopback with one verified cache readout for all requests.
+pub fn serve_with_readout(
+    directory: &Path,
+    listen: SocketAddr,
+    limits: ServiceLimits,
+    readout: CacheReadoutPreference,
+) -> Result<(), Box<dyn Error>> {
     if !listen.ip().is_loopback() {
         return Err("the local RACE service requires a loopback listen address".into());
     }
@@ -49,7 +59,7 @@ pub fn serve(
     {
         return Err("queue and stream capacities must be positive and fit channel limits".into());
     }
-    let model = VerifiedRaceModel::load(directory)?;
+    let model = VerifiedRaceModel::load_with_preference(directory, readout)?;
     let worker = Worker::new(model.clone(), limits.max_sessions)?;
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_io()

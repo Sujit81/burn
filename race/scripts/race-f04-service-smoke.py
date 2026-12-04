@@ -20,16 +20,19 @@ TRAIN_AND_EXPORT = run_path(str(Path(__file__).with_name("race-e05-generate-smok
 
 
 @contextmanager
-def serve(binary, model, max_sessions=4, file_limit=None):
+def serve(binary, model, max_sessions=4, file_limit=None, readout=None):
     def limit_files():
         _, hard_limit = resource.getrlimit(resource.RLIMIT_NOFILE)
         resource.setrlimit(resource.RLIMIT_NOFILE, (file_limit, hard_limit))
 
+    command = [
+        binary, "serve", "--model", model, "--listen", "127.0.0.1:0",
+        "--max-sessions", str(max_sessions), "--queue-capacity", "4", "--stream-capacity", "1",
+    ]
+    if readout is not None:
+        command.extend(("--readout", readout))
     with subprocess.Popen(
-        [
-            binary, "serve", "--model", model, "--listen", "127.0.0.1:0",
-            "--max-sessions", str(max_sessions), "--queue-capacity", "4", "--stream-capacity", "1",
-        ],
+        command,
         text=True,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,

@@ -4233,3 +4233,114 @@ cards:
             date: '2026-12-05'
             summary: Closed after independent review and acceptance checks.
             fingerprint: c11cffbdc65c32ea1bafd175401d4976e5de03b21bd9b3fdd32252286aca5273
+  - id: RACEW038
+    requirement_id: RACEH03
+    owner: main
+    base_revision: 81e747cdbf29b978740d61c1a85df9058b5f1261
+    brief:
+      goal: Make composed, explicit native Flex and automatic readout selection usable through verified loading, CLI generation
+        and loopback service. Record the tested backend, dtype, mode and decorator matrix.
+      context: dev/01_race at 81e747cdb. Brief refreshed from current sources.
+      inputs:
+        - docs/race/race_feasabilty.md#113-engine-compatibility-progression
+        - docs/race/evidence/RACEG04/CUBECL_CPU.yaml
+        - docs/race/evidence/RACEH01/RACEH01-I1-4755dba4b736.yaml
+        - docs/race/evidence/RACEH02/RACEH02-I1-2d2f083e89fb.yaml
+        - examples/race-language-model/src/cache.rs
+        - examples/race-language-model/src/inference.rs
+        - examples/race-language-model/src/service.rs
+        - examples/race-language-model/src/main.rs
+        - race/scripts/race-e05-generate-smoke.py
+        - race/scripts/race-f04-service-smoke.py
+      scope:
+        - examples/race-language-model/src/cache.rs
+        - examples/race-language-model/src/inference.rs
+        - examples/race-language-model/src/service.rs
+        - examples/race-language-model/src/main.rs
+        - race/scripts/race-h03-dispatch-smoke.py
+        - race/scripts/race-f04-service-smoke.py
+      acceptance: Verify explicit native selection when the feature is present, early typed rejection when absent, and automatic
+        composed fallback from feature availability using the identical artifact semantics. Run fresh CLI generation for
+        all supported RACE profiles and a native versus fallback loopback replay. Document validation and errors by backend,
+        precision and decorator.
+      constraints: Keep ordinary loading and CLI defaults composed and preserve the established artifact and response schemas.
+        Resolve the readout at model load to preserve one route per handle. Use existing verification and transport checks
+        and the four effective CPU workers under release/offline/locked builds. Support claims limited to tested routes.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEH03
+        rel: related
+      - file: STATE.yaml
+        id: RACEST118
+        rel: related
+      - {file: DECISIONS.yaml, id: RACEDEC040, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF002, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF053, rel: related}
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-05'
+            summary: Added a sealed cache readout preference, default-preserving library and CLI wrappers, capability matrix and
+              real two-build smoke. Focused release routing and all artifact and service preflights passed.
+            findings:
+              - RACEDEF053
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Formatting, strict Clippy on ordinary and native service profiles, no-default compilation and script arguments.
+            receipt: docs/race/evidence/RACEH03/RACEH03-Q1-22ba0f4d1831.yaml
+          - stage: U1
+            result: Passed
+            actor: runner
+            date: '2026-12-05'
+            summary: 135 library and one comparator test pass, including actual native Auto selection and cache boundary tests.
+            receipt: docs/race/evidence/RACEH03/RACEH03-U1-d6ca9eaf6a8e.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Build both release feature profiles, verify ordinary fallback and run real CLI, JSON, SSE and listener recovery.
+            receipt: docs/race/evidence/RACEH03/RACEH03-I1-3f3be7270e61.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-05'
+            summary: Independent reviewer replayed the identical CLI and loopback binary pair on all profiles, checked typed loader
+              outcomes and artifact integrity, and verified the exact source, receipts, and capability matrix.
+            fingerprint: 04a6ef1c5ebbec51e498facbc3f3467c530250bbd7647a4634ad49086d290176
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: RV2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Closed after independent review and acceptance checks.
+            fingerprint: 04a6ef1c5ebbec51e498facbc3f3467c530250bbd7647a4634ad49086d290176

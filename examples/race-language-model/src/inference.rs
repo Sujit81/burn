@@ -9,7 +9,7 @@ use std::{borrow::Cow, cmp::Ordering, error::Error, fs, mem, path::Path};
 
 use crate::{
     artifact::load_model_bundle,
-    cache::{CacheError, PrefillError, SessionId, VerifiedRaceModel},
+    cache::{CacheError, CacheReadoutPreference, PrefillError, SessionId, VerifiedRaceModel},
     config::{AttentionConfig, PaperBeta},
     data::{SpecialIds, Tokenizer},
     model::Decoder,
@@ -108,8 +108,25 @@ pub fn generate_model_bundle(
     max_new_tokens: usize,
     policy: SamplingPolicy,
 ) -> Result<GenerationReport, Box<dyn Error>> {
+    generate_model_bundle_with_readout(
+        directory,
+        prompt,
+        max_new_tokens,
+        policy,
+        CacheReadoutPreference::Composed,
+    )
+}
+
+/// Generate one completion with the selected cache readout and the bundle's attention mode.
+pub fn generate_model_bundle_with_readout(
+    directory: &Path,
+    prompt: GenerationPrompt<'_>,
+    max_new_tokens: usize,
+    policy: SamplingPolicy,
+    readout: CacheReadoutPreference,
+) -> Result<GenerationReport, Box<dyn Error>> {
     let sampler = generation_sampler(max_new_tokens, policy)?;
-    let model = VerifiedRaceModel::load(directory)?;
+    let model = VerifiedRaceModel::load_with_preference(directory, readout)?;
     let (mut cursor, tokens) =
         GenerationCursor::with_sampler(&model, prompt, max_new_tokens, sampler, Vec::new())?;
     let mut session = model.open_session(SessionId(0))?;
