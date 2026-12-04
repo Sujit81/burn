@@ -15,6 +15,8 @@ execution modes.
 
 ## RACE workflow
 
+The Cloud environment has sufficient hardware for planned RACE CPU development and validation (4 vCPUs and 32 GiB RAM).
+
 This workflow applies to RACE implementation and tracking. Use [WORKFLOW.yaml](docs/race/WORKFLOW.yaml)
 for scope, version pins, roles and stages. The feasibility plan remains the design source.
 The tracker, defect log, decision ledger, state trail and work log are the canonical YAML records.
