@@ -102,6 +102,8 @@ cargo +stable run --release --locked -p race-language-model --features flex,auto
 
 **RACEW036** covers **RACEH01**, [native Flex prefill for verified bundles](../../examples/race-language-model/src/cache.rs). The explicit loader selects the readout for singleton and packed sessions. Tests cover layer contexts, one-shot and carried summaries, last logits, masked mixed offsets, rollback and retry, and native scheduler admission.
 
+**RACEW037** covers **RACEH02**, the [native Flex carried one-token update](../../examples/race-language-model/src/race/native_flex.rs). Release tests compare each native decode through capacity, verify compact FP32 state and check a width-one packed failure and retry at different positions.
+
 ## Keep the plan and trackers aligned
 
 | When | Update |

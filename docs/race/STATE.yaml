@@ -27,10 +27,10 @@ current:
   status: Active
   refs:
     - file: STATE.yaml
-      id: RACEST114
+      id: RACEST117
       rel: head
     - file: IMPLEMENTATION_TRACKER.yaml
-      id: RACEH02
+      id: RACEH03
       rel: next
 trail:
   - id: RACEST001
@@ -1658,3 +1658,46 @@ trail:
         id: RACEH01
         rel: records
       - {file: DECISIONS.yaml, id: RACEDEC038, rel: related}
+  - id: RACEST115
+    date: '2026-12-05'
+    status: Active
+    summary: Opened RACEW037 for native Flex carried one-token append and read on the sequential branch.
+    changes:
+      - requirement_id: RACEH02
+        status: In progress
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW037
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEH02
+        rel: records
+  - id: RACEST116
+    date: '2026-12-05'
+    status: Active
+    summary: Implemented RACEH02 and recorded its artifacts.
+    changes:
+      - requirement_id: RACEH02
+        status: Implemented
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW037
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEH02
+        rel: records
+  - id: RACEST117
+    date: '2026-12-05'
+    status: Active
+    summary: Verified dedicated native Flex single-token decode, fixed device summaries, signed-zero carry and atomic mixed-position retry. RACEH03 is next.
+    changes:
+      - requirement_id: RACEH02
+        status: Verified
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW037
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEH02
+        rel: records
+      - {file: DECISIONS.yaml, id: RACEDEC039, rel: related}

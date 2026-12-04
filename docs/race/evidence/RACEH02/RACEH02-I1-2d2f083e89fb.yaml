@@ -1,0 +1,27 @@
+schema_version: 1
+requirement_id: RACEH02
+stage: I1
+argv:
+- bash
+- -euc
+- cargo +stable build --release --offline --locked -p race-language-model --features
+  native-flex && cargo +stable test --release --offline --locked -p race-language-model
+  --features native-flex --lib -- --test-threads=4 --show-output && cargo +stable
+  test --release --offline --locked -p race-language-model --features flex --lib --
+  --test-threads=4 --show-output
+cwd: .
+started: '2026-12-04T20:28:51.493146+00:00'
+duration_seconds: 17.396
+candidate:
+  revision: e8f63b0a6b7e201434cfa3f7f4dd259ee7cc0e7c
+  fingerprint: c11cffbdc65c32ea1bafd175401d4976e5de03b21bd9b3fdd32252286aca5273
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEH02/RACEH02-I1-2d2f083e89fb.log
+log_sha256: aceee0e10619ea5317842d5d72fdb2b56953ffd11738ae2e44f046a9aa087248

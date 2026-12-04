@@ -84,6 +84,29 @@ pub(super) fn causal_readout(
                 mass: &prefix.mass[stream * slots..(stream + 1) * slots],
                 weighted: &prefix.weighted[stream * summary_stride..(stream + 1) * summary_stride],
             });
+            if let (1, Some(previous)) = (tokens, previous) {
+                if validity.is_some_and(|mask| mask[mask_start] == 0) {
+                    mass.copy_from_slice(previous.mass);
+                    weighted.copy_from_slice(previous.weighted);
+                    return;
+                }
+                insert_one_carried(
+                    mass,
+                    weighted,
+                    &key[assignment_start..assignment_start + slots],
+                    &value[value_start..value_start + width],
+                    previous,
+                );
+                read_row(
+                    mode,
+                    &query[assignment_start..assignment_start + slots],
+                    context,
+                    SummarySlices { mass, weighted },
+                    None,
+                );
+                return;
+            }
+
             let mut updated = false;
             for token in 0..tokens {
                 if validity.is_some_and(|mask| mask[mask_start + token] == 0) {
@@ -125,6 +148,30 @@ pub(super) fn causal_readout(
         final_mass: wrap_output(mass, [batch, heads, slots]),
         final_weighted_values: wrap_output(weighted, [batch, heads, slots, width]),
     })
+}
+
+fn insert_one_carried(
+    mass: &mut [f32],
+    weighted: &mut [f32],
+    key: &[f32],
+    value: &[f32],
+    previous: SummarySlices<'_>,
+) {
+    let width = value.len();
+    for (slot, ((mass, weighted), &key)) in mass
+        .iter_mut()
+        .zip(weighted.chunks_exact_mut(width))
+        .zip(key)
+        .enumerate()
+    {
+        // Keep the local scan's initial +0 addition before merging the carry.
+        // In particular, inserting a negative zero must not bypass that addition.
+        *mass = (0.0 + key) + previous.mass[slot];
+        let carry = &previous.weighted[slot * width..(slot + 1) * width];
+        for ((output, &value), &carry) in weighted.iter_mut().zip(value).zip(carry) {
+            *output = (0.0 + key * value) + carry;
+        }
+    }
 }
 
 pub(super) fn insert_token(mass: &mut [f32], weighted: &mut [f32], key: &[f32], value: &[f32]) {

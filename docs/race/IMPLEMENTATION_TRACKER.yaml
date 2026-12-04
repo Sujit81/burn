@@ -1730,18 +1730,43 @@ phases:
         requirement: Native one-token append/read
         acceptance_evidence_required: Verify layer state and logits parity through decode. Confirm summaries stay
           on device and fixed-size for the request lifetime.
-        status: Planned
+        status: Verified
         sources:
           - race_feasabilty.md#11-kernel-engineering-details-and-capacity-model
         refs:
+          - {file: WORK_LOG.yaml, id: RACEW037, rel: related}
+          - {file: DECISIONS.yaml, id: RACEDEC039, rel: related}
           - file: IMPLEMENTATION_TRACKER.yaml
             id: RACEE04
             rel: depends_on
           - file: IMPLEMENTATION_TRACKER.yaml
             id: RACEH01
             rel: depends_on
-        implementation: []
-        verification: []
+        implementation:
+          - ref: examples/race-language-model/src/race/native_flex.rs
+            summary: Apply the carried one-token update directly to final A/U using the existing FP32 grouping and mode readout.
+          - ref: examples/race-language-model/src/race/native_flex_tests.rs
+            summary: Verify three profiles with mixed masks, strided carry, signed-zero update and preservation, and compact storage.
+          - ref: examples/race-language-model/src/cache.rs
+            summary: Verify real decoder parity through capacity, fixed Flex state and width-one packed rollback and retry.
+        verification:
+          - ref: docs/race/evidence/RACEH02/RACEH02-U1-e7bb68117e9f.yaml
+            command: Command recorded in U1 receipt
+            result: Passed
+            scope: 134 library tests and one comparator pass. Verified all three native decode profiles, signed carry and width-one
+              batch retry.
+          - ref: evidence/RACEH02/RACEH02-Q1-a3aecdd8bd70.yaml
+            command: Command recorded in Q1 receipt
+            result: Passed
+            scope: Formatting, strict Clippy in both Flex feature profiles and no-default compilation.
+          - ref: evidence/RACEH02/RACEH02-I1-2d2f083e89fb.yaml
+            command: Command recorded in I1 receipt
+            result: Passed
+            scope: Plain native Flex release build, 104 native and 88 ordinary Flex tests.
+          - ref: WORK_LOG.yaml
+            command: python3 -B docs/race/workflow.py gate RACEH02
+            result: Passed
+            scope: Independent review and closure gate.
       - id: RACEH03
         requirement: Dispatch, precision and decorator capabilities
         acceptance_evidence_required: Record supported backend/dtype/mode combinations, rejection and same-mode

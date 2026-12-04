@@ -1525,23 +1525,26 @@ mod tests {
         assert_eq!(native.storage::<f32>().len(), elements);
     }
 
-    #[cfg(feature = "native-flex")]
-    fn assert_native_prefix_parity(
-        native: &CacheSession,
-        native_logits: &Tensor<2>,
-        composed: &CacheSession,
-        composed_logits: &Tensor<2>,
+    fn assert_prefix_parity(
+        actual: &CacheSession,
+        actual_logits: &Tensor<2>,
+        expected: &CacheSession,
+        expected_logits: &Tensor<2>,
     ) -> [f32; 3] {
-        assert_eq!(native.position(), composed.position());
-        assert_eq!(native_logits.dims(), composed_logits.dims());
-        let actual = fp32(native_logits);
-        let expected = fp32(composed_logits);
-        assert_close(&actual, &expected);
-        let mut maxima = [max_abs_difference(&actual, &expected), 0.0, 0.0];
-        let native = states(native);
-        let composed = states(composed);
-        assert_eq!(native.len(), composed.len());
-        for ((mass, weighted), (expected_mass, expected_weighted)) in native.iter().zip(&composed) {
+        assert_eq!(actual.position(), expected.position());
+        assert_eq!(actual_logits.dims(), expected_logits.dims());
+        let actual_logits = fp32(actual_logits);
+        let expected_logits = fp32(expected_logits);
+        assert_close(&actual_logits, &expected_logits);
+        let mut maxima = [
+            max_abs_difference(&actual_logits, &expected_logits),
+            0.0,
+            0.0,
+        ];
+        let actual = states(actual);
+        let expected = states(expected);
+        assert_eq!(actual.len(), expected.len());
+        for ((mass, weighted), (expected_mass, expected_weighted)) in actual.iter().zip(&expected) {
             assert_close(mass, expected_mass);
             assert_close(weighted, expected_weighted);
             maxima[1] = maxima[1].max(max_abs_difference(mass, expected_mass));
@@ -1593,7 +1596,7 @@ mod tests {
                 let expected_logits = composed
                     .prefill(&mut expected, &stamp, &tokens[..end], BosPolicy::AsProvided)
                     .unwrap();
-                for (max, error) in maxima.iter_mut().zip(assert_native_prefix_parity(
+                for (max, error) in maxima.iter_mut().zip(assert_prefix_parity(
                     &native_session,
                     &native_logits,
                     &expected,
@@ -1607,7 +1610,7 @@ mod tests {
                     let logits = native
                         .prefill(&mut one_shot, &stamp, &tokens, BosPolicy::PrependIfMissing)
                         .unwrap();
-                    for (max, error) in maxima.iter_mut().zip(assert_native_prefix_parity(
+                    for (max, error) in maxima.iter_mut().zip(assert_prefix_parity(
                         &one_shot,
                         &logits,
                         &expected,
@@ -1995,7 +1998,7 @@ mod tests {
             let expected_logits = composed
                 .prefill(&mut expected, &stamp, tokens, BosPolicy::AsProvided)
                 .unwrap();
-            assert_native_prefix_parity(
+            assert_prefix_parity(
                 actual,
                 logits.as_ref().unwrap(),
                 &expected,
@@ -2027,15 +2030,16 @@ mod tests {
     }
 
     fn fixture_cache_bits(session: &CacheSession) -> Vec<(Vec<u32>, Vec<u32>)> {
+        let device = Device::flex();
         let summaries = session.summaries();
         assert_eq!(summaries.len(), 2);
         let bits: Vec<_> = summaries
             .iter()
             .map(|layer| {
-                assert_eq!(layer.mass().dims(), [1, 2, 8]);
-                assert_eq!(layer.weighted_values().dims(), [1, 2, 8, 2]);
-                assert_eq!(layer.mass().dtype(), DType::F32);
-                assert_eq!(layer.weighted_values().dtype(), DType::F32);
+                assert!(valid_output(layer.mass(), [1, 2, 8], &device));
+                assert!(valid_output(layer.weighted_values(), [1, 2, 8, 2], &device));
+                assert_compact(layer.mass(), 16);
+                assert_compact(layer.weighted_values(), 32);
                 (fp32_bits(layer.mass()), fp32_bits(layer.weighted_values()))
             })
             .collect();
@@ -2205,24 +2209,109 @@ mod tests {
 
     #[test]
     fn decode_one_matches_full_forward_and_each_layer_prefix_through_capacity() {
+        check_decode_through_capacity(VerifiedRaceModel::load, 5);
+    }
+
+    #[cfg(feature = "native-flex")]
+    #[test]
+    fn native_decode_one_matches_full_forward_and_each_layer_prefix_through_capacity() {
+        check_decode_through_capacity(VerifiedRaceModel::load_native_flex, 1);
+    }
+
+    #[cfg(feature = "native-flex")]
+    #[test]
+    fn native_width_one_batch_preserves_mixed_positions_on_failure_and_retry() {
+        let scratch = Scratch::create();
+        let path = scratch.0.join("native-width-one");
+        let source = fixture_decoder(LEARNED, 8)
+            .map(&mut SetTheta)
+            .map(&mut PoisonToken(63));
+        save_model_bundle(&path, &source, TOKENIZER).unwrap();
+        let native = VerifiedRaceModel::load_native_flex(&path).unwrap();
+        let composed = VerifiedRaceModel::load(&path).unwrap();
+        let prefixes: [&[u32]; 2] = [&[1, 14], &[1, 5, 8, 19, 24, 3, 11]];
+        let mut short = prefilled(&native, 1, prefixes[0]);
+        let mut near_limit = prefilled(&native, 2, prefixes[1]);
+        let short_stamp = short.stamp();
+        let near_limit_stamp = near_limit.stamp();
+        let before = [fixture_cache_bits(&short), fixture_cache_bits(&near_limit)];
+        let mut chunks = [
+            BatchChunk {
+                session: &mut short,
+                stamp: &short_stamp,
+                tokens: &[4],
+            },
+            BatchChunk {
+                session: &mut near_limit,
+                stamp: &near_limit_stamp,
+                tokens: &[63],
+            },
+        ];
+        assert!(matches!(
+            native.append_batch(&mut chunks),
+            Err(PrefillError::NonfiniteOutput)
+        ));
+        for (lane, chunk) in chunks.iter().enumerate() {
+            assert_eq!(chunk.session.position(), prefixes[lane].len());
+            assert_eq!(fixture_cache_bits(chunk.session), before[lane]);
+        }
+
+        chunks[1].tokens = &[12];
+        let logits = native.append_batch(&mut chunks).unwrap();
+        assert_eq!(logits.len(), 2);
+        let mut maxima = [0.0f32; 3];
+        for (lane, (chunk, actual)) in chunks.into_iter().zip(logits).enumerate() {
+            let mut expected = composed.open_session(SessionId(3)).unwrap();
+            let stamp = expected.stamp();
+            let expected_logits = composed
+                .prefill(
+                    &mut expected,
+                    &stamp,
+                    &[prefixes[lane], chunk.tokens].concat(),
+                    BosPolicy::AsProvided,
+                )
+                .unwrap();
+            let actual = actual.unwrap();
+            assert_compact(&actual, 64);
+            assert_eq!(chunk.session.position(), prefixes[lane].len() + 1);
+            fixture_cache_bits(chunk.session);
+            for (max, error) in maxima.iter_mut().zip(assert_prefix_parity(
+                chunk.session,
+                &actual,
+                &expected,
+                &expected_logits,
+            )) {
+                *max = max.max(error);
+            }
+        }
+        eprintln!("native width-one packed decode max absolute errors (logits, A, U) {maxima:?}");
+    }
+
+    fn check_decode_through_capacity(
+        load: impl Fn(&Path) -> Result<VerifiedRaceModel, Box<dyn Error>>,
+        prompt_len: usize,
+    ) {
         let scratch = Scratch::create();
         let sequence = [1u32, 14, 29, 8, 41, 5, 2, 16];
-        let prompt_len = 5;
         let capacity = sequence.len();
         for (index, attention) in [FIXED, LEARNED, REPO].into_iter().enumerate() {
             let path = scratch.0.join(index.to_string());
-            let source = fixture_decoder(attention, capacity).map(&mut SetTheta);
+            let source = fixture_decoder(attention, capacity)
+                .map(&mut SetTheta)
+                .map(&mut PoisonToken(63));
             save_model_bundle(&path, &source, TOKENIZER).unwrap();
-            let model = VerifiedRaceModel::load(&path).unwrap();
+            let model = load(&path).unwrap();
+            let composed = VerifiedRaceModel::load(&path).unwrap();
             let device = model.device();
             let full = Tensor::from_data([sequence.map(i64::from)], (&device, DType::I64));
-            let ordinary = fp32(&model.0.decoder.forward(full, None, 0).unwrap());
+            let ordinary = fp32(&composed.0.decoder.forward(full, None, 0).unwrap());
             let (rows, trailing) = ordinary.as_chunks::<64>();
             assert_eq!(model.run_config().model.vocab_size, 64);
             assert_eq!(rows.len(), capacity);
             assert!(trailing.is_empty());
 
             let mut session = model.open_session(SessionId(1)).unwrap();
+            fixture_cache_bits(&session);
             let from_empty = session.stamp();
             let next_from_prompt = model
                 .prefill(
@@ -2232,8 +2321,9 @@ mod tests {
                     BosPolicy::AsProvided,
                 )
                 .unwrap();
-            assert_eq!(session.position(), 5);
-            assert_close(&fp32(&next_from_prompt), &rows[4]);
+            assert_eq!(session.position(), prompt_len);
+            assert_eq!(model.layout().logical_bytes, 384);
+            assert_close(&fp32(&next_from_prompt), &rows[prompt_len - 1]);
             let mut maxima = [0.0f32; 3];
             for (position, &token) in sequence.iter().enumerate().skip(prompt_len) {
                 let stamp = session.stamp();
@@ -2244,7 +2334,7 @@ mod tests {
                 );
                 let mut wrong_offset = Vec::new();
                 if position == prompt_len {
-                    let before = states(&session);
+                    let before = fixture_cache_bits(&session);
                     assert!(matches!(
                         model.decode_one(&mut session, &from_empty, token),
                         Err(PrefillError::Cache(CacheError::StalePosition))
@@ -2261,8 +2351,12 @@ mod tests {
                             vocab_size: 64
                         })
                     ));
-                    assert_eq!(session.position(), 5);
-                    assert_eq!(states(&session), before);
+                    assert!(matches!(
+                        model.decode_one(&mut session, &stamp, 63),
+                        Err(PrefillError::NonfiniteOutput)
+                    ));
+                    assert_eq!(session.position(), prompt_len);
+                    assert_eq!(fixture_cache_bits(&session), before);
 
                     // Rotate the same first token one position too early while retaining the prompt.
                     let input = Tensor::from_data([[i64::from(token)]], (&device, DType::I64));
@@ -2291,9 +2385,9 @@ mod tests {
                 assert_close(&actual, &rows[position]);
                 maxima[0] = maxima[0].max(max_abs_difference(&actual, &rows[position]));
 
-                let mut one_shot = model.open_session(SessionId(2)).unwrap();
+                let mut one_shot = composed.open_session(SessionId(2)).unwrap();
                 let stamp = one_shot.stamp();
-                model
+                let expected_logits = composed
                     .prefill(
                         &mut one_shot,
                         &stamp,
@@ -2301,40 +2395,37 @@ mod tests {
                         BosPolicy::AsProvided,
                     )
                     .unwrap();
-                let actual = states(&session);
-                let expected = states(&one_shot);
-                assert_eq!(actual.len(), 2);
-                assert_eq!(actual.len(), expected.len());
-                let mut elements = 0;
-                for ((mass, weighted), (expected_mass, expected_weighted)) in
-                    actual.iter().zip(&expected)
-                {
-                    assert_close(mass, expected_mass);
-                    assert_close(weighted, expected_weighted);
-                    maxima[1] = maxima[1].max(max_abs_difference(mass, expected_mass));
-                    maxima[2] = maxima[2].max(max_abs_difference(weighted, expected_weighted));
+                for (max, error) in maxima.iter_mut().zip(assert_prefix_parity(
+                    &session,
+                    &logits,
+                    &one_shot,
+                    &expected_logits,
+                )) {
+                    *max = max.max(error);
+                }
+                for (mass, _) in fixture_cache_bits(&session) {
                     let (tables, trailing) = mass.as_chunks::<4>();
                     assert_eq!(tables.len(), 4);
                     assert!(trailing.is_empty());
                     for table in tables {
-                        assert_close(&[table.iter().sum()], &[committed as f32]);
+                        let sum = table.iter().copied().map(f32::from_bits).sum();
+                        assert_close(&[sum], &[committed as f32]);
                     }
-                    elements += mass.len() + weighted.len();
                 }
-                assert_eq!(elements * DType::F32.size(), 384);
-                assert_eq!(model.layout().logical_bytes, 384);
                 if position == prompt_len {
-                    let separation = max_abs_difference(&wrong_offset[1], &expected[1].1);
+                    let expected = fp32(one_shot.summaries()[1].weighted_values());
+                    let separation = max_abs_difference(&wrong_offset[1], &expected);
                     assert!(
                         separation > 1e-3,
-                        "layer 2 must distinguish position 4 from position 5 ({separation})"
+                        "layer 2 must distinguish positions {} and {position} ({separation})",
+                        position - 1,
                     );
-                    assert!(max_abs_difference(&rows[4], &rows[5]) > 1e-3);
+                    assert!(max_abs_difference(&rows[position - 1], &rows[position]) > 1e-3);
                 }
             }
             assert_eq!(session.position(), capacity);
             let full_stamp = session.stamp();
-            let before = states(&session);
+            let before = fixture_cache_bits(&session);
             assert!(matches!(
                 model.decode_one(&mut session, &full_stamp, 3),
                 Err(PrefillError::Cache(CacheError::PositionLimit {
@@ -2343,8 +2434,11 @@ mod tests {
                 }))
             ));
             assert_eq!(session.position(), capacity);
-            assert_eq!(states(&session), before);
-            eprintln!("{attention:?} decode max absolute errors (logits, A, U) {maxima:?}");
+            assert_eq!(fixture_cache_bits(&session), before);
+            eprintln!(
+                "{:?} {attention:?} decode max absolute errors (logits, A, U) {maxima:?}",
+                model.0.readout,
+            );
         }
     }
 }

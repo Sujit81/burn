@@ -687,3 +687,20 @@ decisions:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH02, rel: related}
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH03, rel: related}
       - {file: WORK_LOG.yaml, id: RACEW036, rel: related}
+  - id: RACEDEC039
+    status: Accepted
+    level: Routine
+    title: Use a dedicated native Flex carried update for singleton decode
+    decision: For an admitted one-token native Flex chunk with a carried prefix, form final mass and weighted values in one update pass and read them through the shared mode equations. Apply the token increment to the zero local value before adding carry, and copy the previous state bitwise for an invalid row.
+    rationale: One decoded token yields one inclusive prefix. Computing its final state directly shares the same data for the query readout and cache commit. The operation stays inside the current verified cache lifecycle.
+    alternatives:
+      - Run the general chunk scan and a separate final carry pass for every decoded token.
+      - Mutate the committed state in place and reconstruct it when later model validation fails.
+    consequences: This is a plain Flex FP32 execution specialization. The checked cache path keeps ownership, mask, position and finite-output admission. Verified parity and fixed logical state size are the H02 evidence.
+    sources:
+      - race_feasabilty.md#103-decode-and-stream-tokens
+      - operator_contract.md#inputs-and-inclusive-prefix
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH02, rel: governs}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH03, rel: related}
+      - {file: WORK_LOG.yaml, id: RACEW037, rel: related}

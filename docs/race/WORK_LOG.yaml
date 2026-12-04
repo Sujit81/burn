@@ -4132,3 +4132,104 @@ cards:
             date: '2026-12-05'
             summary: Closed after independent review and acceptance checks.
             fingerprint: ecab75f6ef8f30238dda84538666c8f3eb39b3e2e1dcd7a58231e3e0692e7f7e
+  - id: RACEW037
+    requirement_id: RACEH02
+    owner: main
+    base_revision: e8f63b0a6b7e201434cfa3f7f4dd259ee7cc0e7c
+    brief:
+      goal: Specialize the native carried one-token update, keeping FP32 prefix semantics and the existing verified cache
+        transaction.
+      context: dev/01_race at e8f63b0a6. Brief refreshed from current sources.
+      inputs:
+        - docs/race/race_feasabilty.md#103-decode-and-stream-tokens
+        - docs/race/operator_contract.md#inputs-and-inclusive-prefix
+        - docs/race/evidence/RACEH01/RACEH01-I1-4755dba4b736.yaml
+        - examples/race-language-model/src/race/native_flex.rs
+        - examples/race-language-model/src/race/native_flex_tests.rs
+        - examples/race-language-model/src/race/readout.rs
+        - examples/race-language-model/src/cache.rs
+      scope:
+        - examples/race-language-model/src/race/native_flex.rs
+        - examples/race-language-model/src/race/native_flex_tests.rs
+        - examples/race-language-model/src/cache.rs
+      acceptance: Verify the dedicated T=1 carry path against the composed operator across all three readout profiles, including
+        valid and masked lanes, signed-zero preservation and fixed summary shape. Verify real native decode against full
+        logits and composed per-layer summaries through capacity, same-stamp retry and device-local fixed logical storage.
+      constraints: Plain Flex FP32 with native-flex, four effective workers and release/offline/locked checks. Reuse allocation/admission,
+        projection and final validation. Keep the carried FP32 grouping and masked row semantics. Stage summaries and commit
+        only through the existing checked cache owner.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEH02
+        rel: related
+      - file: STATE.yaml
+        id: RACEST115
+        rel: related
+      - {file: DECISIONS.yaml, id: RACEDEC039, rel: related}
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-05'
+            summary: Specialized carried one-token Flex state update and added primitive signed-zero, native decode, fixed state
+              and packed retry fixtures. Focused release tests passed.
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Formatting, strict Clippy in native Flex with and without autodiff, no-default compilation and whitespace.
+            receipt: docs/race/evidence/RACEH02/RACEH02-Q1-a3aecdd8bd70.yaml
+          - stage: U1
+            result: Passed
+            actor: runner
+            date: '2026-12-05'
+            summary: 134 library tests and one comparator test pass with native Flex, service and autodiff. Verified all decode
+              profiles, carried bits and packed retry.
+            receipt: docs/race/evidence/RACEH02/RACEH02-U1-e7bb68117e9f.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Build plain native Flex and compare native and ordinary release cache behavior.
+            receipt: docs/race/evidence/RACEH02/RACEH02-I1-2d2f083e89fb.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-05'
+            summary: Independent reviewer replayed the three native cases and ordinary decode from the exact release candidate.
+              Verified signed-zero state, numerical parity, fixed device storage, rollback and all receipts.
+            fingerprint: c11cffbdc65c32ea1bafd175401d4976e5de03b21bd9b3fdd32252286aca5273
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: RV2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Closed after independent review and acceptance checks.
+            fingerprint: c11cffbdc65c32ea1bafd175401d4976e5de03b21bd9b3fdd32252286aca5273

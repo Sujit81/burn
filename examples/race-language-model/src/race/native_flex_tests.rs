@@ -107,6 +107,22 @@ fn prefix(state: &CausalOutput) -> PrefixInput<'_> {
     }
 }
 
+fn f32_bits(data: TensorData) -> Vec<u32> {
+    data.as_slice::<f32>()
+        .unwrap()
+        .iter()
+        .map(|value| value.to_bits())
+        .collect()
+}
+
+fn assert_last_channel_bits(values: &[u32], expected: u32) {
+    let (rows, remainder) = values.as_chunks::<WIDTH>();
+    assert!(remainder.is_empty());
+    for row in rows {
+        assert_eq!(row[WIDTH - 1], expected);
+    }
+}
+
 fn max_error<const D: usize>(actual: &Tensor<D>, expected: &Tensor<D>) -> f32 {
     assert_eq!(actual.dims(), expected.dims());
     assert_eq!(actual.dtype(), DType::F32);
@@ -242,18 +258,126 @@ fn native_all_invalid_chunk_preserves_signed_zero_carry_bits() {
             output.context.to_data().as_slice::<f32>().unwrap(),
             &[0.0; 2]
         );
-        let bits = |data: TensorData| {
-            data.as_slice::<f32>()
-                .unwrap()
-                .iter()
-                .map(|value| value.to_bits())
-                .collect::<Vec<_>>()
-        };
-        assert_eq!(bits(output.final_mass.to_data()), bits(mass.to_data()));
         assert_eq!(
-            bits(output.final_weighted_values.to_data()),
-            bits(weighted_values.to_data())
+            f32_bits(output.final_mass.to_data()),
+            f32_bits(mass.to_data())
         );
+        assert_eq!(
+            f32_bits(output.final_weighted_values.to_data()),
+            f32_bits(weighted_values.to_data())
+        );
+    }
+}
+
+#[test]
+fn native_one_token_carry_preserves_ordered_updates_and_masked_bits() {
+    let device = Device::flex();
+    let planes = Tensor::from_data(PLANES, (&device, DType::F32));
+    let theta = Tensor::from_data([1.75f32], (&device, DType::F32));
+    let qkv = projected_views(&device);
+    let validity = validity_view(BoolStore::U8);
+    let position = VALID[1];
+    let prompt_mask = validity.clone().slice([0..BATCH, 0..position]);
+    let token_mask = validity.slice([0..BATCH, position..position + 1]);
+    let [query, key, value] = qkv_slice(&qkv, position, position + 1);
+    let signed_zero = -0.0f32;
+    let token = [
+        query,
+        key,
+        value.slice_assign(
+            [0..1, 0..HEADS, 0..1, WIDTH - 1..WIDTH],
+            Tensor::from_data([[[[signed_zero]]; HEADS]], (&device, DType::F32)),
+        ),
+    ];
+    assert_last_channel_bits(
+        &f32_bits(token[2].to_data())[..HEADS * WIDTH],
+        signed_zero.to_bits(),
+    );
+    let mass_stride = HEADS * SLOTS;
+    let weighted_stride = mass_stride * WIDTH;
+
+    for (profile, readout) in profiles(&theta) {
+        let mut prompt = causal_forward(
+            qkv_slice(&qkv, 0, position),
+            &planes,
+            Some(&prompt_mask),
+            readout,
+            BUDGET,
+            None,
+        )
+        .unwrap();
+        // Only the first batch row appends. The second has a nonempty carry, and the third is empty.
+        prompt.final_mass = prompt.final_mass.slice_assign(
+            [BATCH - 1..BATCH, 0..HEADS, 0..SLOTS],
+            Tensor::from_data([[[signed_zero; SLOTS]; HEADS]], (&device, DType::F32)),
+        );
+        prompt.final_weighted_values = prompt.final_weighted_values.slice_assign(
+            [0..BATCH, 0..HEADS, 0..SLOTS, WIDTH - 1..WIDTH],
+            Tensor::from_data(
+                [[[[signed_zero]; SLOTS]; HEADS]; BATCH],
+                (&device, DType::F32),
+            ),
+        );
+        let (mass, weighted_values) = strided_prefix(&prompt, &device);
+        let old_mass = f32_bits(mass.to_data());
+        let old_weighted = f32_bits(weighted_values.to_data());
+        assert!(
+            old_mass[(BATCH - 1) * mass_stride..]
+                .iter()
+                .all(|value| *value == signed_zero.to_bits())
+        );
+        assert_last_channel_bits(&old_weighted, signed_zero.to_bits());
+
+        let expected = causal_forward(
+            token.clone(),
+            &planes,
+            Some(&token_mask),
+            readout,
+            BUDGET,
+            Some(prefix(&prompt)),
+        )
+        .unwrap();
+        let actual = native_flex_forward_with_prefix(
+            token.clone(),
+            &planes,
+            Some(&token_mask),
+            readout,
+            BUDGET,
+            Some(PrefixInput {
+                mass: &mass,
+                weighted_values: &weighted_values,
+            }),
+        )
+        .unwrap();
+        let mut errors = Errors::default();
+        errors.compare(&actual, &expected);
+
+        let context = f32_bits(actual.context.to_data());
+        assert!(context[HEADS * WIDTH..].iter().all(|value| *value == 0));
+        let final_mass = f32_bits(actual.final_mass.to_data());
+        let final_weighted = f32_bits(actual.final_weighted_values.to_data());
+        assert_eq!(f32_bits(mass.to_data()), old_mass);
+        assert_eq!(f32_bits(weighted_values.to_data()), old_weighted);
+        assert_eq!(final_mass[mass_stride..], old_mass[mass_stride..]);
+        assert_eq!(
+            final_weighted[weighted_stride..],
+            old_weighted[weighted_stride..]
+        );
+        // A valid (-0 * K) adds to local +0 before merging the carried -0.
+        assert_last_channel_bits(&final_weighted[..weighted_stride], 0.0f32.to_bits());
+        assert_ne!(final_mass[..mass_stride], old_mass[..mass_stride]);
+
+        let compact_mass = actual.final_mass.try_into_primitive::<Flex>().unwrap();
+        let compact_weighted = actual
+            .final_weighted_values
+            .try_into_primitive::<Flex>()
+            .unwrap();
+        assert_eq!(compact_mass.storage::<f32>().len(), BATCH * mass_stride);
+        assert_eq!(
+            compact_weighted.storage::<f32>().len(),
+            BATCH * weighted_stride
+        );
+        eprintln!("{profile} one-token carry maximum absolute errors: {errors:?}");
     }
 }
 
