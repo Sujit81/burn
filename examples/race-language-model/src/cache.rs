@@ -2,12 +2,14 @@
 
 use std::{collections::TryReserveError, error::Error, fmt, ops::Range, path::Path, sync::Arc};
 
-use burn::tensor::{DType, Device, FloatDType, Tensor};
+use burn::tensor::{DType, Device, FloatDType, Int, Tensor, TensorData, TensorReadError};
 
 use crate::{
     artifact::load_model_bundle,
     config::{AttentionConfig, RunConfig},
-    model::Decoder,
+    data::SpecialIds,
+    inference::BosPolicy,
+    model::{Decoder, ModelError},
 };
 
 /// Exact file identities from the verified model export.
@@ -110,10 +112,90 @@ impl fmt::Display for CacheError {
 
 impl Error for CacheError {}
 
+/// Failure to admit a prompt or commit its resulting prefix state.
+#[derive(Debug)]
+pub enum PrefillError {
+    Cache(CacheError),
+    NonemptySession {
+        position: usize,
+    },
+    EmptyPrompt,
+    PaddingToken {
+        index: usize,
+    },
+    TokenOutsideVocabulary {
+        id: u32,
+        index: usize,
+        vocab_size: usize,
+    },
+    Model(Box<ModelError>),
+    InvalidLogits,
+    InvalidSummaryCount {
+        expected: usize,
+        actual: usize,
+    },
+    InvalidLayerSummary {
+        layer: usize,
+    },
+    FiniteCheck(TensorReadError),
+    NonfiniteOutput,
+}
+
+impl fmt::Display for PrefillError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Cache(error) => error.fmt(formatter),
+            Self::NonemptySession { position } => {
+                write!(
+                    formatter,
+                    "one-shot prefill requires position 0, got {position}"
+                )
+            }
+            Self::EmptyPrompt => formatter.write_str("prompt must contain at least one token ID"),
+            Self::PaddingToken { index } => {
+                write!(formatter, "prompt contains PAD at index {index}")
+            }
+            Self::TokenOutsideVocabulary {
+                id,
+                index,
+                vocab_size,
+            } => write!(
+                formatter,
+                "prompt token ID {id} at index {index} is outside model vocabulary 0..{vocab_size}"
+            ),
+            Self::Model(error) => error.fmt(formatter),
+            Self::InvalidLogits => {
+                formatter.write_str("prefill logits must be FP32 [1,V] on the cache device")
+            }
+            Self::InvalidSummaryCount { expected, actual } => {
+                write!(
+                    formatter,
+                    "prefill returned {actual} layer states, expected {expected}"
+                )
+            }
+            Self::InvalidLayerSummary { layer } => {
+                write!(
+                    formatter,
+                    "prefill returned incompatible summaries for layer {layer}"
+                )
+            }
+            Self::FiniteCheck(error) => {
+                write!(formatter, "cannot read prefill finite check ({error})")
+            }
+            Self::NonfiniteOutput => {
+                formatter.write_str("prefill produced nonfinite logits or summaries")
+            }
+        }
+    }
+}
+
+impl Error for PrefillError {}
+
 #[derive(Debug)]
 struct CacheModel {
     decoder: Decoder,
     identity: CacheModelIdentity,
+    special_ids: SpecialIds,
     layout: SummaryLayout,
 }
 
@@ -163,6 +245,7 @@ impl VerifiedRaceModel {
                 config_sha256: bundle.manifest.config.sha256,
                 tokenizer_sha256: bundle.manifest.tokenizer.artifact.sha256,
             },
+            special_ids: bundle.manifest.tokenizer.special_ids,
             layout,
         })))
     }
@@ -231,6 +314,120 @@ impl VerifiedRaceModel {
         Ok(session.position..end)
     }
 
+    /// Prefill a fresh batch-one session and return FP32 next-token logits `[1,V]`.
+    ///
+    /// This accepts one unpadded host prompt. The BOS policy uses the verified tokenizer.
+    /// The final token count must fit the configured context. A rejected prompt or output
+    /// leaves all committed summaries and the position intact.
+    pub fn prefill(
+        &self,
+        session: &mut CacheSession,
+        stamp: &AppendStamp,
+        tokens: &[u32],
+        bos_policy: BosPolicy,
+    ) -> Result<Tensor<2>, PrefillError> {
+        let SpecialIds { bos, pad, .. } = self.0.special_ids;
+        let prepend = bos_policy == BosPolicy::PrependIfMissing && tokens.first() != Some(&bos);
+        let length = tokens
+            .len()
+            .checked_add(usize::from(prepend))
+            .ok_or(PrefillError::Cache(CacheError::PositionOverflow))?;
+        let span = self
+            .validate_append(session, stamp, length)
+            .map_err(PrefillError::Cache)?;
+        if span.start != 0 {
+            return Err(PrefillError::NonemptySession {
+                position: span.start,
+            });
+        }
+        if span.is_empty() {
+            return Err(PrefillError::EmptyPrompt);
+        }
+        let vocab_size = self.run_config().model.vocab_size;
+        for (index, &id) in tokens.iter().enumerate() {
+            if id as usize >= vocab_size {
+                return Err(PrefillError::TokenOutsideVocabulary {
+                    id,
+                    index,
+                    vocab_size,
+                });
+            }
+            if id == pad {
+                return Err(PrefillError::PaddingToken { index });
+            }
+        }
+
+        let ids: Vec<i64> = prepend
+            .then_some(bos)
+            .into_iter()
+            .chain(tokens.iter().copied())
+            .map(i64::from)
+            .collect();
+        let device = self.device();
+        let input =
+            Tensor::<2, Int>::from_data(TensorData::new(ids, [1, length]), (&device, DType::I64));
+        let mut staged = Vec::with_capacity(self.layout().layers);
+        let logits = self
+            .0
+            .decoder
+            .prefill_prompt(input, |mass, weighted_values| {
+                staged.push(LayerSummary {
+                    mass,
+                    weighted_values,
+                });
+            })
+            .map_err(|error| PrefillError::Model(Box::new(error)))?;
+        self.check_prefill_outputs(&logits, &staged, &device)?;
+        session.layers = staged;
+        session.position = span.end;
+        Ok(logits)
+    }
+
+    fn check_prefill_outputs(
+        &self,
+        logits: &Tensor<2>,
+        staged: &[LayerSummary],
+        device: &Device,
+    ) -> Result<(), PrefillError> {
+        let layout = self.layout();
+        if !valid_output(logits, [1, self.run_config().model.vocab_size], device) {
+            return Err(PrefillError::InvalidLogits);
+        }
+        if staged.len() != layout.layers {
+            return Err(PrefillError::InvalidSummaryCount {
+                expected: layout.layers,
+                actual: staged.len(),
+            });
+        }
+        for (layer, summary) in staged.iter().enumerate() {
+            if !valid_output(summary.mass(), [1, layout.heads, layout.slots], device)
+                || !valid_output(
+                    summary.weighted_values(),
+                    [1, layout.heads, layout.slots, layout.head_dim],
+                    device,
+                )
+            {
+                return Err(PrefillError::InvalidLayerSummary { layer });
+            }
+        }
+
+        // Read one device-reduced flag after checking every output's metadata.
+        let finite = staged
+            .iter()
+            .fold(logits.clone().is_finite().all(), |finite, summary| {
+                finite
+                    .bool_and(summary.mass().clone().is_finite().all())
+                    .bool_and(summary.weighted_values().clone().is_finite().all())
+            });
+        if !finite
+            .try_into_scalar::<bool>()
+            .map_err(PrefillError::FiniteCheck)?
+        {
+            return Err(PrefillError::NonfiniteOutput);
+        }
+        Ok(())
+    }
+
     fn zero_layers(&self) -> Result<Vec<LayerSummary>, CacheError> {
         let layout = self.layout();
         let device = self.device();
@@ -249,6 +446,19 @@ impl VerifiedRaceModel {
         }
         Ok(layers)
     }
+}
+
+fn valid_output<const RANK: usize>(
+    tensor: &Tensor<RANK>,
+    shape: [usize; RANK],
+    device: &Device,
+) -> bool {
+    let actual_device = tensor.device();
+    tensor.rank() == RANK
+        && tensor.dims() == shape
+        && tensor.dtype() == DType::F32
+        && actual_device == *device
+        && !actual_device.is_autodiff()
 }
 
 /// Caller-supplied logical session ID for one inference request.
@@ -342,6 +552,8 @@ mod tests {
         sync::atomic::{AtomicUsize, Ordering},
     };
 
+    use burn::module::{Module, ModuleMapper, Param};
+
     use super::*;
     use crate::{artifact::save_model_bundle, config::PaperBeta, data::sha256};
 
@@ -389,6 +601,11 @@ mod tests {
     }
 
     fn export(path: &Path, attention: AttentionConfig, max_positions: usize) {
+        let source = fixture_decoder(attention, max_positions);
+        save_model_bundle(path, &source, TOKENIZER).unwrap();
+    }
+
+    fn fixture_decoder(attention: AttentionConfig, max_positions: usize) -> Decoder {
         let mut config = RunConfig {
             attention,
             ..RunConfig::default()
@@ -406,8 +623,7 @@ mod tests {
         let device = Device::flex();
         #[cfg(feature = "autodiff")]
         let device = device.autodiff();
-        let source = Decoder::init(&config, &device, 46, 91).unwrap();
-        save_model_bundle(path, &source, TOKENIZER).unwrap();
+        Decoder::init(&config, &device, 46, 91).unwrap()
     }
 
     fn assert_summary_value<const RANK: usize>(tensor: &Tensor<RANK>, expected: f32) {
@@ -596,5 +812,281 @@ mod tests {
         assert!(SummaryLayout::checked(2, 2, 2, 2, usize::MAX).is_none());
         assert!(SummaryLayout::checked(usize::MAX, 2, 2, 2, 2).is_none());
         assert!(SummaryLayout::checked(1, 1, 1, 1, isize::MAX as usize / 8).is_none());
+    }
+
+    fn fp32<const RANK: usize>(tensor: &Tensor<RANK>) -> Vec<f32> {
+        tensor.to_data().try_to_vec::<f32>().unwrap()
+    }
+
+    fn assert_close(actual: &[f32], expected: &[f32]) {
+        assert_eq!(actual.len(), expected.len());
+        for (index, (&actual, &expected)) in actual.iter().zip(expected).enumerate() {
+            assert!(
+                (actual - expected).abs() <= 2e-5,
+                "element {index}: {actual} versus {expected}"
+            );
+        }
+    }
+
+    fn states(session: &CacheSession) -> Vec<(Vec<f32>, Vec<f32>)> {
+        session
+            .summaries()
+            .iter()
+            .map(|state| (fp32(state.mass()), fp32(state.weighted_values())))
+            .collect()
+    }
+
+    #[test]
+    fn prefill_matches_full_logits_and_every_masked_prefix_summary() {
+        let scratch = Scratch::create();
+        let prompt = [1, 14, 29, 8, 41];
+        for (index, attention) in [FIXED, LEARNED, REPO].into_iter().enumerate() {
+            let path = scratch.0.join(index.to_string());
+            export(&path, attention, 8);
+            let model = VerifiedRaceModel::load(&path).unwrap();
+            let device = model.device();
+            let mut session = model.open_session(SessionId(5)).unwrap();
+            let stamp = session.stamp();
+            let next = model
+                .prefill(&mut session, &stamp, &prompt, BosPolicy::AsProvided)
+                .unwrap();
+            assert_eq!(next.dims(), [1, 64]);
+            assert_eq!(next.dtype(), DType::F32);
+            assert_eq!(session.position(), prompt.len());
+            assert_eq!(model.layout().logical_bytes, 384);
+
+            let full_input = Tensor::from_data([prompt.map(i64::from)], (&device, DType::I64));
+            let full = model
+                .0
+                .decoder
+                .forward(full_input, None, 0)
+                .unwrap()
+                .slice([0..1, 4..5]);
+            let padded = Tensor::from_data([[1i64, 14, 29, 8, 41, 0, 0]], (&device, DType::I64));
+            let validity =
+                Tensor::from_data([[true, true, true, true, true, false, false]], &device);
+            let padded_logits = model
+                .0
+                .decoder
+                .forward(padded.clone(), Some(&validity), 0)
+                .unwrap()
+                .slice([0..1, 4..5]);
+            let actual_logits = fp32(&next);
+            assert_close(&actual_logits, &fp32(&full));
+            assert_close(&actual_logits, &fp32(&padded_logits));
+
+            let mut expected = Vec::new();
+            model
+                .0
+                .decoder
+                .masked_prefix_summaries(padded, &validity, |mass, weighted| {
+                    expected.push((fp32(&mass), fp32(&weighted)));
+                })
+                .unwrap();
+            let actual = states(&session);
+            assert_eq!(actual.len(), expected.len());
+            assert_eq!(actual.len(), 2);
+            assert_ne!(
+                expected[0].0, expected[1].0,
+                "layer masses must distinguish ordering"
+            );
+            assert_ne!(
+                expected[0].1, expected[1].1,
+                "layer values must distinguish ordering"
+            );
+            for ((mass, weighted), (expected_mass, expected_weighted)) in
+                actual.iter().zip(&expected)
+            {
+                assert_close(mass, expected_mass);
+                assert_close(weighted, expected_weighted);
+                for table in mass.as_chunks::<4>().0 {
+                    assert_close(&[table.iter().sum()], &[5.0]);
+                }
+            }
+
+            session.reset().unwrap();
+            let stamp = session.stamp();
+            let replay = model
+                .prefill(&mut session, &stamp, &prompt, BosPolicy::AsProvided)
+                .unwrap();
+            assert_eq!(actual_logits, fp32(&replay));
+            assert_eq!(actual, states(&session));
+            assert_eq!(session.position(), prompt.len());
+        }
+    }
+
+    #[test]
+    fn prefill_uses_verified_bos_and_pad_ids_and_bounds_committed_length() {
+        let scratch = Scratch::create();
+        let path = scratch.0.join("custom-tokens");
+        let mut tokenizer: serde_json::Value = serde_json::from_slice(TOKENIZER).unwrap();
+        tokenizer["special_ids"] = serde_json::json!({"pad": 9, "bos": 11, "eos": 12});
+        save_model_bundle(
+            &path,
+            &fixture_decoder(FIXED, 4),
+            &serde_json::to_vec(&tokenizer).unwrap(),
+        )
+        .unwrap();
+        let model = VerifiedRaceModel::load(&path).unwrap();
+        let mut session = model.open_session(SessionId(1)).unwrap();
+        let stamp = session.stamp();
+        let initial = states(&session);
+
+        assert!(matches!(
+            model.prefill(&mut session, &stamp, &[], BosPolicy::AsProvided),
+            Err(PrefillError::EmptyPrompt)
+        ));
+        assert!(matches!(
+            model.prefill(&mut session, &stamp, &[0, 9], BosPolicy::AsProvided),
+            Err(PrefillError::PaddingToken { index: 1 })
+        ));
+        assert!(matches!(
+            model.prefill(&mut session, &stamp, &[64], BosPolicy::AsProvided),
+            Err(PrefillError::TokenOutsideVocabulary {
+                id: 64,
+                index: 0,
+                vocab_size: 64
+            })
+        ));
+        assert!(matches!(
+            model.prefill(
+                &mut session,
+                &stamp,
+                &[0, 1, 2, 3],
+                BosPolicy::PrependIfMissing
+            ),
+            Err(PrefillError::Cache(CacheError::PositionLimit {
+                end: 5,
+                limit: 4
+            }))
+        ));
+        assert_eq!(session.position(), 0);
+        assert_eq!(states(&session), initial);
+
+        let bos_only = model
+            .prefill(&mut session, &stamp, &[], BosPolicy::PrependIfMissing)
+            .unwrap();
+        assert_eq!(session.position(), 1);
+        session.reset().unwrap();
+        let stamp = session.stamp();
+        let explicit_bos = model
+            .prefill(&mut session, &stamp, &[11], BosPolicy::AsProvided)
+            .unwrap();
+        assert_eq!(fp32(&bos_only), fp32(&explicit_bos));
+        session.reset().unwrap();
+
+        let stamp = session.stamp();
+        let existing = model
+            .prefill(
+                &mut session,
+                &stamp,
+                &[11, 0, 1, 12],
+                BosPolicy::PrependIfMissing,
+            )
+            .unwrap();
+        assert_eq!(session.position(), 4);
+        let expected = states(&session);
+        session.reset().unwrap();
+        let stamp = session.stamp();
+        let inserted = model
+            .prefill(
+                &mut session,
+                &stamp,
+                &[0, 1, 12],
+                BosPolicy::PrependIfMissing,
+            )
+            .unwrap();
+        assert_eq!(fp32(&inserted), fp32(&existing));
+        assert_eq!(states(&session), expected);
+        assert_eq!(session.position(), 4);
+    }
+
+    #[test]
+    fn prefill_does_not_change_state_on_wrong_or_overlapping_session() {
+        let scratch = Scratch::create();
+        let path = scratch.0.join("model");
+        export(&path, FIXED, 8);
+        let model = VerifiedRaceModel::load(&path).unwrap();
+        let other = VerifiedRaceModel::load(&path).unwrap();
+        let mut session = model.open_session(SessionId(7)).unwrap();
+        let sibling = model.open_session(SessionId(7)).unwrap();
+        let stamp = session.stamp();
+        let initial = states(&session);
+
+        assert!(matches!(
+            other.prefill(&mut session, &stamp, &[3], BosPolicy::AsProvided),
+            Err(PrefillError::Cache(CacheError::WrongModel))
+        ));
+        assert!(matches!(
+            model.prefill(&mut session, &sibling.stamp(), &[3], BosPolicy::AsProvided),
+            Err(PrefillError::Cache(CacheError::WrongSession))
+        ));
+        assert_eq!(session.position(), 0);
+        assert_eq!(states(&session), initial);
+
+        model
+            .prefill(&mut session, &stamp, &[3, 4], BosPolicy::AsProvided)
+            .unwrap();
+        let committed = states(&session);
+        assert_ne!(committed, initial);
+        let current = session.stamp();
+        assert!(matches!(
+            model.prefill(&mut session, &stamp, &[4], BosPolicy::AsProvided),
+            Err(PrefillError::Cache(CacheError::StalePosition))
+        ));
+        assert!(matches!(
+            model.prefill(&mut session, &current, &[4], BosPolicy::AsProvided),
+            Err(PrefillError::NonemptySession { position: 2 })
+        ));
+        assert_eq!(session.position(), 2);
+        assert_eq!(states(&session), committed);
+
+        session.reset().unwrap();
+        assert!(matches!(
+            model.prefill(&mut session, &stamp, &[3], BosPolicy::AsProvided),
+            Err(PrefillError::Cache(CacheError::StaleGeneration))
+        ));
+        assert_eq!(session.position(), 0);
+        assert_eq!(states(&session), initial);
+    }
+
+    #[test]
+    fn prefill_rejects_nonfinite_outputs_before_commit() {
+        struct PoisonVocabulary;
+        impl ModuleMapper for PoisonVocabulary {
+            fn map_float<const D: usize>(&mut self, param: Param<Tensor<D>>) -> Param<Tensor<D>> {
+                if param.lazy_shape().as_slice() == [4, 64] {
+                    return param.map(|weight| {
+                        Tensor::full(weight.shape(), f32::NAN, (&weight.device(), DType::F32))
+                    });
+                }
+                param
+            }
+        }
+
+        let scratch = Scratch::create();
+        let path = scratch.0.join("nonfinite");
+        let source = fixture_decoder(FIXED, 8).map(&mut PoisonVocabulary);
+        save_model_bundle(&path, &source, TOKENIZER).unwrap();
+        let model = VerifiedRaceModel::load(&path).unwrap();
+        let mut session = model.open_session(SessionId(1)).unwrap();
+        let stamp = session.stamp();
+        let initial = states(&session);
+        assert!(matches!(
+            model.prefill(&mut session, &stamp, &[3, 4], BosPolicy::AsProvided),
+            Err(PrefillError::NonfiniteOutput)
+        ));
+        assert_eq!(session.position(), 0);
+        assert_eq!(states(&session), initial);
+
+        let device = model.device();
+        let finite_logits = Tensor::zeros([1, 64], (&device, DType::F32));
+        let mut bad_states = model.zero_layers().unwrap();
+        bad_states[1].weighted_values =
+            Tensor::full([1, 2, 8, 2], f32::INFINITY, (&device, DType::F32));
+        assert!(matches!(
+            model.check_prefill_outputs(&finite_logits, &bad_states, &device),
+            Err(PrefillError::NonfiniteOutput)
+        ));
     }
 }

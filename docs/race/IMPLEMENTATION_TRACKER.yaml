@@ -1002,10 +1002,12 @@ phases:
         requirement: Prompt preparation and prefill
         acceptance_evidence_required: Validate token IDs, BOS and context policy. Compare every layer's final state
           and last valid prompt logits to full forward.
-        status: Planned
+        status: Verified
         sources:
           - race_feasabilty.md#10-end-to-end-inference-implementation
         refs:
+          - {file: WORK_LOG.yaml, id: RACEW022, rel: related}
+          - {file: DECISIONS.yaml, id: RACEDEC025, rel: related}
           - file: IMPLEMENTATION_TRACKER.yaml
             id: RACEC02
             rel: depends_on
@@ -1015,8 +1017,33 @@ phases:
           - file: DECISIONS.yaml
             id: RACEDEC003
             rel: related
-        implementation: []
-        verification: []
+        implementation:
+          - ref: examples/race-language-model/src/cache.rs
+            summary: Admit an unpadded prompt into a verified fresh session, inspect every staged summary and commit only after
+              numerical validation.
+          - ref: examples/race-language-model/src/model.rs
+            summary: Capture the real layer summaries and select the final hidden row via shared full-forward traversal.
+          - ref: examples/race-language-model/src/inference.rs
+            summary: Define explicit BOS policies for verified pretokenized prompts.
+        verification:
+          - ref: evidence/RACEE02/RACEE02-Q1-b06d3723d823.yaml
+            command: Command recorded in Q1 receipt
+            result: Passed
+            scope: Scoped formatting, release Clippy for both Flex profiles, release feature-independent check and whitespace validation.
+          - ref: docs/race/evidence/RACEE02/RACEE02-U1-73ec05174ba5.yaml
+            command: Command recorded in U1 receipt
+            result: Passed
+            scope: 81 Flex+autodiff tests. Native bundles for fixed and learned PaperRatio and RepoBucketMean match full-forward
+              last logits and both per-layer summary arrays within 2e-5. Custom special IDs, exact context boundary, stale stamp
+              and transactional nonfinite rejection pass.
+          - ref: evidence/RACEE02/RACEE02-I1-c4da38f45da8.yaml
+            command: Command recorded in I1 receipt
+            result: Passed
+            scope: Plain Flex release build and 65 library tests, with artifact-backed prefill coverage on four workers.
+          - ref: WORK_LOG.yaml
+            command: python3 -B docs/race/workflow.py gate RACEE02
+            result: Passed
+            scope: Independent review and closure gate.
       - id: RACEE03
         requirement: Chunked append and RoPE offsets
         acceptance_evidence_required: Exercise uneven chunk boundaries, absolute positions and inclusive update.

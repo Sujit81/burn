@@ -41,6 +41,15 @@ impl From<AttentionConfig> for InferenceMode {
     }
 }
 
+/// How a pretokenized RACE prompt handles the verified tokenizer's BOS ID.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BosPolicy {
+    /// Use the supplied IDs in order. At least one token is required.
+    AsProvided,
+    /// Insert BOS before a prompt with no leading BOS. Empty input becomes BOS-only.
+    PrependIfMissing,
+}
+
 /// Finite FP32 next-token logits in vocabulary index order.
 #[derive(Debug, Serialize)]
 #[serde(crate = "burn::serde")]

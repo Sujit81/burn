@@ -445,3 +445,19 @@ decisions:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEE02, rel: related}
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEE06, rel: related}
       - {file: WORK_LOG.yaml, id: RACEW021, rel: related}
+  - id: RACEDEC025
+    status: Accepted
+    level: Routine
+    title: Admit explicit BOS policy and commit one-shot prefill together
+    decision: Respect token IDs as supplied or prepend the artifact's BOS ID if missing. Use the effective prompt length for position admission, stage every final A/U pair, and commit the cursor after the combined result check.
+    rationale: Single-request prefill starts from a fresh prefix, and an inserted BOS occupies a real model position. Staging prevents a partial layer update when the prompt or model output is invalid.
+    alternatives:
+      - Insert BOS implicitly on every prefill call.
+      - Update the session layer by layer during forward.
+    consequences: The as-provided policy requires a nonempty prompt. Explicit BOS insertion supports BOS-only input. Single-request prompts reject PAD, and out-of-range IDs and excess context fail before forward.
+    sources:
+      - race_feasabilty.md#102-prompt-path
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEE02, rel: governs}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEE03, rel: related}
+      - {file: WORK_LOG.yaml, id: RACEW022, rel: related}

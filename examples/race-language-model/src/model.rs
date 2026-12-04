@@ -16,8 +16,8 @@ use std::fmt;
 use crate::{
     config::{AttentionConfig, ConfigValidationError, ModelConfig, PaperBeta, RunConfig},
     race::{
-        RaceMode, ReferenceInputError, checked_reference_dimensions, learned_paper_ratio_forward,
-        paper_ratio_forward, repo_bucket_mean_forward,
+        CausalOutput, RaceMode, ReferenceInputError, checked_reference_dimensions,
+        learned_paper_ratio_forward, paper_ratio_forward, repo_bucket_mean_forward,
     },
 };
 
@@ -212,6 +212,46 @@ impl Decoder {
         validity: Option<&Tensor<2, Bool>>,
         start_position: usize,
     ) -> Result<Tensor<3>, ModelError> {
+        let (hidden, visibility) =
+            self.encode_hidden(tokens, validity, start_position, |_, _| {})?;
+        Ok(visibility.zero_rows(self.project_logits(hidden)))
+    }
+
+    /// Run batch-one prefill from an empty RACE prefix, retaining only the final summaries.
+    /// The sealed cache caller supplies checked token IDs and geometry.
+    pub(crate) fn prefill_prompt(
+        &self,
+        tokens: Tensor<2, Int>,
+        capture: impl FnMut(Tensor<3>, Tensor<4>),
+    ) -> Result<Tensor<2>, ModelError> {
+        let (hidden, _) = self.encode_hidden(tokens, None, 0, capture)?;
+        let [_, length, _] = hidden.dims();
+        let last = hidden.slice([0..1, length - 1..length]);
+        Ok(self.project_logits(last).squeeze_dim(1))
+    }
+
+    #[cfg(test)]
+    pub(crate) fn masked_prefix_summaries(
+        &self,
+        tokens: Tensor<2, Int>,
+        validity: &Tensor<2, Bool>,
+        capture: impl FnMut(Tensor<3>, Tensor<4>),
+    ) -> Result<(), ModelError> {
+        self.encode_hidden(tokens, Some(validity), 0, capture)?;
+        Ok(())
+    }
+
+    fn project_logits(&self, hidden: Tensor<3>) -> Tensor<3> {
+        self.vocabulary.forward(self.final_norm.forward(hidden))
+    }
+
+    fn encode_hidden<'a>(
+        &self,
+        tokens: Tensor<2, Int>,
+        validity: Option<&'a Tensor<2, Bool>>,
+        start_position: usize,
+        mut capture: impl FnMut(Tensor<3>, Tensor<4>),
+    ) -> Result<(Tensor<3>, Visibility<'a>), ModelError> {
         let strategy = &self.layers[0].attention;
         self.check_forward(&tokens, validity, start_position, strategy)?;
         let visibility =
@@ -226,10 +266,10 @@ impl Decoder {
                 self.config.model.heads,
                 start_position,
                 &visibility,
+                &mut capture,
             )?;
         }
-        let logits = self.vocabulary.forward(self.final_norm.forward(hidden));
-        Ok(visibility.zero_rows(logits))
+        Ok((hidden, visibility))
     }
 
     fn check_forward(
@@ -472,6 +512,7 @@ impl DecoderLayer {
         heads: usize,
         start: usize,
         visibility: &Visibility<'_>,
+        capture: &mut impl FnMut(Tensor<3>, Tensor<4>),
     ) -> Result<Tensor<3>, ModelError> {
         let [batch, length, width] = hidden.dims();
         let projected = self.project_qkv(
@@ -480,7 +521,7 @@ impl DecoderLayer {
             heads,
             start,
         );
-        let context = self.attention.context(projected, visibility)?;
+        let context = self.attention.context(projected, visibility, capture)?;
         let merged = context.swap_dims(1, 2).reshape([batch, length, width]);
         let hidden = hidden + self.output.forward(visibility.zero_rows(merged));
         let expanded = self.ffn_in.forward(self.ffn_norm.forward(hidden.clone()));
@@ -569,6 +610,7 @@ impl LayerAttention {
         &self,
         qkv: ProjectedQkv,
         visibility: &Visibility<'_>,
+        capture: &mut impl FnMut(Tensor<3>, Tensor<4>),
     ) -> Result<Tensor<4>, ModelError> {
         let ProjectedQkv { query, key, value } = qkv;
         let valid = visibility.valid;
@@ -611,9 +653,13 @@ impl LayerAttention {
                 repo_bucket_mean_forward(query, key, value, &planes.val(), valid, *budget)
             }
         };
-        result
-            .map(|output| output.context)
-            .map_err(ModelError::Reference)
+        let CausalOutput {
+            context,
+            final_mass,
+            final_weighted_values,
+        } = result.map_err(ModelError::Reference)?;
+        capture(final_mass, final_weighted_values);
+        Ok(context)
     }
 }
 

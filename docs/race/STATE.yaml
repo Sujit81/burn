@@ -27,10 +27,10 @@ current:
   status: Active
   refs:
     - file: STATE.yaml
-      id: RACEST069
+      id: RACEST072
       rel: head
     - file: IMPLEMENTATION_TRACKER.yaml
-      id: RACEE02
+      id: RACEE03
       rel: next
 trail:
   - id: RACEST001
@@ -992,3 +992,46 @@ trail:
         id: RACEE01
         rel: records
       - {file: DECISIONS.yaml, id: RACEDEC024, rel: related}
+  - id: RACEST070
+    date: '2026-12-04'
+    status: Active
+    summary: Opened RACEW022 for prompt admission and one-shot prefill on the sequential branch.
+    changes:
+      - requirement_id: RACEE02
+        status: In progress
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW022
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEE02
+        rel: records
+  - id: RACEST071
+    date: '2026-12-04'
+    status: Active
+    summary: Implemented RACEE02 and recorded its artifacts.
+    changes:
+      - requirement_id: RACEE02
+        status: Implemented
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW022
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEE02
+        rel: records
+  - id: RACEST072
+    date: '2026-12-04'
+    status: Active
+    summary: Verified one-shot native-bundle prefill, BOS and context admission, per-layer summaries, final logits and failure atomicity. RACEE03 is next.
+    changes:
+      - requirement_id: RACEE02
+        status: Verified
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW022
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEE02
+        rel: records
+      - {file: DECISIONS.yaml, id: RACEDEC025, rel: related}
