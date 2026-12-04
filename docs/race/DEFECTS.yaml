@@ -784,3 +784,24 @@ defects:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEE03, rel: affects}
       - {file: WORK_LOG.yaml, id: RACEW023, rel: related}
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEE06, rel: related}
+  - id: RACEDEF033
+    summary: Strict Clippy rejects the scheduler result enum with inline logits storage.
+    status: Verified
+    severity: Low
+    owner: main
+    reported_on: '2026-12-04'
+    affected_revision: 048a71eea939d482b423b3a5b344c7ff69d545df
+    steps_to_reproduce:
+      - Run the RACEF03 Q1 release Clippy gate on candidate 1caaf3d7899a8c605e9199b83edb09c34c5024cc96cc67187ff105fda69f3c6f.
+    expected: The scheduler passes strict Clippy in both Flex release feature profiles.
+    observed: Clippy denies large_enum_variant because Appended contains a full Tensor while the other outcomes carry no fields.
+    fix_ref: examples/race-language-model/src/scheduler.rs
+    regression_test: interleaved_requests_isolate_completion_cancellation_and_reuse
+    verification:
+      - {ref: evidence/RACEF03/RACEF03-Q1-174966605575.yaml, result: Failed}
+      - {ref: evidence/RACEF03/RACEF03-Q1-bf09c740d60c.yaml, result: Passed}
+      - {ref: evidence/RACEF03/RACEF03-I1-2b9b628fd270.yaml, result: Passed}
+    resolution: Box the successful logits payload to keep the outcome enum small.
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEF03, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW029, rel: related}

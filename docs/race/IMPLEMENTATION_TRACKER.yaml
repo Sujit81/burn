@@ -1310,18 +1310,44 @@ phases:
         requirement: Scheduler and request lifecycle
         acceptance_evidence_required: Cover admission, cancellation, stale completions, slot reuse and reload. Verify
           one request cannot mutate another request's state.
-        status: Planned
+        status: Verified
         sources:
           - race_feasabilty.md#10-end-to-end-inference-implementation
         refs:
+          - {file: WORK_LOG.yaml, id: RACEW029, rel: related}
+          - {file: DECISIONS.yaml, id: RACEDEC031, rel: related}
+          - {file: DEFECTS.yaml, id: RACEDEF033, rel: defect}
           - file: IMPLEMENTATION_TRACKER.yaml
             id: RACEE06
             rel: depends_on
           - file: IMPLEMENTATION_TRACKER.yaml
             id: RACEF02
             rel: depends_on
-        implementation: []
-        verification: []
+        implementation:
+          - ref: examples/race-language-model/src/scheduler.rs
+            summary: Schedule bounded generations of requests with owned jobs, request cancellation and safe completion or abandonment.
+          - ref: examples/race-language-model/src/cache.rs
+            summary: Reuse verified model identity, token admissions and packed batch workspace checks.
+          - ref: examples/race-language-model/src/lib.rs
+            summary: Expose the plain Flex scheduler module.
+        verification:
+          - ref: evidence/RACEF03/RACEF03-Q1-bf09c740d60c.yaml
+            command: Command recorded in Q1 receipt
+            result: Passed
+            scope: Scoped format, strict release Clippy on both Flex profiles, release no-default check and whitespace after compacting scheduler outcomes.
+          - ref: docs/race/evidence/RACEF03/RACEF03-U1-ac0899a5ae3e.yaml
+            command: Command recorded in U1 receipt
+            result: Passed
+            scope: 101 Flex+autodiff release tests. Verified admission, mixed slot isolation, stale/foreign completion rejection,
+              cancellation, restart with valid work, bounded rectangle admission and model reload.
+          - ref: evidence/RACEF03/RACEF03-I1-2b9b628fd270.yaml
+            command: Command recorded in I1 receipt
+            result: Passed
+            scope: Plain Flex release build and 85 tests, including real threaded jobs, abandonment and exact session isolation through slot reuse and model reload.
+          - ref: WORK_LOG.yaml
+            command: python3 -B docs/race/workflow.py gate RACEF03
+            result: Passed
+            scope: Independent review and closure gate.
       - id: RACEF04
         requirement: Service adapter and streaming
         acceptance_evidence_required: Verify CLI/service parity, streaming reconstruction, stop strings, backpressure

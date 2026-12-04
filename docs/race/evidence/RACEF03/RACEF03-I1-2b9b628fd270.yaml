@@ -1,0 +1,25 @@
+schema_version: 1
+requirement_id: RACEF03
+stage: I1
+argv:
+- bash
+- -euc
+- cargo +stable build --release --offline --locked -p race-language-model --features
+  flex && cargo +stable test --release --offline --locked -p race-language-model --features
+  flex --lib -- --test-threads=4
+cwd: .
+started: '2026-12-04T18:32:53.380426+00:00'
+duration_seconds: 13.543
+candidate:
+  revision: 048a71eea939d482b423b3a5b344c7ff69d545df
+  fingerprint: e428d5e8528eb034d3f49cada9ca4ce3807a8c384d14a4e904689c301db22757
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEF03/RACEF03-I1-2b9b628fd270.log
+log_sha256: 6c146e16ac95bc756894fd5ccc476746af6ecd7512dbd72cb7f113cea14466d5

@@ -27,10 +27,10 @@ current:
   status: Active
   refs:
     - file: STATE.yaml
-      id: RACEST090
+      id: RACEST093
       rel: head
     - file: IMPLEMENTATION_TRACKER.yaml
-      id: RACEF03
+      id: RACEF04
       rel: next
 trail:
   - id: RACEST001
@@ -1297,3 +1297,47 @@ trail:
         id: RACEF02
         rel: records
       - {file: DECISIONS.yaml, id: RACEDEC030, rel: related}
+  - id: RACEST091
+    date: '2026-12-04'
+    status: Active
+    summary: Opened RACEW029 for bounded scheduler and isolated request lifecycle on the sequential branch.
+    changes:
+      - requirement_id: RACEF03
+        status: In progress
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW029
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEF03
+        rel: records
+  - id: RACEST092
+    date: '2026-12-05'
+    status: Active
+    summary: Implemented RACEF03 and recorded its artifacts.
+    changes:
+      - requirement_id: RACEF03
+        status: Implemented
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW029
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEF03
+        rel: records
+  - id: RACEST093
+    date: '2026-12-05'
+    status: Active
+    summary: Verified bounded scheduling, owned dispatches, request cancellation, stale completion rejection, safe slot reuse and verified-model reload behavior. RACEF04 is next.
+    changes:
+      - requirement_id: RACEF03
+        status: Verified
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW029
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEF03
+        rel: records
+      - {file: DEFECTS.yaml, id: RACEDEF033, rel: related}
+      - {file: DECISIONS.yaml, id: RACEDEC031, rel: related}

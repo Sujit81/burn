@@ -259,6 +259,10 @@ impl VerifiedRaceModel {
         &self.0.identity
     }
 
+    pub(crate) fn same_instance(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.0, &other.0)
+    }
+
     pub(crate) fn tokenizer_bytes(&self) -> &[u8] {
         &self.0.tokenizer_bytes
     }
@@ -413,22 +417,8 @@ impl VerifiedRaceModel {
         };
         let batch = active.len();
         let shape = [batch, width];
-        self.0
-            .decoder
-            .check_race_batch_size(shape)
-            .map_err(|error| PrefillError::Model(Box::new(error)))?;
-        let cells = batch
-            .checked_mul(width)
-            .filter(|&cells| cells <= isize::MAX as usize / DType::I64.size())
-            .ok_or_else(|| {
-                PrefillError::Model(Box::new(ModelError::BufferOverflow("batch token IDs")))
-            })?;
+        let cells = self.check_packed_batch(shape)?;
         let layout = self.layout();
-        layout
-            .logical_bytes
-            .checked_mul(batch)
-            .filter(|&bytes| bytes <= isize::MAX as usize)
-            .ok_or(PrefillError::Cache(CacheError::SummarySize))?;
 
         let mut ids = vec![i64::from(self.0.special_ids.pad); cells];
         let mut validity = vec![false; cells];
@@ -509,7 +499,27 @@ impl VerifiedRaceModel {
         Ok(outputs)
     }
 
-    fn check_tokens(&self, tokens: &[u32]) -> Result<(), PrefillError> {
+    pub(crate) fn check_packed_batch(&self, shape: [usize; 2]) -> Result<usize, PrefillError> {
+        self.0
+            .decoder
+            .check_race_batch_size(shape)
+            .map_err(|error| PrefillError::Model(Box::new(error)))?;
+        let [batch, width] = shape;
+        let cells = batch
+            .checked_mul(width)
+            .filter(|&cells| cells <= isize::MAX as usize / DType::I64.size())
+            .ok_or_else(|| {
+                PrefillError::Model(Box::new(ModelError::BufferOverflow("batch token IDs")))
+            })?;
+        self.layout()
+            .logical_bytes
+            .checked_mul(batch)
+            .filter(|&bytes| bytes <= isize::MAX as usize)
+            .ok_or(PrefillError::Cache(CacheError::SummarySize))?;
+        Ok(cells)
+    }
+
+    pub(crate) fn check_tokens(&self, tokens: &[u32]) -> Result<(), PrefillError> {
         let vocab_size = self.run_config().model.vocab_size;
         let pad = self.0.special_ids.pad;
         for (index, &id) in tokens.iter().enumerate() {
@@ -697,6 +707,10 @@ pub struct CacheSession {
 }
 
 impl CacheSession {
+    pub(crate) fn model(&self) -> &VerifiedRaceModel {
+        &self.model
+    }
+
     /// Logical ID supplied when this request was opened.
     pub fn id(&self) -> SessionId {
         self.id

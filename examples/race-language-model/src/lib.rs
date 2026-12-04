@@ -21,6 +21,8 @@ pub mod inference;
 pub mod model;
 pub mod race;
 #[cfg(feature = "flex")]
+pub mod scheduler;
+#[cfg(feature = "flex")]
 pub mod training;
 #[cfg(feature = "flex")]
 pub mod transfer;

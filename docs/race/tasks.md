@@ -82,6 +82,8 @@ cargo +stable run --release --locked -p race-language-model --features flex,auto
 
 **RACEW028** covers **RACEF02**, [mixed-offset RACE batches](../../examples/race-language-model/src/cache.rs). The fixture compares all three RACE profiles to standalone appends and checks exact inactive-state preservation, packed budget admission, and batch-wide rollback and retry.
 
+**RACEW029** covers **RACEF03**, the [bounded request scheduler](../../examples/race-language-model/src/scheduler.rs). It validates admissions, isolates completion and cancellation by slot generation, and retains each active request's verified model across reload.
+
 ## Keep the plan and trackers aligned
 
 | When | Update |

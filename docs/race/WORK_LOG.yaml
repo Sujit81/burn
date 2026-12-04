@@ -3104,3 +3104,125 @@ cards:
             date: '2026-12-04'
             summary: Closed after independent review and acceptance checks.
             fingerprint: 64346eee010cf28daadc5ef21b3e1abd637edce14a837c32083a76db29b6a053
+  - id: RACEW029
+    requirement_id: RACEF03
+    owner: main
+    base_revision: 048a71eea939d482b423b3a5b344c7ff69d545df
+    brief:
+      goal: Schedule queued chunks through the verified mixed-position batch API and isolate requests across cancellation,
+        delayed completion, slot reuse and model reload.
+      context: dev/01_race at 048a71eea. Brief refreshed from current sources.
+      inputs:
+        - docs/race/race_feasabilty.md#105-position-scaling-and-batching
+        - docs/race/race_feasabilty.md#106-state-changes-and-failures
+        - docs/race/race_feasabilty.md#107-service-adapter-and-runtime-acceptance
+        - examples/race-language-model/src/cache.rs
+        - examples/race-language-model/src/inference.rs
+        - examples/race-language-model/src/lib.rs
+      scope:
+        - examples/race-language-model/src/scheduler.rs
+        - examples/race-language-model/src/cache.rs
+        - examples/race-language-model/src/lib.rs
+      acceptance: Verify checked request and chunk admission, bounded slots and queue, old-model continuation after reload,
+        cancelled pending and in-flight requests, delayed/stale completion rejection, safe slot reuse, and independent exact
+        session/parity for unaffected requests. Use verified artifact-backed tests and real mixed batches.
+      constraints: Keep owned jobs and typed generation identity. Release cancelled in-flight resources only at completion
+        or explicit discard, and persist old verified owner for its requests. Preserve F02 semantics. Keep sampling and
+        transport in F04. No new dependencies. Release only, locked/offline, four workers.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEF03
+        rel: related
+      - file: STATE.yaml
+        id: RACEST091
+        rel: related
+      - {file: DECISIONS.yaml, id: RACEDEC031, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF033, rel: related}
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-05'
+            summary: Implemented bounded request admission, owned mixed-batch dispatch and completion, cancellation and model-owner
+              pinning. All 85 plain Flex release tests passed locally.
+          - stage: Q1
+            result: Failed
+            actor: main
+            date: '2026-12-05'
+            summary: Strict Clippy found the successful scheduler outcome carries a 256-byte inline Tensor while other outcomes
+              are empty.
+            receipt: docs/race/evidence/RACEF03/RACEF03-Q1-174966605575.yaml
+            findings:
+              - RACEDEF033
+      - number: 2
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Boxed the returned tensor to keep empty and populated scheduler outcomes compact, with unchanged payload and
+              lifecycle semantics.
+            findings:
+              - RACEDEF033
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Scoped format, strict release Clippy in both Flex profiles, release check without default features and whitespace
+              after compact scheduler outcomes.
+            receipt: docs/race/evidence/RACEF03/RACEF03-Q1-bf09c740d60c.yaml
+          - stage: U1
+            result: Passed
+            actor: runner
+            date: '2026-12-05'
+            summary: 101 Flex+autodiff release tests, including all five scheduler admission, leases, cancellation, reload, rollback
+              and width cases.
+            receipt: docs/race/evidence/RACEF03/RACEF03-U1-ac0899a5ae3e.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Plain Flex release build and scheduler library suite use real native exports, threaded batch execution and
+              independent per-session logits.
+            receipt: docs/race/evidence/RACEF03/RACEF03-I1-2b9b628fd270.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-05'
+            summary: Independently verified and replayed all five scheduler cases in both release profiles, the exact compact outcome
+              repair, and three existing RACE CLI generation profiles. No findings.
+            fingerprint: e428d5e8528eb034d3f49cada9ca4ce3807a8c384d14a4e904689c301db22757
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: RV2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Closed after independent review and acceptance checks.
+            fingerprint: e428d5e8528eb034d3f49cada9ca4ce3807a8c384d14a4e904689c301db22757

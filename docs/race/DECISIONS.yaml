@@ -547,3 +547,20 @@ decisions:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEF02, rel: governs}
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEF03, rel: related}
       - {file: WORK_LOG.yaml, id: RACEW028, rel: related}
+  - id: RACEDEC031
+    status: Accepted
+    level: Routine
+    title: Isolate scheduled appends with owned jobs and versioned slots
+    decision: Admit requests into bounded slots and bind work to a scheduler, slot generation and dispatch. Move the affected sessions into each work item until it returns. New admissions after reload use the replacement model, and existing sessions keep their verified owner.
+    rationale: Request slots can be reused while application callbacks and model reloads introduce new work. Ownership and generation checks keep a completion tied to the request and model that produced it.
+    alternatives:
+      - Share mutable session state between scheduler and worker.
+      - Retarget active requests to the replacement model during reload.
+    consequences: Queued cancellation can free a slot immediately. A cancelled running session remains owned by its work item until completion or explicit discard. Sessions with different loaded owners are scheduled separately.
+    sources:
+      - race_feasabilty.md#105-position-scaling-and-batching
+      - race_feasabilty.md#106-state-changes-and-failures
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEF03, rel: governs}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEF04, rel: related}
+      - {file: WORK_LOG.yaml, id: RACEW029, rel: related}
