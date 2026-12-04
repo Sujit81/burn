@@ -435,6 +435,8 @@ For the first implementation, use one request per session and all-RACE or all-ex
 
 Use `model.valid()` or initialize directly on the inference device and load the record there. Validate there is no autodiff association on inference tensors. Keep model parameters and tokenizer read-only across requests. Scratch and caches are request-owned or scheduler-owned; reuse device buffers only behind a valid lifetime boundary.
 
+The initial Flex cache loads a verified RACE export and gives each session its own `[1,H,S]` mass and `[1,H,S,D]` weighted-value tensor per layer. The logical FP32 payload is `4 × layers × H × S × (1 + D)` bytes. The two-layer fixture used 384 bytes at context limits 8 and 13. Append proposals check the live model, session, generation and absolute position before any state change. Reset replaces all summaries with zero and starts a new generation at position zero. [Cache implementation](../../examples/race-language-model/src/cache.rs) · [RACEDEC024](DECISIONS.yaml)
+
 ### 10.2 Prompt path
 
 1. Load the exported bundle, verify it, instantiate the model, and reserve availability on the selected backend. Run a short warmup using a disposable cache so compile/autotune timing and generation timing can be reported independently.

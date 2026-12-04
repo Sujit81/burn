@@ -2272,3 +2272,103 @@ cards:
             date: '2026-12-04'
             summary: Closed after independent review and acceptance checks.
             fingerprint: 395abeaa713438e30500caf5e965a0ab7ea1e00f86348b4474548397c772616b
+  - id: RACEW021
+    requirement_id: RACEE01
+    owner: main
+    base_revision: 56f71a3a9ef325fd03fa31805fc8a6291273ffee
+    brief:
+      goal: Allocate zeroed, fixed-size FP32 RACE mass and weighted-value summaries for a verified, plain-Flex model and
+        bind one logical session to its model instance and token position.
+      context: dev/01_race at 56f71a3a9. Brief refreshed from current sources.
+      inputs:
+        - docs/race/race_feasabilty.md#101-session-and-model-invariants
+        - docs/race/operator_contract.md#inputs-and-inclusive-prefix
+        - examples/race-language-model/src/artifact.rs
+        - examples/race-language-model/src/inference.rs
+        - examples/race-language-model/src/model.rs
+        - examples/race-language-model/src/race/readout.rs
+      scope:
+        - examples/race-language-model/src/cache.rs
+        - examples/race-language-model/src/lib.rs
+      acceptance: Validate model/session/device/position identity, fixed logical bytes with no token-history storage, one
+        compact A/U pair per model layer, and reset to exact zeros while invalidating the old session generation. Verify
+        both PaperRatio scale profiles and Repo mode and reject unsupported Exact.
+      constraints: One request, batch size one, plain Flex FP32. Seal the loaded model and cache state; later cards add
+        real prefill and append. Prefer checked sizes and metadata before allocation, per-session state, and no host reads
+        in the future per-layer path. Release-only and four effective CPU workers.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEE01
+        rel: related
+      - file: STATE.yaml
+        id: RACEST067
+        rel: related
+      - {file: DECISIONS.yaml, id: RACEDEC024, rel: related}
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-04'
+            summary: Implemented immutable loaded RACE ownership and per-session FP32 A/U allocations, stamps, checked span admission
+              and reset. Four focused release tests passed.
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Formatting, strict release Clippy with and without autodiff, no-default-features compile and whitespace.
+            receipt: docs/race/evidence/RACEE01/RACEE01-Q1-3a5d950b9fbb.yaml
+          - stage: U1
+            result: Passed
+            actor: runner
+            date: '2026-12-04'
+            summary: 77 Flex and autodiff library tests passed. The plain cache handle validated and opened artifacts saved from
+              autodiff models and checked logical bytes, stale stamps, and zero/reset.
+            receipt: docs/race/evidence/RACEE01/RACEE01-U1-3afc76b0c3ff.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Plain Flex release build and library suite, including verified native exports loaded into independent sessions,
+              fixed summary bytes and exact reset.
+            receipt: docs/race/evidence/RACEE01/RACEE01-I1-5c28e6dda25f.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-04'
+            summary: Independent review approved the exact candidate, verified all release receipts and reran the four cache tests
+              in both release configurations.
+            fingerprint: 4bb44f3066db8f6b3b97bf2822f3a56f9efc3183cff723fa54e43e6bb021f0d8
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: RV2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Closed after independent review and acceptance checks.
+            fingerprint: 4bb44f3066db8f6b3b97bf2822f3a56f9efc3183cff723fa54e43e6bb021f0d8

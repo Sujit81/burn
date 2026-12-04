@@ -958,10 +958,12 @@ phases:
         requirement: Per-layer summary cache and session identity
         acceptance_evidence_required: Allocate mass/value state with fixed byte size and validate model, device
           and position ownership. Reset restores zero state.
-        status: Planned
+        status: Verified
         sources:
           - race_feasabilty.md#10-end-to-end-inference-implementation
         refs:
+          - {file: WORK_LOG.yaml, id: RACEW021, rel: related}
+          - {file: DECISIONS.yaml, id: RACEDEC024, rel: related}
           - file: IMPLEMENTATION_TRACKER.yaml
             id: RACEB03
             rel: depends_on
@@ -971,8 +973,31 @@ phases:
           - file: DECISIONS.yaml
             id: RACEDEC003
             rel: related
-        implementation: []
-        verification: []
+        implementation:
+          - ref: examples/race-language-model/src/cache.rs
+            summary: Verified plain-Flex RACE model ownership, fixed per-layer summary zero state, checked absolute spans and
+              atomic reset with stale-stamp rejection.
+          - ref: examples/race-language-model/src/lib.rs
+            summary: Expose the cache session API for the Flex example.
+        verification:
+          - ref: evidence/RACEE01/RACEE01-Q1-3a5d950b9fbb.yaml
+            command: Command recorded in Q1 receipt
+            result: Passed
+            scope: Scoped formatting, strict release Clippy with and without autodiff, no-default-features compile and whitespace.
+          - ref: evidence/RACEE01/RACEE01-U1-3afc76b0c3ff.yaml
+            command: Command recorded in U1 receipt
+            result: Passed
+            scope: 77 Flex and autodiff library tests passed. Verified artifact loading, FP32 mass/value tensors and fixed logical
+              payload, strict model and session ownership, stale generation and position rejection, exact zero reset and overflow
+              handling.
+          - ref: evidence/RACEE01/RACEE01-I1-5c28e6dda25f.yaml
+            command: Command recorded in I1 receipt
+            result: Passed
+            scope: Plain Flex release build and 61 tests. The verified two-layer fixture checked all RACE profiles and exactly 384 logical payload bytes at limits 8 and 13.
+          - ref: WORK_LOG.yaml
+            command: python3 -B docs/race/workflow.py gate RACEE01
+            result: Passed
+            scope: Independent review and closure gate.
       - id: RACEE02
         requirement: Prompt preparation and prefill
         acceptance_evidence_required: Validate token IDs, BOS and context policy. Compare every layer's final state

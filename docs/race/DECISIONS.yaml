@@ -428,3 +428,20 @@ decisions:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACED04, rel: governs}
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACED01, rel: related}
       - {file: WORK_LOG.yaml, id: RACEW020, rel: related}
+  - id: RACEDEC024
+    status: Accepted
+    level: Routine
+    title: Tie each RACE cache to a verified model instance and session generation
+    decision: Bind the per-layer FP32 A/U tensors to a sealed plain-Flex model handle and a private session identity. Validate proposed spans against the current position and generation, and reset by replacing all summaries with zeros.
+    rationale: Matching model files can be loaded into different owners, and a caller can reuse a logical session ID. Ownership and generation checks prevent stale operations from consuming either state.
+    alternatives:
+      - Bind cache state to the artifact digest alone.
+      - Derive the current position from the cache dimensions.
+    consequences: Report logical summary bytes independently of context length and reference workspace. Subsequent prefill and append commit valid layer summaries and positions through one session.
+    sources:
+      - race_feasabilty.md#101-session-and-model-invariants
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEE01, rel: governs}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEE02, rel: related}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEE06, rel: related}
+      - {file: WORK_LOG.yaml, id: RACEW021, rel: related}

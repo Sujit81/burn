@@ -23,14 +23,14 @@ refs:
 current:
   branch: dev/01_race
   baseline_revision: 656169cb1
-  phase: D
+  phase: E
   status: Active
   refs:
     - file: STATE.yaml
-      id: RACEST066
+      id: RACEST069
       rel: head
     - file: IMPLEMENTATION_TRACKER.yaml
-      id: RACEE01
+      id: RACEE02
       rel: next
 trail:
   - id: RACEST001
@@ -949,3 +949,46 @@ trail:
       - {file: DECISIONS.yaml, id: RACEDEC023, rel: related}
       - {file: DEFECTS.yaml, id: RACEDEF029, rel: related}
       - {file: DEFECTS.yaml, id: RACEDEF030, rel: related}
+  - id: RACEST067
+    date: '2026-12-04'
+    status: Active
+    summary: Opened RACEW021 for per-layer summary state and owned inference session on the sequential branch.
+    changes:
+      - requirement_id: RACEE01
+        status: In progress
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW021
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEE01
+        rel: records
+  - id: RACEST068
+    date: '2026-12-04'
+    status: Active
+    summary: Implemented RACEE01 and recorded its artifacts.
+    changes:
+      - requirement_id: RACEE01
+        status: Implemented
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW021
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEE01
+        rel: records
+  - id: RACEST069
+    date: '2026-12-04'
+    status: Active
+    summary: Verified fixed per-layer RACE summaries, live model and session ownership, checked spans and zero reset. RACEE02 is next.
+    changes:
+      - requirement_id: RACEE01
+        status: Verified
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW021
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEE01
+        rel: records
+      - {file: DECISIONS.yaml, id: RACEDEC024, rel: related}

@@ -68,6 +68,10 @@ cargo +stable run --release --locked -p race-language-model --features flex,auto
 
 **RACEW019** covers **RACED03**, [checkpoint export and fresh-process logits](../../race/scripts/race-d03-export-smoke.py). Use `export-model --checkpoint <directory> --output <new-directory>` with Flex and autodiff, then use `logits --model <export> --tokens 1,3,4` with plain Flex. **RACEW020** covers **RACED04**, [native Exact-to-RACE initialization](../../race/scripts/race-d04-transfer-smoke.py). Use `init-from-exact --source <exact-export> --config <race-config> --output <new-directory> --plane-seed <seed>` with plain Flex.
 
+## Phase E
+
+**RACEW021** covers **RACEE01**, the [verified RACE model handle and per-request summary cache](../../examples/race-language-model/src/cache.rs). **RACEE02–RACEE06** connect the cache to prefill, chunked append, decode and generation, and verify failure handling and parity.
+
 ## Keep the plan and trackers aligned
 
 | When | Update |

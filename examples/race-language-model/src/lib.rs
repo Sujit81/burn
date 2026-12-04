@@ -4,6 +4,8 @@
 pub mod artifact;
 #[cfg(feature = "flex")]
 pub mod batch;
+#[cfg(feature = "flex")]
+pub mod cache;
 #[cfg(all(feature = "flex", feature = "autodiff"))]
 pub mod checkpoint;
 pub mod config;
