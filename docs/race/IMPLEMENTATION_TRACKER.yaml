@@ -1824,10 +1824,15 @@ phases:
         requirement: GPU generation measurements
         acceptance_evidence_required: Report latency, throughput, cache/workspace bytes and hardware details against
           the exact comparator. For batched serving claims include F05.
-        status: Planned
+        status: Blocked
+        reason: The current environment exposes no GPU, and the RACE and Exact cached inference routes are verified only for Flex CPU.
+        affected_scope: GPU generation latency, throughput, cache and workspace measurements against an Exact GPU comparator.
         sources:
           - race_feasabilty.md#11-kernel-engineering-details-and-capacity-model
         refs:
+          - {file: WORK_LOG.yaml, id: RACEW039, rel: related}
+          - {file: DECISIONS.yaml, id: RACEDEC041, rel: related}
+          - {file: DEFECTS.yaml, id: RACEDEF054, rel: defect}
           - file: IMPLEMENTATION_TRACKER.yaml
             id: RACEF01
             rel: depends_on
@@ -1838,7 +1843,10 @@ phases:
             id: RACEH03
             rel: depends_on
         implementation: []
-        verification: []
+        verification:
+          - ref: evidence/RACEH04/HARDWARE.yaml
+            command: Inspect GPU device nodes, PCI classes, runtime tools and the supported cache backends.
+            result: Blocked
   - id: I
     title: Quality, compatibility and release decisions
     former_anchor: '#phase-i-quality-compatibility-and-release-decisions'

@@ -1,0 +1,41 @@
+schema_version: 1
+requirement_id: RACEH04
+revision: 1afbdb1ae83bc3576094b42a8e9b2aafaebdddfd
+qualification: Blocked
+observations:
+  device_nodes_by_pattern:
+    nvidia[0-9]*: []
+    nvidiactl: []
+    nvidia-uvm: []
+    kfd: []
+    dri/renderD*: []
+  available_gpu_utilities:
+    nvidia-smi: null
+    rocminfo: null
+    rocm-smi: null
+    clinfo: null
+  visible_pci_display_and_accelerator_classes: []
+  cpu_affinity:
+  - 0
+  - 1
+  - 2
+  - 3
+  - 4
+  cgroup_cpu_max: 400000 100000
+  example_features:
+  - autodiff
+  - flex
+  - native-cubecl-cpu
+  - native-flex
+  - service
+  verified_inference_routes:
+    race: Plain Flex FP32 with composed or native Flex readout.
+    exact: Plain Flex FP32 with a fixed-capacity K/V cache.
+    cubecl_cpu: Projected training context and gradients on CPU.
+verified_route_evidence: ../RACEH03/CAPABILITIES.yaml
+available_cpu_measurements: ../RACEF05/FLEX_SERVING.yaml
+blocked_scope: GPU latency, throughput, cache and workspace comparisons against an
+  Exact GPU baseline.
+reopen_when: The environment exposes a real GPU and the RACE and Exact inference
+  routes each pass prefill and decode parity against their full-forward reference
+  on that device.

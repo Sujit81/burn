@@ -4344,3 +4344,50 @@ cards:
             date: '2026-12-05'
             summary: Closed after independent review and acceptance checks.
             fingerprint: 04a6ef1c5ebbec51e498facbc3f3467c530250bbd7647a4634ad49086d290176
+  - id: RACEW039
+    requirement_id: RACEH04
+    owner: main
+    base_revision: 1afbdb1ae83bc3576094b42a8e9b2aafaebdddfd
+    brief:
+      goal: Qualify a real GPU and a verified GPU RACE inference route for matched generation measurements.
+      context: dev/01_race at 1afbdb1ae. Brief refreshed from current sources.
+      inputs:
+        - docs/race/race_feasabilty.md#113-engine-compatibility-progression
+        - docs/race/evidence/RACEH03/CAPABILITIES.yaml
+        - docs/race/evidence/RACEF05/FLEX_SERVING.yaml
+        - examples/race-language-model/Cargo.toml
+        - examples/race-language-model/src/cache.rs
+        - examples/race-language-model/src/race/cubecl_cpu.rs
+      scope:
+        - docs/race/evidence/RACEH04/HARDWARE.yaml
+      acceptance: Confirm physical GPU visibility and a native GPU RACE generation route before running latency throughput
+        and memory measurement against Exact.
+      constraints: Measure only on real target hardware. Keep prior Flex CPU evidence scoped to CPU. Continue independent
+        Phase I work if hardware qualification blocks this card.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEH04
+        rel: related
+      - file: STATE.yaml
+        id: RACEST121
+        rel: related
+      - {file: STATE.yaml, id: RACEST122, rel: related}
+      - {file: DECISIONS.yaml, id: RACEDEC041, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF054, rel: related}
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Failed
+            actor: main
+            date: '2026-12-05'
+            summary: Hardware qualification found no exposed GPU and the checked cache loaders admit only plain Flex. Independent
+              review corroborated both blockers.
+            findings:
+              - RACEDEF054
+            handoff:
+              reviewer: reviewer
+              reviewed_fingerprint: d72429e576f7e9932890519d091f8e90c1006338f14f18f892215d7cc47e1599
+              evidence_sha256: 307ecee8f9dd4d4ff73440839032665d7622dfe42d49214cc324a60726dc6f9d
+              verdict: Approved the blocker documentation and confirmed GPU acceptance remains blocked.

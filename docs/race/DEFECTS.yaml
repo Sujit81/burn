@@ -1237,3 +1237,23 @@ defects:
     refs:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH03, rel: affects}
       - {file: WORK_LOG.yaml, id: RACEW038, rel: related}
+  - id: RACEDEF054
+    summary: GPU generation qualification lacks an exposed accelerator and verified GPU cache routes.
+    status: Open
+    severity: Medium
+    owner: main
+    reported_on: '2026-12-05'
+    affected_revision: 1afbdb1ae83bc3576094b42a8e9b2aafaebdddfd
+    steps_to_reproduce:
+      - Inspect the available accelerator device nodes, PCI class records and installed GPU runtime utilities.
+      - Check the backend admission in the example's RACE and Exact cached inference loaders.
+    expected: A real GPU is visible to the runtime and both cache implementations pass prefill and decode parity on it.
+    observed: The probes found no NVIDIA, KFD or DRM render device nodes, no PCI display or accelerator class and no installed GPU probe utilities. Both cache loaders admit plain FP32 Flex.
+    diagnosis: GPU measurement depends on hardware exposure and device-specific cache support for both algorithms.
+    resolution: Qualify both inference routes on the same exposed GPU before running matched generation workloads.
+    verification:
+      - {ref: evidence/RACEH04/HARDWARE.yaml, result: Blocked}
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH04, rel: affects}
+      - {file: DECISIONS.yaml, id: RACEDEC041, rel: related}
+      - {file: WORK_LOG.yaml, id: RACEW039, rel: related}

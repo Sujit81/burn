@@ -106,6 +106,8 @@ cargo +stable run --release --locked -p race-language-model --features flex,auto
 
 **RACEW038** covers **RACEH03**, [readout selection and capability coverage](evidence/RACEH03/CAPABILITIES.yaml). Use `--readout composed`, `--readout native-flex` or `--readout auto` on `generate` and `serve`. Fresh release processes exercise all three RACE profiles and native and fallback loopback generation with the same verified bundles.
 
+**RACEW039** records the two blockers for **RACEH04**. The environment exposes no GPU. The RACE and Exact cached inference routes also require GPU parity before running the comparison. Phase I model-quality evaluation can proceed on Flex CPU. [Hardware qualification](evidence/RACEH04/HARDWARE.yaml)
+
 ## Keep the plan and trackers aligned
 
 | When | Update |

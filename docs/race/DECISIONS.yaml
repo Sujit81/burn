@@ -721,3 +721,21 @@ decisions:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH04, rel: related}
       - {file: DEFECTS.yaml, id: RACEDEF002, rel: related}
       - {file: WORK_LOG.yaml, id: RACEW038, rel: related}
+  - id: RACEDEC041
+    status: Accepted
+    level: Routine
+    title: Continue model-quality evaluation while GPU qualification is blocked
+    decision: Mark RACEH04 Blocked and allow RACEI01 to proceed with its verified training and bundle dependencies. Keep the GPU measurement criteria in effect.
+    rationale: The runtime exposes no GPU and the branch currently verifies cached RACE and Exact inference on Flex CPU. The existing CPU measurements describe those CPU workloads.
+    alternatives:
+      - Pause independent model-quality evaluation until GPU measurements finish.
+      - Change the GPU performance requirement to a CPU performance requirement.
+    consequences: Reopen RACEH04 after a real GPU is exposed and both algorithms have verified GPU cache routes. Phase I reports measured results with their device and configuration.
+    sources:
+      - evidence/RACEH04/HARDWARE.yaml
+      - evidence/RACEH03/CAPABILITIES.yaml
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH04, rel: governs}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI01, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF054, rel: related}
+      - {file: WORK_LOG.yaml, id: RACEW039, rel: related}
