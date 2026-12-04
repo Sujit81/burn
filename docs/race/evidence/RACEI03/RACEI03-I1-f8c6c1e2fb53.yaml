@@ -1,0 +1,40 @@
+schema_version: 1
+requirement_id: RACEI03
+stage: I1
+argv:
+- bash
+- -euc
+- "cargo +stable build --release --offline --locked -p race-language-model --features\
+  \ native-flex,autodiff --bin race-language-model\nscope_root=$(mktemp -d target/race-i03-scope.XXXXXX)\n\
+  cp -- target/release/race-language-model \"$scope_root/training\"\ncargo +stable\
+  \ build --release --offline --locked -p race-language-model --features flex --bin\
+  \ race-language-model\npython3 -B race/scripts/race-d04-transfer-smoke.py \"$scope_root/training\"\
+  \ntarget/release/race-language-model --run-dir \"$scope_root/defaults\"\npython3\
+  \ -B -c \"from pathlib import Path; from copy import deepcopy; import json, sys;\
+  \ p=Path(sys.argv[1]); default=json.loads((p/\\\"defaults/resolved-config.json\\\
+  \").read_bytes()); cases=[(\\\"gqa\\\",\\\"model\\\",\\\"kv_heads\\\",2),(\\\"window\\\
+  \",\\\"model\\\",\\\"sliding_window\\\",16),(\\\"amp\\\",\\\"execution\\\",\\\"\
+  dtype\\\",\\\"bf16\\\")]; configs={}; exec(\\\"for name, section, field, value in\
+  \ cases:\\\\n c=deepcopy(default)\\\\n c[section][field]=value\\\\n (p/(name+\\\\\
+  \\\".json\\\\\\\")).write_text(json.dumps(c))\\\")\" \"$scope_root\"\nfor case in\
+  \ gqa window amp; do\n  if target/release/race-language-model --config \"$scope_root/$case.json\"\
+  \ --run-dir \"$scope_root/$case\" > \"$scope_root/$case.log\" 2>&1; then exit 1;\
+  \ fi\n  test ! -e \"$scope_root/$case\"\ndone\nrg -F \"model.kv_heads must equal\
+  \ model.heads\" \"$scope_root/gqa.log\"\nrg -F \"sliding_window\" \"$scope_root/window.log\"\
+  \nrg -F \"dtype\" \"$scope_root/amp.log\"\nprintf \"%s\\n\" \"$scope_root\""
+cwd: .
+started: '2026-12-04T21:13:40.464082+00:00'
+duration_seconds: 7.189
+candidate:
+  revision: 1dee5ab496564f77b7efe784d57bfbd03ed2aa07
+  fingerprint: 5b33d96cdd71129e0a2221ded4be1f6876399e9321f88d630b39a8a93eb5abd3
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI03/RACEI03-I1-f8c6c1e2fb53.log
+log_sha256: 3ad7d037f8df432780a3059a41435c4352e664bc590298491d42d9f1ccb6bff4

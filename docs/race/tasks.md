@@ -118,6 +118,8 @@ The eight Flex runs each used 128 updates and 65,536 training targets. Test perp
 
 At 2,048 training positions, native PaperRatio took 91.83 ms per median AdamW step with 70.13 MiB peak RSS, versus 1,080.89 ms and 939.16 MiB for masked Exact. At the 2,044-token prefill within capacity 2,048, native PaperRatio had the fastest median prefill. Composed PaperRatio had the lower median one-token append among the two RACE routes at every sampled cache shape. The archived results include the adjacent logical-budget and position checks. [Training evidence](evidence/RACEI02/FLEX_TRAINING.yaml) · [Cache evidence](evidence/RACEI02/FLEX_CACHE.yaml)
 
+**RACEW042** covers **RACEI03**, the supported release scope and the checks required before selecting an extension. I04 will hand off the verified CPU routes and report unsupported features, open defects and hardware qualification. [Expansion decision](evidence/RACEI03/EXPANSION.yaml)
+
 ## Keep the plan and trackers aligned
 
 | When | Update |

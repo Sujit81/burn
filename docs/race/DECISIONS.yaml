@@ -776,3 +776,24 @@ decisions:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI02, rel: governs}
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH04, rel: related}
       - {file: WORK_LOG.yaml, id: RACEW041, rel: related}
+  - id: RACEDEC044
+    status: Accepted
+    level: Routine
+    title: Keep release scope to the verified FP32 RACE routes
+    decision: Retain equal-head full-prefix Flex FP32 model and cache execution, existing independent-request batching, native Exact-to-RACE transfer and the verified CubeCL CPU projected training context. Defer GQA and MQA, packed training segments, windows, reduced precision and external weight import. Additional devices require separate qualification.
+    rationale: The available evidence verifies those current configurations. I01 found weak paired retrieval for Exact and PaperRatio at its matched budget. I02 shows different timing behavior by shape and by training, prefill and one-token execution. Each extension needs its own reference and acceptance checks.
+    alternatives:
+      - Select a new model family or cache dtype based on the sampled CPU performance results.
+      - Change the inclusive-prefix attention semantics based on the synthetic retrieval results.
+    consequences: I04 reports the verified experimental scope and open defects. Future requirements use the explicit extension checks and qualify a concrete model, workload or device first.
+    sources:
+      - evidence/RACEI03/EXPANSION.yaml
+      - evidence/RACEI01/FLEX_QUALITY.yaml
+      - evidence/RACEI02/FLEX_TRAINING.yaml
+      - evidence/RACEI02/FLEX_CACHE.yaml
+      - evidence/RACEH04/HARDWARE.yaml
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI03, rel: governs}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI04, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF054, rel: related}
+      - {file: WORK_LOG.yaml, id: RACEW042, rel: related}

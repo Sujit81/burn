@@ -1,0 +1,101 @@
+schema_version: 1
+requirement_id: RACEI03
+decision_id: RACEDEC044
+reviewed_revision: 1dee5ab496564f77b7efe784d57bfbd03ed2aa07
+release_scope:
+  attention: Causal decoder-only, full inclusive prefix, equal query and KV heads, FP32.
+  model: The miniature Burn RACE example and its native artifact formats.
+  runtime: Verified Flex training and cached inference, single and batched serving, with opt-in native Flex. CubeCL CPU is a verified projected-context training route.
+  quality: Matched synthetic perplexity and retrieval measurements. Exact and PaperRatio both showed weak paired retrieval at the tested budget.
+  performance: Use sampled CPU measurements for the recorded model, shape and API. Native and composed Flex have separate prefill and one-token latency results.
+  evidence:
+    - ../RACEH03/CAPABILITIES.yaml
+    - ../RACEI01/FLEX_QUALITY.yaml
+    - ../RACEI02/FLEX_TRAINING.yaml
+    - ../RACEI02/FLEX_CACHE.yaml
+extensions:
+  - capability: GQA and MQA
+    disposition: Deferred
+    current: RunConfig requires the same number of query and KV heads. Projected tensors and summary layout use that geometry. The current layer's planes are shared across heads.
+    next:
+      - Specify query-to-KV head mapping and fix the plane and scale domain for each shared summary. Each query can form its own assignment in the shared domain.
+      - Compare to expanded reference heads with tied projections, compatible planes and the same query-to-KV map. Check K/V gradient accumulation and learned scale with a direct oracle.
+      - Verify cache parity, workspace admission and the actual summary bytes saved before enabling the configuration.
+    source_paths:
+      - ../../../../examples/race-language-model/src/config.rs
+      - ../../../../examples/race-language-model/src/model.rs
+      - ../../../../examples/race-language-model/src/cache.rs
+      - ../../../../examples/race-language-model/src/race/assignment.rs
+  - capability: Multiple training sequence segments per row
+    disposition: Deferred
+    current: Training collates one causal sequence window per row with padding and target masks. The verified packed serving path batches independent requests with their own positions and committed summaries.
+    next:
+      - Define segment IDs or reset markers, position policy and target masking at segment boundaries. Carry resets into forward summary scans and backward suffix replay.
+      - Compare packed contexts, NLL and gradients to each sequence run independently. Poison previous segments and pads to prove isolation. Exercise resets at chunk boundaries before considering runtime support.
+    source_paths:
+      - ../../../../examples/race-language-model/src/batch.rs
+      - ../../../../examples/race-language-model/src/model.rs
+      - ../../../../examples/race-language-model/src/race/native_flex_backward.rs
+    evidence:
+      - ../RACEF02/RACEF02-I1-55664d77f742.yaml
+      - ../RACEH01/RACEH01-I1-4755dba4b736.yaml
+  - capability: Sliding windows and eviction
+    disposition: Deferred
+    current: A valid query sees its full valid causal prefix within the configured range. Cached decode advances absolute positions and retains cumulative summaries.
+    next:
+      - Specify exact visibility and gradients for windows, including mask behavior and absolute positions. Itemize the recent assignments and values needed for eviction and their window-dependent storage.
+      - Compare subtraction or recomputation to an independent explicit window reference. Stress repeated evictions, zero mass, drift, chunk boundaries and rejected-append rollback through training and generation.
+    source_paths:
+      - ../../operator_contract.md
+      - ../../../../examples/race-language-model/src/cache.rs
+    evidence:
+      - ../RACEH02/RACEH02-I1-2d2f083e89fb.yaml
+    source_urls:
+      - https://github.com/sahiljoshi515/RACE_Attention/blob/87219986b515ad77a865709186c8888f9a7a17b3/chat/nanochat/gpt.py#L124-L146
+  - capability: AMP and reduced-precision storage
+    disposition: Deferred
+    current: The verified model and cache require FP32 on Flex. The CubeCL CPU projected training capability also verifies FP32.
+    next:
+      - Specify input, projection, assignment, accumulator, gradient and output dtypes for one device. Keep FP32 mass and weighted-value accumulation in the first experiment.
+      - Compare long masked forward, learned-scale gradients, cached decode and exported artifacts to FP32. Include sharp scales, tiny overlap and workspace bytes before a speed or memory claim.
+    source_paths:
+      - ../../../../examples/race-language-model/src/model.rs
+      - ../../../../examples/race-language-model/src/cache.rs
+    evidence:
+      - ../RACEH03/CAPABILITIES.yaml
+      - ../RACEG04/CUBECL_CPU.yaml
+  - capability: External weights and author-model parity
+    disposition: Deferred
+    current: D04 imports a verified native Exact export with identical topology, positions and vocabulary, copying common FP32 tensors and checking projections bitwise. It preserves tokenizer bytes and creates local RACE state.
+    next:
+      - Select one upstream model revision and artifact format. Inventory tokenizer, special IDs, RoPE, normalization, projection orientation, GQA, value embedding and gating, embedding smear, and their live inference state.
+      - Establish per-layer source-model parity before enabling the RACE context. Check the recorded mode against its own causal reference after transfer. Measure quality with a matched budget.
+    source_paths:
+      - ../../../../examples/race-language-model/src/transfer.rs
+      - ../../../../examples/race-language-model/src/artifact.rs
+    evidence:
+      - ../RACED04/RACED04-I1-26a17b8e80da.yaml
+      - ../RACEE06/RACEE06-I1-faae411cc8ff.yaml
+    source_urls:
+      - https://github.com/sahiljoshi515/RACE_Attention/blob/87219986b515ad77a865709186c8888f9a7a17b3/chat/nanochat/gpt.py
+      - https://github.com/sahiljoshi515/RACE_Attention/blob/87219986b515ad77a865709186c8888f9a7a17b3/scaling/race_common.py#L65-L87
+  - capability: Additional devices and decorators
+    disposition: Conditional
+    current: Flex supports verified FP32 model and cache execution. CubeCL CPU verifies the direct FP32 projected context and returns typed rejection for Fusion and Balanced checkpointing. H04 remains blocked on GPU exposure and verified cache routes.
+    next:
+      - Qualify an exposed target and one backend configuration with typed device checks, deterministic full/prefill/chunk/decode parity, rollback and operation-specific gradient tests.
+      - For GPU performance qualify both RACE and Exact cache paths on the same device, then run the H04 latency, throughput and memory comparison. For batching claims repeat the F05 workload design.
+    evidence:
+      - ../RACEG04/CUBECL_CPU.yaml
+      - ../RACEH03/CAPABILITIES.yaml
+      - ../RACEH04/HARDWARE.yaml
+quality_follow_up:
+  disposition: Conditional
+  next: Establish an Exact baseline that succeeds on a frozen held-out paired retrieval workload before ranking RACE sketch settings for long-context quality. Match data, token budget, seeds and architecture; report natural language separately when a real dataset is selected.
+  interpretation: Use I01 comparisons for the recorded synthetic workload and token budget. Preserve the inclusive-prefix equations and make execution choices using device and workload evidence.
+  evidence:
+    - ../RACEI01/FLEX_QUALITY.yaml
+refs:
+  - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI03, rel: records}
+  - {file: DECISIONS.yaml, id: RACEDEC044, rel: related}
+  - {file: DEFECTS.yaml, id: RACEDEF054, rel: related}

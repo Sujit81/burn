@@ -195,6 +195,14 @@ FP32 comes first on Flex. CubeCL CPU (`Device::cpu()`) and CUDA are separate mea
 | Context length, quantization and AMP | Configured position range and FP32 inputs/accumulation | Measure rotary scaling and long-context quality, keep stable accumulators, and compare lower-precision gradients and logits with FP32. |
 | Serving and advanced runtime | One device and one request cache | Add device kernels and lifecycle support for batching, branch/beam state, and each serving backend. |
 
+### Current scope and expansion checks
+
+The verified scope is causal, full-prefix, equal-head FP32 model execution on Flex. It includes composed and native cache readouts, independent-request batching and native Exact-to-RACE transfer. The CubeCL CPU route verifies the projected training context. GPU cache routes and measurements remain blocked under RACEH04. [Supported configurations](evidence/RACEH03/CAPABILITIES.yaml) · [GPU qualification](evidence/RACEH04/HARDWARE.yaml)
+
+GQA and MQA require an explicit head map and a shared plane and key-assignment domain before a KV group can share summaries. Packed training requires forward and backward resets at sequence boundaries. Sliding windows require explicit eviction, retained state and drift checks. Reduced precision requires a dtype contract and comparison to FP32. External import requires a selected source topology and tokenizer, complete tensor mapping and source-model layer parity. [Expansion checks and disposition](evidence/RACEI03/EXPANSION.yaml)
+
+Keep the present inclusive-prefix semantics for the handoff. Use a frozen retrieval workload with a successful Exact control before ranking sketches for long-context quality. Select execution from measured shape and phase behavior. The current sample favored native Flex for long prefill and composed Flex for one-token appends among the RACE routes. [Quality benchmark](evidence/RACEI01/FLEX_QUALITY.yaml) · [Cache benchmark](evidence/RACEI02/FLEX_CACHE.yaml)
+
 ## 6. Acceptance tests, benchmarks and rollout
 
 | Stage | Work and exit condition |

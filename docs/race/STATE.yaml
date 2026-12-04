@@ -27,10 +27,10 @@ current:
   status: Active
   refs:
     - file: STATE.yaml
-      id: RACEST128
+      id: RACEST131
       rel: head
     - file: IMPLEMENTATION_TRACKER.yaml
-      id: RACEI03
+      id: RACEI04
       rel: next
 trail:
   - id: RACEST001
@@ -1861,3 +1861,47 @@ trail:
       - {file: DECISIONS.yaml, id: RACEDEC043, rel: related}
       - {file: DEFECTS.yaml, id: RACEDEF055, rel: related}
       - {file: DEFECTS.yaml, id: RACEDEF056, rel: related}
+  - id: RACEST129
+    date: '2026-12-05'
+    status: Active
+    summary: Opened RACEW042 for Evidence-led release scope and feature expansion on the sequential branch.
+    changes:
+      - requirement_id: RACEI03
+        status: In progress
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW042
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI03
+        rel: records
+      - {file: DECISIONS.yaml, id: RACEDEC044, rel: related}
+  - id: RACEST130
+    date: '2026-12-05'
+    status: Active
+    summary: Implemented RACEI03 and recorded its artifacts.
+    changes:
+      - requirement_id: RACEI03
+        status: Implemented
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW042
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI03
+        rel: records
+  - id: RACEST131
+    date: '2026-12-05'
+    status: Active
+    summary: Verified the evidence-led release scope and recorded concrete acceptance checks for six potential extensions. RACEI04 is next.
+    changes:
+      - requirement_id: RACEI03
+        status: Verified
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW042
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI03
+        rel: records
+      - {file: DECISIONS.yaml, id: RACEDEC044, rel: related}

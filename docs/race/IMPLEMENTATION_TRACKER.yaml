@@ -1955,18 +1955,42 @@ phases:
         requirement: Feature expansion decision
         acceptance_evidence_required: Record evidence and next steps for GQA/MQA, packing, windows, reduced precision,
           weight import parity or additional backends where selected.
-        status: Planned
+        status: Verified
         sources:
           - race_feasabilty.md#12-delivery-sequence-evidence-and-gono-go-points
         refs:
+          - {file: WORK_LOG.yaml, id: RACEW042, rel: related}
+          - {file: DECISIONS.yaml, id: RACEDEC044, rel: related}
           - file: IMPLEMENTATION_TRACKER.yaml
             id: RACEE06
             rel: depends_on
           - file: IMPLEMENTATION_TRACKER.yaml
             id: RACEI01
             rel: depends_on
-        implementation: []
-        verification: []
+        implementation:
+          - ref: docs/race/evidence/RACEI03/EXPANSION.yaml
+            summary: Verified scope and six proposed extensions with concrete tests, source paths and acceptance boundaries.
+          - ref: docs/race/DECISIONS.yaml
+            summary: RACEDEC044 governs experimental release scope and next qualification.
+          - ref: docs/race/race_feasabilty.md
+            summary: Current feature boundary and expansion prerequisites.
+        verification:
+          - ref: docs/race/evidence/RACEI03/RACEI03-U1-6973c52734c6.yaml
+            command: Command recorded in U1 receipt
+            result: Passed
+            scope: 131 release native Flex/autodiff library tests, including equal-head geometry, masked and cached state handling,
+              and compatible native transfer.
+          - ref: docs/race/evidence/RACEI03/RACEI03-Q1-2a471772c696.yaml
+            command: Validate all six feature decisions, project records and source links.
+            result: Passed
+          - ref: docs/race/evidence/RACEI03/RACEI03-I1-f8c6c1e2fb53.yaml
+            command: Replay compatible native Exact-to-RACE transfer and current grouped head, window and BF16 configuration rejection.
+            result: Passed
+            scope: Both layers retained bitwise common projections across 19 mapped FP32 tensors. Each unsupported configuration left its output path absent.
+          - ref: WORK_LOG.yaml
+            command: python3 -B docs/race/workflow.py gate RACEI03
+            result: Passed
+            scope: Independent review and closure gate.
       - id: RACEI04
         requirement: Release and handoff
         acceptance_evidence_required: Document working commands, validated feature matrix, linked open defects and

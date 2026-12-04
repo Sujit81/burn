@@ -4609,3 +4609,108 @@ cards:
             date: '2026-12-05'
             summary: Closed after independent review and acceptance checks.
             fingerprint: 3f7a6d36385698721044a37970a1e51bb2f58fb779f9286f4b4a7ab0894dbff8
+  - id: RACEW042
+    requirement_id: RACEI03
+    owner: main
+    base_revision: 1dee5ab496564f77b7efe784d57bfbd03ed2aa07
+    brief:
+      goal: Decide which optional RACE extensions are supported now and what evidence would justify the next step.
+      context: dev/01_race at 1dee5ab49. Brief refreshed from current sources.
+      inputs:
+        - docs/race/race_feasabilty.md#5-feature-boundaries-and-expansion
+        - docs/race/operator_contract.md
+        - docs/race/evidence/RACEE06/RACEE06-I1-faae411cc8ff.yaml
+        - docs/race/evidence/RACED04/RACED04-I1-26a17b8e80da.yaml
+        - docs/race/evidence/RACEH03/CAPABILITIES.yaml
+        - docs/race/evidence/RACEH04/HARDWARE.yaml
+        - docs/race/evidence/RACEI01/FLEX_QUALITY.yaml
+        - docs/race/evidence/RACEI02/FLEX_TRAINING.yaml
+        - docs/race/evidence/RACEI02/FLEX_CACHE.yaml
+        - examples/race-language-model/src/config.rs
+        - examples/race-language-model/src/transfer.rs
+      scope:
+        - docs/race/evidence/RACEI03/EXPANSION.yaml
+        - docs/race/race_feasabilty.md
+        - docs/race/tasks.md
+      acceptance: Decide and support next steps for GQA/MQA, logical sequence packing, sliding windows, reduced precision,
+        weight import parity and backend expansion. Retain verified CPU scope with accurate quality and hardware limitations
+        and measurable gates for future work.
+      constraints: Document decisions and existing tests. Preserve current model, operator and artifacts. No new mode or
+        GPU implementation. Release offline locked and four workers for any confirmed checks.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI03
+        rel: related
+      - file: STATE.yaml
+        id: RACEST129
+        rel: related
+      - {file: DECISIONS.yaml, id: RACEDEC044, rel: related}
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Recorded six extension dispositions, validated current CPU scope and documented the next evidence for each
+              proposed change with independent source research.
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Validate project records, six extension rows, local evidence and source paths, and whitespace.
+            receipt: docs/race/evidence/RACEI03/RACEI03-Q1-2a471772c696.yaml
+          - stage: U1
+            result: Passed
+            actor: runner
+            date: '2026-12-05'
+            summary: Native Flex/autodiff release library suite passed 131 tests, including topology, masks, typed capability restrictions
+              and transfer.
+            receipt: docs/race/evidence/RACEI03/RACEI03-U1-6973c52734c6.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Fresh release Exact training and compatible native transfer, plus CLI rejection of grouped heads, sliding window
+              and reduced-precision configuration.
+            receipt: docs/race/evidence/RACEI03/RACEI03-I1-f8c6c1e2fb53.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-05'
+            summary: Independently confirmed all six proposed extension gates against current source and existing evidence. Reviewed
+              the exact matrix and narrative digests, verified held-out and performance scope, and checked fresh D04 transfer and
+              unsupported-config rejection.
+            fingerprint: 5b33d96cdd71129e0a2221ded4be1f6876399e9321f88d630b39a8a93eb5abd3
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: RV2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Closed after independent review and acceptance checks.
+            fingerprint: 5b33d96cdd71129e0a2221ded4be1f6876399e9321f88d630b39a8a93eb5abd3
