@@ -24,13 +24,13 @@ current:
   branch: dev/01_race
   baseline_revision: 656169cb1
   phase: E
-  status: Active
+  status: First delivery verified
   refs:
     - file: STATE.yaml
-      id: RACEST081
+      id: RACEST084
       rel: head
     - file: IMPLEMENTATION_TRACKER.yaml
-      id: RACEE06
+      id: RACEF01
       rel: next
 trail:
   - id: RACEST001
@@ -1166,3 +1166,48 @@ trail:
         id: RACEE05
         rel: records
       - {file: DECISIONS.yaml, id: RACEDEC028, rel: related}
+  - id: RACEST082
+    date: '2026-12-04'
+    status: Active
+    summary: Opened RACEW026 for session recovery and first-delivery parity on the sequential branch.
+    changes:
+      - requirement_id: RACEE06
+        status: In progress
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW026
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEE06
+        rel: records
+  - id: RACEST083
+    date: '2026-12-04'
+    status: Active
+    summary: Implemented RACEE06 and recorded its artifacts.
+    changes:
+      - requirement_id: RACEE06
+        status: Implemented
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW026
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEE06
+        rel: records
+  - id: RACEST084
+    date: '2026-12-04'
+    status: First delivery verified
+    summary: Completed all 26 requirements in Phases A–E. Verified bit-exact rollback and reset/reuse, fixed logical cache bytes and fresh generation from all supported RACE profiles. The 17 Phase F–I follow-up requirements remain planned.
+    changes:
+      - requirement_id: RACEE06
+        status: Verified
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW026
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEE06
+        rel: records
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEE05, rel: related}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEF01, rel: related}
+      - {file: DECISIONS.yaml, id: RACEDEC024, rel: related}

@@ -2800,3 +2800,102 @@ cards:
             date: '2026-12-04'
             summary: Closed after independent review and acceptance checks.
             fingerprint: 6ca1d6d45c7ffcaba50c51ead136b4bec551d3aad9b795e09dfa61983f6977d2
+  - id: RACEW026
+    requirement_id: RACEE06
+    owner: main
+    base_revision: b0a74313bbccd10eb56c727ee1e4b8a4a2e57bb9
+    brief:
+      goal: Verify the public cached-inference lifecycle across rejected updates, same-stamp retry, reset and request reuse,
+        with independent cache bounds.
+      context: dev/01_race at b0a74313b. Brief refreshed from current sources.
+      inputs:
+        - docs/race/race_feasabilty.md#101-session-and-model-invariants
+        - docs/race/race_feasabilty.md#104-worked-position-and-state-example
+        - docs/race/race_feasabilty.md#12-delivery-sequence-evidence-and-gono-go-points
+        - examples/race-language-model/src/cache.rs
+        - examples/race-language-model/src/model.rs
+        - race/scripts/race-e05-generate-smoke.py
+      scope:
+        - examples/race-language-model/src/cache.rs
+      acceptance: Prove failure after append computation started leaves all committed tensor bits and position unchanged,
+        retry matches one-shot, reset zeros summaries and invalidates stamps, same-ID sibling sessions remain independent,
+        and actual materialized logical tensor bytes stay constant across commits and distinct context limits.
+      constraints: Prefer a focused combined artifact-backed lifecycle case through public APIs and reuse existing helpers.
+        No new features. Release only, locked/offline and four effective workers.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEE06
+        rel: related
+      - file: STATE.yaml
+        id: RACEST082
+        rel: related
+      - {file: DECISIONS.yaml, id: RACEDEC024, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF032, rel: related}
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-04'
+            summary: Strengthened public cache lifecycle regression with late-error bit-exact rollback, same-stamp retry, zero reset,
+              sibling isolation and actual fixed payload through both exact context caps.
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Scoped format, strict release Clippy in both Flex profiles, release check without default features and whitespace.
+            receipt: docs/race/evidence/RACEE06/RACEE06-Q1-16184e5b31b4.yaml
+          - stage: U1
+            result: Passed
+            actor: runner
+            date: '2026-12-04'
+            summary: 90 Flex+autodiff release tests. Public cache lifecycle verifies rollback bits, same-stamp retry, exact zero
+              reset, sibling isolation and 384 bytes through context limits 8 and 13.
+            receipt: docs/race/evidence/RACEE06/RACEE06-U1-ba4996236cef.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: 'First delivery end-to-end in release: plain Flex lifecycle suite plus separately built training and inference
+              processes for native-export greedy parity and seeded generation on all three profiles.'
+            receipt: docs/race/evidence/RACEE06/RACEE06-I1-faae411cc8ff.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-04'
+            summary: Independently verified exact release evidence, replayed lifecycle under each release profile, and ran the documented
+              fresh process sequence with all six default greedy choices checked against full-prefix logits. No findings.
+            fingerprint: b6841d8c4930fa5103137fb7d77a2bfb4616372bb8d9a36edf28c42aedd6cdbe
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: RV2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Closed after independent review and acceptance checks.
+            fingerprint: b6841d8c4930fa5103137fb7d77a2bfb4616372bb8d9a36edf28c42aedd6cdbe

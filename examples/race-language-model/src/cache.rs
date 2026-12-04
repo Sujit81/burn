@@ -1324,8 +1324,33 @@ mod tests {
         assert_eq!(session.position(), 10);
     }
 
+    fn fp32_bits<const RANK: usize>(tensor: &Tensor<RANK>) -> Vec<u32> {
+        fp32(tensor).into_iter().map(f32::to_bits).collect()
+    }
+
+    fn fixture_cache_bits(session: &CacheSession) -> Vec<(Vec<u32>, Vec<u32>)> {
+        let summaries = session.summaries();
+        assert_eq!(summaries.len(), 2);
+        let bits: Vec<_> = summaries
+            .iter()
+            .map(|layer| {
+                assert_eq!(layer.mass().dims(), [1, 2, 8]);
+                assert_eq!(layer.weighted_values().dims(), [1, 2, 8, 2]);
+                assert_eq!(layer.mass().dtype(), DType::F32);
+                assert_eq!(layer.weighted_values().dtype(), DType::F32);
+                (fp32_bits(layer.mass()), fp32_bits(layer.weighted_values()))
+            })
+            .collect();
+        let elements = bits
+            .iter()
+            .map(|(mass, values)| mass.len() + values.len())
+            .sum::<usize>();
+        assert_eq!(elements * DType::F32.size(), 384);
+        bits
+    }
+
     #[test]
-    fn nonfinite_append_keeps_committed_prefix_and_stamp() {
+    fn verified_cache_preserves_failure_retry_reset_and_sibling_lifecycle() {
         struct PoisonToken;
         impl ModuleMapper for PoisonToken {
             fn map_float<const D: usize>(&mut self, param: Param<Tensor<D>>) -> Param<Tensor<D>> {
@@ -1340,25 +1365,143 @@ mod tests {
         }
 
         let scratch = Scratch::create();
-        let path = scratch.0.join("poisoned-token");
-        let source = fixture_decoder(FIXED, 8).map(&mut PoisonToken);
-        save_model_bundle(&path, &source, TOKENIZER).unwrap();
-        let model = VerifiedRaceModel::load(&path).unwrap();
-        let mut session = model.open_session(SessionId(1)).unwrap();
-        let stamp = session.stamp();
-        model
-            .prefill(&mut session, &stamp, &[1, 3], BosPolicy::AsProvided)
-            .unwrap();
-        let stamp = session.stamp();
-        let committed = states(&session);
-        assert!(matches!(
-            model.append(&mut session, &stamp, &[4, 63]),
-            Err(PrefillError::NonfiniteOutput)
-        ));
-        assert_eq!(session.position(), 2);
-        assert_eq!(states(&session), committed);
-        model.append(&mut session, &stamp, &[4, 5]).unwrap();
-        assert_eq!(session.position(), 4);
+        let prompt = [1, 3, 8, 11, 23];
+        let other_prompt = [1, 15, 19, 7, 12];
+        for (limit, prefix_len) in [(8, 2), (13, 5)] {
+            let path = scratch.0.join(limit.to_string());
+            let source = fixture_decoder(LEARNED, limit)
+                .map(&mut SetTheta)
+                .map(&mut PoisonToken);
+            save_model_bundle(&path, &source, TOKENIZER).unwrap();
+            let model = VerifiedRaceModel::load(&path).unwrap();
+            assert_eq!(model.run_config().model.max_positions, limit);
+            assert_eq!(model.layout().logical_bytes, 384);
+            let mut session = model.open_session(SessionId(1)).unwrap();
+            let mut sibling = model.open_session(session.id()).unwrap();
+            assert_eq!(session.id(), sibling.id());
+            let empty = session.stamp();
+            let initial = fixture_cache_bits(&session);
+            assert!(
+                initial
+                    .iter()
+                    .all(|(mass, values)| mass.iter().chain(values).all(|&bits| bits == 0))
+            );
+
+            let prefix = &prompt[..prefix_len];
+            model
+                .prefill(&mut session, &empty, prefix, BosPolicy::AsProvided)
+                .unwrap();
+            let stamp = session.stamp();
+            let committed = fixture_cache_bits(&session);
+            let sibling_empty = sibling.stamp();
+            model
+                .prefill(
+                    &mut sibling,
+                    &sibling_empty,
+                    &other_prompt[..prefix_len],
+                    BosPolicy::AsProvided,
+                )
+                .unwrap();
+            let sibling_stamp = sibling.stamp();
+            let sibling_committed = fixture_cache_bits(&sibling);
+            assert_eq!(session.position(), prefix_len);
+            assert_eq!(sibling.position(), prefix_len);
+            assert_ne!(committed, sibling_committed);
+            assert!(matches!(
+                model.decode_one(&mut session, &sibling_stamp, 4),
+                Err(PrefillError::Cache(CacheError::WrongSession))
+            ));
+
+            // Both IDs fit the vocabulary and span. Token 63 poisons the computed outputs.
+            assert_eq!(
+                model.validate_append(&session, &stamp, 2).unwrap(),
+                prefix_len..prefix_len + 2
+            );
+            assert!(matches!(
+                model.append(&mut session, &stamp, &[4, 63]),
+                Err(PrefillError::NonfiniteOutput)
+            ));
+            assert_eq!(session.position(), prefix_len);
+            assert_eq!(fixture_cache_bits(&session), committed);
+            assert_eq!(sibling.position(), prefix_len);
+            assert_eq!(fixture_cache_bits(&sibling), sibling_committed);
+
+            let suffix = [4, 5];
+            let retry = model.append(&mut session, &stamp, &suffix).unwrap();
+            let retry_bits = fixture_cache_bits(&session);
+            assert_eq!(session.position(), prefix_len + suffix.len());
+            assert_ne!(retry_bits, committed);
+            let mut one_shot = model.open_session(SessionId(2)).unwrap();
+            let one_shot_stamp = one_shot.stamp();
+            let expected = model
+                .prefill(
+                    &mut one_shot,
+                    &one_shot_stamp,
+                    &[prefix, &suffix].concat(),
+                    BosPolicy::AsProvided,
+                )
+                .unwrap();
+            assert_close(&fp32(&retry), &fp32(&expected));
+            let actual_layers = states(&session);
+            let expected_layers = states(&one_shot);
+            assert_eq!(actual_layers.len(), expected_layers.len());
+            for ((mass, values), (expected_mass, expected_values)) in
+                actual_layers.iter().zip(&expected_layers)
+            {
+                assert_close(mass, expected_mass);
+                assert_close(values, expected_values);
+            }
+
+            session.reset().unwrap();
+            assert_eq!(session.position(), 0);
+            assert_eq!(fixture_cache_bits(&session), initial);
+            assert!(matches!(
+                model.prefill(&mut session, &empty, prefix, BosPolicy::AsProvided),
+                Err(PrefillError::Cache(CacheError::StaleGeneration))
+            ));
+            assert_eq!(session.position(), 0);
+            assert_eq!(fixture_cache_bits(&session), initial);
+            assert_eq!(sibling.position(), prefix_len);
+            assert_eq!(fixture_cache_bits(&sibling), sibling_committed);
+
+            let fresh = session.stamp();
+            model
+                .prefill(&mut session, &fresh, prefix, BosPolicy::AsProvided)
+                .unwrap();
+            assert_eq!(session.position(), sibling.position());
+            assert!(matches!(
+                model.decode_one(&mut session, &sibling_stamp, 4),
+                Err(PrefillError::Cache(CacheError::WrongSession))
+            ));
+            assert_eq!(session.position(), prefix_len);
+            assert_eq!(fixture_cache_bits(&session), committed);
+            let fresh = session.stamp();
+            let replay = model.append(&mut session, &fresh, &suffix).unwrap();
+            assert_eq!(session.position(), prefix_len + suffix.len());
+            assert_eq!(fixture_cache_bits(&session), retry_bits);
+            assert_eq!(fp32_bits(&replay), fp32_bits(&retry));
+
+            model.decode_one(&mut sibling, &sibling_stamp, 6).unwrap();
+            assert_eq!(sibling.position(), prefix_len + 1);
+            assert_ne!(fixture_cache_bits(&sibling), sibling_committed);
+            assert_eq!(session.position(), prefix_len + suffix.len());
+            assert_eq!(fixture_cache_bits(&session), retry_bits);
+
+            let tail = vec![6; limit - session.position()];
+            let fresh = session.stamp();
+            model.append(&mut session, &fresh, &tail).unwrap();
+            assert_eq!(session.position(), limit);
+            let at_capacity = fixture_cache_bits(&session);
+            assert_ne!(at_capacity, retry_bits);
+            let fresh = session.stamp();
+            assert!(matches!(
+                model.decode_one(&mut session, &fresh, 6),
+                Err(PrefillError::Cache(CacheError::PositionLimit { end, limit: maximum }))
+                    if end == limit + 1 && maximum == limit
+            ));
+            assert_eq!(session.position(), limit);
+            assert_eq!(fixture_cache_bits(&session), at_capacity);
+        }
     }
 
     #[test]

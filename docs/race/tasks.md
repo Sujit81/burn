@@ -4,6 +4,8 @@ Deliver a Burn decoder-only model that trains with PaperRatio on Flex CPU, expor
 
 ## First delivery
 
+All 26 Phase A–E requirements are verified. The single-request Flex CLI trains and exports a smoke model, then generates from the verified export with fixed per-layer summaries. Fresh-process generation passed for fixed PaperRatio, learned PaperRatio and RepoBucketMean. [State trail](STATE.yaml) · [Requirements](IMPLEMENTATION_TRACKER.yaml) · [Example commands](race_feasabilty.md#run-the-first-delivery-example)
+
 | Phase | High-level task | Requirement IDs | Exit evidence |
 |---|---|---|---|
 | [A. Semantics and fixtures](#phase-a) | Freeze the paper and repository equations, layouts, visibility, and numerical policies. Build independent fixtures for context, final summaries, and gradients. | RACEA01–RACEA04 | Unequal-mass and multi-table cases distinguish the equations. Fixed-plane and gradient fixtures have pinned sources and tolerances. |
@@ -72,7 +74,7 @@ cargo +stable run --release --locked -p race-language-model --features flex,auto
 
 **RACEW021** covers **RACEE01**, the [verified RACE model handle and per-request summary cache](../../examples/race-language-model/src/cache.rs). **RACEW022** covers **RACEE02**, [one-shot prefill for a fresh session](../../examples/race-language-model/src/cache.rs), with explicit BOS handling and checks against full-forward logits and per-layer summaries. **RACEW023** covers **RACEE03**, [incremental append with absolute RoPE and inclusive summaries](../../examples/race-language-model/src/race/readout.rs). **RACEW024** covers **RACEE04**, [single-token decode and teacher-forced parity](../../examples/race-language-model/src/cache.rs).
 
-**RACEW025** covers **RACEE05**, [fresh-process generation from a verified export](../../race/scripts/race-e05-generate-smoke.py). Build with plain Flex and run `generate --model <export> --prompt "red blue" --max-new-tokens 8 --greedy`. For sampling use `--temperature 0.9 --top-k 8 --top-p 0.85 --seed 41` in place of `--greedy`. **RACEE06** collects failure and cache-reuse evidence.
+**RACEW025** covers **RACEE05**, [fresh-process generation from a verified export](../../race/scripts/race-e05-generate-smoke.py). Build with plain Flex and run `generate --model <export> --prompt "red blue" --max-new-tokens 8 --greedy`. For sampling use `--temperature 0.9 --top-k 8 --top-p 0.85 --seed 41` in place of `--greedy`. **RACEW026** covers **RACEE06**, [the cache lifecycle test](../../examples/race-language-model/src/cache.rs), including bit-exact rollback, reset and retry, sibling isolation, and 384 logical bytes at the tested context limits of 8 and 13.
 
 ## Keep the plan and trackers aligned
 

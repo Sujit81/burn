@@ -1179,18 +1179,42 @@ phases:
         requirement: Failure handling and state parity
         acceptance_evidence_required: Reject invalid mutations and exercise a failing append, reset/reuse and retry
           or session invalidation. Report cache bytes independent of context.
-        status: Planned
+        status: Verified
         sources:
           - race_feasabilty.md#10-end-to-end-inference-implementation
         refs:
+          - {file: WORK_LOG.yaml, id: RACEW026, rel: related}
+          - {file: DECISIONS.yaml, id: RACEDEC024, rel: related}
+          - {file: DEFECTS.yaml, id: RACEDEF032, rel: related}
           - file: IMPLEMENTATION_TRACKER.yaml
             id: RACEE01
             rel: depends_on
           - file: IMPLEMENTATION_TRACKER.yaml
             id: RACEE04
             rel: depends_on
-        implementation: []
-        verification: []
+        implementation:
+          - ref: examples/race-language-model/src/cache.rs
+            summary: Exercise the complete verified native cache lifecycle and measure FP32 summary payload through two context
+              endpoints.
+        verification:
+          - ref: evidence/RACEE06/RACEE06-Q1-16184e5b31b4.yaml
+            command: Command recorded in Q1 receipt
+            result: Passed
+            scope: Scoped format, strict release Clippy in both Flex profiles, feature-independent release check and whitespace.
+          - ref: docs/race/evidence/RACEE06/RACEE06-U1-ba4996236cef.yaml
+            command: Command recorded in U1 receipt
+            result: Passed
+            scope: 90 Flex+autodiff release tests. Public lifecycle verifies late-error bitwise rollback, same-stamp one-shot
+              parity, zero reset, stale generation rejection, same-ID sibling isolation, and 384 logical bytes through exact context
+              limits 8 and 13.
+          - ref: evidence/RACEE06/RACEE06-I1-faae411cc8ff.yaml
+            command: Command recorded in I1 receipt
+            result: Passed
+            scope: 74 plain Flex release tests and train/export/generate from fresh processes for all three RACE profiles. The default documented example also passed independent full-prefix scoring through EOS.
+          - ref: WORK_LOG.yaml
+            command: python3 -B docs/race/workflow.py gate RACEE06
+            result: Passed
+            scope: Independent review and closure gate.
   - id: F
     title: Batched inference and serving
     former_anchor: '#phase-f-batched-inference-and-serving'

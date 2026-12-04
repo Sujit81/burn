@@ -437,6 +437,8 @@ Use `model.valid()` or initialize directly on the inference device and load the 
 
 The initial Flex cache loads a verified RACE export and gives each session its own `[1,H,S]` mass and `[1,H,S,D]` weighted-value tensor per layer. The logical FP32 payload is `4 × layers × H × S × (1 + D)` bytes. The two-layer fixture used 384 bytes at context limits 8 and 13. Append proposals check the live model, session, generation and absolute position before any state change. Reset replaces all summaries with zero and starts a new generation at position zero. [Cache implementation](../../examples/race-language-model/src/cache.rs) · [RACEDEC024](DECISIONS.yaml)
 
+The public lifecycle test reads both FP32 summaries in every layer and measures 384 logical bytes at empty, partial, reset and full positions for limits 8 and 13. A valid-ID append producing nonfinite output preserves both summaries bit for bit and leaves its stamp usable for a valid retry. A reset rejects the old generation and produces exact zero state, and a sibling with the same logical ID can independently continue from its committed prefix. [Lifecycle test](../../examples/race-language-model/src/cache.rs)
+
 ### 10.2 Prompt path
 
 The plain Flex one-shot API takes a pretokenized, unpadded prompt and a stamp for a fresh session. `AsProvided` requires at least one ID. `PrependIfMissing` uses the verified tokenizer's BOS ID, so an empty prompt explicitly becomes BOS-only. Admission checks the verified PAD and vocabulary IDs and the context limit after any BOS insertion. The decoder uses its ordinary traversal, selects the last hidden row for logits, and commits the position and all layer summaries after checking their shapes, device, FP32 dtype and finiteness. The two-layer artifact fixtures compare against full and masked full forward for fixed and learned PaperRatio and RepoBucketMean. [Prefill implementation and tests](../../examples/race-language-model/src/cache.rs) · [RACEDEC025](DECISIONS.yaml)
@@ -563,26 +565,25 @@ Stages below are ordered by dependencies. The cache correctness work can proceed
 
 Use the example package's Flex, formatting, Clippy and offline integration checks in every change. Run the current shared exact tensor/autodiff suite after each change that touches common code. Extend backend tests only where a shared public contract is introduced. Native CUDA parity belongs in a hardware-enabled CI job and is conditional on the CUDA feature. Keep worker-only or unsupported hardware outcomes visible rather than reporting them as passing.
 
-### Proposed end-user command sequence
+### Run the first-delivery example
 
-These are planned command contracts for the new example, using local assets. The current branch can run its existing Flex regression command in Section 6.
+Run these commands from the repository root with fresh output directories. The fixture is a small whitespace vocabulary. `train-epochs` uses the default PaperRatio configuration and publishes a resumable checkpoint, and `export-model` publishes the model-only input to plain Flex generation.
 
 ~~~sh
-cargo run --locked -p race-language-model --release --features flex -- \
+cargo +stable run --release --offline --locked -p race-language-model --features flex -- \
   prepare-data --input examples/race-language-model/fixtures/documents.jsonl \
-  --tokenizer examples/race-language-model/fixtures/tokenizer.json --output target/race-smoke-data
-cargo run --locked -p race-language-model --release --features flex -- \
-  train --config ./examples/race-language-model/configs/paper-smoke.json \
-  --data target/race-smoke-data/manifest.json --device flex --out ./artifacts/paper-smoke
-cargo run --locked -p race-language-model --release --features flex -- \
-  evaluate --checkpoint ./artifacts/paper-smoke/export \
-  --data target/race-smoke-data/manifest.json --split validation --device flex
-cargo run --locked -p race-language-model --release --features flex -- \
-  generate --checkpoint ./artifacts/paper-smoke/export \
-  --prompt "a local smoke prompt" --max-new-tokens 16 --greedy --device flex
+  --tokenizer examples/race-language-model/fixtures/tokenizer.json \
+  --output target/race-demo-data --window 4 --seed 17
+cargo +stable run --release --offline --locked -p race-language-model --features flex,autodiff -- \
+  train-epochs --data target/race-demo-data/manifest.json --epochs 1 \
+  --batch-size 8 --accumulation-steps 4 --save target/race-demo-checkpoint
+cargo +stable run --release --offline --locked -p race-language-model --features flex,autodiff -- \
+  export-model --checkpoint target/race-demo-checkpoint --output target/race-demo-export
+cargo +stable run --release --offline --locked -p race-language-model --features flex -- \
+  generate --model target/race-demo-export --prompt "red blue" --max-new-tokens 8 --greedy
 ~~~
 
-Add exact comparison using the same command and the matched exact config. Save the resolved config, test and model-quality reports, baseline artifacts and profiler measurements. The demonstration is complete when a fresh process loads its own saved RACE checkpoint, prefills a real prompt and emits tokens from the summary-cache decode path, with position-by-position parity to the full-sequence model. Performance claims require measured target hardware results, and production suitability requires the selected quality and runtime acceptance gates.
+`train-smoke` measures held-out loss before and after a fixed number of updates. The generation verifier compares each tested cached greedy result to an ordinary full-prefix baseline from the same export. The exact-attention cached comparator and runtime measurements are planned for the follow-up phases. [Training fixture](../../race/scripts/race-c06-matched-smoke.py) · [Generation verifier](../../race/scripts/race-e05-generate-smoke.py) · [Roadmap](tasks.md)
 
 ## Review verification
 

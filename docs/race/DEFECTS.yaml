@@ -774,7 +774,7 @@ defects:
     expected: The append test compiles under all-target strict Clippy.
     observed: Clippy denies single_range_in_vec_init at the poisoned embedding row slice.
     fix_ref: examples/race-language-model/src/cache.rs
-    regression_test: nonfinite_append_keeps_committed_prefix_and_stamp
+    regression_test: verified_cache_preserves_failure_retry_reset_and_sibling_lifecycle
     verification:
       - {ref: evidence/RACEE03/RACEE03-Q1-b30dffc1614f.yaml, result: Failed}
       - {ref: evidence/RACEE03/RACEE03-Q1-67e881357be5.yaml, result: Passed}
@@ -783,3 +783,4 @@ defects:
     refs:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEE03, rel: affects}
       - {file: WORK_LOG.yaml, id: RACEW023, rel: related}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEE06, rel: related}
