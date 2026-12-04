@@ -9,6 +9,8 @@ entry_template:
   requirement_id: null
   owner: null
   base_revision: null
+  worktree: null # Optional {path: .worktrees/RACEA02, branch: dev/race-RACEA02}.
+  integration: null # For worktree closure, see worktrees.md.
   brief:
     goal: null
     context: null

@@ -21,7 +21,7 @@ Deliver a Burn decoder-only model that trains with PaperRatio on Flex CPU, expor
 | H. Native inference and backend coverage | Port prefill and decode, validate execution capabilities, and measure the target device. | RACEH01–RACEH04 | After cache correctness and a qualifying native backend. Require cache and logit parity before making speed or capacity claims. |
 | I. Quality and release scope | Compare matched model quality, measure performance crossover, decide on features, and document supported configurations. | RACEI01–RACEI04 | Begin quality evaluation after runnable training and reproducible artifacts. Cite serving and kernel results only for configurations that passed those gates. |
 
-Phase summaries show delivery order. Use each requirement's dependencies in the tracker to choose work that is ready.
+Phase summaries show delivery order. Use each requirement's dependencies in the tracker to choose work that is ready. Use the [worktree dispatch procedure](worktrees.md) for parallel cards with verified dependencies and disjoint file scopes.
 
 ## Phase A
 

@@ -24,8 +24,10 @@ The tracker, defect log, decision ledger, state trail and work log are the canon
 - Start or resume with `python3 -B docs/race/workflow.py status`. Use
   `python3 -B docs/race/workflow.py show <ID>` for the requirement, its design links, prerequisites
   and incoming references. Use `brief <ID>` for the focused handoff and source line ranges. Use `list requirements --phase A --status Planned` to narrow the queue.
-  Work from the existing checkout unless the user requests isolation in a worktree.
-- Work on one ready requirement at a time by default. Record the brief in
+  Use [worktree dispatch](docs/race/worktrees.md) for independent ready cards with disjoint scopes.
+  Keep canonical YAML records and check receipts in the main checkout. Use at most four subagents concurrently.
+- Work on one ready requirement at a time by default. For parallel work, register each card's checkout
+  and branch in the main work log before dispatch. Record the brief in
   `docs/race/WORK_LOG.yaml` with goal, revision/context, inputs, scope, acceptance, constraints
   and requested handoff. Verify prerequisites and review only the linked design and affected code
   needed for that requirement. Update the tracker and state trail together when status changes.

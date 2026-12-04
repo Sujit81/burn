@@ -32,26 +32,61 @@ def read_yaml(path):
     return yaml.load(path.read_text(), Loader=UniqueKeysLoader)
 
 
-def git(*args):
-    return subprocess.check_output(["git", *args], cwd=ROOT)
+PROTECTED_WORKTREE_PATHS = {
+    Path("AGENTS.md"),
+    *(Path("docs/race") / name for name in DOCUMENTS),
+    Path("docs/race/workflow.py"),
+    Path("docs/race/validate_project.py"),
+    Path("docs/race/evidence"),
+    Path("docs/race/tasks.md"),
+}
 
 
-def candidate():
-    revision = git("rev-parse", "HEAD").decode().strip()
-    diff = git("diff", "--no-ext-diff", "--binary", "HEAD", "--", ".",
-               ":(exclude)docs/race", ":(exclude)AGENTS.md")
+def git(*args, checkout=None):
+    return subprocess.check_output(["git", *args], cwd=checkout or ROOT)
+
+
+def git_text(*args, checkout=None):
+    return git(*args, checkout=checkout).decode().strip()
+
+
+def candidate(checkout=None):
+    root = checkout or ROOT
+    revision = git_text("rev-parse", "HEAD", checkout=root)
+    exclude = (":(exclude)docs/race", ":(exclude)AGENTS.md") if checkout is None else ()
+    diff = git("diff", "--no-ext-diff", "--binary", "HEAD", "--", ".", *exclude, checkout=root)
     digest = sha256(revision.encode() + b"\0" + diff)
-    paths = git("ls-files", "--others", "--exclude-standard", "-z").decode().split("\0")
-    for name in sorted(name for name in paths if name and name != "AGENTS.md"
-                       and not name.startswith("docs/race/")):
-        path = ROOT / name
+    if checkout is not None:
+        branch = git_text("branch", "--show-current", checkout=root)
+        digest.update(b"\0" + str(root.relative_to(ROOT)).encode() + b"\0" + branch.encode())
+    paths = git("ls-files", "--others", "--exclude-standard", "-z", checkout=root).decode().split("\0")
+    for name in sorted(name for name in paths if name and (
+        checkout is not None or (name != "AGENTS.md" and not name.startswith("docs/race/"))
+    )):
+        path = root / name
         digest.update(b"\0" + name.encode() + b"\0")
         if path.is_symlink():
             digest.update(str(path.readlink()).encode())
         elif path.is_file():
             with path.open("rb") as stream:
                 digest.update(file_digest(stream, "sha256").digest())
-    return {"revision": revision, "fingerprint": digest.hexdigest()}
+    result = {"revision": revision, "fingerprint": digest.hexdigest()}
+    if checkout is not None:
+        result["worktree"] = str(root.relative_to(ROOT))
+        result["branch"] = branch
+    return result
+
+
+def scope_paths(card):
+    scopes = [Path(value) for value in card["brief"]["scope"]]
+    require(scopes and all(path.parts and not path.is_absolute() and ".." not in path.parts
+                           and not any(token in str(path) for token in "*?[")
+                           for path in scopes), f"{card['id']}: worktree scope needs concrete checkout-relative paths")
+    return scopes
+
+
+def overlaps(left, right):
+    return left.is_relative_to(right) or right.is_relative_to(left)
 
 
 class Project:
@@ -113,6 +148,7 @@ class Project:
             "active": [r["id"] for r in self.requirements.values() if r["status"] == "In progress"],
             "ready": [r["id"] for r in self.requirements.values()
                       if r["status"] == "Planned" and self.ready(r["id"])],
+            "worktrees": self.worktrees(),
             "open_defects": defects,
             "pending_decisions": [r["id"] for r in self.collections["decisions"]
                                   if r["status"] == "Proposed"],
@@ -164,6 +200,74 @@ class Project:
             "related_work": result["referenced_by"],
         }
 
+    def worktree_binding(self, card):
+        tree = card.get("worktree")
+        if tree is None:
+            return None
+        identifier = card["requirement_id"]
+        require(re.fullmatch(r"RACE[A-I]\d{2,}", identifier), "Invalid worktree requirement ID")
+        path = Path(".worktrees") / identifier
+        require(tree.get("path") == str(path) and tree.get("branch") == f"dev/race-{identifier}",
+                f"{identifier}: worktree must use {path} and dev/race-{identifier}")
+        require(not any(overlaps(scope, protected) for scope in scope_paths(card)
+                        for protected in PROTECTED_WORKTREE_PATHS),
+                f"{identifier}: scope overlaps canonical workflow files")
+        return tree
+
+    def check_worktree_assignments(self):
+        active = []
+        for identifier, card in self.cards.items():
+            tree = self.worktree_binding(card)
+            status = self.requirements[identifier]["status"]
+            if status in {"In progress", "Implemented", "Blocked"}:
+                for other in active:
+                    if tree is not None or other.get("worktree"):
+                        require(not any(overlaps(left, right) for left in scope_paths(card)
+                                        for right in scope_paths(other)),
+                                f"{identifier}: scope overlaps {other['requirement_id']}")
+                active.append(card)
+
+    def checkout_for(self, card):
+        tree = self.worktree_binding(card)
+        if tree is None:
+            return None
+        root = (ROOT / tree["path"]).resolve()
+        require(root == ROOT / tree["path"] and root.is_dir(), f"{card['id']}: worktree missing or aliased")
+        require(Path(git_text("rev-parse", "--show-toplevel", checkout=root)).resolve() == root,
+                f"{card['id']}: path is not a worktree root")
+        common = ["rev-parse", "--path-format=absolute", "--git-common-dir"]
+        require(git_text(*common, checkout=root) == git_text(*common), f"{card['id']}: foreign repository")
+        require(git_text("branch", "--show-current", checkout=root) == tree["branch"],
+                f"{card['id']}: worktree branch mismatch")
+        git("merge-base", "--is-ancestor", card["base_revision"], "HEAD", checkout=root)
+        changed = git("diff", "--name-only", "--no-renames", "-z", card["base_revision"], "--",
+                      checkout=root) + git("ls-files", "--others", "--exclude-standard", "-z",
+                                            checkout=root)
+        scopes = scope_paths(card)
+        for name in changed.decode().split("\0"):
+            if name:
+                require(any(Path(name).is_relative_to(scope) for scope in scopes),
+                        f"{card['id']}: out-of-scope worktree change {name}")
+        return root
+
+    def worktrees(self):
+        rows = []
+        for identifier, card in self.cards.items():
+            if (tree := self.worktree_binding(card)) is None:
+                continue
+            status = self.requirements[identifier]["status"]
+            row = {"requirement_id": identifier, "card_id": card["id"], "owner": card["owner"],
+                   "status": status, "base_revision": card["base_revision"], **tree}
+            if status not in {"Verified", "Deferred"}:
+                try:
+                    root = self.checkout_for(card)
+                    row.update(candidate(root))
+                    row["dirty"] = bool(git("status", "--porcelain", checkout=root))
+                except (OSError, ValueError, subprocess.CalledProcessError) as error:
+                    row["checkout_error"] = str(error)
+            rows.append(row)
+        return rows
+
     def check_facts(self):
         with (ROOT / "Cargo.toml").open("rb") as stream:
             workspace = tomllib.load(stream)["workspace"]
@@ -190,6 +294,11 @@ class Project:
         require(receipt["requirement_id"] == identifier and receipt["stage"] == attempt["stage"],
                 f"{identifier}: receipt names a different requirement or stage")
         require(receipt["schema_version"] == 1 and receipt["argv"], f"{identifier}: malformed receipt")
+        card = self.cards.get(identifier, {})
+        if tree := card.get("worktree"):
+            recorded = receipt["candidate"]
+            require(recorded.get("worktree") == tree["path"] and recorded.get("branch") == tree["branch"],
+                    f"{identifier}: receipt comes from a different checkout")
         expected = "Passed" if receipt["exit_code"] == 0 else "Failed"
         require(receipt["result"] == expected == attempt["result"],
                 f"{identifier}: receipt result disagrees with exit code or attempt")
@@ -271,11 +380,19 @@ class Project:
             self.check_unfiled_failures(identifier, card)
             if self.requirements[identifier]["status"] == "Verified":
                 require("CL" in completed, f"{identifier}: Verified requires a closed cycle")
+            if "CL" in completed and card.get("worktree"):
+                integration = card.get("integration") or {}
+                require(all(re.fullmatch(r"[0-9a-f]{40}", integration.get(key) or "")
+                            for key in ("candidate_revision", "revision")) and
+                        all(integration.get(key) for key in ("command", "evidence")) and
+                        integration.get("result") == "Passed",
+                        f"{identifier}: worktree closure requires recorded integration evidence")
             if self.requirements[identifier]["status"] == "Implemented":
                 require("IM" in completed, f"{identifier}: Implemented requires IM evidence")
         for identifier, row in self.requirements.items():
             if row["status"] in {"In progress", "Implemented", "Verified"}:
                 require(identifier in self.cards, f"{identifier}: active work requires a work card")
+        self.check_worktree_assignments()
         return dict(status="Passed", requirements=counts[0], defects=counts[1],
                     decisions=counts[2], events=counts[3], cards=len(self.cards))
 
@@ -306,22 +423,41 @@ class Project:
         required = [stage["id"] for stage in self.policy["stages"] if stage["id"] != "CL"]
         missing = set(required) - completed.keys()
         require(not missing, f"{identifier}: missing stages {', '.join(sorted(missing))}")
-        revision = candidate()
+        root = self.checkout_for(card)
+        revision = candidate(root)
         self.check_evidence(identifier, completed, revision["fingerprint"])
+        if root is not None:
+            require(not git("status", "--porcelain", checkout=root),
+                    f"{identifier}: commit the feature candidate before integration")
+            integration = card.get("integration")
+            if integration:
+                require(integration["candidate_revision"] == revision["revision"],
+                        f"{identifier}: integrated candidate differs from verified worktree HEAD")
+                require(integration["revision"] == git_text("rev-parse", "HEAD"),
+                        f"{identifier}: integration evidence does not match the main checkout HEAD")
+                git("merge-base", "--is-ancestor", integration["candidate_revision"], integration["revision"])
+                scope = [str(path) for path in scope_paths(card)]
+                require(not git("diff", "--name-only", integration["candidate_revision"], "HEAD", "--", *scope),
+                        f"{identifier}: integrated files differ from reviewed candidate")
+                require(not git("status", "--porcelain", "--", *scope),
+                        f"{identifier}: integrated files have uncommitted changes")
         blockers = [row["id"] for row in self.collections["defects"]
                     if row["severity"] in {"Critical", "High"} and row["status"] not in {"Verified", "Closed"}
                     and any(edge["rel"] == "affects" and edge["id"] == identifier for edge in row["refs"])]
         require(not blockers, f"{identifier}: blocking defects {', '.join(blockers)}")
-        return {"status": "Passed", "requirement_id": identifier, "candidate": revision}
+        result = {"status": "Passed", "requirement_id": identifier, "candidate": revision}
+        if root is not None:
+            result["closure_ready"] = bool(card.get("integration"))
+        return result
 
     def check_unfiled_failures(self, identifier, card):
         recorded = {
-            (ROOT / attempt["receipt"]).resolve()
+            Path(attempt["receipt"]).name
             for cycle in card["cycles"] for attempt in cycle["attempts"]
             if attempt.get("receipt")
         }
         for path in self.log_dir().glob(f"{identifier}-*.yaml"):
-            if path.resolve() not in recorded:
+            if path.name not in recorded:
                 require(read_yaml(path)["result"] != "Failed",
                         f"{identifier}: file the failure from {path.name} before advancing")
 
@@ -337,13 +473,17 @@ class Project:
         completed = self.check_cycle(card, cycle)
         expected = next((row["id"] for row in self.policy["stages"] if row["id"] not in completed), None)
         require(stage == expected, f"{identifier}: expected {expected}, got {stage}")
-        require(working_dir.is_dir() and working_dir.is_relative_to(ROOT), "Run directory must be in checkout")
+        root = self.checkout_for(card)
+        checkout = root or ROOT
+        working_dir = (checkout / working_dir).resolve()
+        require(working_dir.is_dir() and working_dir.is_relative_to(checkout),
+                "Run directory must be in the card checkout")
         log_dir = self.log_dir()
         require(log_dir.is_relative_to(ROOT / "target"), "Receipts must be under the ignored target directory")
         log_dir.mkdir(parents=True, exist_ok=True)
         stem = f"{identifier}-{stage}-{uuid4().hex[:12]}"
         log, output = log_dir / (stem + ".log"), log_dir / (stem + ".yaml")
-        before = candidate()
+        before = candidate(root)
         started = datetime.now(timezone.utc)
         print(f"RACE run log: {log.relative_to(ROOT)}", file=sys.stderr)
         with log.open("xb") as stream:
@@ -362,7 +502,7 @@ class Project:
         receipt = dict(schema_version=1, requirement_id=identifier, stage=stage, argv=argv,
                        cwd=str(working_dir.relative_to(ROOT)), started=started.isoformat(),
                        duration_seconds=round((datetime.now(timezone.utc) - started).total_seconds(), 3),
-                       candidate=before, changed_during_run=candidate() != before,
+                       candidate=before, changed_during_run=candidate(root) != before,
                        exit_code=code, result="Passed" if code == 0 else "Failed",
                        log=str(log.relative_to(ROOT)), log_sha256=log_hash)
         partial = output.with_suffix(".tmp")
@@ -376,8 +516,9 @@ class Project:
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="action", required=True)
-    for action in ("status", "check", "fingerprint"):
+    for action in ("status", "check", "worktrees"):
         commands.add_parser(action)
+    commands.add_parser("fingerprint").add_argument("id", nargs="?")
     for action in ("show", "brief", "gate"):
         commands.add_parser(action).add_argument("id")
     listing = commands.add_parser("list")
@@ -400,7 +541,9 @@ def main():
         case "check":
             result = project.check()
         case "fingerprint":
-            result = candidate()
+            result = candidate(project.checkout_for(project.cards[args.id]) if args.id else None)
+        case "worktrees":
+            result = project.worktrees()
         case "show":
             result = project.show(args.id)
         case "brief":
@@ -418,7 +561,7 @@ def main():
         case "run":
             argv = args.argv[1:] if args.argv[:1] == ["--"] else args.argv
             result, result_code = project.run(args.id, args.stage, argv, args.timeout,
-                                              (ROOT / args.cwd).resolve())
+                                              Path(args.cwd))
     print(yaml.safe_dump(result, sort_keys=False, allow_unicode=True), end="")
     return result_code if result_code >= 0 else 128 - result_code
 

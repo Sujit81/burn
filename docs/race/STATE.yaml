@@ -27,7 +27,7 @@ current:
   status: Active
   refs:
     - file: STATE.yaml
-      id: RACEST006
+      id: RACEST007
       rel: head
     - file: IMPLEMENTATION_TRACKER.yaml
       id: RACEA02
@@ -104,3 +104,14 @@ trail:
       - {file: WORK_LOG.yaml, id: RACEW001, rel: records}
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEA01, rel: records}
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEA02, rel: related}
+  - id: RACEST007
+    date: '2026-12-04'
+    status: Active
+    summary: Added canonical worktree assignments and per-checkout verification for independently ready cards. Validated with two isolated Git worktrees. RACEA02 remains next.
+    changes: []
+    sources:
+      - worktrees.md
+    refs:
+      - {file: STATE.yaml, id: RACEST006, rel: related}
+      - {file: WORKFLOW.yaml, id: RACEWORKFLOW, rel: related}
+      - {file: WORK_LOG.yaml, id: RACEWORKLOG, rel: related}

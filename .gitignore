@@ -32,3 +32,5 @@ examples/**/Cargo.lock
 *profiler.json
 # linker maps
 *.map
+
+/.worktrees/

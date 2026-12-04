@@ -8,6 +8,7 @@ refs:
 sources:
   - tasks.md
   - race_feasabilty.md#12-delivery-sequence-evidence-and-gono-go-points
+  - worktrees.md
 goals:
   scope: Causal decoder-only RACE, starting with a Flex FP32 reference through cached generation.
   primary_mode: PaperRatio
