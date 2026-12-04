@@ -1,11 +1,14 @@
 use burn::config::{Config, config_to_json};
 use burn_pack::{AtomicFile, Error as PackError};
 use clap::{Parser, Subcommand};
+#[cfg(feature = "autodiff")]
+use race_language_model::checkpoint::EpochOptions;
 use race_language_model::config::RunConfig;
 use race_language_model::data::{DEFAULT_SEED, DEFAULT_WINDOW, PrepareOptions, prepare_data};
 #[cfg(feature = "autodiff")]
 use race_language_model::training::{
-    PreparedSmokeOptions, PreparedStepOptions, train_prepared_smoke, train_prepared_step,
+    PreparedSmokeOptions, PreparedStepOptions, resume_prepared_epochs, train_prepared_epochs,
+    train_prepared_smoke, train_prepared_step,
 };
 use std::{error::Error, fs, io::Write, path::PathBuf, process::ExitCode};
 
@@ -67,13 +70,50 @@ enum Command {
         /// Maximum number of windows per held-out batch.
         #[arg(long, default_value_t = 4)]
         eval_batch_size: usize,
-        /// Maximum number of microbatches in one optimizer update.
-        #[arg(long, default_value_t = 1)]
-        accumulation_steps: usize,
-        /// Number of committed updates in linear warmup.
-        #[arg(long, default_value_t = 0)]
-        warmup_updates: usize,
+        #[command(flatten)]
+        schedule: ScheduleArgs,
     },
+    /// Train for complete epochs and publish a new training checkpoint.
+    #[cfg(feature = "autodiff")]
+    TrainEpochs {
+        #[command(flatten)]
+        training: TrainingArgs,
+        #[command(flatten)]
+        schedule: ScheduleArgs,
+        /// Number of complete epochs to train.
+        #[arg(long)]
+        epochs: usize,
+        /// New directory for the completed checkpoint.
+        #[arg(long, value_name = "DIR")]
+        save: PathBuf,
+    },
+    /// Continue from a completed checkpoint using its saved training settings.
+    #[cfg(feature = "autodiff")]
+    Resume {
+        /// Directory containing a complete epoch checkpoint.
+        #[arg(long, value_name = "DIR")]
+        checkpoint: PathBuf,
+        /// Prepared dataset manifest matching the checkpoint.
+        #[arg(long, value_name = "MANIFEST")]
+        data: PathBuf,
+        /// Number of additional complete epochs to train.
+        #[arg(long)]
+        epochs: usize,
+        /// New directory for the advanced checkpoint, if requested.
+        #[arg(long, value_name = "DIR")]
+        save: Option<PathBuf>,
+    },
+}
+
+#[cfg(feature = "autodiff")]
+#[derive(clap::Args)]
+struct ScheduleArgs {
+    /// Maximum number of microbatches in one optimizer update.
+    #[arg(long, default_value_t = 1)]
+    accumulation_steps: usize,
+    /// Number of committed updates in linear warmup.
+    #[arg(long, default_value_t = 0)]
+    warmup_updates: usize,
 }
 
 #[cfg(feature = "autodiff")]
@@ -85,7 +125,7 @@ struct TrainingArgs {
     /// Runtime JSON config. Omit to use the smoke configuration.
     #[arg(long, value_name = "JSON")]
     config: Option<PathBuf>,
-    /// Maximum train windows per microbatch. Defaults to 1 for train-step and 4 for train-smoke.
+    /// Maximum train windows per microbatch. Defaults to 1 for train-step and 4 otherwise.
     #[arg(long)]
     batch_size: Option<usize>,
     /// Base learning rate for each update after any warmup.
@@ -196,18 +236,43 @@ fn run(args: Args) -> Result<String, Box<dyn Error>> {
             training,
             updates,
             eval_batch_size,
-            accumulation_steps,
-            warmup_updates,
+            schedule,
         }) => {
             let (config, data, step) = training.resolve(4)?;
             let options = PreparedSmokeOptions {
                 step,
                 updates,
                 eval_batch_size,
-                accumulation_steps,
-                warmup_updates,
+                accumulation_steps: schedule.accumulation_steps,
+                warmup_updates: schedule.warmup_updates,
             };
             let report = train_prepared_smoke(&config, &data, options)?;
+            Ok(serde_json::to_string(&report)?)
+        }
+        #[cfg(feature = "autodiff")]
+        Some(Command::TrainEpochs {
+            training,
+            schedule,
+            epochs,
+            save,
+        }) => {
+            let (config, data, step) = training.resolve(4)?;
+            let options = EpochOptions {
+                step,
+                accumulation_steps: schedule.accumulation_steps,
+                warmup_updates: schedule.warmup_updates,
+            };
+            let report = train_prepared_epochs(&config, &data, epochs, &save, options)?;
+            Ok(serde_json::to_string(&report)?)
+        }
+        #[cfg(feature = "autodiff")]
+        Some(Command::Resume {
+            checkpoint,
+            data,
+            epochs,
+            save,
+        }) => {
+            let report = resume_prepared_epochs(&checkpoint, &data, epochs, save.as_deref())?;
             Ok(serde_json::to_string(&report)?)
         }
         None => {

@@ -379,3 +379,20 @@ decisions:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACED02, rel: related}
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACED03, rel: related}
       - {file: WORK_LOG.yaml, id: RACEW017, rel: related}
+  - id: RACEDEC021
+    status: Accepted
+    level: Routine
+    title: Resume from completed epochs with native optimizer state
+    decision: Publish a checkpoint at an epoch boundary with no pending gradient group. Bind the model, AdamW record and progress to one verified dataset and restore the next order by replaying seeded epoch permutations.
+    rationale: The active warmup depends only on committed updates, and the pinned data RNG stream can be recreated from its seed and the completed epoch count. Native records preserve the parameter IDs needed to match AdamW moments.
+    alternatives:
+      - Write a checkpoint after an arbitrary microbatch and serialize pending gradients and cursor state.
+      - Reinitialize AdamW when loading the model.
+    consequences: Resume verifies the expected epoch totals, the committed warmup index and the exact optimizer state for the restored parameters. Replay work grows with the completed epoch count. The initial format omits partial epochs.
+    sources:
+      - race_feasabilty.md#9-artifact-conversion-and-resume-procedure
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACED02, rel: governs}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEC07, rel: related}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACED03, rel: related}
+      - {file: WORK_LOG.yaml, id: RACEW018, rel: related}

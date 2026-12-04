@@ -1,0 +1,27 @@
+schema_version: 1
+requirement_id: RACED02
+stage: I1
+argv:
+- bash
+- -euc
+- cargo +stable build --release --offline --locked -p race-language-model --features
+  flex,autodiff && python3 -B race/scripts/race-c05-train-smoke.py && python3 -B race/scripts/race-c06-matched-smoke.py
+  && python3 -B race/scripts/race-c07-accumulation-smoke.py && python3 -B race/scripts/race-d02-resume-smoke.py
+  && cargo +stable test --release --offline --locked -p race-language-model --features
+  flex --lib -- --test-threads=4
+cwd: .
+started: '2026-12-04T16:53:56.673136+00:00'
+duration_seconds: 25.177
+candidate:
+  revision: 8ab7c7f4941f4c2166afd3ac3e02da46a19a9c5f
+  fingerprint: bf6eadbcac822e66b1bb66c31926e28510660f73e651b6ed5c56a8e41fefcca4
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACED02/RACED02-I1-96a9c35e660d.log
+log_sha256: 3c6beead19b45794366faaaadffbc26fb8820f184701992af360ab3d29f7f403

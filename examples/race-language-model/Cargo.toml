@@ -22,7 +22,7 @@ burn = { workspace = true, features = ["std"] }
 burn-pack = { workspace = true, features = ["std"], optional = true }
 clap = { workspace = true, optional = true }
 rand = { workspace = true, optional = true }
-serde_json = { workspace = true, features = ["std"], optional = true }
+serde_json = { workspace = true, features = ["std", "float_roundtrip"], optional = true }
 sha2 = { version = "0.10.9", optional = true }
 
 [dev-dependencies]

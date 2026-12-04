@@ -669,3 +669,30 @@ defects:
     refs:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEC07, rel: affects}
       - {file: WORK_LOG.yaml, id: RACEW016, rel: related}
+  - id: RACEDEF028
+    summary: Resume rejects the default AdamW settings from its own published checkpoint.
+    status: Verified
+    severity: High
+    owner: coder
+    reported_on: '2026-12-04'
+    affected_revision: 8ab7c7f4941f4c2166afd3ac3e02da46a19a9c5f
+    environment:
+      backend: Flex with autodiff
+      mode: Release checkpoint CLI
+    steps_to_reproduce:
+      - Prepare the offline split and run train-epochs for one epoch with the default AdamW optimizer and a new save directory.
+      - Run resume against that directory and the same prepared data.
+    expected: Resume accepts the unchanged, complete checkpoint and restores the optimizer.
+    observed: The release CLI exits with checkpoint requires the version-one default AdamW settings before applying a resumed update.
+    diagnosis: The default JSON float parser can round a serialized optimizer value differently from the in-memory value, causing the strict config comparison to reject it.
+    fix_ref: examples/race-language-model/src/checkpoint.rs
+    regression_test: learned_checkpoint_resume_matches_uninterrupted_update_and_state
+    verification:
+      - ref: evidence/RACED02/RACED02-U1-569f3de6c07f.yaml
+        result: Passed
+      - ref: evidence/RACED02/RACED02-I1-96a9c35e660d.yaml
+        result: Passed
+    resolution: Canonicalize the typed AdamW defaults through checkpoint JSON and enable correctly rounded float parsing to preserve settings and the resumed learning rate.
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACED02, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW018, rel: related}

@@ -1937,3 +1937,127 @@ cards:
             date: '2026-12-04'
             summary: Closed after independent review and acceptance checks.
             fingerprint: bff03a6563e4aecbe7fcaa89bb3de05847018a377859ef12103de51bb88d9a20
+  - id: RACEW018
+    requirement_id: RACED02
+    owner: main
+    base_revision: 8ab7c7f4941f4c2166afd3ac3e02da46a19a9c5f
+    brief:
+      goal: Persist and validate a completed training epoch so the next ordered window group, learning rate and AdamW update
+        match the uninterrupted Flex run.
+      context: dev/01_race at 8ab7c7f49. Brief refreshed from current sources.
+      inputs:
+        - docs/race/race_feasabilty.md#9-artifact-conversion-and-resume-procedure
+        - examples/race-language-model/src/artifact.rs
+        - examples/race-language-model/src/training.rs
+        - examples/race-language-model/src/data.rs
+        - examples/race-language-model/src/main.rs
+        - crates/burn-optim/src/optim/module/record/mod.rs
+        - crates/burn-optim/src/optim/module/module_optimizer.rs
+        - crates/burn-core/src/module/param/base.rs
+      scope:
+        - examples/race-language-model/src/checkpoint.rs
+        - examples/race-language-model/Cargo.toml
+        - examples/race-language-model/src/artifact.rs
+        - examples/race-language-model/src/training.rs
+        - examples/race-language-model/src/data.rs
+        - examples/race-language-model/src/main.rs
+        - examples/race-language-model/src/lib.rs
+        - race/scripts/race-d02-resume-smoke.py
+      acceptance: Prove resumed and uninterrupted runs agree on the first next window group, applied LR, actual tokens,
+        optimizer state and next model update, including learned theta and frozen planes. Bind checkpoint progress, scheduler
+        policy, datasets, model and optimizer bytes. Reject missing or corrupt files, partial epochs, stale dataset or optimizer
+        mismatches.
+      constraints: Save only after a completed epoch with no pending accumulation. Rebuild the pinned seeded order to the
+        next epoch and derive warmup from committed updates. Reuse native Burn records and D01 validated artifact routines,
+        preserve completed output, and keep release-only commands with four effective workers.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACED02
+        rel: related
+      - file: STATE.yaml
+        id: RACEST058
+        rel: related
+      - {file: DECISIONS.yaml, id: RACEDEC021, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF028, rel: related}
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-04'
+            summary: Implemented strict completed-epoch checkpoints and native optimizer validation. Fixed the preflight AdamW JSON
+              round-trip rejection. The release CLI reproduced four uninterrupted updates in the resumed workload.
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Scoped formatting, strict release Clippy with and without autodiff, no-default-features compile and whitespace.
+            receipt: docs/race/evidence/RACED02/RACED02-Q1-52b21b6d6f49.yaml
+      - number: 2
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Run the same-lineage regression through actual held-out validation logits and compare native optimizer scalar/path
+              metadata as well as tensor values.
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Scoped formatting, strict release Clippy with and without autodiff, no-default-features compile and whitespace.
+            receipt: docs/race/evidence/RACED02/RACED02-Q1-79d24e49fadb.yaml
+          - stage: U1
+            result: Passed
+            actor: runner
+            date: '2026-12-04'
+            summary: 66 Flex and autodiff tests passed. Same-lineage resume matched model bits, native optimizer metadata and moments,
+              held-out logits and the exact next update. Invalid native optimizer states were rejected.
+            receipt: docs/race/evidence/RACED02/RACED02-U1-569f3de6c07f.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Locked release checkpoint CLI, uninterrupted and resumed reports, incomplete/corrupt/stale-data rejection,
+              prior training CLIs and plain Flex tests.
+            receipt: docs/race/evidence/RACED02/RACED02-I1-96a9c35e660d.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-04'
+            summary: Independent review approved the exact candidate and replayed release resume plus rejects for a coherently rehashed
+              partial epoch and attempted overwrite.
+            fingerprint: bf6eadbcac822e66b1bb66c31926e28510660f73e651b6ed5c56a8e41fefcca4
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: RV2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Closed after independent review and acceptance checks.
+            fingerprint: bf6eadbcac822e66b1bb66c31926e28510660f73e651b6ed5c56a8e41fefcca4

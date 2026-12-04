@@ -1,0 +1,27 @@
+schema_version: 1
+requirement_id: RACED02
+stage: Q1
+argv:
+- bash
+- -euc
+- cargo +stable fmt --check -p race-language-model && cargo +stable clippy --release
+  --offline --locked -p race-language-model --features flex,autodiff --all-targets
+  -- -D warnings && cargo +stable clippy --release --offline --locked -p race-language-model
+  --features flex --all-targets -- -D warnings && cargo +stable check --release --offline
+  --locked -p race-language-model --no-default-features && git diff --check
+cwd: .
+started: '2026-12-04T16:52:20.648512+00:00'
+duration_seconds: 24.562
+candidate:
+  revision: 8ab7c7f4941f4c2166afd3ac3e02da46a19a9c5f
+  fingerprint: 43a85afbcc8ecd58a49d43cc91ab716a2d776edd3462a8542fde6f698dd90c77
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACED02/RACED02-Q1-52b21b6d6f49.log
+log_sha256: bdd589732104140347ae670277afc30944c09f56260c1222751b2064d1d64bb5

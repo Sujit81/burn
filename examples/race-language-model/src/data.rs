@@ -503,6 +503,13 @@ pub fn load_prepared_split(
     manifest_path: &Path,
     split: DatasetSplit,
 ) -> Result<PreparedSplit, Box<dyn Error>> {
+    Ok(load_prepared_split_with_tokenizer(manifest_path, split)?.0)
+}
+
+pub(crate) fn load_prepared_split_with_tokenizer(
+    manifest_path: &Path,
+    split: DatasetSplit,
+) -> Result<(PreparedSplit, Vec<u8>), Box<dyn Error>> {
     if manifest_path.file_name().and_then(|name| name.to_str()) != Some(MANIFEST_FILE) {
         return Err("expected a prepared dataset manifest.json path".into());
     }
@@ -524,14 +531,17 @@ pub fn load_prepared_split(
     let shard = &manifest.splits[split as usize];
     let shard_bytes = read_artifact(manifest_path, &shard.artifact)?;
     let windows = read_windows(&shard_bytes, shard, max_tokens, &tokenizer)?;
-    Ok(PreparedSplit {
-        manifest_sha256,
-        tokenizer_sha256: manifest.tokenizer.artifact.sha256,
-        vocab_size: tokenizer.ids.len(),
-        special_ids: tokenizer.special_ids,
-        max_targets: manifest.window.max_targets,
-        windows,
-    })
+    Ok((
+        PreparedSplit {
+            manifest_sha256,
+            tokenizer_sha256: manifest.tokenizer.artifact.sha256,
+            vocab_size: tokenizer.ids.len(),
+            special_ids: tokenizer.special_ids,
+            max_targets: manifest.window.max_targets,
+            windows,
+        },
+        tokenizer_bytes,
+    ))
 }
 
 fn read_prepared_file(path: &Path) -> Result<Vec<u8>, Box<dyn Error>> {

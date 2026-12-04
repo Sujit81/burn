@@ -136,7 +136,7 @@ mod step {
     use burn::{
         module::{Module, ModuleVisitor, Param},
         optim::{AdamWConfig, GradientsAccumulator, GradientsParams, ModuleOptimizer},
-        serde::Serialize,
+        serde::{Deserialize, Serialize},
         tensor::Device,
     };
     use rand::{SeedableRng, rngs::StdRng, seq::SliceRandom};
@@ -144,8 +144,15 @@ mod step {
 
     use crate::{
         batch::{InputMode, TokenBatcher},
+        checkpoint::{
+            EpochOptions, EpochProgress, VERSION, default_optimizer_config, load_checkpoint,
+            save_checkpoint,
+        },
         config::RunConfig,
-        data::{DatasetSplit, PreparedSplit, PreparedWindow, load_prepared_split},
+        data::{
+            DatasetSplit, PreparedSplit, PreparedWindow, load_prepared_split,
+            load_prepared_split_with_tokenizer,
+        },
         evaluation::{EvaluationMetrics, evaluate_split},
         model::Decoder,
     };
@@ -366,8 +373,8 @@ mod step {
     }
 
     /// Workload selection and update settings for the first prepared-data step.
-    #[derive(Clone, Copy, Serialize)]
-    #[serde(crate = "burn::serde")]
+    #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+    #[serde(crate = "burn::serde", deny_unknown_fields)]
     pub struct PreparedStepOptions {
         pub batch_size: usize,
         pub learning_rate: f64,
@@ -407,7 +414,7 @@ mod step {
         data: &Path,
         options: PreparedStepOptions,
     ) -> Result<PreparedStepReport, Box<dyn Error>> {
-        let (split, batcher) = load_training(config, data)?;
+        let (split, batcher, _) = load_training(config, data)?;
         if options.batch_size == 0 || options.batch_size > split.windows.len() {
             return Err(format!(
                 "batch size {} must be in 1..={} for the verified train split",
@@ -531,76 +538,30 @@ mod step {
             1,
             options.warmup_updates,
         ))?;
-        let (train, batcher) = load_training(config, data)?;
+        let (train, batcher, _) = load_training(config, data)?;
         let validation = load_prepared_split(data, DatasetSplit::Validation)?;
         check_validation_identity(&train, &validation)?;
-        let mut steps = Vec::new();
-        steps
-            .try_reserve_exact(options.updates)
-            .map_err(|error| format!("cannot reserve the optimizer step report: {error}"))?;
-
         let mut model = init_decoder(config, step_options)?;
         let optimizer_config = AdamWConfig::new();
         let mut optimizer = optimizer_config.init();
         let initial_validation =
             evaluate_split(&model, &validation, &batcher, options.eval_batch_size)?;
-        let mut order = TrainingOrder::new(
-            train.windows.len(),
-            step_options.batch_size,
-            step_options.data_seed,
-        );
-        let mut trained_input_count = 0usize;
-        let mut trained_supervised_count = 0usize;
-        let mut trained_microbatches = 0usize;
-        for step in 1..=options.updates {
-            let (epoch, indices) = order.next_group(options.accumulation_steps);
-            let windows = select_windows(&train, indices);
-            let chunks = windows.chunks(step_options.batch_size);
-            let device = model.device();
-            let batches = chunks
-                .clone()
-                .map(|rows| batcher.collate(rows, &device))
-                .collect::<Result<Vec<_>, _>>()?;
-            let input_count = batches.iter().try_fold(0usize, |count, batch| {
-                count
-                    .checked_add(batch.input_count)
-                    .ok_or("group input count overflow")
-            })?;
-            let applied_learning_rate =
-                warmup_lr(step_options.learning_rate, step, options.warmup_updates);
-            let GroupMetrics {
-                metrics,
-                microbatches,
-            } = train_group(&mut model, &mut optimizer, &batches, applied_learning_rate)?;
-            let microbatch_count = microbatches.len();
-            trained_microbatches = trained_microbatches
-                .checked_add(microbatch_count)
-                .ok_or("training microbatch count overflow")?;
-            trained_input_count = trained_input_count
-                .checked_add(input_count)
-                .ok_or("training input count overflow")?;
-            trained_supervised_count = trained_supervised_count
-                .checked_add(metrics.supervised_count)
-                .ok_or("training supervised count overflow")?;
-            steps.push(SmokeStep {
-                step,
-                epoch,
-                selected_windows: windows.iter().copied().map(window_identity).collect(),
-                input_count,
-                applied_learning_rate,
-                microbatch_count,
-                microbatches: chunks
-                    .zip(batches)
-                    .zip(microbatches)
-                    .map(|((rows, batch), metrics)| SmokeMicrobatch {
-                        selected_windows: rows.iter().copied().map(window_identity).collect(),
-                        input_count: batch.input_count,
-                        metrics,
-                    })
-                    .collect(),
-                metrics,
-            });
+        let run = UpdateLoop {
+            model: &mut model,
+            optimizer: &mut optimizer,
+            train: &train,
+            batcher: &batcher,
         }
+        .run(
+            EpochOptions {
+                step: step_options,
+                accumulation_steps: options.accumulation_steps,
+                warmup_updates: options.warmup_updates,
+            },
+            0,
+            0,
+            options.updates,
+        )?;
         let final_validation =
             evaluate_split(&model, &validation, &batcher, options.eval_batch_size)?;
         Ok(PreparedSmokeReport {
@@ -610,12 +571,12 @@ mod step {
             options,
             optimizer: "adamw",
             optimizer_config,
-            optimizer_steps: steps.len(),
+            optimizer_steps: run.steps.len(),
             window_width: train.max_targets,
-            trained_input_count,
-            trained_supervised_count,
-            trained_microbatches,
-            steps,
+            trained_input_count: run.input_count,
+            trained_supervised_count: run.supervised_count,
+            trained_microbatches: run.microbatches,
+            steps: run.steps,
             validation_windows: validation.windows.iter().map(window_identity).collect(),
             initial_validation,
             final_validation,
@@ -630,12 +591,276 @@ mod step {
         }
     }
 
+    /// Committed epoch progress and the steps executed by this command.
+    #[derive(Serialize)]
+    #[serde(crate = "burn::serde")]
+    pub struct EpochReport {
+        pub config: RunConfig,
+        pub initial_progress: EpochProgress,
+        pub progress: EpochProgress,
+        pub steps: Vec<SmokeStep>,
+    }
+
+    /// Train from the configured seeds and save a new completed-epoch checkpoint.
+    pub fn train_prepared_epochs(
+        config: &RunConfig,
+        data: &Path,
+        epochs: usize,
+        save: &Path,
+        options: EpochOptions,
+    ) -> Result<EpochReport, Box<dyn Error>> {
+        let (train, batcher, tokenizer) = load_training(config, data)?;
+        let initial = expected_progress(&train, options, 0)?;
+        let target = advance_progress(&train, &initial, epochs)?;
+        let mut model = init_decoder(config, options.step)?;
+        let mut optimizer = AdamWConfig::new().init();
+        let report = UpdateLoop {
+            model: &mut model,
+            optimizer: &mut optimizer,
+            train: &train,
+            batcher: &batcher,
+        }
+        .complete_epochs(initial, target)?;
+        save_checkpoint(save, &model, &optimizer, &tokenizer, &report.progress)?;
+        Ok(report)
+    }
+
+    /// Verify the current training data and continue from a committed epoch boundary.
+    pub fn resume_prepared_epochs(
+        checkpoint: &Path,
+        data: &Path,
+        epochs: usize,
+        save: Option<&Path>,
+    ) -> Result<EpochReport, Box<dyn Error>> {
+        let mut state = load_checkpoint(checkpoint)?;
+        let (train, batcher, tokenizer) = load_training(state.model.run_config(), data)?;
+        if state.tokenizer_bytes != tokenizer
+            || state.progress.manifest_sha256 != train.manifest_sha256
+        {
+            return Err(
+                "checkpoint training dataset or tokenizer identity differs from the verified data"
+                    .into(),
+            );
+        }
+        let expected = expected_progress(
+            &train,
+            state.progress.options,
+            state.progress.completed_epochs,
+        )?;
+        if state.progress != expected {
+            return Err("checkpoint counters or policy do not describe a completed epoch of the verified dataset".into());
+        }
+        let target = advance_progress(&train, &state.progress, epochs)?;
+        let report = UpdateLoop {
+            model: &mut state.model,
+            optimizer: &mut state.optimizer,
+            train: &train,
+            batcher: &batcher,
+        }
+        .complete_epochs(state.progress, target)?;
+        if let Some(save) = save {
+            save_checkpoint(
+                save,
+                &state.model,
+                &state.optimizer,
+                &tokenizer,
+                &report.progress,
+            )?;
+        }
+        Ok(report)
+    }
+
+    fn advance_progress(
+        train: &PreparedSplit,
+        initial: &EpochProgress,
+        epochs: usize,
+    ) -> Result<EpochProgress, Box<dyn Error>> {
+        if epochs == 0 {
+            return Err("epoch count must be positive".into());
+        }
+        let target = initial
+            .completed_epochs
+            .checked_add(epochs)
+            .ok_or("completed epoch count overflow")?;
+        expected_progress(train, initial.options, target)
+    }
+
+    fn expected_progress(
+        train: &PreparedSplit,
+        options: EpochOptions,
+        epochs: usize,
+    ) -> Result<EpochProgress, Box<dyn Error>> {
+        if options.step.batch_size == 0
+            || options.accumulation_steps == 0
+            || train.windows.is_empty()
+        {
+            return Err("epoch training requires a nonempty train split and positive batch and accumulation sizes".into());
+        }
+        check_learning_rate(options.step.learning_rate)?;
+        check_learning_rate(warmup_lr(
+            options.step.learning_rate,
+            1,
+            options.warmup_updates,
+        ))?;
+        let microbatches = train.windows.len().div_ceil(options.step.batch_size);
+        let updates = microbatches.div_ceil(options.accumulation_steps);
+        let tokens = train
+            .windows
+            .iter()
+            .try_fold(0usize, |count, row| add_count(count, row.tokens.len() - 1))?;
+        let total = |count: usize| {
+            count
+                .checked_mul(epochs)
+                .ok_or("epoch training counter overflow")
+        };
+        let optimizer_steps = total(updates)?;
+        if optimizer_steps > i32::MAX as usize {
+            return Err("epoch plan exceeds the AdamW update range".into());
+        }
+        Ok(EpochProgress {
+            schema_version: VERSION,
+            manifest_sha256: train.manifest_sha256.clone(),
+            tokenizer_sha256: train.tokenizer_sha256.clone(),
+            window_width: train.max_targets,
+            completed_epochs: epochs,
+            optimizer_steps,
+            trained_windows: total(train.windows.len())?,
+            trained_input_count: total(tokens)?,
+            trained_supervised_count: total(tokens)?,
+            trained_microbatches: total(microbatches)?,
+            schedule_step: optimizer_steps,
+            optimizer_config: default_optimizer_config()?,
+            options,
+        })
+    }
+
+    #[derive(Default)]
+    struct UpdateReport {
+        windows: usize,
+        input_count: usize,
+        supervised_count: usize,
+        microbatches: usize,
+        steps: Vec<SmokeStep>,
+    }
+
+    struct UpdateLoop<'a> {
+        model: &'a mut Decoder,
+        optimizer: &'a mut ModuleOptimizer,
+        train: &'a PreparedSplit,
+        batcher: &'a TokenBatcher,
+    }
+
+    impl UpdateLoop<'_> {
+        fn complete_epochs(
+            mut self,
+            initial: EpochProgress,
+            progress: EpochProgress,
+        ) -> Result<EpochReport, Box<dyn Error>> {
+            let run = self.run(
+                initial.options,
+                initial.completed_epochs,
+                initial.optimizer_steps,
+                progress.optimizer_steps - initial.optimizer_steps,
+            )?;
+            if run.steps.last().map(|step| step.epoch) != Some(progress.completed_epochs)
+                || add_count(initial.trained_windows, run.windows)? != progress.trained_windows
+                || add_count(initial.trained_input_count, run.input_count)?
+                    != progress.trained_input_count
+                || add_count(initial.trained_supervised_count, run.supervised_count)?
+                    != progress.trained_supervised_count
+                || add_count(initial.trained_microbatches, run.microbatches)?
+                    != progress.trained_microbatches
+            {
+                return Err("training did not finish the planned completed epoch boundary".into());
+            }
+            Ok(EpochReport {
+                config: self.model.run_config().clone(),
+                initial_progress: initial,
+                progress,
+                steps: run.steps,
+            })
+        }
+
+        fn run(
+            &mut self,
+            options: EpochOptions,
+            completed_epochs: usize,
+            completed_steps: usize,
+            updates: usize,
+        ) -> Result<UpdateReport, Box<dyn Error>> {
+            let step_options = options.step;
+            let mut report = UpdateReport::default();
+            report
+                .steps
+                .try_reserve_exact(updates)
+                .map_err(|error| format!("cannot reserve the optimizer step report: {error}"))?;
+            let end = add_count(completed_steps, updates)?;
+            if end > i32::MAX as usize {
+                return Err("training plan exceeds the AdamW update range".into());
+            }
+            let mut order = TrainingOrder::new(
+                self.train.windows.len(),
+                step_options.batch_size,
+                step_options.data_seed,
+            );
+            order.replay_completed_epochs(completed_epochs);
+            for step in completed_steps + 1..=end {
+                let (epoch, indices) = order.next_group(options.accumulation_steps);
+                let windows = select_windows(self.train, indices);
+                let chunks = windows.chunks(step_options.batch_size);
+                let device = self.model.device();
+                let batches = chunks
+                    .clone()
+                    .map(|rows| self.batcher.collate(rows, &device))
+                    .collect::<Result<Vec<_>, _>>()?;
+                let input_count = batches
+                    .iter()
+                    .try_fold(0usize, |count, batch| add_count(count, batch.input_count))?;
+                let applied_learning_rate =
+                    warmup_lr(step_options.learning_rate, step, options.warmup_updates);
+                let GroupMetrics {
+                    metrics,
+                    microbatches,
+                } = train_group(self.model, self.optimizer, &batches, applied_learning_rate)?;
+                let microbatch_count = microbatches.len();
+                report.windows = add_count(report.windows, windows.len())?;
+                report.microbatches = add_count(report.microbatches, microbatch_count)?;
+                report.input_count = add_count(report.input_count, input_count)?;
+                report.supervised_count =
+                    add_count(report.supervised_count, metrics.supervised_count)?;
+                report.steps.push(SmokeStep {
+                    step,
+                    epoch,
+                    input_count,
+                    applied_learning_rate,
+                    microbatch_count,
+                    metrics,
+                    selected_windows: windows.iter().copied().map(window_identity).collect(),
+                    microbatches: chunks
+                        .zip(batches)
+                        .zip(microbatches)
+                        .map(|((rows, batch), metrics)| SmokeMicrobatch {
+                            selected_windows: rows.iter().copied().map(window_identity).collect(),
+                            input_count: batch.input_count,
+                            metrics,
+                        })
+                        .collect(),
+                });
+            }
+            Ok(report)
+        }
+    }
+
+    fn add_count(left: usize, right: usize) -> Result<usize, &'static str> {
+        left.checked_add(right).ok_or("training counter overflow")
+    }
+
     fn load_training(
         config: &RunConfig,
         data: &Path,
-    ) -> Result<(PreparedSplit, TokenBatcher), Box<dyn Error>> {
+    ) -> Result<(PreparedSplit, TokenBatcher, Vec<u8>), Box<dyn Error>> {
         config.validate()?;
-        let split = load_prepared_split(data, DatasetSplit::Train)?;
+        let (split, tokenizer) = load_prepared_split_with_tokenizer(data, DatasetSplit::Train)?;
         if split.vocab_size != config.model.vocab_size {
             return Err(format!(
                 "prepared tokenizer vocabulary {} differs from model vocabulary {}",
@@ -656,7 +881,7 @@ mod step {
             pad_id: split.special_ids.pad,
             input_mode: InputMode::Paired,
         };
-        Ok((split, batcher))
+        Ok((split, batcher, tokenizer))
     }
 
     fn check_validation_identity(
@@ -737,12 +962,7 @@ mod step {
 
         fn next_group(&mut self, accumulation_steps: usize) -> (usize, &[usize]) {
             if self.offset == self.indices.len() {
-                for (index, item) in self.indices.iter_mut().enumerate() {
-                    *item = index;
-                }
-                self.indices.shuffle(&mut self.rng);
-                self.offset = 0;
-                self.epoch += 1;
+                self.reshuffle();
             }
             let start = self.offset;
             self.offset = start
@@ -750,12 +970,231 @@ mod step {
                 .min(self.indices.len());
             (self.epoch, &self.indices[start..self.offset])
         }
+
+        fn reshuffle(&mut self) {
+            for (index, item) in self.indices.iter_mut().enumerate() {
+                *item = index;
+            }
+            self.indices.shuffle(&mut self.rng);
+            self.offset = 0;
+            self.epoch += 1;
+        }
+
+        fn replay_completed_epochs(&mut self, completed: usize) {
+            if completed > 0 {
+                for _ in 1..completed {
+                    self.reshuffle();
+                }
+                self.offset = self.indices.len();
+            }
+        }
     }
 
     #[cfg(test)]
     mod tests {
         use super::*;
-        use crate::data::SpecialIds;
+        use crate::{
+            config::{AttentionConfig, PaperBeta},
+            data::{PrepareOptions, SpecialIds, prepare_data},
+        };
+        use std::{
+            fs,
+            path::PathBuf,
+            sync::atomic::{AtomicUsize, Ordering},
+        };
+
+        struct Scratch(PathBuf);
+
+        impl Scratch {
+            fn create() -> Self {
+                static NEXT: AtomicUsize = AtomicUsize::new(0);
+                loop {
+                    let index = NEXT.fetch_add(1, Ordering::Relaxed);
+                    let path = std::env::temp_dir()
+                        .join(format!("race-d02-{}-{index}", std::process::id()));
+                    match fs::create_dir(&path) {
+                        Ok(()) => return Self(path),
+                        Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
+                        Err(error) => panic!("cannot create fixture directory: {error}"),
+                    }
+                }
+            }
+        }
+
+        impl Drop for Scratch {
+            fn drop(&mut self) {
+                let _ = fs::remove_dir_all(&self.0);
+            }
+        }
+
+        fn tensor_bytes(bytes: burn::tensor::Bytes) -> Vec<(String, Option<u64>, Vec<u8>)> {
+            burn_pack::Reader::from_bytes(bytes)
+                .unwrap()
+                .into_tensors()
+                .unwrap()
+                .into_iter()
+                .map(|tensor| {
+                    (
+                        tensor.name.clone(),
+                        tensor.param_id,
+                        tensor.to_bytes().unwrap().to_vec(),
+                    )
+                })
+                .collect()
+        }
+
+        fn assert_optimizer_state(expected: &ModuleOptimizer, actual: &ModuleOptimizer) {
+            let expected = expected.into_bytes().unwrap().shared();
+            let actual = actual.into_bytes().unwrap().shared();
+            let expected_pack = burn_pack::Reader::from_bytes(expected.clone()).unwrap();
+            let actual_pack = burn_pack::Reader::from_bytes(actual.clone()).unwrap();
+            assert_eq!(expected_pack.metadata(), actual_pack.metadata());
+            assert_eq!(expected_pack.scalars(), actual_pack.scalars());
+            assert_eq!(tensor_bytes(expected), tensor_bytes(actual));
+        }
+
+        #[test]
+        fn learned_checkpoint_resume_matches_uninterrupted_update_and_state() {
+            let root = Scratch::create();
+            let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures");
+            let data = prepare_data(
+                &fixture.join("documents.jsonl"),
+                &fixture.join("tokenizer.json"),
+                &root.0.join("data"),
+                &PrepareOptions {
+                    seed: 17,
+                    window: 4,
+                    source_revision: None,
+                    source_license: None,
+                },
+            )
+            .unwrap();
+            let mut config = RunConfig::default();
+            config.model.width = 4;
+            config.model.heads = 2;
+            config.model.kv_heads = 2;
+            config.model.head_dim = 2;
+            config.model.rotary_dim = 2;
+            config.model.ffn_width = 7;
+            config.model.max_positions = 8;
+            config.attention = AttentionConfig::RacePaperRatio {
+                semantics_version: 1,
+                tables: 2,
+                planes_per_table: 2,
+                beta: PaperBeta::Learned {},
+            };
+            let options = EpochOptions {
+                step: PreparedStepOptions {
+                    batch_size: 8,
+                    learning_rate: 0.001,
+                    data_seed: 29,
+                    weight_seed: 42,
+                    plane_seed: 99,
+                },
+                accumulation_steps: 4,
+                warmup_updates: 4,
+            };
+            let (train, batcher, tokenizer) = load_training(&config, &data).unwrap();
+            let initial = expected_progress(&train, options, 0).unwrap();
+            let first_epoch = expected_progress(&train, options, 1).unwrap();
+            let final_epoch = expected_progress(&train, options, 2).unwrap();
+            assert_eq!(
+                (
+                    final_epoch.optimizer_steps,
+                    final_epoch.trained_supervised_count
+                ),
+                (4, 332)
+            );
+            let mut staged = init_decoder(&config, options.step).unwrap();
+            let mut uninterrupted = staged.clone();
+            let initial_tensors = tensor_bytes(staged.clone().into_record().into_bytes().unwrap());
+            let mut staged_optimizer = AdamWConfig::new().init();
+            let mut full_optimizer = AdamWConfig::new().init();
+            let full = UpdateLoop {
+                model: &mut uninterrupted,
+                optimizer: &mut full_optimizer,
+                train: &train,
+                batcher: &batcher,
+            }
+            .complete_epochs(initial.clone(), final_epoch.clone())
+            .unwrap();
+            let partial = UpdateLoop {
+                model: &mut staged,
+                optimizer: &mut staged_optimizer,
+                train: &train,
+                batcher: &batcher,
+            }
+            .complete_epochs(initial, first_epoch.clone())
+            .unwrap();
+            let output = root.0.join("checkpoint");
+            save_checkpoint(
+                &output,
+                &staged,
+                &staged_optimizer,
+                &tokenizer,
+                &partial.progress,
+            )
+            .unwrap();
+            let mut restored = load_checkpoint(&output).unwrap();
+            assert_eq!(restored.progress, first_epoch);
+            assert_eq!(restored.tokenizer_bytes, tokenizer);
+            assert_eq!(
+                tensor_bytes(staged.clone().into_record().into_bytes().unwrap()),
+                tensor_bytes(restored.model.clone().into_record().into_bytes().unwrap())
+            );
+            assert_optimizer_state(&staged_optimizer, &restored.optimizer);
+
+            let resumed = UpdateLoop {
+                model: &mut restored.model,
+                optimizer: &mut restored.optimizer,
+                train: &train,
+                batcher: &batcher,
+            }
+            .complete_epochs(restored.progress, final_epoch)
+            .unwrap();
+            assert_eq!(resumed.progress, full.progress);
+            assert_eq!(
+                serde_json::to_value(&resumed.steps).unwrap(),
+                serde_json::to_value(&full.steps[2..]).unwrap()
+            );
+            assert_eq!(resumed.steps[0].applied_learning_rate, 0.00075);
+            let final_tensors =
+                tensor_bytes(uninterrupted.clone().into_record().into_bytes().unwrap());
+            assert_eq!(
+                final_tensors,
+                tensor_bytes(restored.model.clone().into_record().into_bytes().unwrap())
+            );
+            let mut theta_count = 0;
+            let mut plane_count = 0;
+            for (initial, trained) in initial_tensors.iter().zip(&final_tensors) {
+                if initial.0.ends_with(".planes") {
+                    assert_eq!(initial, trained);
+                    plane_count += 1;
+                } else if initial.0.ends_with(".theta") {
+                    assert_ne!(initial.2, trained.2);
+                    theta_count += 1;
+                }
+            }
+            assert_eq!((plane_count, theta_count), (2, 2));
+            assert_optimizer_state(&full_optimizer, &restored.optimizer);
+            let validation = load_prepared_split(&data, DatasetSplit::Validation).unwrap();
+            check_validation_identity(&train, &validation).unwrap();
+            let logits = |model: &Decoder| {
+                let model = model.valid();
+                let batch = batcher
+                    .collate(&validation.windows, &model.device())
+                    .unwrap();
+                assert_eq!(batch.supervised_count, 11);
+                model
+                    .forward(batch.inputs, Some(&batch.input_validity), 0)
+                    .unwrap()
+                    .into_data()
+            };
+            assert_eq!(
+                logits(&uninterrupted).as_bytes(),
+                logits(&restored.model).as_bytes()
+            );
+        }
 
         #[test]
         fn seeded_order_replays_and_keeps_each_epoch_tail() {
@@ -848,9 +1287,10 @@ mod step {
 
 #[cfg(feature = "autodiff")]
 pub use step::{
-    GroupMetrics, PreparedSmokeOptions, PreparedSmokeReport, PreparedStepOptions,
-    PreparedStepReport, SelectedWindow, SmokeMicrobatch, SmokeStep, StepMetrics, train_group,
-    train_prepared_smoke, train_prepared_step, train_step,
+    EpochReport, GroupMetrics, PreparedSmokeOptions, PreparedSmokeReport, PreparedStepOptions,
+    PreparedStepReport, SelectedWindow, SmokeMicrobatch, SmokeStep, StepMetrics,
+    resume_prepared_epochs, train_group, train_prepared_epochs, train_prepared_smoke,
+    train_prepared_step, train_step,
 };
 
 #[cfg(test)]

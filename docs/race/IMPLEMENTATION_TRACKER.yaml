@@ -806,12 +806,18 @@ phases:
         requirement: Checkpoint completeness and epoch resume
         acceptance_evidence_required: Verify model, optimizer and scheduler state. Compare next batch, learning
           rate and update with an uninterrupted run. Reject interrupted bundles.
-        status: Planned
+        status: Verified
         sources:
           - race_feasabilty.md#9-artifact-conversion-and-resume-procedure
         refs:
+          - {file: WORK_LOG.yaml, id: RACEW018, rel: related}
+          - {file: DECISIONS.yaml, id: RACEDEC021, rel: related}
+          - {file: DEFECTS.yaml, id: RACEDEF028, rel: defect}
           - file: IMPLEMENTATION_TRACKER.yaml
             id: RACEC05
+            rel: depends_on
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEC07
             rel: depends_on
           - file: IMPLEMENTATION_TRACKER.yaml
             id: RACED01
@@ -819,8 +825,35 @@ phases:
           - file: DECISIONS.yaml
             id: RACEDEC004
             rel: related
-        implementation: []
-        verification: []
+        implementation:
+          - ref: examples/race-language-model/src/checkpoint.rs
+            summary: Persist epoch progress and bound native AdamW state with the D01 model members, then validate before restoring.
+          - ref: examples/race-language-model/src/training.rs
+            summary: Share the update loop, reconstruct seeded order and warmup from committed counters, and validate the matching
+              dataset.
+          - ref: examples/race-language-model/src/main.rs
+            summary: Add train-epochs and resume commands for immutable epoch checkpoints.
+          - ref: race/scripts/race-d02-resume-smoke.py
+            summary: Independently compare next-window order and warmup, exact step reports and rejection of interrupted, corrupt
+              or stale-data resumes.
+        verification:
+          - ref: evidence/RACED02/RACED02-Q1-79d24e49fadb.yaml
+            command: Command recorded in Q1 receipt
+            result: Passed
+            scope: Scoped formatting, strict release Clippy with and without autodiff, no-default-features compilation and whitespace.
+          - ref: evidence/RACED02/RACED02-U1-569f3de6c07f.yaml
+            command: Command recorded in U1 receipt
+            result: Passed
+            scope: 66 Flex and autodiff library tests passed. The same-lineage test matched restored model bits and IDs, optimizer
+              moments and scalar/path state, held-out logits and ordered next updates.
+          - ref: evidence/RACED02/RACED02-I1-96a9c35e660d.yaml
+            command: Command recorded in I1 receipt
+            result: Passed
+            scope: Exact CLI reports matched for four updates on 332 targets. Interrupted, corrupted or stale-data checkpoints were rejected. Prior training CLI checks and 51 plain Flex tests passed.
+          - ref: WORK_LOG.yaml
+            command: python3 -B docs/race/workflow.py gate RACED02
+            result: Passed
+            scope: Independent review and closure gate.
       - id: RACED03
         requirement: Inference export and fresh load
         acceptance_evidence_required: Load a complete export in a fresh inference process. Detect missing files,

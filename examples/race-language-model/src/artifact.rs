@@ -22,7 +22,7 @@ use crate::{
 };
 
 const SCHEMA_VERSION: u32 = 1;
-const MANIFEST_FILE: &str = "manifest.json";
+pub(crate) const MANIFEST_FILE: &str = "manifest.json";
 const CONFIG_FILE: &str = "config.json";
 const TOKENIZER_FILE: &str = "tokenizer.json";
 const MODEL_FILE: &str = "model.bpk";
@@ -60,7 +60,7 @@ pub struct BundleFile {
 }
 
 impl BundleFile {
-    fn new(file: &str, bytes: &[u8]) -> Self {
+    pub(crate) fn new(file: &str, bytes: &[u8]) -> Self {
         Self {
             file: file.to_owned(),
             bytes: bytes.len(),
@@ -68,7 +68,11 @@ impl BundleFile {
         }
     }
 
-    fn read(&self, directory: &Path, expected_file: &str) -> Result<Vec<u8>, Box<dyn Error>> {
+    pub(crate) fn read(
+        &self,
+        directory: &Path,
+        expected_file: &str,
+    ) -> Result<Vec<u8>, Box<dyn Error>> {
         if self.file != expected_file {
             return Err(format!(
                 "model bundle expects canonical filename {expected_file:?}, got {:?}",
@@ -151,6 +155,37 @@ pub fn save_model_bundle(
     model: &Decoder,
     tokenizer_bytes: &[u8],
 ) -> Result<PathBuf, Box<dyn Error>> {
+    let encoded = encode_model(model, tokenizer_bytes)?;
+    let mut manifest_bytes = serde_json::to_vec_pretty(&encoded.manifest)?;
+    manifest_bytes.push(b'\n');
+
+    let mut publication = Publication::create(output, "model bundle")?;
+    encoded.write(&mut publication, tokenizer_bytes)?;
+    publication.finish(&manifest_bytes)
+}
+
+pub(crate) struct EncodedModel {
+    pub manifest: ModelManifest,
+    config_bytes: String,
+    record: Bytes,
+}
+
+impl EncodedModel {
+    pub(crate) fn write(
+        &self,
+        publication: &mut Publication<'_>,
+        tokenizer_bytes: &[u8],
+    ) -> Result<(), Box<dyn Error>> {
+        publication.write(CONFIG_FILE, self.config_bytes.as_bytes())?;
+        publication.write(TOKENIZER_FILE, tokenizer_bytes)?;
+        publication.write(MODEL_FILE, &self.record)
+    }
+}
+
+pub(crate) fn encode_model(
+    model: &Decoder,
+    tokenizer_bytes: &[u8],
+) -> Result<EncodedModel, Box<dyn Error>> {
     if model.device() != Device::flex() {
         return Err("model export requires a Flex decoder".into());
     }
@@ -180,14 +215,11 @@ pub fn save_model_bundle(
         tokenizer,
         model_record: BundleFile::new(MODEL_FILE, &record),
     };
-    let mut manifest_bytes = serde_json::to_vec_pretty(&manifest)?;
-    manifest_bytes.push(b'\n');
-
-    let mut publication = Publication::create(output, "model bundle")?;
-    publication.write(CONFIG_FILE, config_bytes.as_bytes())?;
-    publication.write(TOKENIZER_FILE, tokenizer_bytes)?;
-    publication.write(MODEL_FILE, &record)?;
-    publication.finish(&manifest_bytes)
+    Ok(EncodedModel {
+        manifest,
+        config_bytes,
+        record,
+    })
 }
 
 /// Verify an export and reconstruct the exact recorded decoder on plain Flex.
@@ -197,6 +229,19 @@ pub fn save_model_bundle(
 pub fn load_model_bundle(directory: &Path) -> Result<LoadedModel, Box<dyn Error>> {
     let manifest_bytes = read_member(directory, MANIFEST_FILE)?;
     let manifest: ModelManifest = serde_json::from_slice(&manifest_bytes)?;
+    let (decoder, tokenizer_bytes) = load_model_members(directory, &manifest)?;
+    Ok(LoadedModel {
+        decoder,
+        manifest,
+        tokenizer_bytes,
+        manifest_sha256: sha256(&manifest_bytes),
+    })
+}
+
+pub(crate) fn load_model_members(
+    directory: &Path,
+    manifest: &ModelManifest,
+) -> Result<(Decoder, Vec<u8>), Box<dyn Error>> {
     if manifest.schema_version != SCHEMA_VERSION {
         return Err(format!(
             "unsupported model bundle schema_version {}",
@@ -227,15 +272,10 @@ pub fn load_model_bundle(directory: &Path) -> Result<LoadedModel, Box<dyn Error>
         &manifest.config.sha256,
         &manifest.tokenizer.artifact.sha256,
     )?;
-    Ok(LoadedModel {
-        decoder,
-        manifest,
-        tokenizer_bytes,
-        manifest_sha256: sha256(&manifest_bytes),
-    })
+    Ok((decoder, tokenizer_bytes))
 }
 
-fn read_member(directory: &Path, file: &str) -> Result<Vec<u8>, Box<dyn Error>> {
+pub(crate) fn read_member(directory: &Path, file: &str) -> Result<Vec<u8>, Box<dyn Error>> {
     let path = directory.join(file);
     fs::read(&path).map_err(|error| format!("cannot read '{}': {error}", path.display()).into())
 }
