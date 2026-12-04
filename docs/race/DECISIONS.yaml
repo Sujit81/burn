@@ -530,3 +530,20 @@ decisions:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEF05, rel: related}
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH04, rel: related}
       - {file: WORK_LOG.yaml, id: RACEW027, rel: related}
+  - id: RACEDEC030
+    status: Accepted
+    level: Routine
+    title: Pack active RACE chunks while preserving each session's position
+    decision: Admit all included lanes with their current stamps and valid spans. Use one padded batch for active chunks, apply rotation at each lane's own positions, and gather the last valid logits and compact summaries for each active session. Commit the active updates together after checking the batch.
+    rationale: Requests can have different committed positions and chunk widths. Per-lane positions and validity keep padding outside the causal stream and allow a short chunk to finish at the context boundary.
+    alternatives:
+      - Run each request independently for mixed offsets.
+      - Require all requests in a batch to have the same committed offset and chunk length.
+    consequences: Empty lanes retain their exact committed state. The reference workspace budget applies to the packed active shape, and logical persistent summary bytes remain per request.
+    sources:
+      - race_feasabilty.md#105-position-scaling-and-batching
+      - race_feasabilty.md#106-state-changes-and-failures
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEF02, rel: governs}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEF03, rel: related}
+      - {file: WORK_LOG.yaml, id: RACEW028, rel: related}

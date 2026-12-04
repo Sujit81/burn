@@ -80,6 +80,8 @@ cargo +stable run --release --locked -p race-language-model --features flex,auto
 
 **RACEW027** covers **RACEF01**, the [fixed-capacity Exact cache comparator](../../examples/race-language-model/src/exact_cache.rs). The two-layer fixture checks each row of uneven chunks and one-token appends against ordinary Exact forward. The comparator uses Flex's composed cache attention and reports separate logical K/V bytes.
 
+**RACEW028** covers **RACEF02**, [mixed-offset RACE batches](../../examples/race-language-model/src/cache.rs). The fixture compares all three RACE profiles to standalone appends and checks exact inactive-state preservation, packed budget admission, and batch-wide rollback and retry.
+
 ## Keep the plan and trackers aligned
 
 | When | Update |

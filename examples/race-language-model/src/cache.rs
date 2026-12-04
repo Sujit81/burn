@@ -2,7 +2,7 @@
 
 use std::{collections::TryReserveError, error::Error, fmt, ops::Range, path::Path, sync::Arc};
 
-use burn::tensor::{DType, Device, FloatDType, Int, Tensor, TensorData, TensorReadError};
+use burn::tensor::{Bool, DType, Device, FloatDType, Int, Tensor, TensorData, TensorReadError};
 
 use crate::{
     artifact::load_model_bundle,
@@ -167,7 +167,7 @@ impl fmt::Display for PrefillError {
             ),
             Self::Model(error) => error.fmt(formatter),
             Self::InvalidLogits => {
-                formatter.write_str("chunk logits must be FP32 [1,V] on the cache device")
+                formatter.write_str("chunk logits must be FP32 [B,V] on the cache device")
             }
             Self::InvalidSummaryCount { expected, actual } => {
                 write!(
@@ -382,16 +382,134 @@ impl VerifiedRaceModel {
         self.append(session, stamp, &[token])
     }
 
-    fn run_chunk(
+    /// Append independent, unpadded chunks using one right-padded decoder batch.
+    ///
+    /// Output slots follow the input order and contain `[1,V]` next-token logits for active
+    /// rows. Empty rows still check their stamps and yield `None`. A failure leaves every
+    /// session intact. Decoding starts at each session's committed absolute position.
+    pub fn append_batch(
         &self,
-        session: &mut CacheSession,
-        tokens: &[u32],
-        span: Range<usize>,
-        prepend: Option<u32>,
-    ) -> Result<Tensor<2>, PrefillError> {
-        if span.is_empty() {
-            return Err(PrefillError::EmptyPrompt);
+        chunks: &mut [BatchChunk<'_>],
+    ) -> Result<Vec<Option<Tensor<2>>>, PrefillError> {
+        let mut active = Vec::new();
+        for (lane, chunk) in chunks.iter().enumerate() {
+            let span = self
+                .validate_append(chunk.session, chunk.stamp, chunk.tokens.len())
+                .map_err(PrefillError::Cache)?;
+            self.check_tokens(chunk.tokens)?;
+            if !span.is_empty() {
+                active.push((lane, span));
+            }
         }
+        let mut outputs = vec![None; chunks.len()];
+        if let [(lane, span)] = active.as_slice() {
+            let chunk = &mut chunks[*lane];
+            outputs[*lane] =
+                Some(self.run_chunk(chunk.session, chunk.tokens, span.clone(), None)?);
+            return Ok(outputs);
+        }
+        let Some(width) = active.iter().map(|(_, span)| span.len()).max() else {
+            return Ok(outputs);
+        };
+        let batch = active.len();
+        let shape = [batch, width];
+        self.0
+            .decoder
+            .check_race_batch_size(shape)
+            .map_err(|error| PrefillError::Model(Box::new(error)))?;
+        let cells = batch
+            .checked_mul(width)
+            .filter(|&cells| cells <= isize::MAX as usize / DType::I64.size())
+            .ok_or_else(|| {
+                PrefillError::Model(Box::new(ModelError::BufferOverflow("batch token IDs")))
+            })?;
+        let layout = self.layout();
+        layout
+            .logical_bytes
+            .checked_mul(batch)
+            .filter(|&bytes| bytes <= isize::MAX as usize)
+            .ok_or(PrefillError::Cache(CacheError::SummarySize))?;
+
+        let mut ids = vec![i64::from(self.0.special_ids.pad); cells];
+        let mut validity = vec![false; cells];
+        for (row, (lane, span)) in active.iter().enumerate() {
+            let valid = row * width..row * width + span.len();
+            for (dest, &id) in ids[valid.clone()].iter_mut().zip(chunks[*lane].tokens) {
+                *dest = i64::from(id);
+            }
+            validity[valid].fill(true);
+        }
+        let device = self.device();
+        let input = Tensor::<2, Int>::from_data(TensorData::new(ids, shape), (&device, DType::I64));
+        let validity = Tensor::<2, Bool>::from_data(TensorData::new(validity, shape), &device);
+        let spans: Vec<_> = active.iter().map(|(_, span)| span.clone()).collect();
+        let previous: Vec<_> = (0..layout.layers)
+            .map(|layer| {
+                let summaries = active
+                    .iter()
+                    .map(|(lane, _)| &chunks[*lane].session.summaries()[layer]);
+                LayerSummary {
+                    mass: Tensor::cat(
+                        summaries
+                            .clone()
+                            .map(|summary| summary.mass().clone())
+                            .collect(),
+                        0,
+                    ),
+                    weighted_values: Tensor::cat(
+                        summaries
+                            .map(|summary| summary.weighted_values().clone())
+                            .collect(),
+                        0,
+                    ),
+                }
+            })
+            .collect();
+
+        let mut staged = Vec::with_capacity(layout.layers);
+        let logits = self
+            .0
+            .decoder
+            .infer_race_batch(
+                input,
+                &validity,
+                &spans,
+                &previous,
+                |mass, weighted_values| {
+                    staged.push(LayerSummary {
+                        mass,
+                        weighted_values,
+                    });
+                },
+            )
+            .map_err(|error| PrefillError::Model(Box::new(error)))?;
+        self.check_chunk_outputs(&logits, &staged, batch, &device)?;
+
+        // Flex select materializes one row, so no committed tensor holds the packed backing.
+        let updates: Vec<_> = active
+            .into_iter()
+            .enumerate()
+            .map(|(row, (lane, span))| {
+                let index = Tensor::<1, Int>::from_data([row as i64], (&device, DType::I64));
+                let layers = staged
+                    .iter()
+                    .map(|summary| LayerSummary {
+                        mass: summary.mass().clone().select(0, index.clone()),
+                        weighted_values: summary.weighted_values().clone().select(0, index.clone()),
+                    })
+                    .collect();
+                (lane, span.end, layers, logits.clone().select(0, index))
+            })
+            .collect();
+        for (lane, position, layers, logits) in updates {
+            chunks[lane].session.layers = layers;
+            chunks[lane].session.position = position;
+            outputs[lane] = Some(logits);
+        }
+        Ok(outputs)
+    }
+
+    fn check_tokens(&self, tokens: &[u32]) -> Result<(), PrefillError> {
         let vocab_size = self.run_config().model.vocab_size;
         let pad = self.0.special_ids.pad;
         for (index, &id) in tokens.iter().enumerate() {
@@ -406,6 +524,20 @@ impl VerifiedRaceModel {
                 return Err(PrefillError::PaddingToken { index });
             }
         }
+        Ok(())
+    }
+
+    fn run_chunk(
+        &self,
+        session: &mut CacheSession,
+        tokens: &[u32],
+        span: Range<usize>,
+        prepend: Option<u32>,
+    ) -> Result<Tensor<2>, PrefillError> {
+        if span.is_empty() {
+            return Err(PrefillError::EmptyPrompt);
+        }
+        self.check_tokens(tokens)?;
 
         let ids: Vec<i64> = prepend
             .into_iter()
@@ -429,7 +561,7 @@ impl VerifiedRaceModel {
                 });
             })
             .map_err(|error| PrefillError::Model(Box::new(error)))?;
-        self.check_chunk_outputs(&logits, &staged, &device)?;
+        self.check_chunk_outputs(&logits, &staged, 1, &device)?;
         session.layers = staged;
         session.position = span.end;
         Ok(logits)
@@ -439,10 +571,11 @@ impl VerifiedRaceModel {
         &self,
         logits: &Tensor<2>,
         staged: &[LayerSummary],
+        batch: usize,
         device: &Device,
     ) -> Result<(), PrefillError> {
         let layout = self.layout();
-        if !valid_output(logits, [1, self.run_config().model.vocab_size], device) {
+        if !valid_output(logits, [batch, self.run_config().model.vocab_size], device) {
             return Err(PrefillError::InvalidLogits);
         }
         if staged.len() != layout.layers {
@@ -452,10 +585,10 @@ impl VerifiedRaceModel {
             });
         }
         for (layer, summary) in staged.iter().enumerate() {
-            if !valid_output(summary.mass(), [1, layout.heads, layout.slots], device)
+            if !valid_output(summary.mass(), [batch, layout.heads, layout.slots], device)
                 || !valid_output(
                     summary.weighted_values(),
-                    [1, layout.heads, layout.slots, layout.head_dim],
+                    [batch, layout.heads, layout.slots, layout.head_dim],
                     device,
                 )
             {
@@ -498,6 +631,13 @@ impl VerifiedRaceModel {
         }
         Ok(layers)
     }
+}
+
+/// A session and its proposed input in a mixed-position batch.
+pub struct BatchChunk<'a> {
+    pub session: &'a mut CacheSession,
+    pub stamp: &'a AppendStamp,
+    pub tokens: &'a [u32],
 }
 
 fn valid_output<const RANK: usize>(
@@ -1142,7 +1282,7 @@ mod tests {
         bad_states[1].weighted_values =
             Tensor::full([1, 2, 8, 2], f32::INFINITY, (&device, DType::F32));
         assert!(matches!(
-            model.check_chunk_outputs(&finite_logits, &bad_states, &device),
+            model.check_chunk_outputs(&finite_logits, &bad_states, 1, &device),
             Err(PrefillError::NonfiniteOutput)
         ));
     }
@@ -1328,6 +1468,296 @@ mod tests {
         fp32(tensor).into_iter().map(f32::to_bits).collect()
     }
 
+    fn prefilled(model: &VerifiedRaceModel, id: u64, tokens: &[u32]) -> CacheSession {
+        let mut session = model.open_session(SessionId(id)).unwrap();
+        let stamp = session.stamp();
+        model
+            .prefill(&mut session, &stamp, tokens, BosPolicy::AsProvided)
+            .unwrap();
+        session
+    }
+
+    fn assert_compact<const RANK: usize>(tensor: &Tensor<RANK>, elements: usize) {
+        let native = tensor
+            .clone()
+            .try_into_primitive::<burn::backend::Flex>()
+            .unwrap();
+        assert!(native.layout().is_contiguous());
+        assert_eq!(native.storage::<f32>().len(), elements);
+    }
+
+    #[test]
+    fn mixed_offset_batch_matches_standalone_and_preserves_parked_lane() {
+        let scratch = Scratch::create();
+        let near_prefix = [1, 4, 5, 6, 7, 8, 9];
+        let middle_prefix = [1, 14];
+        let near_tokens = [10];
+        let fresh_tokens = [11, 12, 13];
+        let middle_tokens = [29, 41];
+        for (index, attention) in [FIXED, LEARNED, REPO].into_iter().enumerate() {
+            let path = scratch.0.join(index.to_string());
+            let source = fixture_decoder(attention, 8)
+                .map(&mut SetTheta)
+                .map(&mut PoisonToken(0));
+            save_model_bundle(&path, &source, TOKENIZER).unwrap();
+            let model = VerifiedRaceModel::load(&path).unwrap();
+            let mut near = prefilled(&model, 1, &near_prefix);
+            let mut parked = prefilled(&model, 2, &[2; 8]);
+            let mut fresh = model.open_session(SessionId(3)).unwrap();
+            let mut middle = prefilled(&model, 4, &middle_prefix);
+            let parked_bits = fixture_cache_bits(&parked);
+            let (near_stamp, parked_stamp, fresh_stamp, middle_stamp) =
+                (near.stamp(), parked.stamp(), fresh.stamp(), middle.stamp());
+            let output = model
+                .append_batch(&mut [
+                    BatchChunk {
+                        session: &mut near,
+                        stamp: &near_stamp,
+                        tokens: &near_tokens,
+                    },
+                    BatchChunk {
+                        session: &mut parked,
+                        stamp: &parked_stamp,
+                        tokens: &[],
+                    },
+                    BatchChunk {
+                        session: &mut fresh,
+                        stamp: &fresh_stamp,
+                        tokens: &fresh_tokens,
+                    },
+                    BatchChunk {
+                        session: &mut middle,
+                        stamp: &middle_stamp,
+                        tokens: &middle_tokens,
+                    },
+                ])
+                .unwrap();
+            assert_eq!(output.len(), 4);
+            assert!(output[1].is_none());
+            assert_eq!(parked.position(), 8);
+            assert_eq!(fixture_cache_bits(&parked), parked_bits);
+            assert!(
+                model
+                    .append_batch(&mut [BatchChunk {
+                        session: &mut parked,
+                        stamp: &parked_stamp,
+                        tokens: &[]
+                    }])
+                    .unwrap()[0]
+                    .is_none()
+            );
+            assert_eq!(fixture_cache_bits(&parked), parked_bits);
+
+            let mut maximum = 0.0f32;
+            for (lane, session, prefix, tokens) in [
+                (0, &near, &near_prefix[..], &near_tokens[..]),
+                (2, &fresh, &[][..], &fresh_tokens[..]),
+                (3, &middle, &middle_prefix[..], &middle_tokens[..]),
+            ] {
+                let mut expected = model.open_session(SessionId(99)).unwrap();
+                let stamp = expected.stamp();
+                let reference = model
+                    .prefill(
+                        &mut expected,
+                        &stamp,
+                        &[prefix, tokens].concat(),
+                        BosPolicy::AsProvided,
+                    )
+                    .unwrap();
+                let logits = output[lane].as_ref().unwrap();
+                assert_eq!(logits.dims(), [1, 64]);
+                assert_compact(logits, 64);
+                let actual = fp32(logits);
+                let reference = fp32(&reference);
+                assert_close(&actual, &reference);
+                maximum = maximum.max(max_abs_difference(&actual, &reference));
+                assert_eq!(session.position(), expected.position());
+                fixture_cache_bits(session);
+                for (layer, expected) in session.summaries().iter().zip(expected.summaries()) {
+                    assert_compact(layer.mass(), 16);
+                    assert_compact(layer.weighted_values(), 32);
+                    for (actual, reference) in [
+                        (fp32(layer.mass()), fp32(expected.mass())),
+                        (
+                            fp32(layer.weighted_values()),
+                            fp32(expected.weighted_values()),
+                        ),
+                    ] {
+                        assert_close(&actual, &reference);
+                        maximum = maximum.max(max_abs_difference(&actual, &reference));
+                    }
+                }
+            }
+            eprintln!("{attention:?} mixed-offset batch maximum absolute error {maximum:e}");
+        }
+    }
+
+    #[test]
+    fn batch_failures_preserve_all_committed_lanes_and_allow_retry() {
+        let scratch = Scratch::create();
+        let path = scratch.0.join("poison");
+        let source = fixture_decoder(FIXED, 8).map(&mut PoisonToken(63));
+        save_model_bundle(&path, &source, TOKENIZER).unwrap();
+        let model = VerifiedRaceModel::load(&path).unwrap();
+        let mut first = prefilled(&model, 1, &[1, 3]);
+        let mut second = model.open_session(SessionId(2)).unwrap();
+        let stale = second.stamp();
+        model
+            .prefill(&mut second, &stale, &[1, 11, 12], BosPolicy::AsProvided)
+            .unwrap();
+        let first_stamp = first.stamp();
+        let second_stamp = second.stamp();
+        let first_bits = fixture_cache_bits(&first);
+        let second_bits = fixture_cache_bits(&second);
+        for (stamp, tokens, reason) in [
+            (&stale, &[][..], "stale cache position"),
+            (&stale, &[13][..], "stale cache position"),
+            (&second_stamp, &[0][..], "contains PAD"),
+            (
+                &second_stamp,
+                &[13, 63][..],
+                "nonfinite logits or summaries",
+            ),
+        ] {
+            let error = model
+                .append_batch(&mut [
+                    BatchChunk {
+                        session: &mut first,
+                        stamp: &first_stamp,
+                        tokens: &[4],
+                    },
+                    BatchChunk {
+                        session: &mut second,
+                        stamp,
+                        tokens,
+                    },
+                ])
+                .unwrap_err();
+            assert!(error.to_string().contains(reason), "{error}");
+            assert_eq!((first.position(), second.position()), (2, 3));
+            assert_eq!(fixture_cache_bits(&first), first_bits);
+            assert_eq!(fixture_cache_bits(&second), second_bits);
+        }
+        let retry = model
+            .append_batch(&mut [
+                BatchChunk {
+                    session: &mut first,
+                    stamp: &first_stamp,
+                    tokens: &[4],
+                },
+                BatchChunk {
+                    session: &mut second,
+                    stamp: &second_stamp,
+                    tokens: &[13, 14],
+                },
+            ])
+            .unwrap();
+        assert!(retry.iter().all(Option::is_some));
+        assert_eq!((first.position(), second.position()), (3, 5));
+        assert_ne!(fixture_cache_bits(&first), first_bits);
+        assert_ne!(fixture_cache_bits(&second), second_bits);
+    }
+
+    #[test]
+    fn packed_batch_budget_uses_rectangular_width_and_omits_empty_lanes() {
+        use crate::race::ReferenceInputError;
+
+        let scratch = Scratch::create();
+        let path = scratch.0.join("tight-budget");
+        let mut config = fixture_config(FIXED, 8);
+        config.execution.reference_budget_bytes = Some(11_592);
+        let source = Decoder::init(&config, &Device::flex(), 46, 91).unwrap();
+        save_model_bundle(&path, &source, TOKENIZER).unwrap();
+        let model = VerifiedRaceModel::load(&path).unwrap();
+        let mut first = prefilled(&model, 1, &[1]);
+        let mut second = prefilled(&model, 2, &[1, 11]);
+        let mut parked = prefilled(&model, 3, &[2; 8]);
+        let stamps = [first.stamp(), second.stamp(), parked.stamp()];
+        let first_bits = fixture_cache_bits(&first);
+        let second_bits = fixture_cache_bits(&second);
+        let parked_bits = fixture_cache_bits(&parked);
+        let wide = model.append_batch(&mut [
+            BatchChunk {
+                session: &mut first,
+                stamp: &stamps[0],
+                tokens: &[4; 5],
+            },
+            BatchChunk {
+                session: &mut second,
+                stamp: &stamps[1],
+                tokens: &[13],
+            },
+            BatchChunk {
+                session: &mut parked,
+                stamp: &stamps[2],
+                tokens: &[],
+            },
+        ]);
+        let Err(PrefillError::Model(error)) = wide else {
+            panic!("expected packed batch budget rejection")
+        };
+        assert!(matches!(
+            *error,
+            ModelError::Reference(ReferenceInputError::BudgetExceeded {
+                estimated_bytes: 16_536,
+                budget_bytes: 11_592
+            })
+        ));
+        assert_eq!(
+            (first.position(), second.position(), parked.position()),
+            (1, 2, 8)
+        );
+        assert_eq!(fixture_cache_bits(&first), first_bits);
+        assert_eq!(fixture_cache_bits(&second), second_bits);
+        assert_eq!(fixture_cache_bits(&parked), parked_bits);
+
+        let fitted = model
+            .append_batch(&mut [
+                BatchChunk {
+                    session: &mut first,
+                    stamp: &stamps[0],
+                    tokens: &[4; 3],
+                },
+                BatchChunk {
+                    session: &mut second,
+                    stamp: &stamps[1],
+                    tokens: &[13],
+                },
+                BatchChunk {
+                    session: &mut parked,
+                    stamp: &stamps[2],
+                    tokens: &[],
+                },
+            ])
+            .unwrap();
+        assert!(fitted[0].is_some() && fitted[1].is_some() && fitted[2].is_none());
+        assert_eq!(
+            (first.position(), second.position(), parked.position()),
+            (4, 3, 8)
+        );
+        assert_eq!(fixture_cache_bits(&parked), parked_bits);
+
+        let mut fresh = model.open_session(SessionId(4)).unwrap();
+        let fresh_stamp = fresh.stamp();
+        let single = model
+            .append_batch(&mut [
+                BatchChunk {
+                    session: &mut fresh,
+                    stamp: &fresh_stamp,
+                    tokens: &[3; 8],
+                },
+                BatchChunk {
+                    session: &mut parked,
+                    stamp: &stamps[2],
+                    tokens: &[],
+                },
+            ])
+            .unwrap();
+        assert!(single[0].is_some() && single[1].is_none());
+        assert_eq!(fresh.position(), 8);
+        assert_eq!(fixture_cache_bits(&parked), parked_bits);
+    }
+
     fn fixture_cache_bits(session: &CacheSession) -> Vec<(Vec<u32>, Vec<u32>)> {
         let summaries = session.summaries();
         assert_eq!(summaries.len(), 2);
@@ -1349,21 +1779,22 @@ mod tests {
         bits
     }
 
+    struct PoisonToken(usize);
+
+    impl ModuleMapper for PoisonToken {
+        fn map_float<const D: usize>(&mut self, param: Param<Tensor<D>>) -> Param<Tensor<D>> {
+            if param.lazy_shape().as_slice() == [64, 4] {
+                return param.map(|weight| {
+                    let poison = Tensor::full([1, 4], f32::NAN, (&weight.device(), DType::F32));
+                    weight.slice_assign([self.0..self.0 + 1, 0..4], poison)
+                });
+            }
+            param
+        }
+    }
+
     #[test]
     fn verified_cache_preserves_failure_retry_reset_and_sibling_lifecycle() {
-        struct PoisonToken;
-        impl ModuleMapper for PoisonToken {
-            fn map_float<const D: usize>(&mut self, param: Param<Tensor<D>>) -> Param<Tensor<D>> {
-                if param.lazy_shape().as_slice() == [64, 4] {
-                    return param.map(|weight| {
-                        let poison = Tensor::full([1, 4], f32::NAN, (&weight.device(), DType::F32));
-                        weight.slice_assign([63..64, 0..4], poison)
-                    });
-                }
-                param
-            }
-        }
-
         let scratch = Scratch::create();
         let prompt = [1, 3, 8, 11, 23];
         let other_prompt = [1, 15, 19, 7, 12];
@@ -1371,7 +1802,7 @@ mod tests {
             let path = scratch.0.join(limit.to_string());
             let source = fixture_decoder(LEARNED, limit)
                 .map(&mut SetTheta)
-                .map(&mut PoisonToken);
+                .map(&mut PoisonToken(63));
             save_model_bundle(&path, &source, TOKENIZER).unwrap();
             let model = VerifiedRaceModel::load(&path).unwrap();
             assert_eq!(model.run_config().model.max_positions, limit);

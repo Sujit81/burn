@@ -3002,3 +3002,105 @@ cards:
             date: '2026-12-04'
             summary: Closed after independent review and acceptance checks.
             fingerprint: b57ddfd30f4590331d53b329d8cf7435a4204681ed64d28c53c3d97868c467d8
+  - id: RACEW028
+    requirement_id: RACEF02
+    owner: main
+    base_revision: 19179b885070b66e5d1a21694d7ace39a57bbf0c
+    brief:
+      goal: "Batch multiple requests from one verified RACE model while preserving each session\u2019s own committed offset\
+        \ and per-layer prefix."
+      context: dev/01_race at 19179b885. Brief refreshed from current sources.
+      inputs:
+        - docs/race/race_feasabilty.md#105-position-scaling-and-batching
+        - docs/race/race_feasabilty.md#106-state-changes-and-failures
+        - examples/race-language-model/src/cache.rs
+        - examples/race-language-model/src/model.rs
+        - examples/race-language-model/src/race/readout.rs
+        - crates/burn-nn/src/modules/rope_encoding.rs
+      scope:
+        - examples/race-language-model/src/cache.rs
+        - examples/race-language-model/src/model.rs
+      acceptance: Exercise a rectangular active batch containing distinct offsets and widths, including a short row at the
+        context edge and a parked lane. Compare each active row last logit and all A/U with independent single-session runs
+        across the three RACE profiles. Require exact inactive state and cursor, checked per-row admission, and coherent
+        batch rollback.
+      constraints: Use verified plain Flex FP32 sessions and sealed stamps. Preserve previous entry points and the existing
+        RACE equations. Apply RoPE only at valid absolute positions, mask the padded updates and enforce runtime reference
+        budget for the packed rectangle. Keep scheduling/streaming out of this card. Release only locked/offline on four
+        workers.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEF02
+        rel: related
+      - file: STATE.yaml
+        id: RACEST088
+        rel: related
+      - {file: DECISIONS.yaml, id: RACEDEC030, rel: related}
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-04'
+            summary: Implemented mixed-offset masked batching and transactional compact scatter. Focused plain Flex cache tests
+              passed, including all-profile parity, exact inactive state, packed budget and late rollback.
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Scoped format, strict release Clippy in both Flex profiles, release check without default features and whitespace.
+            receipt: docs/race/evidence/RACEF02/RACEF02-Q1-110c4ec7780b.yaml
+          - stage: U1
+            result: Passed
+            actor: runner
+            date: '2026-12-04'
+            summary: 96 Flex+autodiff tests. Mixed-offset active logits and A/U reproduced standalone execution across all profiles
+              to 2.3841858e-7; parked, aggregate budget, stale and late-failure rollback tests passed.
+            receipt: docs/race/evidence/RACEF02/RACEF02-U1-ecb05aff1ce3.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Plain Flex release build and 80 library tests exercise real mixed-offset export parity, budget admission and
+              batch-wide rollback.
+            receipt: docs/race/evidence/RACEF02/RACEF02-I1-55664d77f742.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-04'
+            summary: Independently verified exact release receipts, replayed mixed-offset tests in both profiles, and reran existing
+              fresh generation on all three RACE modes. No findings.
+            fingerprint: 64346eee010cf28daadc5ef21b3e1abd637edce14a837c32083a76db29b6a053
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: RV2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Closed after independent review and acceptance checks.
+            fingerprint: 64346eee010cf28daadc5ef21b3e1abd637edce14a837c32083a76db29b6a053

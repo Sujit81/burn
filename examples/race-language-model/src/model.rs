@@ -11,7 +11,7 @@ use burn::{
     },
 };
 use rand::{RngExt, SeedableRng, rngs::StdRng};
-use std::fmt;
+use std::{fmt, ops::Range};
 
 use crate::{
     cache::LayerSummary,
@@ -141,7 +141,7 @@ impl Decoder {
             layer.attention_norm.forward(input.clone()),
             &self.rope,
             self.config.model.heads,
-            start,
+            RotaryPositions::Uniform(start),
         );
         Ok([
             qkv.query.try_into_data()?,
@@ -233,6 +233,38 @@ impl Decoder {
         Ok(self.project_logits(last).squeeze_dim(1))
     }
 
+    /// Check the packed geometry and the carried-prefix reference budget before packing.
+    pub(crate) fn check_race_batch_size(&self, shape: [usize; 2]) -> Result<(), ModelError> {
+        self.check_forward_buffers(shape, &self.layers[0].attention, true)
+    }
+
+    /// Run one traversal over admitted right-padded active rows and their packed summaries.
+    pub(crate) fn infer_race_batch(
+        &self,
+        tokens: Tensor<2, Int>,
+        validity: &Tensor<2, Bool>,
+        spans: &[Range<usize>],
+        previous: &[LayerSummary],
+        capture: impl FnMut(Tensor<3>, Tensor<4>),
+    ) -> Result<Tensor<2>, ModelError> {
+        let visibility = Visibility::new(Some(validity), false);
+        let hidden = self.encode_with_summaries(
+            tokens,
+            RotaryPositions::PerRow(spans),
+            &visibility,
+            Some(previous),
+            capture,
+        )?;
+        let [batch, _, width] = hidden.dims();
+        let last: Vec<i64> = spans.iter().map(|span| (span.len() - 1) as i64).collect();
+        let indices = Tensor::<3, Int>::from_data(
+            TensorData::new(last, [batch, 1, 1]),
+            (&hidden.device(), DType::I64),
+        );
+        let last_hidden = hidden.gather(1, indices.expand([batch, 1, width]));
+        Ok(self.project_logits(last_hidden).squeeze_dim(1))
+    }
+
     /// Return all rows of a verified Exact cache chunk after the caller supplies attention.
     /// The cache session supplies admitted batch-one tokens and owns its staged K/V writes.
     pub(crate) fn infer_exact_chunk(
@@ -250,10 +282,15 @@ impl Decoder {
         )?;
         let visibility = Visibility::new(None, true);
         let scale = exact_attention_scale(model.head_dim);
-        let hidden = self.encode_layers(tokens, start, &visibility, |index, _, projected| {
-            let ProjectedQkv { query, key, value } = projected;
-            Ok(context(index, [query, key, value], scale))
-        })?;
+        let hidden = self.encode_layers(
+            tokens,
+            RotaryPositions::Uniform(start),
+            &visibility,
+            |index, _, projected| {
+                let ProjectedQkv { query, key, value } = projected;
+                Ok(context(index, [query, key, value], scale))
+            },
+        )?;
         Ok(self.project_logits(hidden))
     }
 
@@ -278,7 +315,7 @@ impl Decoder {
         validity: Option<&'a Tensor<2, Bool>>,
         start_position: usize,
         previous: Option<&[LayerSummary]>,
-        mut capture: impl FnMut(Tensor<3>, Tensor<4>),
+        capture: impl FnMut(Tensor<3>, Tensor<4>),
     ) -> Result<(Tensor<3>, Visibility<'a>), ModelError> {
         let strategy = &self.layers[0].attention;
         self.check_forward(
@@ -290,25 +327,42 @@ impl Decoder {
         )?;
         let visibility =
             Visibility::new(validity, matches!(strategy, LayerAttention::Exact { .. }));
-        let hidden = self.encode_layers(
+        let hidden = self.encode_with_summaries(
             tokens,
-            start_position,
+            RotaryPositions::Uniform(start_position),
             &visibility,
+            previous,
+            capture,
+        )?;
+        Ok((hidden, visibility))
+    }
+
+    fn encode_with_summaries(
+        &self,
+        tokens: Tensor<2, Int>,
+        positions: RotaryPositions<'_>,
+        visibility: &Visibility<'_>,
+        previous: Option<&[LayerSummary]>,
+        mut capture: impl FnMut(Tensor<3>, Tensor<4>),
+    ) -> Result<Tensor<3>, ModelError> {
+        self.encode_layers(
+            tokens,
+            positions,
+            visibility,
             |index, attention, projected| {
                 let committed = previous.map(|summaries| PrefixInput {
                     mass: summaries[index].mass(),
                     weighted_values: summaries[index].weighted_values(),
                 });
-                attention.context(projected, &visibility, committed, &mut capture)
+                attention.context(projected, visibility, committed, &mut capture)
             },
-        )?;
-        Ok((hidden, visibility))
+        )
     }
 
     fn encode_layers(
         &self,
         tokens: Tensor<2, Int>,
-        start_position: usize,
+        positions: RotaryPositions<'_>,
         visibility: &Visibility<'_>,
         mut context: impl FnMut(usize, &LayerAttention, ProjectedQkv) -> Result<Tensor<4>, ModelError>,
     ) -> Result<Tensor<3>, ModelError> {
@@ -320,7 +374,7 @@ impl Decoder {
                 layer.attention_norm.forward(hidden.clone()),
                 &self.rope,
                 self.config.model.heads,
-                start_position,
+                positions,
             );
             let context = context(index, &layer.attention, projected)?;
             hidden = layer.apply_context(hidden, context, visibility);
@@ -385,6 +439,16 @@ impl Decoder {
                 limit: model.max_positions,
             });
         }
+        self.check_forward_buffers([batch, length], attention, carries_prefix)
+    }
+
+    fn check_forward_buffers(
+        &self,
+        [batch, length]: [usize; 2],
+        attention: &LayerAttention,
+        carries_prefix: bool,
+    ) -> Result<(), ModelError> {
+        let model = &self.config.model;
         check_buffer("rotary activations", [batch, length, model.width, 2])?;
         check_buffer("FFN activations", [batch, length, model.ffn_width])?;
         check_buffer("vocabulary logits", [batch, length, model.vocab_size])?;
@@ -508,6 +572,38 @@ struct ProjectedQkv {
     value: Tensor<4>,
 }
 
+#[derive(Clone, Copy)]
+enum RotaryPositions<'a> {
+    Uniform(usize),
+    PerRow(&'a [Range<usize>]),
+}
+
+impl RotaryPositions<'_> {
+    fn rotate(self, rope: &RotaryEncoding, projected: Tensor<4>) -> Tensor<4> {
+        match self {
+            Self::Uniform(start) => rope.apply(projected, start),
+            Self::PerRow(spans) => {
+                let [_, heads, width, dim] = projected.dims();
+                let rows = spans
+                    .iter()
+                    .enumerate()
+                    .map(|(row, span)| {
+                        let length = span.len();
+                        let valid =
+                            projected
+                                .clone()
+                                .slice([row..row + 1, 0..heads, 0..length, 0..dim]);
+                        // Padding beyond a short lane's absolute context needs no rotary indices.
+                        rope.apply(valid, span.start)
+                            .pad([(0, width - length), (0, 0)], 0.0)
+                    })
+                    .collect();
+                Tensor::cat(rows, 0)
+            }
+        }
+    }
+}
+
 #[derive(Module, Debug)]
 struct DecoderLayer {
     attention_norm: RmsNorm,
@@ -548,7 +644,7 @@ impl DecoderLayer {
         input: Tensor<3>,
         rope: &RotaryEncoding,
         heads: usize,
-        start: usize,
+        positions: RotaryPositions<'_>,
     ) -> ProjectedQkv {
         let [batch, length, width] = input.dims();
         let split_heads = |features: Tensor<3>| {
@@ -560,8 +656,8 @@ impl DecoderLayer {
         let key = split_heads(self.key.forward(input.clone()));
         let value = split_heads(self.value.forward(input));
         ProjectedQkv {
-            query: rope.apply(query, start),
-            key: rope.apply(key, start),
+            query: positions.rotate(rope, query),
+            key: positions.rotate(rope, key),
             value,
         }
     }
@@ -803,7 +899,12 @@ mod tests {
             [5.0, 6.0, 7.0, 8.0],
             [9.0, 10.0, 11.0, 12.0],
         ];
-        let projected = layer.project_qkv(Tensor::from_data([values], &device), &model.rope, 2, 2);
+        let projected = layer.project_qkv(
+            Tensor::from_data([values], &device),
+            &model.rope,
+            2,
+            RotaryPositions::Uniform(2),
+        );
         assert_eq!(projected.query.dims(), [1, 2, 3, 2]);
         assert_eq!(projected.key.dims(), [1, 2, 3, 2]);
         assert_eq!(projected.value.dims(), [1, 2, 3, 2]);
