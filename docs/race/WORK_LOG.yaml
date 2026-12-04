@@ -1245,3 +1245,104 @@ cards:
             date: '2026-12-04'
             summary: Closed after independent review and acceptance checks.
             fingerprint: 86cabdf47dd393cc9b15398309ef969534b45a107376a369fd3193812e034668
+  - id: RACEW012
+    requirement_id: RACEC03
+    owner: main
+    base_revision: 6d10b08b4fa1907d1fb186e8a062e6bfccaf95e1
+    brief:
+      goal: Load verified prepared windows and build Flex integer batches with shifted targets, independent input and target
+        validity, and explicit supervised counts.
+      context: dev/01_race at 6d10b08b4. Brief refreshed from current sources.
+      inputs:
+        - race_feasabilty.md#8-data-model-forward-and-training-work-packages
+        - examples/race-language-model/src/data.rs
+        - examples/race-language-model/src/config.rs
+        - examples/text-generation/src/data/batcher.rs
+        - crates/burn-nn/src/loss/cross_entropy.rs
+        - evidence/RACEC02/RACEC02-I1-d90c02917b07.yaml
+      scope:
+        - examples/race-language-model/src/data.rs
+        - examples/race-language-model/src/lib.rs
+        - examples/race-language-model/src/batch.rs
+        - race/scripts/race-c02-data-smoke.py
+      acceptance: Verify shifted input/target tensors, distinct validity masks and counts, EOS, padding, and explicit rejection
+        of batches with no supervised targets; exercise prepared windows from C02.
+      constraints: Use release only with four effective CPU workers. Keep repo scripts in the approved folders. Validate
+        token IDs, shape and artifact identity before tensor allocation. Keep training, optimizer and model execution in
+        the later cards.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEC03
+        rel: related
+      - file: STATE.yaml
+        id: RACEST040
+        rel: related
+      - {file: DECISIONS.yaml, id: RACEDEC014, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF017, rel: related}
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-04'
+            summary: Implemented a checked prepared split reader and an I32 next-token batcher with independent Boolean validity
+              masks.
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Scoped formatting, strict release Clippy and diff checks passed.
+            receipt: docs/race/evidence/RACEC03/RACEC03-Q1-0bac62e0e42e.yaml
+          - stage: U1
+            result: Passed
+            actor: runner
+            date: '2026-12-04'
+            summary: Forty-one Flex/autodiff release tests passed, including shifted EOS targets, independent masks, no-target rejection,
+              checksum failures and the slice-snapshot regression.
+            receipt: docs/race/evidence/RACEC03/RACEC03-U1-4c89e6235468.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Verified the preserved prepared-data CLI and the public prepare, load and collate path in release.
+            receipt: docs/race/evidence/RACEC03/RACEC03-I1-9681552d1781.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-04'
+            summary: Sol xhigh independently checked selected-shard identity, EOS/overlap/count validation, independent masks, and
+              the slice-snapshot fix. Main verified release integration through prepare, load and collate.
+            fingerprint: 2c568ba51cb65920900f54d3dcccc65739835bd5662edf32b60ecd6a61d1a577
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: RV2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Closed after independent review and acceptance checks.
+            fingerprint: 2c568ba51cb65920900f54d3dcccc65739835bd5662edf32b60ecd6a61d1a577

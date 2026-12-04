@@ -19,6 +19,12 @@ use std::{
 
 const SCHEMA_VERSION: u32 = 1;
 const TOKENIZER_KIND: &str = "whitespace";
+const TOKENIZER_FILE: &str = "tokenizer.json";
+const MANIFEST_FILE: &str = "manifest.json";
+const MANIFEST_CHECKSUM: &str = "manifest.sha256";
+const SPLIT_ALGORITHM: &str = "sha256_seed_le_u64_and_utf8_id_sorted_80_10_10_minimum_held_out_v1";
+const DEDUPLICATION: &str = "reject_identical_token_sequences";
+const SPECIAL_TOKEN_PLACEMENT: &str = "bos_once_at_document_start_eos_once_at_document_end";
 const SPLITS: [(&str, &str); 3] = [
     ("train", "train.jsonl"),
     ("validation", "validation.jsonl"),
@@ -42,12 +48,16 @@ pub struct PrepareOptions<'a> {
     pub source_license: Option<&'a str>,
 }
 
-#[derive(Clone, Copy, Serialize, Deserialize)]
+/// Token IDs reserved for padding and document boundaries.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(crate = "burn::serde", deny_unknown_fields)]
-struct SpecialIds {
-    pad: u32,
-    bos: u32,
-    eos: u32,
+pub struct SpecialIds {
+    /// Padding token.
+    pub pad: u32,
+    /// Beginning-of-document token.
+    pub bos: u32,
+    /// End-of-document token.
+    pub eos: u32,
 }
 
 #[derive(Deserialize)]
@@ -171,12 +181,21 @@ fn split_key(seed: u64, id: &str) -> [u8; 32] {
 fn split_documents(mut documents: Vec<Document>, seed: u64) -> [Vec<Document>; 3] {
     documents.sort_by_cached_key(|doc| (split_key(seed, &doc.id), doc.id.clone()));
     let count = documents.len();
+    let [train_count, validation_count, _] = split_counts(count);
+    let test = documents.split_off(train_count + validation_count);
+    let validation = documents.split_off(train_count);
+    [documents, validation, test]
+}
+
+fn split_counts(count: usize) -> [usize; 3] {
     let held_out = (count / 10).max(1);
     let test_count = if count >= 3 { held_out } else { 0 };
     let validation_count = if count >= 2 { held_out } else { 0 };
-    let test = documents.split_off(count - test_count);
-    let validation = documents.split_off(count - test_count - validation_count);
-    [documents, validation, test]
+    [
+        count - validation_count - test_count,
+        validation_count,
+        test_count,
+    ]
 }
 
 #[derive(Serialize)]
@@ -187,70 +206,70 @@ struct Window<'a> {
     tokens: &'a [u32],
 }
 
-#[derive(Serialize)]
-#[serde(crate = "burn::serde")]
+#[derive(Serialize, Deserialize)]
+#[serde(crate = "burn::serde", deny_unknown_fields)]
 struct Artifact {
-    file: &'static str,
+    file: String,
     bytes: usize,
     sha256: String,
 }
 
 impl Artifact {
-    fn new(file: &'static str, bytes: &[u8]) -> Self {
+    fn new(file: &str, bytes: &[u8]) -> Self {
         Self {
-            file,
+            file: file.to_owned(),
             bytes: bytes.len(),
             sha256: sha256(bytes),
         }
     }
 }
 
-#[derive(Serialize)]
-#[serde(crate = "burn::serde")]
-struct Source<'a> {
-    format: &'static str,
-    text_field: &'static str,
+#[derive(Serialize, Deserialize)]
+#[serde(crate = "burn::serde", deny_unknown_fields)]
+struct Source {
+    format: String,
+    text_field: String,
     sha256: String,
     bytes: usize,
     documents: usize,
     excluded_documents: usize,
     invalid_rows: usize,
-    declared_revision: Option<&'a str>,
-    declared_license: Option<&'a str>,
+    declared_revision: Option<String>,
+    declared_license: Option<String>,
 }
 
-#[derive(Serialize)]
-#[serde(crate = "burn::serde")]
+#[derive(Serialize, Deserialize)]
+#[serde(crate = "burn::serde", deny_unknown_fields)]
 struct TokenizerIdentity {
     schema_version: u32,
-    kind: &'static str,
+    kind: String,
     artifact: Artifact,
     vocab_size: usize,
     special_ids: SpecialIds,
-    unknown_tokens: &'static str,
-    reserved_tokens_in_text: &'static str,
+    unknown_tokens: String,
+    reserved_tokens_in_text: String,
 }
 
-#[derive(Serialize)]
-#[serde(crate = "burn::serde")]
+#[derive(Serialize, Deserialize)]
+#[serde(crate = "burn::serde", deny_unknown_fields)]
 struct SplitPolicy {
-    algorithm: &'static str,
+    algorithm: String,
     seed: u64,
-    duplicate_documents: &'static str,
+    duplicate_documents: String,
 }
 
-#[derive(Serialize)]
-#[serde(crate = "burn::serde")]
+#[derive(Serialize, Deserialize)]
+#[serde(crate = "burn::serde", deny_unknown_fields)]
 struct WindowPolicy {
     max_targets: usize,
     stride: usize,
-    special_token_placement: &'static str,
+    special_token_placement: String,
 }
 
-#[derive(Serialize)]
-#[serde(crate = "burn::serde")]
+#[derive(Serialize, Deserialize)]
+#[serde(crate = "burn::serde", deny_unknown_fields)]
 struct ShardManifest {
-    name: &'static str,
+    name: String,
     document_ids: Vec<String>,
     artifact: Artifact,
     window_count: usize,
@@ -259,15 +278,15 @@ struct ShardManifest {
     target_tokens: usize,
 }
 
-#[derive(Serialize)]
-#[serde(crate = "burn::serde")]
-struct Manifest<'a> {
+#[derive(Serialize, Deserialize)]
+#[serde(crate = "burn::serde", deny_unknown_fields)]
+struct Manifest {
     schema_version: u32,
-    source: Source<'a>,
+    source: Source,
     tokenizer: TokenizerIdentity,
     split: SplitPolicy,
     window: WindowPolicy,
-    splits: Vec<&'a ShardManifest>,
+    splits: Vec<ShardManifest>,
 }
 
 struct Shard {
@@ -277,8 +296,8 @@ struct Shard {
 
 impl Shard {
     fn build(
-        name: &'static str,
-        file: &'static str,
+        name: &str,
+        file: &str,
         documents: Vec<Document>,
         window: usize,
         max_tokens: usize,
@@ -310,7 +329,7 @@ impl Shard {
         }
         Ok(Self {
             manifest: ShardManifest {
-                name,
+                name: name.to_owned(),
                 document_ids,
                 artifact: Artifact::new(file, &bytes),
                 window_count,
@@ -325,6 +344,17 @@ impl Shard {
 
 fn sha256(bytes: &[u8]) -> String {
     format!("{:x}", Sha256::digest(bytes))
+}
+
+fn max_window_tokens(window: usize) -> Result<usize, &'static str> {
+    window
+        .checked_add(1)
+        .filter(|_| window > 0)
+        .ok_or("window must be positive and leave room for one extra token")
+}
+
+fn checksum_line(hash: &str) -> String {
+    format!("{hash}  {MANIFEST_FILE}\n")
 }
 
 /// Prepare a versioned JSON manifest and split JSONL shards from local files.
@@ -342,11 +372,7 @@ pub fn prepare_data(
     output: &Path,
     options: &PrepareOptions<'_>,
 ) -> Result<PathBuf, Box<dyn Error>> {
-    let max_tokens = options
-        .window
-        .checked_add(1)
-        .filter(|_| options.window > 0)
-        .ok_or("window must be positive and leave room for one extra token")?;
+    let max_tokens = max_window_tokens(options.window)?;
     let tokenizer_bytes = fs::read(tokenizer)
         .map_err(|error| format!("cannot read tokenizer '{}': {error}", tokenizer.display()))?;
     let tokenizer_data = Tokenizer::parse(&tokenizer_bytes)
@@ -361,53 +387,304 @@ pub fn prepare_data(
         .zip(split_documents(documents, options.seed))
         .map(|((name, file), docs)| Shard::build(name, file, docs, options.window, max_tokens))
         .collect::<Result<Vec<_>, _>>()?;
+    let (splits, shard_bytes): (Vec<_>, Vec<_>) = shards
+        .into_iter()
+        .map(|shard| (shard.manifest, shard.bytes))
+        .unzip();
     let manifest = Manifest {
         schema_version: SCHEMA_VERSION,
         source: Source {
-            format: "utf8_jsonl",
-            text_field: "text",
+            format: "utf8_jsonl".to_owned(),
+            text_field: "text".to_owned(),
             sha256: sha256(&input_bytes),
             bytes: input_bytes.len(),
             documents: document_count,
             excluded_documents: 0,
             invalid_rows: 0,
-            declared_revision: options.source_revision,
-            declared_license: options.source_license,
+            declared_revision: options.source_revision.map(str::to_owned),
+            declared_license: options.source_license.map(str::to_owned),
         },
         tokenizer: TokenizerIdentity {
             schema_version: SCHEMA_VERSION,
-            kind: TOKENIZER_KIND,
-            artifact: Artifact::new("tokenizer.json", &tokenizer_bytes),
+            kind: TOKENIZER_KIND.to_owned(),
+            artifact: Artifact::new(TOKENIZER_FILE, &tokenizer_bytes),
             vocab_size: tokenizer_data.ids.len(),
             special_ids: tokenizer_data.special_ids,
-            unknown_tokens: "reject",
-            reserved_tokens_in_text: "reject",
+            unknown_tokens: "reject".to_owned(),
+            reserved_tokens_in_text: "reject".to_owned(),
         },
         split: SplitPolicy {
-            algorithm: "sha256_seed_le_u64_and_utf8_id_sorted_80_10_10_minimum_held_out_v1",
+            algorithm: SPLIT_ALGORITHM.to_owned(),
             seed: options.seed,
-            duplicate_documents: "reject_identical_token_sequences",
+            duplicate_documents: DEDUPLICATION.to_owned(),
         },
         window: WindowPolicy {
             max_targets: options.window,
             stride: options.window,
-            special_token_placement: "bos_once_at_document_start_eos_once_at_document_end",
+            special_token_placement: SPECIAL_TOKEN_PLACEMENT.to_owned(),
         },
-        splits: shards.iter().map(|shard| &shard.manifest).collect(),
+        splits,
     };
     let mut manifest_bytes = serde_json::to_vec_pretty(&manifest)?;
     manifest_bytes.push(b'\n');
 
     let mut publication = Publication::create(output)?;
-    publication.write("tokenizer.json", &tokenizer_bytes)?;
-    for shard in shards {
-        publication.write(shard.manifest.artifact.file, &shard.bytes)?;
+    publication.write(TOKENIZER_FILE, &tokenizer_bytes)?;
+    for (shard, bytes) in manifest.splits.iter().zip(shard_bytes) {
+        publication.write(&shard.artifact.file, &bytes)?;
     }
     publication.write(
-        "manifest.sha256",
-        format!("{}  manifest.json\n", sha256(&manifest_bytes)).as_bytes(),
+        MANIFEST_CHECKSUM,
+        checksum_line(&sha256(&manifest_bytes)).as_bytes(),
     )?;
     publication.finish(&manifest_bytes)
+}
+
+/// Prepared dataset partition.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DatasetSplit {
+    /// Training documents.
+    Train,
+    /// Validation documents.
+    Validation,
+    /// Test documents.
+    Test,
+}
+
+/// One verified, unpadded token window from a prepared shard.
+#[derive(Debug, Deserialize)]
+#[serde(crate = "burn::serde", deny_unknown_fields)]
+pub struct PreparedWindow {
+    /// Stable document identifier.
+    pub document_id: String,
+    /// Start offset in the complete BOS/EOS-framed document.
+    pub start: usize,
+    /// Window token IDs in document order.
+    pub tokens: Vec<u32>,
+}
+
+impl AsRef<[u32]> for PreparedWindow {
+    fn as_ref(&self) -> &[u32] {
+        &self.tokens
+    }
+}
+
+/// Verified dataset identity and windows for one partition.
+#[derive(Debug)]
+pub struct PreparedSplit {
+    /// SHA-256 of the exact manifest bytes.
+    pub manifest_sha256: String,
+    /// SHA-256 of the exact tokenizer bytes.
+    pub tokenizer_sha256: String,
+    /// Number of tokenizer IDs.
+    pub vocab_size: usize,
+    /// Special IDs from the verified tokenizer.
+    pub special_ids: SpecialIds,
+    /// Maximum number of next-token targets per row.
+    pub max_targets: usize,
+    /// Verified rows in shard order.
+    pub windows: Vec<PreparedWindow>,
+}
+
+/// Load one split from a local `manifest.json` produced by [`prepare_data`].
+///
+/// Verifies the manifest checksum, all shard names and split assignments, and the exact
+/// tokenizer and selected shard bytes. The selected windows are validated before return.
+pub fn load_prepared_split(
+    manifest_path: &Path,
+    split: DatasetSplit,
+) -> Result<PreparedSplit, Box<dyn Error>> {
+    if manifest_path.file_name().and_then(|name| name.to_str()) != Some(MANIFEST_FILE) {
+        return Err("expected a prepared dataset manifest.json path".into());
+    }
+    let bytes = read_prepared_file(manifest_path)?;
+    let manifest_sha256 = sha256(&bytes);
+    let checksum = read_prepared_file(&manifest_path.with_file_name(MANIFEST_CHECKSUM))?;
+    if checksum != checksum_line(&manifest_sha256).as_bytes() {
+        return Err("manifest checksum mismatch".into());
+    }
+    let manifest: Manifest = serde_json::from_slice(&bytes)?;
+    let max_tokens = validate_manifest(&manifest)?;
+    let tokenizer_bytes = read_artifact(manifest_path, &manifest.tokenizer.artifact)?;
+    let tokenizer = Tokenizer::parse(&tokenizer_bytes)?;
+    if manifest.tokenizer.vocab_size != tokenizer.ids.len()
+        || manifest.tokenizer.special_ids != tokenizer.special_ids
+    {
+        return Err("manifest tokenizer vocabulary or special IDs mismatch".into());
+    }
+    let shard = &manifest.splits[split as usize];
+    let shard_bytes = read_artifact(manifest_path, &shard.artifact)?;
+    let windows = read_windows(&shard_bytes, shard, max_tokens, &tokenizer)?;
+    Ok(PreparedSplit {
+        manifest_sha256,
+        tokenizer_sha256: manifest.tokenizer.artifact.sha256,
+        vocab_size: tokenizer.ids.len(),
+        special_ids: tokenizer.special_ids,
+        max_targets: manifest.window.max_targets,
+        windows,
+    })
+}
+
+fn read_prepared_file(path: &Path) -> Result<Vec<u8>, Box<dyn Error>> {
+    fs::read(path).map_err(|error| format!("cannot read '{}': {error}", path.display()).into())
+}
+
+fn read_artifact(manifest_path: &Path, artifact: &Artifact) -> Result<Vec<u8>, Box<dyn Error>> {
+    let bytes = read_prepared_file(&manifest_path.with_file_name(&artifact.file))?;
+    if bytes.len() != artifact.bytes || sha256(&bytes) != artifact.sha256 {
+        return Err(format!("artifact size or checksum mismatch for '{}'", artifact.file).into());
+    }
+    Ok(bytes)
+}
+
+fn is_sha256(hash: &str) -> bool {
+    hash.len() == 64
+        && hash
+            .bytes()
+            .all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))
+}
+
+fn validate_manifest(manifest: &Manifest) -> Result<usize, Box<dyn Error>> {
+    let source = &manifest.source;
+    let tokenizer = &manifest.tokenizer;
+    let window = &manifest.window;
+    if manifest.schema_version != SCHEMA_VERSION {
+        return Err("unsupported prepared manifest schema_version".into());
+    }
+    if source.format != "utf8_jsonl"
+        || source.text_field != "text"
+        || !is_sha256(&source.sha256)
+        || source.documents == 0
+        || source.invalid_rows != 0
+        || source.excluded_documents != 0
+        || manifest.split.algorithm != SPLIT_ALGORITHM
+        || manifest.split.duplicate_documents != DEDUPLICATION
+        || window.special_token_placement != SPECIAL_TOKEN_PLACEMENT
+        || window.stride != window.max_targets
+    {
+        return Err("invalid prepared manifest source, split or window policy".into());
+    }
+    let max_tokens = max_window_tokens(window.max_targets)?;
+    if tokenizer.schema_version != SCHEMA_VERSION
+        || tokenizer.kind != TOKENIZER_KIND
+        || tokenizer.artifact.file != TOKENIZER_FILE
+        || !is_sha256(&tokenizer.artifact.sha256)
+        || tokenizer.unknown_tokens != "reject"
+        || tokenizer.reserved_tokens_in_text != "reject"
+    {
+        return Err("invalid prepared manifest tokenizer metadata".into());
+    }
+    if manifest.splits.len() != SPLITS.len() {
+        return Err("prepared manifest must contain the train, validation and test shards".into());
+    }
+    let mut last_key = None;
+    for ((shard, (name, file)), document_count) in manifest
+        .splits
+        .iter()
+        .zip(SPLITS)
+        .zip(split_counts(source.documents))
+    {
+        if shard.name != name
+            || shard.artifact.file != file
+            || !is_sha256(&shard.artifact.sha256)
+            || shard.document_ids.len() != document_count
+        {
+            return Err(format!("invalid prepared manifest {name} shard metadata").into());
+        }
+        for id in &shard.document_ids {
+            let key = (split_key(manifest.split.seed, id), id);
+            if id.trim().is_empty() || last_key.is_some_and(|last| last >= key) {
+                return Err(
+                    "prepared manifest document IDs must be nonempty, unique and ranked by seed"
+                        .into(),
+                );
+            }
+            last_key = Some(key);
+        }
+    }
+    Ok(max_tokens)
+}
+
+fn read_windows(
+    bytes: &[u8],
+    shard: &ShardManifest,
+    max_tokens: usize,
+    tokenizer: &Tokenizer,
+) -> Result<Vec<PreparedWindow>, Box<dyn Error>> {
+    let SpecialIds { pad, bos, eos } = tokenizer.special_ids;
+    let mut documents = shard.document_ids.iter();
+    let mut windows: Vec<PreparedWindow> = Vec::new();
+    let mut stored_tokens = 0;
+    for (index, line) in std::str::from_utf8(bytes)?.lines().enumerate() {
+        let number = index + 1;
+        let row: PreparedWindow = serde_json::from_str(line)
+            .map_err(|error| format!("{} line {number}: {error}", shard.artifact.file))?;
+        let tokens = &row.tokens;
+        if !(2..=max_tokens).contains(&tokens.len())
+            || tokens
+                .iter()
+                .any(|&id| id as usize >= tokenizer.ids.len() || id == pad)
+        {
+            return Err(format!(
+                "{} line {number}: invalid row length or token ID",
+                shard.artifact.file
+            )
+            .into());
+        }
+        let previous = windows.last().and_then(|row| {
+            row.tokens
+                .last()
+                .filter(|&&id| id != eos)
+                .map(|&id| (row, id))
+        });
+        let (id, start, first) = match previous {
+            Some((row, token)) => (
+                &row.document_id,
+                row.start
+                    .checked_add(max_tokens - 1)
+                    .ok_or("window offset overflow")?,
+                token,
+            ),
+            None => (
+                documents.next().ok_or("shard has an unexpected document")?,
+                0,
+                bos,
+            ),
+        };
+        let last = tokens.len() - 1;
+        if &row.document_id != id
+            || row.start != start
+            || tokens[0] != first
+            || tokens[1..].contains(&bos)
+            || tokens[..last].contains(&eos)
+            || (tokens[last] != eos && tokens.len() != max_tokens)
+        {
+            return Err(format!(
+                "{} line {number}: invalid document order, overlap or BOS/EOS placement",
+                shard.artifact.file
+            )
+            .into());
+        }
+        stored_tokens += tokens.len();
+        windows.push(row);
+    }
+    let target_tokens = stored_tokens - windows.len();
+    if documents.next().is_some()
+        || windows
+            .last()
+            .is_some_and(|row| row.tokens.last() != Some(&eos))
+        || shard.window_count != windows.len()
+        || shard.stored_tokens != stored_tokens
+        || shard.target_tokens != target_tokens
+        || shard.document_tokens != target_tokens + shard.document_ids.len()
+    {
+        return Err(format!(
+            "{}: incomplete documents or incorrect shard counts",
+            shard.artifact.file
+        )
+        .into());
+    }
+    Ok(windows)
 }
 
 /// An exclusive directory with no accepted dataset until the manifest is published.
@@ -446,7 +723,7 @@ impl<'a> Publication<'a> {
     }
 
     fn finish(mut self, bytes: &[u8]) -> Result<PathBuf, Box<dyn Error>> {
-        let path = self.output.join("manifest.json");
+        let path = self.output.join(MANIFEST_FILE);
         let (scratch, mut file) = AtomicFile::create(&path)?;
         write_synced(&mut file, &path, bytes)?;
         drop(file);
@@ -478,9 +755,195 @@ fn write_synced(file: &mut File, path: &Path, bytes: &[u8]) -> Result<(), Box<dy
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::batch::{InputMode, TokenBatcher};
+    use burn::tensor::Device;
+    use std::sync::atomic::{AtomicUsize, Ordering};
 
     const TOKENIZER_FIXTURE: &[u8] = include_bytes!("../fixtures/tokenizer.json");
     const DOCUMENTS_FIXTURE: &[u8] = include_bytes!("../fixtures/documents.jsonl");
+
+    struct PreparedFixture(PathBuf);
+
+    impl PreparedFixture {
+        fn create() -> Self {
+            static NEXT: AtomicUsize = AtomicUsize::new(0);
+            let directory = loop {
+                let index = NEXT.fetch_add(1, Ordering::Relaxed);
+                let path =
+                    std::env::temp_dir().join(format!("race-c03-{}-{index}", std::process::id()));
+                match fs::create_dir(&path) {
+                    Ok(()) => break path,
+                    Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
+                    Err(error) => panic!("cannot create fixture directory: {error}"),
+                }
+            };
+            let fixture = Self(directory);
+            let inputs = Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures");
+            prepare_data(
+                &inputs.join("documents.jsonl"),
+                &inputs.join(TOKENIZER_FILE),
+                &fixture.0.join("prepared"),
+                &PrepareOptions {
+                    seed: 0,
+                    window: 4,
+                    source_revision: None,
+                    source_license: None,
+                },
+            )
+            .unwrap();
+            fixture
+        }
+
+        fn path(&self, file: &str) -> PathBuf {
+            self.0.join("prepared").join(file)
+        }
+
+        fn write_manifest(&self, bytes: &[u8]) {
+            fs::write(self.path(MANIFEST_FILE), bytes).unwrap();
+            fs::write(self.path(MANIFEST_CHECKSUM), checksum_line(&sha256(bytes))).unwrap();
+        }
+
+        fn load_test(&self) -> Result<PreparedSplit, Box<dyn Error>> {
+            load_prepared_split(&self.path(MANIFEST_FILE), DatasetSplit::Test)
+        }
+    }
+
+    impl Drop for PreparedFixture {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    #[test]
+    fn prepared_fixture_loads_and_collates() {
+        let fixture = PreparedFixture::create();
+        let split = fixture.load_test().unwrap();
+        assert_eq!(split.tokenizer_sha256, sha256(TOKENIZER_FIXTURE));
+        assert_eq!(split.vocab_size, 64);
+        assert_eq!(
+            split.special_ids,
+            SpecialIds {
+                pad: 0,
+                bos: 1,
+                eos: 2
+            }
+        );
+        assert_eq!(split.max_targets, 4);
+        assert_eq!(split.windows.len(), 4);
+        assert_eq!(split.windows[1].document_id, "pattern-07");
+        assert_eq!(split.windows[1].start, 4);
+        assert_eq!(split.windows[1].tokens, [6, 5, 6, 5, 6]);
+        let batch = TokenBatcher {
+            width: split.max_targets,
+            vocab_size: split.vocab_size,
+            pad_id: split.special_ids.pad,
+            input_mode: InputMode::Paired,
+        }
+        .collate(&split.windows, &Device::flex())
+        .unwrap();
+        assert_eq!(batch.inputs.dims(), [4, 4]);
+        assert_eq!((batch.input_count, batch.supervised_count), (11, 11));
+        let inputs = batch.inputs.to_data().try_to_vec::<i32>().unwrap();
+        let targets = batch.targets.to_data().try_to_vec::<i32>().unwrap();
+        assert_eq!(&inputs[4..8], &[6, 5, 6, 5]);
+        assert_eq!(&targets[4..8], &[5, 6, 5, 6]);
+        assert_eq!(&inputs[12..], &[1, 5, 0, 0]);
+        assert_eq!(&targets[12..], &[5, 2, 0, 0]);
+    }
+
+    #[test]
+    fn split_reader_rejects_corruption_and_checks_only_selected_shard_body() {
+        let fixture = PreparedFixture::create();
+        let manifest = fs::read(fixture.path(MANIFEST_FILE)).unwrap();
+        fs::write(
+            fixture.path(MANIFEST_FILE),
+            [manifest.as_slice(), b"\n"].concat(),
+        )
+        .unwrap();
+        assert!(
+            fixture
+                .load_test()
+                .unwrap_err()
+                .to_string()
+                .contains("manifest checksum")
+        );
+        fixture.write_manifest(&manifest);
+
+        fs::write(fixture.path("train.jsonl"), b"changed").unwrap();
+        assert!(fixture.load_test().is_ok());
+        let error =
+            load_prepared_split(&fixture.path(MANIFEST_FILE), DatasetSplit::Train).unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .contains("checksum mismatch for 'train.jsonl'")
+        );
+        fs::write(fixture.path("test.jsonl"), b"changed").unwrap();
+        assert!(
+            fixture
+                .load_test()
+                .unwrap_err()
+                .to_string()
+                .contains("checksum mismatch for 'test.jsonl'")
+        );
+        fs::write(fixture.path(TOKENIZER_FILE), b"changed").unwrap();
+        assert!(
+            fixture
+                .load_test()
+                .unwrap_err()
+                .to_string()
+                .contains("checksum mismatch for 'tokenizer.json'")
+        );
+    }
+
+    #[test]
+    fn split_reader_checks_schema_and_rows_even_with_matching_checksums() {
+        let fixture = PreparedFixture::create();
+        let manifest: serde_json::Value =
+            serde_json::from_slice(&fs::read(fixture.path(MANIFEST_FILE)).unwrap()).unwrap();
+        for (key, value, error) in [
+            ("schema_version", serde_json::json!(2), "schema_version"),
+            ("unexpected", serde_json::json!(true), "unknown field"),
+        ] {
+            let mut changed = manifest.clone();
+            changed[key] = value;
+            fixture.write_manifest(&serde_json::to_vec(&changed).unwrap());
+            assert!(fixture.load_test().unwrap_err().to_string().contains(error));
+        }
+        let mut changed = manifest.clone();
+        changed["splits"][2]["artifact"]["file"] = serde_json::json!("../test.jsonl");
+        fixture.write_manifest(&serde_json::to_vec(&changed).unwrap());
+        assert!(
+            fixture
+                .load_test()
+                .unwrap_err()
+                .to_string()
+                .contains("test shard metadata")
+        );
+
+        let original = fs::read_to_string(fixture.path("test.jsonl")).unwrap();
+        for (before, after, expected_error) in [
+            ("[1,5,6,5,6]", "[1,64,6,5,6]", "row length or token ID"),
+            ("[1,5,6,5,6]", "[1]", "row length or token ID"),
+            ("[6,5,6,5,6]", "[5,5,6,5,6]", "order, overlap or BOS/EOS"),
+        ] {
+            assert!(original.contains(before));
+            let changed_rows = original.replacen(before, after, 1);
+            fs::write(fixture.path("test.jsonl"), &changed_rows).unwrap();
+            let mut changed = manifest.clone();
+            changed["splits"][2]["artifact"]["bytes"] = serde_json::json!(changed_rows.len());
+            changed["splits"][2]["artifact"]["sha256"] =
+                serde_json::json!(sha256(changed_rows.as_bytes()));
+            fixture.write_manifest(&serde_json::to_vec(&changed).unwrap());
+            assert!(
+                fixture
+                    .load_test()
+                    .unwrap_err()
+                    .to_string()
+                    .contains(expected_error)
+            );
+        }
+    }
 
     #[test]
     fn fixture_tokenizer_matches_smoke_config_and_special_ids() {

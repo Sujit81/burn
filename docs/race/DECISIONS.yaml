@@ -266,3 +266,17 @@ decisions:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEC02, rel: governs}
       - {file: WORK_LOG.yaml, id: RACEW011, rel: related}
       - {file: STATE.yaml, id: RACEST037, rel: related}
+  - id: RACEDEC014
+    status: Accepted
+    level: Routine
+    title: Keep input validity and next-token supervision independent
+    decision: Use paired input and target positions by default. An explicit terminal-input mode can retain the last token as attention input while leaving its target masked.
+    rationale: Attention validity describes available input and loss validity counts actual next-token pairs. Mixing the two biases losses for short rows.
+    consequences: Load and verify the selected shard before building a batch. Permit rows with zero supervision in a mixed batch and reject batches with zero total targets before tensor allocation.
+    sources:
+      - race_feasabilty.md#8-data-model-forward-and-training-work-packages
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEC03, rel: governs}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEC05, rel: related}
+      - {file: WORK_LOG.yaml, id: RACEW012, rel: related}
+      - {file: STATE.yaml, id: RACEST040, rel: related}

@@ -328,6 +328,8 @@ Use one stable smoke configuration such as width 64, 4 heads of width 16, 2 deco
 
 The offline preparer reads a fixed local vocabulary and schema-v1 JSONL documents. It ranks unique documents by the SHA-256 of the split seed and identifier before assigning the three splits. Each document gets BOS and EOS once. Windows hold up to `T+1` tokens at stride `T`, so each adjacent pair contributes once. The manifest records raw tokenizer and input digests, split membership and shard digests. [Offline preparation](../../examples/race-language-model/src/data.rs) · [Data verification script](../../race/scripts/race-c02-data-smoke.py)
 
+The split loader verifies the dataset manifest, tokenizer, and selected shard before returning windows. The batcher returns I32 inputs and shifted targets, pads both with the verified PAD ID, and supplies separate true-is-valid input and target masks. Paired batches use positions with a next-token target. Terminal-input batches can keep a final visible token with an invalid target. A batch with zero supervised targets fails before tensor allocation. [Batcher](../../examples/race-language-model/src/batch.rs) · [RACEDEC014](DECISIONS.yaml)
+
 ### 8.2 Implement the model in execution order
 
 | Step | Proposed computation | Verification |

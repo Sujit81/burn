@@ -520,15 +520,36 @@ phases:
         requirement: Batcher and shifted next-token targets
         acceptance_evidence_required: Test valid input/target counts, EOS, padding and no-target batches. Preserve
           independent input and target validity.
-        status: Planned
+        status: Verified
         sources:
           - race_feasabilty.md#8-data-model-forward-and-training-work-packages
         refs:
+          - {file: WORK_LOG.yaml, id: RACEW012, rel: related}
+          - {file: DECISIONS.yaml, id: RACEDEC014, rel: related}
+          - {file: DEFECTS.yaml, id: RACEDEF017, rel: defect}
           - file: IMPLEMENTATION_TRACKER.yaml
             id: RACEC02
             rel: depends_on
-        implementation: []
-        verification: []
+        implementation:
+          - ref: examples/race-language-model/src/data.rs
+            summary: Verifies manifest, tokenizer identity, selected shard and whole-document windows before loading the split.
+          - ref: examples/race-language-model/src/batch.rs
+            summary: Shifts and pads inputs and targets, counts validity independently, and rejects illegal IDs and batches without
+              supervision.
+        verification:
+          - ref: docs/race/evidence/RACEC03/RACEC03-U1-4c89e6235468.yaml
+            command: Command recorded in U1 receipt
+            result: Passed
+            scope: Forty-one Flex/autodiff release tests with four workers. Includes shifted EOS, nonzero PAD, independent counts,
+              no-target rejection, tampered artifact rejection and the AsRef regression.
+          - ref: docs/race/evidence/RACEC03/RACEC03-I1-9681552d1781.yaml
+            command: Flex release build, offline fixture verifier, and targeted batch integration test recorded in I1
+            result: Passed
+            scope: Replayed the offline data CLI and loaded and collated its prepared test split with 11 valid inputs and 11 supervised targets.
+          - ref: WORK_LOG.yaml
+            command: python3 -B docs/race/workflow.py gate RACEC03
+            result: Passed
+            scope: Independent review and closure gate.
       - id: RACEC04
         requirement: Decoder block and attention strategy seam
         acceptance_evidence_required: Trace embedding, RoPE, Q/K/V, exact or RACE context, output projection, MLP

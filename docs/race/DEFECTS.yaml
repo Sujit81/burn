@@ -417,3 +417,23 @@ defects:
     refs:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEC02, rel: affects}
       - {file: WORK_LOG.yaml, id: RACEW011, rel: related}
+  - id: RACEDEF017
+    summary: The draft batcher could populate tensors from a different slice than the one it validated.
+    status: Verified
+    severity: Medium
+    owner: coder
+    reported_on: '2026-12-04'
+    affected_revision: 6d10b08b4fa1907d1fb186e8a062e6bfccaf95e1
+    steps_to_reproduce:
+      - Pass a lawful AsRef implementation that returns a valid token window on its first call and a window with an out-of-range ID on its second call.
+    expected: The same token slice is used for validation and collation.
+    observed: The draft invoked AsRef in both passes and could encode an unchecked ID or index outside the allocated row.
+    fix_ref: examples/race-language-model/src/batch.rs
+    regression_test: collates_the_same_slice_that_was_validated
+    verification:
+      - ref: evidence/RACEC03/RACEC03-U1-4c89e6235468.yaml
+        result: Passed
+    resolution: Take one borrowed slice per row and use those slices for both admission and collation.
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEC03, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW012, rel: related}

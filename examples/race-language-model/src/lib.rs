@@ -1,5 +1,7 @@
 //! RACE language model example.
 
+#[cfg(feature = "flex")]
+pub mod batch;
 pub mod config;
 #[cfg(feature = "flex")]
 pub mod data;

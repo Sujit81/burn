@@ -53,7 +53,7 @@ cargo +stable run --release --locked -p race-language-model --features flex -- \
   --tokenizer examples/race-language-model/fixtures/tokenizer.json --output target/race-smoke-data
 ```
 
-**RACEC03–RACEC07** build batching, the decoder, and the training and evaluation paths.
+**RACEW012** covers **RACEC03**, the [verified split loader](../../examples/race-language-model/src/data.rs) and [next-token batcher](../../examples/race-language-model/src/batch.rs). **RACEC04–RACEC07** build the decoder and training and evaluation paths.
 
 ## Keep the plan and trackers aligned
 

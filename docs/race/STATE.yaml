@@ -27,10 +27,10 @@ current:
   status: Active
   refs:
     - file: STATE.yaml
-      id: RACEST039
+      id: RACEST042
       rel: head
     - file: IMPLEMENTATION_TRACKER.yaml
-      id: RACEC03
+      id: RACEC04
       rel: next
 trail:
   - id: RACEST001
@@ -546,3 +546,47 @@ trail:
       - {file: DECISIONS.yaml, id: RACEDEC013, rel: related}
       - {file: DEFECTS.yaml, id: RACEDEF015, rel: related}
       - {file: DEFECTS.yaml, id: RACEDEF016, rel: related}
+  - id: RACEST040
+    date: '2026-12-04'
+    status: Active
+    summary: Opened RACEW012 for shifted next-token batches and independent validity on the sequential branch.
+    changes:
+      - requirement_id: RACEC03
+        status: In progress
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW012
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEC03
+        rel: records
+  - id: RACEST041
+    date: '2026-12-04'
+    status: Active
+    summary: Implemented RACEC03 and recorded its artifacts.
+    changes:
+      - requirement_id: RACEC03
+        status: Implemented
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW012
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEC03
+        rel: records
+  - id: RACEST042
+    date: '2026-12-04'
+    status: Active
+    summary: Verified prepared split identity, shifted EOS targets, independent masks and offline fixture collation. RACEC04 is next.
+    changes:
+      - requirement_id: RACEC03
+        status: Verified
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW012
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEC03
+        rel: records
+      - {file: DECISIONS.yaml, id: RACEDEC014, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF017, rel: related}

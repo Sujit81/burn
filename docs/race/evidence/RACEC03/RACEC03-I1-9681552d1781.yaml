@@ -1,0 +1,26 @@
+schema_version: 1
+requirement_id: RACEC03
+stage: I1
+argv:
+- bash
+- -euc
+- cargo +stable build --release --offline --locked -p race-language-model --features
+  flex && python3 -B race/scripts/race-c02-data-smoke.py && cargo +stable test --release
+  --offline --locked -p race-language-model --features flex data::tests::prepared_fixture_loads_and_collates
+  -- --exact --test-threads=4
+cwd: .
+started: '2026-12-04T15:49:03.967122+00:00'
+duration_seconds: 4.097
+candidate:
+  revision: 6d10b08b4fa1907d1fb186e8a062e6bfccaf95e1
+  fingerprint: 2c568ba51cb65920900f54d3dcccc65739835bd5662edf32b60ecd6a61d1a577
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEC03/RACEC03-I1-9681552d1781.log
+log_sha256: 359c56a84dba0e9acbfaadc00c77c5c2d571abb0b8b9a8d926506c1b4fbbd11f
