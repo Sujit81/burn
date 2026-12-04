@@ -265,10 +265,10 @@ cards:
   - id: RACEW003
     requirement_id: RACEA03
     owner: main
-    base_revision: d639c5ce54febe9202bae772c41049edf5ec851f
+    base_revision: a81085dfaa2b5c456a4e477cea8abe77c44f758d
     brief:
       goal: Produce reproducible independent causal forward oracles and fixed expected outputs for both v1 RACE modes.
-      context: Draft based on d639c5ce5, with RACEA01 and RACEA02 verified. Refresh the base revision and cited code before dispatch.
+      context: Sequential Phase A on dev/01_race at a81085dfa. Reviewed A01/A02 contracts and the pinned soft hash and causal readout before dispatch.
       inputs:
         - operator_contract.md#mode-readout
         - assignment_contract.md#fixed-plane-fixture
@@ -288,15 +288,78 @@ cards:
         RepoBucketMean against the pinned PyTorch path on identical valid inputs, preserving the
         pinned table-major layout and epsilon policy.
       constraints: >
-        Use the verified v1 contracts and immutable upstream revision. PyTorch is absent in the
-        current interpreter. Use a documented isolated CPU runtime for upstream execution and
-        record its version, dtype and comparison tolerance. Keep the scalar verifier usable without
-        PyTorch. Report upstream execution as pending if unavailable. Leave gradient fixtures and
-        Burn tensor implementation to RACEA04 and Phase B.
+        Use the verified v1 contracts and immutable upstream revision. Keep the scalar verifier
+        usable without PyTorch. The isolated CPU runtime at /tmp/race-a03-venv uses Python 3.12.14,
+        PyYAML 6.0.4 and torch 2.8.0+cpu from the official CPU wheel index. Record the upstream
+        dtype and comparison tolerance. Leave gradients and Burn tensor implementation to later cards.
       handoff: Report fixture provenance, exact verification commands and outputs, expected and observed errors, artifact hashes, gaps or defects, and the proposed status.
     refs:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEA03, rel: related}
       - {file: STATE.yaml, id: RACEST011, rel: related}
     cycles:
       - number: 1
-        attempts: []
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-04'
+            summary: Implemented fixed-input causal oracles with source pins, prefix and explicit-overlap readouts, an angular
+              comparator, and optional CPU upstream verification.
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Verified Python syntax, YAML structure, v1 mode keys, and the digest of the pinned upstream source.
+            receipt: docs/race/evidence/RACEA03/RACEA03-Q1-a0f33883b99c.yaml
+          - stage: U1
+            result: Passed
+            actor: runner
+            date: '2026-12-04'
+            summary: Independent scalar f64 oracles passed for both modes, including explicit overlap and exact powered angular
+              comparison.
+            receipt: docs/race/evidence/RACEA03/RACEA03-U1-c97691dfaa1e.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Pinned upstream CPU FP32 passed across assignments, causal context and final summaries, with max absolute
+              error 1.61e-7. Receipt records 4 Cargo, Rayon, and OpenMP workers.
+            receipt: docs/race/evidence/RACEA03/RACEA03-I1-89b3b19078ba.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-04'
+            summary: Independent 80-digit computation matched 178 fixture outputs. Verified source pin, causal inclusion,
+              angular comparator and actual CPU upstream execution. No findings.
+            fingerprint: f47019c9b6d6d83e69e929e1ad2cfc6df876a22721f16aff8881ea43acc7ad6c
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: No review repairs were needed. Reviewed fixture and verifier bytes match the validated candidate.
+          - stage: RV2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: No review repairs were needed. Reviewed fixture and verifier bytes match the validated candidate.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: No review repairs were needed. Reviewed fixture and verifier bytes match the validated candidate.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: No review repairs were needed. Reviewed fixture and verifier bytes match the validated candidate.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: No review repairs were needed. Reviewed fixture and verifier bytes match the validated candidate.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Closed following reviewed scalar and pinned upstream CPU checks.
+            fingerprint: f47019c9b6d6d83e69e929e1ad2cfc6df876a22721f16aff8881ea43acc7ad6c

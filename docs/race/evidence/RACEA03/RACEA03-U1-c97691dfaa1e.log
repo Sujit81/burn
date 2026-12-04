@@ -1,0 +1,4 @@
+Exact powered angular maximum absolute error: 4.44e-16
+Scalar PaperRatio maximum absolute errors: query_assignments=1.11e-16, key_assignments=5.55e-17, context=4.44e-16, final_mass=4.44e-16, final_weighted_values=6.66e-16
+PaperRatio pairwise versus prefix maximum absolute error: 1.11e-16
+Scalar RepoBucketMean maximum absolute errors: query_assignments=1.11e-16, key_assignments=5.55e-17, context=4.44e-16, final_mass=4.44e-16, final_weighted_values=4.44e-16

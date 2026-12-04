@@ -198,6 +198,13 @@ For fixed sketch configuration, prefix work is linear in `T`, with a leading agg
 
 ### Experiment comparisons
 
+The [RACEA03 scalar verifier](fixtures/verify_causal_oracle.py) uses Python and PyYAML. Its optional CPU PyTorch run checks the authors' pinned reference with [fixed inputs and expected outputs](fixtures/causal_oracle_v1.yaml). Burn training and inference use the Rust implementation.
+
+Run the scalar check from the repo root with `python3 -B docs/race/fixtures/verify_causal_oracle.py`.
+To reproduce the upstream comparison, use PyTorch `2.8.0+cpu` in an isolated environment and pass
+`--upstream <path-to-race_common.py>` with the source file from the fixture's pinned URL. The
+verifier checks the source digest before executing it.
+
 - **Paper equation:** Compare the composed and optimized PaperRatio operators against the independent Algorithm 2 fixture. On small inputs compute explicit pairwise soft-assignment overlaps as well. This catches index, table-weighting and prefix errors without depending on the scan implementation.
 - **Authors' artifact:** Run the pinned PyTorch causal reference using the same input tensors and planes as RepoBucketMean. Compare assignments, output, final summaries and gradients. If reproducing a reported benchmark, pin the upstream wrapper, hardware, precision and model hyperparameters as a separate run.
 - **Model quality:** Start exact and RACE runs from identical shared model weights with the same data order and update budget. Report the operator-matched comparison with common normalization if practical, and the comparison with each strategy's canonical configuration. Sweep sketch size and fixed or learned beta independently, comparing multiple seeds. Define a held-out quality target and latency or maximum-context target for the chosen workload before selecting a deployment mode.

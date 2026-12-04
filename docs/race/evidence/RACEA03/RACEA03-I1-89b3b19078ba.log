@@ -1,0 +1,8 @@
+/tmp/race-a03-venv/lib/python3.12/site-packages/torch/_subclasses/functional_tensor.py:279: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:81.)
+  cpu = _conversion_method_template(device=torch.device("cpu"))
+Exact powered angular maximum absolute error: 4.44e-16
+Scalar PaperRatio maximum absolute errors: query_assignments=1.11e-16, key_assignments=5.55e-17, context=4.44e-16, final_mass=4.44e-16, final_weighted_values=6.66e-16
+PaperRatio pairwise versus prefix maximum absolute error: 1.11e-16
+Scalar RepoBucketMean maximum absolute errors: query_assignments=1.11e-16, key_assignments=5.55e-17, context=4.44e-16, final_mass=4.44e-16, final_weighted_values=4.44e-16
+Upstream 87219986b515ad77a865709186c8888f9a7a17b3 SHA256 c9d5e1f7fe45315f2371cebc8b29ec260faa4e2c83913daa1795aa2e7513c891; PyTorch 2.8.0+cpu, CPU FP32
+Upstream RepoBucketMean maximum absolute errors: query_assignments=3.38e-08, key_assignments=4.86e-08, context=3.98e-08, final_mass=7.82e-08, final_weighted_values=1.61e-07

@@ -63,5 +63,6 @@ runtime:
   writer: Explicit workflow CLI for run receipts. Edit canonical YAML records together and validate before delivery.
   retention: Keep bulk logs local. Archive reviewed, cited receipts and their matching logs under docs/race/evidence/<ID>/ before pushing a completed step.
   python: Python 3.11 or newer with PyYAML
+  cpu_workers: Use the full effective CPU allocation for parallel runs. Record Cargo, Rayon, and OpenMP worker limits in receipts.
   fingerprint_scope: Git HEAD plus code and configuration changes outside docs/race and AGENTS.md.
   boundary: AGENTS.md directs execution. The checker validates submitted records and local receipts when invoked.

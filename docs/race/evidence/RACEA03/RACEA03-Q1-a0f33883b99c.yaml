@@ -1,0 +1,24 @@
+schema_version: 1
+requirement_id: RACEA03
+stage: Q1
+argv:
+- python3
+- -B
+- -c
+- from hashlib import sha256; from pathlib import Path; import ast, yaml; root=Path("docs/race/fixtures");
+  verifier=root/"verify_causal_oracle.py"; fixture=root/"causal_oracle_v1.yaml"; ast.parse(verifier.read_text(),
+  filename=str(verifier)); data=yaml.safe_load(fixture.read_text()); assert data["semantics_version"]==1
+  and set(data["expected"])=={"PaperRatio","RepoBucketMean","exact_powered_angular_context"};
+  assert data["sources"]["upstream"]["sha256"]==sha256(Path("/tmp/burn-race-upstream/scaling/race_common.py").read_bytes()).hexdigest();
+  [print(sha256(p.read_bytes()).hexdigest(),p) for p in (fixture,verifier)]
+cwd: .
+started: '2026-12-04T14:09:25.165774+00:00'
+duration_seconds: 0.064
+candidate:
+  revision: a81085dfaa2b5c456a4e477cea8abe77c44f758d
+  fingerprint: f47019c9b6d6d83e69e929e1ad2cfc6df876a22721f16aff8881ea43acc7ad6c
+changed_during_run: false
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEA03/RACEA03-Q1-a0f33883b99c.log
+log_sha256: a6406981a64085db7bd41094e39ea9c648b030068740c608c66a759c2cd950dd

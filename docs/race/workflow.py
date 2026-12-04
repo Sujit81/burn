@@ -2,6 +2,7 @@
 
 import argparse
 import math
+import os
 from collections import Counter
 from datetime import datetime, timezone
 from hashlib import file_digest, sha256
@@ -40,6 +41,28 @@ PROTECTED_WORKTREE_PATHS = {
     Path("docs/race/evidence"),
     Path("docs/race/tasks.md"),
 }
+
+
+
+def effective_cpu_count():
+    available = os.process_cpu_count() if hasattr(os, "process_cpu_count") else (
+        len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else os.cpu_count()
+    )
+    workers = available or 1
+    root = Path("/sys/fs/cgroup")
+    membership = Path("/proc/self/cgroup")
+    if membership.is_file():
+        group = next((line[3:] for line in membership.read_text().splitlines()
+                      if line.startswith("0::")), "/")
+        current = (root / group.lstrip("/")).resolve()
+        while current.is_relative_to(root):
+            quota_file = current / "cpu.max"
+            if quota_file.is_file():
+                quota, period = quota_file.read_text().split()
+                if quota != "max":
+                    workers = min(workers, max(1, int(quota) // int(period)))
+            current = current.parent
+    return workers
 
 
 def git(*args, checkout=None):
@@ -485,11 +508,14 @@ class Project:
         log, output = log_dir / (stem + ".log"), log_dir / (stem + ".yaml")
         before = candidate(root)
         started = datetime.now(timezone.utc)
+        workers = effective_cpu_count()
+        cpu_env = dict.fromkeys(("CARGO_BUILD_JOBS", "RAYON_NUM_THREADS", "OMP_NUM_THREADS"), str(workers))
+        environment = os.environ | cpu_env
         print(f"RACE run log: {log.relative_to(ROOT)}", file=sys.stderr)
         with log.open("xb") as stream:
             try:
                 result = subprocess.run(argv, cwd=working_dir, stdout=stream,
-                                        stderr=subprocess.STDOUT, timeout=timeout, check=False)
+                                        stderr=subprocess.STDOUT, timeout=timeout, env=environment, check=False)
                 code = result.returncode
             except subprocess.TimeoutExpired:
                 code = 124
@@ -503,6 +529,7 @@ class Project:
                        cwd=str(working_dir.relative_to(ROOT)), started=started.isoformat(),
                        duration_seconds=round((datetime.now(timezone.utc) - started).total_seconds(), 3),
                        candidate=before, changed_during_run=candidate(root) != before,
+                       cpu_workers=workers, cpu_env=cpu_env,
                        exit_code=code, result="Passed" if code == 0 else "Failed",
                        log=str(log.relative_to(ROOT)), log_sha256=log_hash)
         partial = output.with_suffix(".tmp")

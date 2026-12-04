@@ -146,10 +146,11 @@ phases:
         requirement: Independent numerical oracles
         acceptance_evidence_required: Store source revisions, input arrays, expected contexts and final summaries.
           Cover explicit bucket overlap, exact angular comparison and the pinned upstream causal path.
-        status: Planned
+        status: Verified
         sources:
           - race_feasabilty.md#1-define-the-operator
         refs:
+          - {file: WORK_LOG.yaml, id: RACEW003, rel: related}
           - file: IMPLEMENTATION_TRACKER.yaml
             id: RACEA01
             rel: depends_on
@@ -159,8 +160,24 @@ phases:
           - file: DECISIONS.yaml
             id: RACEDEC001
             rel: related
-        implementation: []
-        verification: []
+        implementation:
+          - ref: docs/race/fixtures/causal_oracle_v1.yaml
+            summary: Source-pinned fixed inputs, expected assignments, causal contexts, and final mass and weighted-value summaries.
+          - ref: docs/race/fixtures/verify_causal_oracle.py
+            summary: Scalar prefix and explicit overlap checks, exact powered-angular comparator, and pinned CPU upstream check.
+        verification:
+          - ref: docs/race/evidence/RACEA03/RACEA03-U1-c97691dfaa1e.yaml
+            command: python3 -B docs/race/fixtures/verify_causal_oracle.py
+            result: Passed
+            scope: Scalar PaperRatio and RepoBucketMean contexts and final state, plus exact powered-angular comparator.
+          - ref: docs/race/evidence/RACEA03/RACEA03-I1-89b3b19078ba.yaml
+            command: Pinned upstream FP32 invocation recorded in the I1 receipt.
+            result: Passed
+            scope: CPU PyTorch 2.8.0+cpu upstream assignments, context, and final summaries.
+          - ref: WORK_LOG.yaml
+            command: python3 -B docs/race/workflow.py gate RACEA03
+            result: Passed
+            scope: Closure with independent review and validated receipts.
       - id: RACEA04
         requirement: Gradient and visibility fixtures
         acceptance_evidence_required: Store masked, one-token and multi-head cases. Check central differences for
