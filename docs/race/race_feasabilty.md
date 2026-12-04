@@ -408,6 +408,8 @@ The Flex CLI validates the model, attention mode, and execution settings before 
 
 Use a manifest that binds the configured mode and model identity to the actual artifact bytes. Verify schema, expected tensor names/shapes/dtypes, planes, and tokenizer compatibility before serving or resuming. When using derived module records, test loading on a fresh model and verify `valid()` preserves plane values and learned scalar values while removing autodiff. Save full-precision plane values and opt into any reduced-precision export only after tests cover its resulting model behavior.
 
+The version-one model bundle writes `config.json`, `tokenizer.json`, and the native FP32 `model.bpk` into a new directory. The manifest commits the bundle and records member digests, architecture, attention semantics, tokenizer special IDs, and zero-based position policy. Burn Pack metadata binds the config and tokenizer digests to the record. Loading checks those exact bytes, parameter identities, tensor types and the strict decoder record before returning a plain Flex model. The current model-only writer assembles the pack in memory. [Artifact implementation](../../examples/race-language-model/src/artifact.rs) · [RACEDEC020](DECISIONS.yaml)
+
 ### 9.2 Weight import and conversion
 
 1. Add a separate `init-from-exact` workflow only after the ordinary RACE checkpoint path works. Verify each mapped tensor comes from the intended model, report matched/missing/shape-mismatched names, and require a complete mapping for the common layers before the new run starts. Use Burn's storage adapters for SafeTensors when needed.

@@ -1,6 +1,8 @@
 //! RACE language model example.
 
 #[cfg(feature = "flex")]
+pub mod artifact;
+#[cfg(feature = "flex")]
 pub mod batch;
 pub mod config;
 #[cfg(feature = "flex")]

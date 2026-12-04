@@ -755,10 +755,12 @@ phases:
         requirement: Versioned artifact manifest
         acceptance_evidence_required: Record mode, model topology, plane values, position policy, tokenizer identity
           and schema. Check round-trip logits and plane values.
-        status: Planned
+        status: Verified
         sources:
           - race_feasabilty.md#9-artifact-conversion-and-resume-procedure
         refs:
+          - {file: WORK_LOG.yaml, id: RACEW017, rel: related}
+          - {file: DECISIONS.yaml, id: RACEDEC020, rel: related}
           - file: IMPLEMENTATION_TRACKER.yaml
             id: RACEC01
             rel: depends_on
@@ -774,8 +776,32 @@ phases:
           - file: DECISIONS.yaml
             id: RACEDEC004
             rel: related
-        implementation: []
-        verification: []
+        implementation:
+          - ref: examples/race-language-model/src/artifact.rs
+            summary: Native model bundle validates exact config and tokenizer identity, FP32 parameter record and schema before
+              publication and fresh load.
+          - ref: examples/race-language-model/src/data.rs
+            summary: Reuse tokenizer validation and exclusive manifest-last publication for model artifacts.
+          - ref: examples/race-language-model/src/model.rs
+            summary: Expose active run configuration to bind artifact metadata to the decoder.
+        verification:
+          - ref: evidence/RACED01/RACED01-Q1-62d51d495185.yaml
+            command: Command recorded in Q1 receipt
+            result: Passed
+            scope: Scoped formatting, strict release Clippy with and without autodiff, and no-default-features compilation.
+          - ref: evidence/RACED01/RACED01-U1-1c01af199c25.yaml
+            command: Command recorded in U1 receipt
+            result: Passed
+            scope: 64 Flex and autodiff library tests passed. The four profiles round-tripped all parameter values and IDs, including
+              nondefault theta and frozen planes, and masked logits matched bitwise.
+          - ref: evidence/RACED01/RACED01-I1-da914f719bf7.yaml
+            command: Command recorded in I1 receipt
+            result: Passed
+            scope: The release CLI retained offline data publication behavior. All 51 plain Flex tests passed, including native artifact round trips and rejection of corrupt, incompatible or incomplete bundles.
+          - ref: WORK_LOG.yaml
+            command: python3 -B docs/race/workflow.py gate RACED01
+            result: Passed
+            scope: Independent review and closure gate.
       - id: RACED02
         requirement: Checkpoint completeness and epoch resume
         acceptance_evidence_required: Verify model, optimizer and scheduler state. Compare next batch, learning

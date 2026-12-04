@@ -18,7 +18,8 @@ use std::{
 };
 
 const SCHEMA_VERSION: u32 = 1;
-const TOKENIZER_KIND: &str = "whitespace";
+pub(crate) const TOKENIZER_SCHEMA_VERSION: u32 = 1;
+pub(crate) const TOKENIZER_KIND: &str = "whitespace";
 const TOKENIZER_FILE: &str = "tokenizer.json";
 const MANIFEST_FILE: &str = "manifest.json";
 const MANIFEST_CHECKSUM: &str = "manifest.sha256";
@@ -69,15 +70,15 @@ struct TokenizerFile {
     special_ids: SpecialIds,
 }
 
-struct Tokenizer {
+pub(crate) struct Tokenizer {
     ids: HashMap<String, u32>,
     special_ids: SpecialIds,
 }
 
 impl Tokenizer {
-    fn parse(bytes: &[u8]) -> Result<Self, Box<dyn Error>> {
+    pub(crate) fn parse(bytes: &[u8]) -> Result<Self, Box<dyn Error>> {
         let file: TokenizerFile = serde_json::from_slice(bytes)?;
-        if file.schema_version != SCHEMA_VERSION || file.kind != TOKENIZER_KIND {
+        if file.schema_version != TOKENIZER_SCHEMA_VERSION || file.kind != TOKENIZER_KIND {
             return Err("expected a whitespace tokenizer with schema_version 1".into());
         }
         let size = u32::try_from(file.vocabulary.len())?;
@@ -100,6 +101,14 @@ impl Tokenizer {
             }
         }
         Ok(Self { ids, special_ids })
+    }
+
+    pub(crate) fn vocab_size(&self) -> usize {
+        self.ids.len()
+    }
+
+    pub(crate) fn special_ids(&self) -> SpecialIds {
+        self.special_ids
     }
 
     fn encode_document(&self, text: &str) -> Result<Vec<u32>, Box<dyn Error>> {
@@ -342,7 +351,7 @@ impl Shard {
     }
 }
 
-fn sha256(bytes: &[u8]) -> String {
+pub(crate) fn sha256(bytes: &[u8]) -> String {
     format!("{:x}", Sha256::digest(bytes))
 }
 
@@ -405,7 +414,7 @@ pub fn prepare_data(
             declared_license: options.source_license.map(str::to_owned),
         },
         tokenizer: TokenizerIdentity {
-            schema_version: SCHEMA_VERSION,
+            schema_version: TOKENIZER_SCHEMA_VERSION,
             kind: TOKENIZER_KIND.to_owned(),
             artifact: Artifact::new(TOKENIZER_FILE, &tokenizer_bytes),
             vocab_size: tokenizer_data.ids.len(),
@@ -428,7 +437,7 @@ pub fn prepare_data(
     let mut manifest_bytes = serde_json::to_vec_pretty(&manifest)?;
     manifest_bytes.push(b'\n');
 
-    let mut publication = Publication::create(output)?;
+    let mut publication = Publication::create(output, "dataset")?;
     publication.write(TOKENIZER_FILE, &tokenizer_bytes)?;
     for (shard, bytes) in manifest.splits.iter().zip(shard_bytes) {
         publication.write(&shard.artifact.file, &bytes)?;
@@ -565,7 +574,7 @@ fn validate_manifest(manifest: &Manifest) -> Result<usize, Box<dyn Error>> {
         return Err("invalid prepared manifest source, split or window policy".into());
     }
     let max_tokens = max_window_tokens(window.max_targets)?;
-    if tokenizer.schema_version != SCHEMA_VERSION
+    if tokenizer.schema_version != TOKENIZER_SCHEMA_VERSION
         || tokenizer.kind != TOKENIZER_KIND
         || tokenizer.artifact.file != TOKENIZER_FILE
         || !is_sha256(&tokenizer.artifact.sha256)
@@ -687,22 +696,22 @@ fn read_windows(
     Ok(windows)
 }
 
-/// An exclusive directory with no accepted dataset until the manifest is published.
-struct Publication<'a> {
+/// An exclusive directory with no accepted bundle until the manifest is published.
+pub(crate) struct Publication<'a> {
     output: &'a Path,
     files: Vec<PathBuf>,
     complete: bool,
 }
 
 impl<'a> Publication<'a> {
-    fn create(output: &'a Path) -> Result<Self, Box<dyn Error>> {
+    pub(crate) fn create(output: &'a Path, kind: &str) -> Result<Self, Box<dyn Error>> {
         if let Some(parent) = output.parent().filter(|path| !path.as_os_str().is_empty()) {
             fs::create_dir_all(parent)
                 .map_err(|error| format!("cannot create '{}': {error}", parent.display()))?;
         }
         fs::create_dir(output).map_err(|error| {
             format!(
-                "cannot create new dataset directory '{}': {error}",
+                "cannot create new {kind} directory '{}': {error}",
                 output.display()
             )
         })?;
@@ -713,7 +722,7 @@ impl<'a> Publication<'a> {
         })
     }
 
-    fn write(&mut self, name: &str, bytes: &[u8]) -> Result<(), Box<dyn Error>> {
+    pub(crate) fn write(&mut self, name: &str, bytes: &[u8]) -> Result<(), Box<dyn Error>> {
         let path = self.output.join(name);
         let mut file = File::create_new(&path)
             .map_err(|error| format!("cannot create '{}': {error}", path.display()))?;
@@ -722,7 +731,7 @@ impl<'a> Publication<'a> {
         status
     }
 
-    fn finish(mut self, bytes: &[u8]) -> Result<PathBuf, Box<dyn Error>> {
+    pub(crate) fn finish(mut self, bytes: &[u8]) -> Result<PathBuf, Box<dyn Error>> {
         let path = self.output.join(MANIFEST_FILE);
         let (scratch, mut file) = AtomicFile::create(&path)?;
         write_synced(&mut file, &path, bytes)?;

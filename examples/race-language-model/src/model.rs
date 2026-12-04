@@ -114,6 +114,11 @@ pub struct Decoder {
 }
 
 impl Decoder {
+    /// Resolved architecture and attention profile used by this decoder.
+    pub fn run_config(&self) -> &RunConfig {
+        &self.config
+    }
+
     pub(crate) fn model_config(&self) -> &ModelConfig {
         &self.config.model
     }

@@ -362,3 +362,20 @@ decisions:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEC07, rel: governs}
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACED02, rel: related}
       - {file: WORK_LOG.yaml, id: RACEW016, rel: related}
+  - id: RACEDEC020
+    status: Accepted
+    level: Routine
+    title: Bind decoder artifacts to the native FP32 record and exact tokenizer bytes
+    decision: Publish a model-only version-one directory with config.json, tokenizer.json, model.bpk and a manifest committed last. Put the data role and config and tokenizer digests in the pack metadata, then verify the manifest and pack metadata before strict load on plain Flex.
+    rationale: The record preserves actual planes, learned theta and parameter identities, while the config reconstructs the non-parameter RoPE cache. The commit marker lets a loader reject incomplete directories.
+    alternatives:
+      - Reconstruct planes from a seed at load time.
+      - Allow partial tensor loads or silently cast record dtypes to fit the model.
+    consequences: Require canonical names, matching tokenizer and model metadata, and exact FP32 tensor records. The checks bind the files to one another. A caller supplies the tokenizer for model-only export. Training resume will add verified training provenance and state separately.
+    sources:
+      - race_feasabilty.md#9-artifact-conversion-and-resume-procedure
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACED01, rel: governs}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACED02, rel: related}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACED03, rel: related}
+      - {file: WORK_LOG.yaml, id: RACEW017, rel: related}

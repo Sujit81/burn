@@ -1834,3 +1834,106 @@ cards:
             date: '2026-12-04'
             summary: Closed after independent review and acceptance checks.
             fingerprint: da18ab237905110096c1ce541c251a0f64ff987f524f07ca51775cb78a09f596
+  - id: RACEW017
+    requirement_id: RACED01
+    owner: main
+    base_revision: 43272a8b24e6119101d56167841bc94c059be391
+    brief:
+      goal: Publish and reload an immutable model-only bundle that binds the exact FP32 Burn record to the active RACE or
+        Exact config, position policy, and tokenizer bytes.
+      context: dev/01_race at 43272a8b2. Brief refreshed from current sources.
+      inputs:
+        - docs/race/race_feasabilty.md#9-artifact-conversion-and-resume-procedure
+        - examples/race-language-model/src/model.rs
+        - examples/race-language-model/src/data.rs
+        - examples/race-language-model/src/config.rs
+        - crates/burn-core/src/store/mod.rs
+        - crates/burn-pack/src/reader.rs
+        - crates/burn-pack/src/atomic.rs
+      scope:
+        - examples/race-language-model/src/artifact.rs
+        - examples/race-language-model/src/model.rs
+        - examples/race-language-model/src/data.rs
+        - examples/race-language-model/src/lib.rs
+      acceptance: Round-trip a model through the same validated artifact bytes on a fresh plain Flex model, including exact
+        saved plane and theta values and logits with matching positions and mask. Reject missing, incompatible, malformed
+        or inconsistent version, mode, tokenizer, tensor shape or dtype before use. Protect completed bundles from overwrite
+        and partial publication.
+      constraints: Reuse Burn native ModuleRecord and existing burn-pack/atomic publication; no PyTorch or new dependencies.
+        Model-only artifact core here; optimizer and RNG/cursor resume and CLI fresh-process export/load follow in D02 and
+        D03. Use only release Cargo and four CPU workers.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACED01
+        rel: related
+      - file: STATE.yaml
+        id: RACEST055
+        rel: related
+      - {file: DECISIONS.yaml, id: RACEDEC020, rel: related}
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-04'
+            summary: Implemented the version-one model bundle, strict native load, and complete directory publication. Five focused
+              model artifact tests passed with and without autodiff.
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Scoped formatting, strict release Clippy with and without autodiff, no-default-features compilation, and whitespace.
+            receipt: docs/race/evidence/RACED01/RACED01-Q1-62d51d495185.yaml
+          - stage: U1
+            result: Passed
+            actor: runner
+            date: '2026-12-04'
+            summary: 64 Flex and autodiff tests passed. All four modes preserved bit-identical parameter values, IDs and masked
+              logits after loading onto plain Flex. Corrupt and incompatible artifacts were rejected.
+            receipt: docs/race/evidence/RACED01/RACED01-U1-1c01af199c25.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Locked plain Flex release build, offline data publication and full artifact round-trip and rejection suite.
+            receipt: docs/race/evidence/RACED01/RACED01-I1-da914f719bf7.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-04'
+            summary: Independent review approved the exact candidate, verified the release receipts, and replayed all five artifact
+              tests in each feature profile.
+            fingerprint: bff03a6563e4aecbe7fcaa89bb3de05847018a377859ef12103de51bb88d9a20
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: RV2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Closed after independent review and acceptance checks.
+            fingerprint: bff03a6563e4aecbe7fcaa89bb3de05847018a377859ef12103de51bb88d9a20

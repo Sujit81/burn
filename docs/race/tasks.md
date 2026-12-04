@@ -62,6 +62,10 @@ cargo +stable run --release --locked -p race-language-model --features flex,auto
 
 **RACEW015** covers **RACEC06**, the [matched training and held-out evaluation smoke runs](../../race/scripts/race-c06-matched-smoke.py). **RACEW016** covers **RACEC07**, the [token-weighted accumulation comparison](../../race/scripts/race-c07-accumulation-smoke.py). The `train-smoke` options `--accumulation-steps` and `--warmup-updates` control these features, and `--updates` counts actual AdamW updates.
 
+## Phase D
+
+**RACEW017** covers **RACED01**, the [versioned model bundle](../../examples/race-language-model/src/artifact.rs). It verifies the native FP32 record, configuration and tokenizer on load. **RACED02–RACED04** cover training resume, fresh-process export and load, and Exact-to-RACE initialization.
+
 ## Keep the plan and trackers aligned
 
 | When | Update |
