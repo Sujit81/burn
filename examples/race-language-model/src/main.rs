@@ -13,6 +13,7 @@ use race_language_model::training::{
     PreparedSmokeOptions, PreparedStepOptions, resume_prepared_epochs, train_prepared_epochs,
     train_prepared_smoke, train_prepared_step,
 };
+use race_language_model::transfer::init_from_exact;
 use std::{error::Error, fs, io::Write, path::PathBuf, process::ExitCode};
 
 #[derive(Parser)]
@@ -139,6 +140,21 @@ enum Command {
         /// Require the bundle tokenizer to match this exact local file.
         #[arg(long, value_name = "JSON")]
         tokenizer: Option<PathBuf>,
+    },
+    /// Initialize a compatible RACE bundle from the shared weights of an Exact export.
+    InitFromExact {
+        /// Directory containing a verified model-only Exact export.
+        #[arg(long, value_name = "DIR")]
+        source: PathBuf,
+        /// Target RACE runtime configuration JSON.
+        #[arg(long, value_name = "JSON")]
+        config: PathBuf,
+        /// New directory for the initialized model bundle.
+        #[arg(long, value_name = "DIR")]
+        output: PathBuf,
+        /// Seed for fresh frozen RACE planes.
+        #[arg(long)]
+        plane_seed: u64,
     },
 }
 
@@ -339,6 +355,16 @@ fn run(args: Args) -> Result<String, Box<dyn Error>> {
                 expect_mode,
                 tokenizer.as_deref(),
             )?;
+            Ok(serde_json::to_string(&report)?)
+        }
+        Some(Command::InitFromExact {
+            source,
+            config,
+            output,
+            plane_seed,
+        }) => {
+            let config = load_config(Some(config))?;
+            let report = init_from_exact(&source, &config, &output, plane_seed)?;
             Ok(serde_json::to_string(&report)?)
         }
         None => {

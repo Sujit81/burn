@@ -18,3 +18,5 @@ pub mod model;
 pub mod race;
 #[cfg(feature = "flex")]
 pub mod training;
+#[cfg(feature = "flex")]
+pub mod transfer;

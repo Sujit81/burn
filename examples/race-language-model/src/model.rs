@@ -128,6 +128,28 @@ impl Decoder {
         self.rope.freq_complex.device()
     }
 
+    /// Evaluate shared projections on a calibration input without running the attention context.
+    pub(crate) fn transfer_projections(
+        &self,
+        layer: usize,
+        input: Tensor<3>,
+        start: usize,
+    ) -> Result<[TensorData; 4], burn::tensor::TensorReadError> {
+        let layer = &self.layers[layer];
+        let qkv = layer.project_qkv(
+            layer.attention_norm.forward(input.clone()),
+            &self.rope,
+            self.config.model.heads,
+            start,
+        );
+        Ok([
+            qkv.query.try_into_data()?,
+            qkv.key.try_into_data()?,
+            qkv.value.try_into_data()?,
+            layer.output.forward(input).try_into_data()?,
+        ])
+    }
+
     /// Build the configured Flex decoder with separate seeds for trainable weights and planes.
     ///
     /// The common weights are independent of the attention profile and of when each lazy

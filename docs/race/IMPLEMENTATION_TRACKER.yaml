@@ -903,18 +903,49 @@ phases:
         requirement: Exact-weight initialization path
         acceptance_evidence_required: Report key, shape and layout mapping. Check projection parity before selecting
           RACE and record the source checkpoint.
-        status: Planned
+        status: Verified
         sources:
           - race_feasabilty.md#9-artifact-conversion-and-resume-procedure
         refs:
+          - {file: WORK_LOG.yaml, id: RACEW020, rel: related}
+          - {file: DECISIONS.yaml, id: RACEDEC023, rel: related}
+          - {file: DEFECTS.yaml, id: RACEDEF029, rel: defect}
+          - {file: DEFECTS.yaml, id: RACEDEF030, rel: defect}
           - file: IMPLEMENTATION_TRACKER.yaml
             id: RACED01
             rel: depends_on
           - file: DECISIONS.yaml
             id: RACEDEC004
             rel: related
-        implementation: []
-        verification: []
+        implementation:
+          - ref: examples/race-language-model/src/transfer.rs
+            summary: Copy all compatible common parameters by name and verify finite bitwise projection parity, retaining fresh
+              seeded RACE state.
+          - ref: examples/race-language-model/src/artifact.rs
+            summary: Bind version-two source identity in the manifest and native record while preserving version-one loading.
+          - ref: examples/race-language-model/src/main.rs
+            summary: Expose init-from-exact in the plain Flex CLI.
+          - ref: race/scripts/race-d04-transfer-smoke.py
+            summary: Train an Exact fixture, initialize learned PaperRatio from its native export and verify mapping, provenance,
+              both load paths and rejection cases.
+        verification:
+          - ref: evidence/RACED04/RACED04-Q1-f4c9478776cc.yaml
+            command: Command recorded in Q1 receipt
+            result: Passed
+            scope: Scoped formatting, strict release Clippy with and without autodiff, no-default-features compile and whitespace.
+          - ref: evidence/RACED04/RACED04-U1-55bed852b32a.yaml
+            command: Command recorded in U1 receipt
+            result: Passed
+            scope: 73 Flex and autodiff library tests passed, including complete mapping in three target profiles, projection
+              orientation and finiteness, and v1/v2 artifact rejection cases.
+          - ref: evidence/RACED04/RACED04-I1-26a17b8e80da.yaml
+            command: Command recorded in I1 receipt
+            result: Passed
+            scope: Plain Flex copied 19 shared tensors from trained Exact with bitwise Q/K/V/O parity in both layers, rejected incompatible inputs and altered provenance, and loaded both model versions. D03 replay and 57 plain tests passed.
+          - ref: WORK_LOG.yaml
+            command: python3 -B docs/race/workflow.py gate RACED04
+            result: Passed
+            scope: Independent review and closure gate.
   - id: E
     title: Single-request cached inference
     former_anchor: '#phase-e-single-request-cached-inference'

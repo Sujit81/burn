@@ -696,3 +696,48 @@ defects:
     refs:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACED02, rel: affects}
       - {file: WORK_LOG.yaml, id: RACEW018, rel: related}
+  - id: RACEDEF029
+    summary: Bitwise equality alone allows nonfinite shared projections to pass Exact-to-RACE calibration.
+    status: Verified
+    severity: Medium
+    owner: coder
+    reported_on: '2026-12-04'
+    affected_revision: 4be1d908de12015e48e18d6cfd83be2a933c7061
+    steps_to_reproduce:
+      - Supply an otherwise valid native Exact export containing a nonfinite shared projection weight.
+      - Run initialization with the draft bitwise projection comparison.
+    expected: Reject a calibration projection containing a nonfinite value before publishing an initialization.
+    observed: A copied nonfinite weight produces matching NaN or infinity bits in both models, so the draft accepts the probe.
+    diagnosis: The draft compares FP32 dtype, shapes and bytes without checking that the calibrated values are finite.
+    fix_ref: examples/race-language-model/src/transfer.rs
+    regression_test: projection_probe_rejects_identical_nonfinite_outputs
+    verification:
+      - ref: evidence/RACED04/RACED04-U1-55bed852b32a.yaml
+        result: Passed
+      - ref: evidence/RACED04/RACED04-I1-26a17b8e80da.yaml
+        result: Passed
+    resolution: Require finite calibration values in addition to identical FP32 projection bytes, and reject before establishing an output directory.
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACED04, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW020, rel: related}
+  - id: RACEDEF030
+    summary: The initial transfer probe accessed a private TensorData dtype field.
+    status: Verified
+    severity: Low
+    owner: coder
+    reported_on: '2026-12-04'
+    affected_revision: 4be1d908de12015e48e18d6cfd83be2a933c7061
+    steps_to_reproduce:
+      - Compile the first transfer draft with the plain Flex release feature set.
+    expected: The calibration helper compiles using the public tensor-data API.
+    observed: Rust rejects the direct TensorData dtype field access with E0616.
+    fix_ref: examples/race-language-model/src/transfer.rs
+    verification:
+      - ref: evidence/RACED04/RACED04-Q1-f4c9478776cc.yaml
+        result: Passed
+      - ref: evidence/RACED04/RACED04-I1-26a17b8e80da.yaml
+        result: Passed
+    resolution: Use the public dtype accessor on both calibration tensors.
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACED04, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW020, rel: related}

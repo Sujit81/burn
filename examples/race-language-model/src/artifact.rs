@@ -3,7 +3,7 @@
 use burn::{
     config::config_to_json,
     module::Module,
-    serde::{Deserialize, Serialize},
+    serde::{Deserialize, Deserializer, Serialize},
     store::ModuleRecord,
     tensor::{Bytes, DType, Device},
 };
@@ -22,6 +22,7 @@ use crate::{
 };
 
 const SCHEMA_VERSION: u32 = 1;
+const INITIALIZATION_SCHEMA_VERSION: u32 = 2;
 pub(crate) const MANIFEST_FILE: &str = "manifest.json";
 const CONFIG_FILE: &str = "config.json";
 const TOKENIZER_FILE: &str = "tokenizer.json";
@@ -31,6 +32,8 @@ const PACK_ROLE: &str = "race.role";
 const PACK_CONFIG: &str = "race.config_sha256";
 const PACK_TOKENIZER: &str = "race.tokenizer_sha256";
 const MODEL_ROLE: &str = "model_export_v1";
+const INITIALIZED_MODEL_ROLE: &str = "model_export_v2";
+const PACK_INITIALIZATION: &str = "race.initialization_sha256";
 
 // All recorded parameters, including frozen planes, must replace this initialization.
 const PLACEHOLDER_WEIGHT_SEED: u64 = 0;
@@ -134,6 +137,55 @@ pub struct ModelManifest {
     pub config: BundleFile,
     pub tokenizer: BundleTokenizer,
     pub model_record: BundleFile,
+    #[serde(
+        default,
+        deserialize_with = "deserialize_initialization",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub initialization: Option<ModelInitialization>,
+}
+
+/// Provenance for a model initialized from a verified native Exact export.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(
+    crate = "burn::serde",
+    deny_unknown_fields,
+    tag = "kind",
+    rename_all = "snake_case"
+)]
+pub enum ModelInitialization {
+    FromExact {
+        source_manifest_sha256: String,
+        source_model_sha256: String,
+        plane_seed: u64,
+    },
+}
+
+fn deserialize_initialization<'de, D: Deserializer<'de>>(
+    deserializer: D,
+) -> Result<Option<ModelInitialization>, D::Error> {
+    ModelInitialization::deserialize(deserializer).map(Some)
+}
+
+fn initialization_digest(
+    version: u32,
+    attention: AttentionConfig,
+    initialization: Option<&ModelInitialization>,
+) -> Result<Option<String>, Box<dyn Error>> {
+    match (version, initialization) {
+        (SCHEMA_VERSION, None) => Ok(None),
+        (INITIALIZATION_SCHEMA_VERSION, Some(initialization)) => {
+            let ModelInitialization::FromExact { source_manifest_sha256, source_model_sha256, .. } = initialization;
+            let is_sha256 = |text: &str| text.len() == 64 && text.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'));
+            if matches!(attention, AttentionConfig::Exact {})
+                || !is_sha256(source_manifest_sha256) || !is_sha256(source_model_sha256)
+            {
+                return Err("invalid Exact initialization provenance for the model bundle".into());
+            }
+            Ok(Some(sha256(&serde_json::to_vec(initialization)?)))
+        }
+        _ => Err(format!("unsupported model bundle schema_version {version} or inconsistent initialization provenance").into()),
+    }
 }
 
 /// A verified bundle loaded on plain Flex with its exact tokenizer bytes.
@@ -155,7 +207,28 @@ pub fn save_model_bundle(
     model: &Decoder,
     tokenizer_bytes: &[u8],
 ) -> Result<PathBuf, Box<dyn Error>> {
-    let encoded = encode_model(model, tokenizer_bytes)?;
+    publish_model(
+        output,
+        encode_model(model, tokenizer_bytes)?,
+        tokenizer_bytes,
+    )
+}
+
+pub(crate) fn save_initialized_model_bundle(
+    output: &Path,
+    model: &Decoder,
+    tokenizer_bytes: &[u8],
+    initialization: ModelInitialization,
+) -> Result<PathBuf, Box<dyn Error>> {
+    let encoded = encode_model_with_initialization(model, tokenizer_bytes, Some(initialization))?;
+    publish_model(output, encoded, tokenizer_bytes)
+}
+
+fn publish_model(
+    output: &Path,
+    encoded: EncodedModel,
+    tokenizer_bytes: &[u8],
+) -> Result<PathBuf, Box<dyn Error>> {
     let mut manifest_bytes = serde_json::to_vec_pretty(&encoded.manifest)?;
     manifest_bytes.push(b'\n');
 
@@ -186,27 +259,49 @@ pub(crate) fn encode_model(
     model: &Decoder,
     tokenizer_bytes: &[u8],
 ) -> Result<EncodedModel, Box<dyn Error>> {
+    encode_model_with_initialization(model, tokenizer_bytes, None)
+}
+
+fn encode_model_with_initialization(
+    model: &Decoder,
+    tokenizer_bytes: &[u8],
+    initialization: Option<ModelInitialization>,
+) -> Result<EncodedModel, Box<dyn Error>> {
     if model.device() != Device::flex() {
         return Err("model export requires a Flex decoder".into());
     }
     let config = model.run_config();
     config.validate()?;
+    let schema_version = if initialization.is_some() {
+        INITIALIZATION_SCHEMA_VERSION
+    } else {
+        SCHEMA_VERSION
+    };
+    let provenance =
+        initialization_digest(schema_version, config.attention, initialization.as_ref())?;
     let tokenizer = BundleTokenizer::parse(tokenizer_bytes, config)?;
     let config_bytes = config_to_json(config);
     let config_file = BundleFile::new(CONFIG_FILE, config_bytes.as_bytes());
     let record = model.clone().into_record().into_bytes()?;
     let tensors = Reader::from_bytes(record)?.into_tensors()?;
-    let record = pack_model(tensors, &config_file.sha256, &tokenizer.artifact.sha256)?.shared();
+    let record = pack_model(
+        tensors,
+        &config_file.sha256,
+        &tokenizer.artifact.sha256,
+        provenance.as_deref(),
+    )?
+    .shared();
     // Validate against a fresh decoder before the manifest can become visible.
     decode_record(
         config,
         record.clone(),
         &config_file.sha256,
         &tokenizer.artifact.sha256,
+        provenance.as_deref(),
     )?;
 
     let manifest = ModelManifest {
-        schema_version: SCHEMA_VERSION,
+        schema_version,
         kind: BundleKind::ModelExport,
         position_policy: PositionPolicy::AbsoluteZeroBased,
         model: config.model.clone(),
@@ -214,6 +309,7 @@ pub(crate) fn encode_model(
         config: config_file,
         tokenizer,
         model_record: BundleFile::new(MODEL_FILE, &record),
+        initialization,
     };
     Ok(EncodedModel {
         manifest,
@@ -242,13 +338,11 @@ pub(crate) fn load_model_members(
     directory: &Path,
     manifest: &ModelManifest,
 ) -> Result<(Decoder, Vec<u8>), Box<dyn Error>> {
-    if manifest.schema_version != SCHEMA_VERSION {
-        return Err(format!(
-            "unsupported model bundle schema_version {}",
-            manifest.schema_version
-        )
-        .into());
-    }
+    let provenance = initialization_digest(
+        manifest.schema_version,
+        manifest.attention,
+        manifest.initialization.as_ref(),
+    )?;
     let config_bytes = manifest.config.read(directory, CONFIG_FILE)?;
     let config: RunConfig = serde_json::from_slice(&config_bytes)?;
     config.validate()?;
@@ -271,6 +365,7 @@ pub(crate) fn load_model_members(
         bytes,
         &manifest.config.sha256,
         &manifest.tokenizer.artifact.sha256,
+        provenance.as_deref(),
     )?;
     Ok((decoder, tokenizer_bytes))
 }
@@ -284,12 +379,18 @@ fn pack_model(
     tensors: Vec<burn_pack::Tensor>,
     config_sha256: &str,
     tokenizer_sha256: &str,
+    initialization_sha256: Option<&str>,
 ) -> Result<Bytes, burn_pack::Error> {
-    Writer::new(tensors)
-        .with_metadata(PACK_ROLE, MODEL_ROLE)
+    let writer = Writer::new(tensors)
         .with_metadata(PACK_CONFIG, config_sha256)
-        .with_metadata(PACK_TOKENIZER, tokenizer_sha256)
-        .into_bytes()
+        .with_metadata(PACK_TOKENIZER, tokenizer_sha256);
+    match initialization_sha256 {
+        Some(digest) => writer
+            .with_metadata(PACK_ROLE, INITIALIZED_MODEL_ROLE)
+            .with_metadata(PACK_INITIALIZATION, digest),
+        None => writer.with_metadata(PACK_ROLE, MODEL_ROLE),
+    }
+    .into_bytes()
 }
 
 fn decode_record(
@@ -297,14 +398,23 @@ fn decode_record(
     bytes: Bytes,
     config_sha256: &str,
     tokenizer_sha256: &str,
+    initialization_sha256: Option<&str>,
 ) -> Result<Decoder, Box<dyn Error>> {
     let reader = Reader::from_bytes(bytes.clone())?;
     let metadata = reader.metadata();
-    if metadata.len() != 3
-        || metadata.get(PACK_ROLE).map(String::as_str) != Some(MODEL_ROLE)
+    let (role, count) = if initialization_sha256.is_some() {
+        (INITIALIZED_MODEL_ROLE, 4)
+    } else {
+        (MODEL_ROLE, 3)
+    };
+    if metadata.len() != count
+        || metadata.get(PACK_ROLE).map(String::as_str) != Some(role)
         || !reader.scalars().is_empty()
     {
-        return Err("burnpack role or metadata does not describe a v1 model export".into());
+        return Err("burnpack role or metadata does not describe the model export version".into());
+    }
+    if metadata.get(PACK_INITIALIZATION).map(String::as_str) != initialization_sha256 {
+        return Err("burnpack initialization provenance digest differs from the bundle".into());
     }
     if metadata.get(PACK_CONFIG).map(String::as_str) != Some(config_sha256)
         || metadata.get(PACK_TOKENIZER).map(String::as_str) != Some(tokenizer_sha256)
@@ -466,6 +576,7 @@ mod tests {
             tensors,
             &manifest.config.sha256,
             &manifest.tokenizer.artifact.sha256,
+            None,
         )
         .unwrap();
         manifest.model_record = BundleFile::new(MODEL_FILE, &pack);
@@ -797,16 +908,17 @@ mod tests {
             .into_bytes()
             .unwrap()
             .shared();
-        let error = decode_record(model.run_config(), bad_role, "config", "tokenizer").unwrap_err();
+        let error =
+            decode_record(model.run_config(), bad_role, "config", "tokenizer", None).unwrap_err();
         assert!(error.to_string().contains("burnpack role"));
 
         let mut config = model.run_config().clone();
         config.model.layers = 1 << 20;
         config.validate().unwrap();
-        let tiny_pack = pack_model(tensors(&model), "config", "tokenizer")
+        let tiny_pack = pack_model(tensors(&model), "config", "tokenizer", None)
             .unwrap()
             .shared();
-        let error = decode_record(&config, tiny_pack, "config", "tokenizer").unwrap_err();
+        let error = decode_record(&config, tiny_pack, "config", "tokenizer", None).unwrap_err();
         assert!(error.to_string().contains("model record tensor count"));
     }
 }

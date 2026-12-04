@@ -412,3 +412,19 @@ decisions:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACED03, rel: governs}
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEE01, rel: related}
       - {file: WORK_LOG.yaml, id: RACEW019, rel: related}
+  - id: RACEDEC023
+    status: Accepted
+    level: Routine
+    title: Preserve compatible Exact weights with fresh RACE identities
+    decision: Copy the complete common FP32 tensor set from a verified native Exact export into the same decoder topology. Keep the target's fresh parameter IDs, seeded planes and initial theta, and bind source identity and initialization metadata in a version-two model bundle.
+    rationale: The shared tensor paths and layout preserve projection orientation. New IDs and RACE state keep the adaptation separate from the source run.
+    alternatives:
+      - Restore source parameter IDs with an unconstrained partial model record.
+      - Extend the existing strict version-one manifest without a format distinction.
+    consequences: Report every mapped path and initialized tensor, retain exact tokenizer bytes, and verify shared Q/K/V/O before RACE context. Existing version-one bundles remain loadable.
+    sources:
+      - race_feasabilty.md#92-weight-import-and-conversion
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACED04, rel: governs}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACED01, rel: related}
+      - {file: WORK_LOG.yaml, id: RACEW020, rel: related}

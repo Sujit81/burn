@@ -2164,3 +2164,111 @@ cards:
             date: '2026-12-04'
             summary: Closed after independent review and acceptance checks.
             fingerprint: 1758064d8027f5183bbf6e3a3798aaea88d4e628d139e78e238d5b85f0fac3da
+  - id: RACEW020
+    requirement_id: RACED04
+    owner: main
+    base_revision: 4be1d908de12015e48e18d6cfd83be2a933c7061
+    brief:
+      goal: Create a verified RACE initialization from a compatible native Exact export, preserving all common learned parameters
+        and initializing RACE-specific state locally.
+      context: dev/01_race at 4be1d908d. Brief refreshed from current sources.
+      inputs:
+        - docs/race/race_feasabilty.md#92-weight-import-and-conversion
+        - examples/race-language-model/src/artifact.rs
+        - examples/race-language-model/src/model.rs
+        - examples/race-language-model/src/config.rs
+        - examples/race-language-model/src/main.rs
+        - crates/burn-core/src/module/base.rs
+        - crates/burn-core/src/store/mod.rs
+      scope:
+        - examples/race-language-model/src/transfer.rs
+        - examples/race-language-model/src/artifact.rs
+        - examples/race-language-model/src/model.rs
+        - examples/race-language-model/src/main.rs
+        - examples/race-language-model/src/lib.rs
+        - race/scripts/race-d04-transfer-smoke.py
+      acceptance: Report each mapped tensor path, FP32 shape and unchanged layout, verify shared Q/K/V/O projection parity
+        before using RACE, and bind native Exact source identity to the published initialization. Verify fresh frozen planes
+        and initial theta, reject incompatible mode/topology, and preserve both source and existing destinations.
+      constraints: Reuse D01/D03 native artifacts. Copy compatible common weights and use new parameter identities, local
+        seeded mode-specific state and no prior optimizer or cache. External PyTorch/nanochat conversion is outside this
+        card. Continue release-only with four effective workers.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACED04
+        rel: related
+      - file: STATE.yaml
+        id: RACEST064
+        rel: related
+      - {file: DECISIONS.yaml, id: RACEDEC023, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF029, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF030, rel: related}
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-04'
+            summary: Implemented version-two Exact initialization with fresh native RACE identities and finite projection parity.
+              Four plain Flex transfer tests and five v1 artifact regressions passed.
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Scoped formatting, strict release Clippy with and without autodiff, no-default-features check and whitespace.
+            receipt: docs/race/evidence/RACED04/RACED04-Q1-f4c9478776cc.yaml
+          - stage: U1
+            result: Passed
+            actor: runner
+            date: '2026-12-04'
+            summary: 73 Flex and autodiff tests passed, including complete mapping in all RACE profiles, transposed and nonfinite
+              rejection, v1 compatibility and v2 provenance checks.
+            receipt: docs/race/evidence/RACED04/RACED04-U1-55bed852b32a.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Locked release Exact training export, plain-Flex weight initialization, model versions and provenance rejection,
+              fresh export regression and plain Flex tests.
+            receipt: docs/race/evidence/RACED04/RACED04-I1-26a17b8e80da.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-04'
+            summary: Independent review approved the exact candidate, verified all release receipts and independently replayed the
+              trained Exact transfer. A one-position case independently confirmed tensor bytes, distinct IDs across bundles, seeded
+              plane changes and projection parity.
+            fingerprint: 395abeaa713438e30500caf5e965a0ab7ea1e00f86348b4474548397c772616b
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: RV2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-04'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-04'
+            summary: Closed after independent review and acceptance checks.
+            fingerprint: 395abeaa713438e30500caf5e965a0ab7ea1e00f86348b4474548397c772616b
