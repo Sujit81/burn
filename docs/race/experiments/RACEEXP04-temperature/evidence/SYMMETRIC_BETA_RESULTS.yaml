@@ -1,0 +1,428 @@
+schema_version: 1
+requirement: RACEI48
+work_card: RACEW084
+run_id: RACEEXP04-symmetric-beta-seeds3-1
+spec_sha256: 5662700376ec9e29fa1463f5673cbb4220c06939216571c2cd77277964e2f760
+resolved_spec_sha256: 83b6716f5fc80383c0bee57a679f8b96e47eeddadb49cd081773eebe0ebf7ddf
+executed_arms:
+- raw-dot-softmax
+- finite-soft-p3-l3
+- half-saved-beta
+- double-saved-beta
+runtime:
+  wall_seconds: 0.25155224998889025
+  cpu_seconds: 0.22797699999999999
+  peak_rss_bytes: 94261248
+  stdout: /workspace/burn/target/race-quality-experiments/exp04-beta-runs/RACEEXP04-symmetric-beta-seeds3-1/probe.jsonl
+  stdout_sha256: 603459aa159062e236fcef020c592f493256476b9abba51e9c3afd1f8d0fb340
+  stderr_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  binary_sha256: a052af85a51e14d218349d08af80e44ec907a044c480d1df53c05d4868969a37
+  workers: 3
+  platform: Linux-6.18.64-x86_64-with-glibc2.41
+  telemetry_method:
+    cpu: Linux wait4 for the selected child PID; user plus system CPU time
+    rss: max of Linux wait4 ru_maxrss and sampled /proc child VmHWM, converted from KiB
+    wall: monotonic from child launch through reap
+    sample_interval_seconds: 0.05
+    cutoff: SIGKILL to the isolated process group when a deadline, RSS sample or signal is detected
+logical_summary_bytes_per_layer: 6528
+capture_records:
+- capture_index: 0
+  document_id: 1-validation-00009412
+  width: 105
+  source_manifest_sha256: 15e355230ef1f76283e8866e5063f022596d2e93cda7ab7f1c592573c31d8137
+  beta_layers:
+  - double_beta: 3.317305088043213
+    half_beta: 0.8293262720108032
+    layer: 0
+    prefix_planes_sha256: ef1914db2a0d82324d6396858da7fcdf49eb2fda74b31b2e2fa934eea151f60b
+    saved_beta: 1.6586525440216064
+    saved_beta_f32_bits: 1070878394
+  - double_beta: 4.403919696807861
+    half_beta: 1.1009799242019653
+    layer: 1
+    prefix_planes_sha256: 530d4aedd6000fcd0b63323c1fcefb1be1045f2326a01d01c4e19eca87e6f934
+    saved_beta: 2.2019598484039307
+    saved_beta_f32_bits: 1074588905
+  rows: 64
+- capture_index: 1
+  document_id: 1-validation-00020201
+  width: 485
+  source_manifest_sha256: 15e355230ef1f76283e8866e5063f022596d2e93cda7ab7f1c592573c31d8137
+  beta_layers:
+  - double_beta: 3.317305088043213
+    half_beta: 0.8293262720108032
+    layer: 0
+    prefix_planes_sha256: ef1914db2a0d82324d6396858da7fcdf49eb2fda74b31b2e2fa934eea151f60b
+    saved_beta: 1.6586525440216064
+    saved_beta_f32_bits: 1070878394
+  - double_beta: 4.403919696807861
+    half_beta: 1.1009799242019653
+    layer: 1
+    prefix_planes_sha256: 530d4aedd6000fcd0b63323c1fcefb1be1045f2326a01d01c4e19eca87e6f934
+    saved_beta: 2.2019598484039307
+    saved_beta_f32_bits: 1074588905
+  rows: 64
+- capture_index: 2
+  document_id: 1-validation-00015639
+  width: 1055
+  source_manifest_sha256: 15e355230ef1f76283e8866e5063f022596d2e93cda7ab7f1c592573c31d8137
+  beta_layers:
+  - double_beta: 3.317305088043213
+    half_beta: 0.8293262720108032
+    layer: 0
+    prefix_planes_sha256: ef1914db2a0d82324d6396858da7fcdf49eb2fda74b31b2e2fa934eea151f60b
+    saved_beta: 1.6586525440216064
+    saved_beta_f32_bits: 1070878394
+  - double_beta: 4.403919696807861
+    half_beta: 1.1009799242019653
+    layer: 1
+    prefix_planes_sha256: 530d4aedd6000fcd0b63323c1fcefb1be1045f2326a01d01c4e19eca87e6f934
+    saved_beta: 2.2019598484039307
+    saved_beta_f32_bits: 1074588905
+  rows: 64
+- capture_index: 3
+  document_id: 1-validation-00009412
+  width: 105
+  source_manifest_sha256: c7b62475ddc35399dd085fab7a317348b01e38d5288a32985ccd7a77419e9826
+  beta_layers:
+  - double_beta: 2.7667815685272217
+    half_beta: 0.6916953921318054
+    layer: 0
+    prefix_planes_sha256: e728ae68efc07a73e54c5d7b95ba63b572b01687952d9ce2df6e60945c7b149f
+    saved_beta: 1.3833907842636108
+    saved_beta_f32_bits: 1068569331
+  - double_beta: 4.8349833488464355
+    half_beta: 1.2087458372116089
+    layer: 1
+    prefix_planes_sha256: 4b5a1cd59e192c8c369553f7ec7a2354404fa33c983ca2eba35d0a2213fe3202
+    saved_beta: 2.4174916744232178
+    saved_beta_f32_bits: 1075492911
+  rows: 64
+- capture_index: 4
+  document_id: 1-validation-00020201
+  width: 485
+  source_manifest_sha256: c7b62475ddc35399dd085fab7a317348b01e38d5288a32985ccd7a77419e9826
+  beta_layers:
+  - double_beta: 2.7667815685272217
+    half_beta: 0.6916953921318054
+    layer: 0
+    prefix_planes_sha256: e728ae68efc07a73e54c5d7b95ba63b572b01687952d9ce2df6e60945c7b149f
+    saved_beta: 1.3833907842636108
+    saved_beta_f32_bits: 1068569331
+  - double_beta: 4.8349833488464355
+    half_beta: 1.2087458372116089
+    layer: 1
+    prefix_planes_sha256: 4b5a1cd59e192c8c369553f7ec7a2354404fa33c983ca2eba35d0a2213fe3202
+    saved_beta: 2.4174916744232178
+    saved_beta_f32_bits: 1075492911
+  rows: 64
+- capture_index: 5
+  document_id: 1-validation-00015639
+  width: 1055
+  source_manifest_sha256: c7b62475ddc35399dd085fab7a317348b01e38d5288a32985ccd7a77419e9826
+  beta_layers:
+  - double_beta: 2.7667815685272217
+    half_beta: 0.6916953921318054
+    layer: 0
+    prefix_planes_sha256: e728ae68efc07a73e54c5d7b95ba63b572b01687952d9ce2df6e60945c7b149f
+    saved_beta: 1.3833907842636108
+    saved_beta_f32_bits: 1068569331
+  - double_beta: 4.8349833488464355
+    half_beta: 1.2087458372116089
+    layer: 1
+    prefix_planes_sha256: 4b5a1cd59e192c8c369553f7ec7a2354404fa33c983ca2eba35d0a2213fe3202
+    saved_beta: 2.4174916744232178
+    saved_beta_f32_bits: 1075492911
+  rows: 64
+- capture_index: 6
+  document_id: 1-validation-00009412
+  width: 105
+  source_manifest_sha256: 2f79e7cb069f82bda5058228c9ab896fcc21a14b63375bdb9dad18e40911569d
+  beta_layers:
+  - double_beta: 3.2410895824432373
+    half_beta: 0.8102723956108093
+    layer: 0
+    prefix_planes_sha256: 432d211a073e140be75ea296075c89192f6bb322c8d1179d59d59904552bbc72
+    saved_beta: 1.6205447912216187
+    saved_beta_f32_bits: 1070558723
+  - double_beta: 4.634823322296143
+    half_beta: 1.1587058305740356
+    layer: 1
+    prefix_planes_sha256: a6447a30400f77b5befdc79227d50f645657ab4f91704b0401b259524d6fcd6e
+    saved_beta: 2.3174116611480713
+    saved_beta_f32_bits: 1075073145
+  rows: 64
+- capture_index: 7
+  document_id: 1-validation-00020201
+  width: 485
+  source_manifest_sha256: 2f79e7cb069f82bda5058228c9ab896fcc21a14b63375bdb9dad18e40911569d
+  beta_layers:
+  - double_beta: 3.2410895824432373
+    half_beta: 0.8102723956108093
+    layer: 0
+    prefix_planes_sha256: 432d211a073e140be75ea296075c89192f6bb322c8d1179d59d59904552bbc72
+    saved_beta: 1.6205447912216187
+    saved_beta_f32_bits: 1070558723
+  - double_beta: 4.634823322296143
+    half_beta: 1.1587058305740356
+    layer: 1
+    prefix_planes_sha256: a6447a30400f77b5befdc79227d50f645657ab4f91704b0401b259524d6fcd6e
+    saved_beta: 2.3174116611480713
+    saved_beta_f32_bits: 1075073145
+  rows: 64
+- capture_index: 8
+  document_id: 1-validation-00015639
+  width: 1055
+  source_manifest_sha256: 2f79e7cb069f82bda5058228c9ab896fcc21a14b63375bdb9dad18e40911569d
+  beta_layers:
+  - double_beta: 3.2410895824432373
+    half_beta: 0.8102723956108093
+    layer: 0
+    prefix_planes_sha256: 432d211a073e140be75ea296075c89192f6bb322c8d1179d59d59904552bbc72
+    saved_beta: 1.6205447912216187
+    saved_beta_f32_bits: 1070558723
+  - double_beta: 4.634823322296143
+    half_beta: 1.1587058305740356
+    layer: 1
+    prefix_planes_sha256: a6447a30400f77b5befdc79227d50f645657ab4f91704b0401b259524d6fcd6e
+    saved_beta: 2.3174116611480713
+    saved_beta_f32_bits: 1075073145
+  rows: 64
+stories:
+  1-validation-00009412:
+    rows: 192
+    l3:
+      l2_to_raw: 2.2674951142732156
+      mass: 14.937124321264065
+      mean_query_entropy: 0.4646490788309911
+      mean_visible_key_entropy: 0.4525189339258078
+      effective_keys: 26.477866981307642
+      max_key_probability: 0.21303667909114404
+    half_beta:
+      l2_to_raw: 2.5606032697210543
+      mass: 15.806427465801631
+      mean_query_entropy: 0.7612501430849347
+      mean_visible_key_entropy: 0.7544270548470553
+      effective_keys: 43.112872971013246
+      max_key_probability: 0.16885008644886373
+      mean_gain_l2: -0.29310815544783886
+      relative_reduction: -0.1292651761861841
+      improved_rows: 24
+      worse_rows: 144
+      tied_rows: 24
+    double_beta:
+      l2_to_raw: 2.0734888877295443
+      mass: 15.487153467925962
+      mean_query_entropy: 0.21203556338354315
+      mean_visible_key_entropy: 0.20290070026031623
+      effective_keys: 17.428768782009595
+      max_key_probability: 0.27622826298993003
+      mean_gain_l2: 0.19400622654367133
+      relative_reduction: 0.08555971094378953
+      improved_rows: 102
+      worse_rows: 66
+      tied_rows: 24
+  1-validation-00020201:
+    rows: 192
+    l3:
+      l2_to_raw: 2.6882400803102278
+      mass: 81.98272082781386
+      mean_query_entropy: 0.49005747371589126
+      mean_visible_key_entropy: 0.4685866947335598
+      effective_keys: 140.1722701672923
+      max_key_probability: 0.1494503204387531
+    half_beta:
+      l2_to_raw: 2.8530389029299426
+      mass: 82.7961784267368
+      mean_query_entropy: 0.776164380216724
+      mean_visible_key_entropy: 0.764394349674029
+      effective_keys: 205.67420572229878
+      max_key_probability: 0.1363624766393592
+      mean_gain_l2: -0.16479882261971499
+      relative_reduction: -0.061303610427792185
+      improved_rows: 28
+      worse_rows: 140
+      tied_rows: 24
+    double_beta:
+      l2_to_raw: 2.6324891185241746
+      mass: 83.86773513766384
+      mean_query_entropy: 0.2342621651786829
+      mean_visible_key_entropy: 0.2157392152952858
+      effective_keys: 95.2899779486356
+      max_key_probability: 0.1627107938309533
+      mean_gain_l2: 0.05575096178605298
+      relative_reduction: 0.020738832887135294
+      improved_rows: 113
+      worse_rows: 55
+      tied_rows: 24
+  1-validation-00015639:
+    rows: 192
+    l3:
+      l2_to_raw: 2.6894876560921017
+      mass: 190.08200521349926
+      mean_query_entropy: 0.49903043518996504
+      mean_visible_key_entropy: 0.483528797626764
+      effective_keys: 335.50247245800887
+      max_key_probability: 0.13573800751870377
+    half_beta:
+      l2_to_raw: 2.7688019878243817
+      mass: 189.13949088672604
+      mean_query_entropy: 0.7818659475175304
+      mean_visible_key_entropy: 0.7731241543006573
+      effective_keys: 467.087164974419
+      max_key_probability: 0.1298985089445146
+      mean_gain_l2: -0.07931433173228015
+      relative_reduction: -0.02949049851655613
+      improved_rows: 48
+      worse_rows: 120
+      tied_rows: 24
+    double_beta:
+      l2_to_raw: 2.656623147752899
+      mass: 195.09805209232795
+      mean_query_entropy: 0.240862099083168
+      mean_visible_key_entropy: 0.22882107189230938
+      effective_keys: 232.26410039569117
+      max_key_probability: 0.14211352253010617
+      mean_gain_l2: 0.032864508339202764
+      relative_reduction: 0.01221961672319247
+      improved_rows: 88
+      worse_rows: 80
+      tied_rows: 24
+sources:
+  15e355230ef1f76283e8866e5063f022596d2e93cda7ab7f1c592573c31d8137:
+    rows: 192
+    l3:
+      l2_to_raw: 2.570776872800414
+      mass: 92.51045868500138
+      mean_query_entropy: 0.49312373973694634
+      mean_visible_key_entropy: 0.47075566986677
+      effective_keys: 168.15525639160794
+      max_key_probability: 0.16632151025758657
+    half_beta:
+      l2_to_raw: 2.725386610992619
+      mass: 95.33025522954973
+      mean_query_entropy: 0.7787517406289318
+      mean_visible_key_entropy: 0.7676506661874986
+      effective_keys: 242.14826876320453
+      max_key_probability: 0.14467388232778597
+      mean_gain_l2: -0.15460973819220486
+      relative_reduction: -0.060141251396813936
+      improved_rows: 37
+      worse_rows: 131
+      tied_rows: 24
+    double_beta:
+      l2_to_raw: 2.513239475583228
+      mass: 92.6908611448198
+      mean_query_entropy: 0.2407138278581367
+      mean_visible_key_entropy: 0.21805915018220187
+      effective_keys: 113.0831714286047
+      max_key_probability: 0.19728343662943806
+      mean_gain_l2: 0.0575373972171864
+      relative_reduction: 0.022381326759995865
+      improved_rows: 98
+      worse_rows: 70
+      tied_rows: 24
+  c7b62475ddc35399dd085fab7a317348b01e38d5288a32985ccd7a77419e9826:
+    rows: 192
+    l3:
+      l2_to_raw: 2.5390881409736172
+      mass: 98.57961675600893
+      mean_query_entropy: 0.4933731041597053
+      mean_visible_key_entropy: 0.4777941173669536
+      effective_keys: 169.88192998751438
+      max_key_probability: 0.16287140579873696
+    half_beta:
+      l2_to_raw: 2.7780446825894165
+      mass: 96.87606422613648
+      mean_query_entropy: 0.7774399870032201
+      mean_visible_key_entropy: 0.769305266908375
+      effective_keys: 239.2811083371616
+      max_key_probability: 0.1439051921022865
+      mean_gain_l2: -0.23895654161579924
+      relative_reduction: -0.09411116446086468
+      improved_rows: 25
+      worse_rows: 143
+      tied_rows: 24
+    double_beta:
+      l2_to_raw: 2.3815232443460075
+      mass: 103.42846291508886
+      mean_query_entropy: 0.2319268706003363
+      mean_visible_key_entropy: 0.21914452733738599
+      effective_keys: 118.11341414987997
+      max_key_probability: 0.18789410683259947
+      mean_gain_l2: 0.15756489662760959
+      relative_reduction: 0.06205570184231221
+      improved_rows: 107
+      worse_rows: 61
+      tied_rows: 24
+  2f79e7cb069f82bda5058228c9ab896fcc21a14b63375bdb9dad18e40911569d:
+    rows: 192
+    l3:
+      l2_to_raw: 2.5353578369015137
+      mass: 95.9117749215669
+      mean_query_entropy: 0.46724014384019574
+      mean_visible_key_entropy: 0.4560846390524079
+      effective_keys: 164.11542322748647
+      max_key_probability: 0.16903209099227737
+    half_beta:
+      l2_to_raw: 2.6790128668933435
+      mass: 95.53577732357827
+      mean_query_entropy: 0.763088743187037
+      mean_visible_key_entropy: 0.7549896257258681
+      effective_keys: 234.4448665673649
+      max_key_probability: 0.14653199760266505
+      mean_gain_l2: -0.1436550299918299
+      relative_reduction: -0.05666065274927509
+      improved_rows: 38
+      worse_rows: 130
+      tied_rows: 24
+    double_beta:
+      l2_to_raw: 2.4678384340773825
+      mass: 98.3336166380091
+      mean_query_entropy: 0.21451912918692106
+      mean_visible_key_entropy: 0.21025730992832356
+      effective_keys: 113.7862615478517
+      max_key_probability: 0.19587503588895194
+      mean_gain_l2: 0.06751940282413108
+      relative_reduction: 0.026631113699771555
+      improved_rows: 98
+      worse_rows: 70
+      tied_rows: 24
+pooled:
+  rows: 576
+  l3:
+    l2_to_raw: 2.5484076168918484
+    mass: 95.6672834541924
+    mean_query_entropy: 0.4845789959122825
+    mean_visible_key_entropy: 0.4682114754287105
+    effective_keys: 167.38420320220294
+    max_key_probability: 0.16607500234953362
+  half_beta:
+    l2_to_raw: 2.727481386825126
+    mass: 95.91403225975483
+    mean_query_entropy: 0.773093490273063
+    mean_visible_key_entropy: 0.7639818529405805
+    effective_keys: 238.62474788924368
+    max_key_probability: 0.1450370240109125
+    mean_gain_l2: -0.179073769933278
+    relative_reduction: -0.07026888820544508
+    improved_rows: 100
+    worse_rows: 404
+    tied_rows: 72
+  double_beta:
+    l2_to_raw: 2.4542003846688725
+    mass: 98.15098023263926
+    mean_query_entropy: 0.22905327588179802
+    mean_visible_key_entropy: 0.2158203291493038
+    effective_keys: 114.99428237544545
+    max_key_probability: 0.1936841931169965
+    mean_gain_l2: 0.0942072322229757
+    relative_reduction: 0.03696709725655076
+    improved_rows: 303
+    worse_rows: 201
+    tied_rows: 72
+eligible_arms:
+- double_beta
+selected_arm: double_beta
+token_nll_measured: false

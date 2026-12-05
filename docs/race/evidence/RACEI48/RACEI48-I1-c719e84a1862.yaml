@@ -1,0 +1,40 @@
+schema_version: 1
+requirement_id: RACEI48
+stage: I1
+argv:
+- env
+- -u
+- BURN_DEVICE
+- RAYON_NUM_THREADS=3
+- OMP_NUM_THREADS=3
+- bash
+- -ec
+- "probe=\"$1/race-quality-experiment\"\nold=\"target/race-quality-experiments\"\n\
+  legacy=\"$old/exp04-beta-replays\"\nsup=\"race/scripts/race-frozen-probe-supervise.py\"\
+  \nreplay() {\n    python3 -B \"$sup\" \"$probe\" \"$1\" \"$legacy\"\n    cmp \"\
+  $legacy/$2/probe.jsonl\" \"$old/$3/$2/probe.jsonl\"\n}\nreplay docs/race/experiments/RACEEXP01-frozen-operators/probe-spec.json\
+  \ RACEEXP01-operators-seed29-1 .\nreplay docs/race/experiments/RACEEXP05-norm-information/probe-spec.json\
+  \ RACEEXP05-key-norm-seed29-1 .\nreplay docs/race/experiments/RACEEXP05-norm-information/query-norm-spec.json\
+  \ RACEEXP05-query-norm-seeds3-1 exp05-query-runs\nreplay docs/race/experiments/RACEEXP03-sketch-capacity/nested-l6-spec.json\
+  \ RACEEXP03-nested-l6-seeds3-1 exp03-nested-runs\nreplay docs/race/experiments/RACEEXP11-softmax-features/positive-f48-spec.json\
+  \ RACEEXP11-positive-f48-seeds3-1 exp11-positive-per-child\npython3 -B \"$sup\"\
+  \ \"$probe\" docs/race/experiments/RACEEXP04-temperature/symmetric-beta-spec.json\
+  \ \"$old/exp04-beta-runs\""
+- _
+- target/race-quality-experiments/exp04-beta-release-tools
+cwd: .
+started: '2026-12-05T17:03:25.219130+00:00'
+duration_seconds: 18.789
+candidate:
+  revision: 11af4351f9889857b995752e2fc8d17c8e45951a
+  fingerprint: 399ab6e9182db49a8252c122b2d29281f4d37fa01e504df3004d4b04fd4ee9a4
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI48/RACEI48-I1-c719e84a1862.log
+log_sha256: 25cd45bb740787a2a9fea2ff914fe55702e1a17bb884718c147beaf81457ed2f

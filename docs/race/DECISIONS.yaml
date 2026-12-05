@@ -1497,3 +1497,32 @@ decisions:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI48, rel: governs}
       - {file: WORK_LOG.yaml, id: RACEW083, rel: related}
       - {file: DECISIONS.yaml, id: RACEDEC093, rel: related}
+  - id: RACEDEC095
+    status: Accepted
+    level: Routine
+    title: Screen fixed symmetric multipliers on the saved assignment beta
+    decision: Compare saved beta with half and double beta applied to both query and key P3/L3 slot assignments on the same nine frozen held-out captures. Use raw softmax as the shared reference and freeze the three-story, pooled and source consistency gates before scoring.
+    rationale: The earlier query-only screen varied just one side of the assignment, and the positive-feature result showed that changing concentration alone does not guarantee better context. This test isolates a joint sharpness change at the original plane and state capacity.
+    consequences: Record both directions, absolute beta by layer, query and visible-key entropy, positive mass and ESS. Qualify a separate trainable path only if a preregistered arm clears the frozen gate.
+    sources:
+      - experiments/RACEEXP04-temperature/SYMMETRIC_BETA_REGISTRATION.md
+      - experiments/RACEEXP04-temperature/symmetric-beta-spec.json
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI48, rel: governs}
+      - {file: WORK_LOG.yaml, id: RACEW084, rel: related}
+      - {file: DECISIONS.yaml, id: RACEDEC094, rel: related}
+  - id: RACEDEC096
+    status: Accepted
+    level: Routine
+    title: Nominate symmetric double beta for trainable qualification
+    decision: Qualify an explicit double-beta-v1 profile with effective beta equal to twice softplus of learned theta for both query and key assignments. Preserve the original initial theta, planes, decoder tensors and the 24-slot scan. Use a distinct model-only artifact and same-profile scorer.
+    rationale: Double beta reduced pooled frozen context error by 3.70 percent and improved all three story means and all three source means. Half beta worsened the pooled result. The passing correction targets sharpness without adding state or changing the learned-theta parameterization.
+    consequences: Verify the trainable route and scorer with matched fresh initialization and bounded real-data correctness tests before registering any paired quality run. Keep the measured context gain scoped to the frozen experiment.
+    sources:
+      - experiments/RACEEXP04-temperature/SYMMETRIC_BETA_REGISTRATION.md
+      - experiments/RACEEXP04-temperature/evidence/SYMMETRIC_BETA_RESULTS.yaml
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI48, rel: governs}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI49, rel: governs}
+      - {file: WORK_LOG.yaml, id: RACEW084, rel: related}
+      - {file: DECISIONS.yaml, id: RACEDEC095, rel: related}

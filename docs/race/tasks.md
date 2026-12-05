@@ -184,10 +184,13 @@ three story means and missed the pooled 1% floor. **RACEI46** completed
 the frozen nested capacity screen. All eight P3/L6 draws worsened in
 pooled validation. The separate 8,096-position training fixture favored
 seven draws. **RACEI47** screened 48 positive Gaussian features. Every
-draw worsened pooled validation context error. **RACEI48** screens a
-joint query and key temperature change with the saved P3/L3 planes.
+draw worsened pooled validation context error. **RACEI48** found that
+doubling beta on both query and key assignments reduced pooled frozen
+context error by 3.70% at the saved 24-slot capacity and cleared its
+registered gate. **RACEI49** qualifies a separate trainable profile.
 [Nested L6 results](experiments/RACEEXP03-sketch-capacity/ANALYSIS.md#2026-12-05--nested-six-table-frozen-result) ·
-[Positive F48 results](experiments/RACEEXP11-softmax-features/ANALYSIS.md#2026-12-05--fixed-48-feature-gaussian-screen)
+[Positive F48 results](experiments/RACEEXP11-softmax-features/ANALYSIS.md#2026-12-05--fixed-48-feature-gaussian-screen) ·
+[Symmetric beta results](experiments/RACEEXP04-temperature/ANALYSIS.md#2026-12-05--frozen-symmetric-beta-result)
 [Qualification](experiments/RACEEXP05-norm-information/evidence/QUALIFICATION.yaml) ·
 [Matched run analysis](experiments/RACEEXP05-norm-information/ANALYSIS.md#2026-12-05--three-seed-paired-training-result) ·
 [Query-sharpness results](experiments/RACEEXP05-norm-information/evidence/QUERY_NORM_RESULTS.yaml)

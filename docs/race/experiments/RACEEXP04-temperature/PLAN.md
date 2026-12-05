@@ -18,4 +18,8 @@ separately when testing very sharp assignments.
 
 **Decision gate.** Choose a single temperature intervention with measurable paired gain and stable gradients. Reject candidates that introduce nonfinite values or hide coverage loss behind aggregate quality.
 
+The [symmetric beta registration](SYMMETRIC_BETA_REGISTRATION.md) binds
+the saved, half and double beta arms for the frozen screen before any
+training comparison.
+
 [Campaign protocol](../README.md#common-protocol) · [Switch contract](../SWITCHES.md) · [Evidence](evidence/README.md) · [Running analysis](ANALYSIS.md) · [race_experimental_perplexity_investigation](../../race_experimental_perplexity_investigation.md)

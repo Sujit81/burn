@@ -21,6 +21,7 @@ mod nested_l6;
 mod oracle;
 mod positive_f48;
 mod query_norm;
+mod symmetric_beta;
 
 pub(crate) fn available(spec: &ProbeSpec) -> bool {
     matches!(spec.treatment, Treatment::NestedL6) || spec.plane_draws.is_empty()
@@ -378,6 +379,9 @@ pub(crate) fn run(spec: &ProbeSpec, digest: &str) -> Result<(), Box<dyn Error>> 
     }
     if matches!(spec.treatment, Treatment::PositiveF48) {
         return positive_f48::run(&mut out, spec, digest, start);
+    }
+    if matches!(spec.treatment, Treatment::SymmetricBeta) {
+        return symmetric_beta::run(&mut out, spec, digest, start);
     }
     let mut start_receipt = json!({
             "event": "probe_start",

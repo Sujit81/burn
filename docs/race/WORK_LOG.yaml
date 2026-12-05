@@ -9201,3 +9201,107 @@ cards:
             summary: Closed reviewed negative fixed-F48 screen and verified RACEDEF112 per-child telemetry fix. All seven supervised
               reruns preserved scientific outputs byte for byte. Advance to symmetric frozen assignment temperature after publication.
             fingerprint: e0786c43291ac9b64e4b31999274003478199c1fa8f1f1bd335e1d6239450fba
+  - id: RACEW084
+    requirement_id: RACEI48
+    owner: main
+    base_revision: 11af4351f9889857b995752e2fc8d17c8e45951a
+    brief:
+      goal: Compare saved, half and double symmetric beta on identical frozen P3/L3 queries and keys.
+      context: dev/01_race at 11af4351f. Brief refreshed from current sources.
+      inputs:
+        - experiments/RACEEXP04-temperature/SYMMETRIC_BETA_REGISTRATION.md
+        - experiments/RACEEXP04-temperature/symmetric-beta-spec.json
+        - experiments/RACEEXP04-temperature/PLAN.md
+        - experiments/RACEEXP11-softmax-features/ANALYSIS.md
+        - ../../examples/race-language-model/examples/race_quality_experiment/probe/oracle.rs
+        - ../../examples/race-language-model/examples/race_quality_experiment/spec.rs
+      scope:
+        - Campaign-only symmetric query and key temperature profile
+        - Nine verified held-out captures with raw softmax and saved P3/L3 controls
+        - Record context L2, assignment entropy, positive support and normalized concentration
+      acceptance: Fixed multipliers and planes, independent direct bit/corner reference, exact legacy replays and registered
+        all-story and pooled gate before progression.
+      constraints: Release Flex CPU batch one with three workers, 600 seconds and 8 GiB per-child cap. No cache, production
+        model, training or GPU changes.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI48
+        rel: related
+      - file: STATE.yaml
+        id: RACEST264
+        rel: related
+      - file: DECISIONS.yaml
+        id: RACEDEC095
+        rel: related
+      - file: DECISIONS.yaml
+        id: RACEDEC096
+        rel: related
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-05'
+            summary: Implemented the isolated saved, half and double symmetric beta screen and verified direct eight-slot FP64 math,
+              unchanged source and preregistration.
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Format, strictly release-lint and build the fixed symmetric beta campaign CPU probe.
+            receipt: docs/race/evidence/RACEI48/RACEI48-Q1-db58dcd2ac01.yaml
+          - stage: U1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Run mixed release tests, including the independent symmetric eight-slot context and entropy oracle and exact
+              registry requirements.
+            receipt: docs/race/evidence/RACEI48/RACEI48-U1-69b5d4ab249f.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Use the verified per-child supervisor to replay five prior probes byte-for-byte and execute the registered
+              symmetric beta screen.
+            receipt: docs/race/evidence/RACEI48/RACEI48-I1-c719e84a1862.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-05'
+            summary: Independently verified exact source, five byte-identical prior probes, L2 and entropy for all 576 contexts,
+              all story and source gates and precise per-child resource bounds. Double beta alone qualified. No actionable finding.
+            fingerprint: 399ab6e9182db49a8252c122b2d29281f4d37fa01e504df3004d4b04fd4ee9a4
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Independent review passed without an actionable finding or a change to reviewed source.
+          - stage: RV2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Independent review passed without an actionable finding or a change to reviewed source.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Independent review passed without an actionable finding or a change to reviewed source.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Independent review passed without an actionable finding or a change to reviewed source.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Independent review passed without an actionable finding or a change to reviewed source.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Verified fixed symmetric beta screen. Nominate double beta for separate trainable qualification after publication;
+              this frozen step measured no trained NLL or serving.
+            fingerprint: 399ab6e9182db49a8252c122b2d29281f4d37fa01e504df3004d4b04fd4ee9a4

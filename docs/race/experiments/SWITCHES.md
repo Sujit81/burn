@@ -49,6 +49,14 @@ saved P3/L3 and eight positive feature banks at a fixed width of 48.
 Each bank uses stable log-domain affinity computation and one causal
 row normalization. [Positive F48 spec](RACEEXP11-softmax-features/positive-f48-spec.json)
 
+## EXP04 symmetric assignment beta
+
+The `symmetric-beta-v1` frozen probe binds exact captures and uses four
+arms. Raw softmax and saved P3/L3 are the references. The other two arms
+apply fixed half and double multipliers to beta in both query and key
+assignments while keeping the saved planes and 24-slot shape.
+[Symmetric beta spec](RACEEXP04-temperature/symmetric-beta-spec.json)
+
 ## Two levels of opt-in
 
 | Level | Proposed switch | Required behavior |

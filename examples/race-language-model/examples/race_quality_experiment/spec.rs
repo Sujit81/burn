@@ -33,7 +33,7 @@ const NESTED_L6_CAPTURE_SHA256: &str =
     "2314bd095d191203096be4672321402f7d3e02ce95f8a664279ff133a68c5668";
 const NESTED_L6_DRAW_SHA256: &str =
     "849566110a20e746ddd98c239b7b2efb137afed9746c3830dab3edcc72ab6ca5";
-const POSITIVE_F48_CAPTURE_SHA256: &str =
+const HELD_OUT_CAPTURE_SHA256: &str =
     "d85d4210ab5c2d3c880f2b3d9fc403038bd67fc563cc725eeae8e7f239a62c85";
 const POSITIVE_F48_DRAW_SHA256: &str =
     "1e826aca6d0fd17b2d1221eb02f4296c30f6717c3ef2d8434ec66766adb8b6f6";
@@ -69,6 +69,8 @@ enum ExperimentId {
     FrozenOperators,
     #[serde(rename = "RACEEXP03")]
     SketchCapacity,
+    #[serde(rename = "RACEEXP04")]
+    Temperature,
     #[serde(rename = "RACEEXP05")]
     NormInformation,
     #[serde(rename = "RACEEXP11")]
@@ -80,6 +82,7 @@ impl ExperimentId {
         match self {
             Self::FrozenOperators => "RACEEXP01",
             Self::SketchCapacity => "RACEEXP03",
+            Self::Temperature => "RACEEXP04",
             Self::NormInformation => "RACEEXP05",
             Self::SoftmaxFeatures => "RACEEXP11",
         }
@@ -97,6 +100,8 @@ enum Treatment {
     QueryNormSharpness,
     #[serde(rename = "nested-p3-l6-v1")]
     NestedL6,
+    #[serde(rename = "symmetric-beta-v1")]
+    SymmetricBeta,
     #[serde(rename = "positive-gaussian-f48-v1")]
     PositiveF48,
 }
@@ -479,8 +484,21 @@ impl ProbeSpec {
             (ExperimentId::SketchCapacity, _) => {
                 return Err("RACEEXP03 requires the nested-p3-l6-v1 treatment".into());
             }
+            (ExperimentId::Temperature, Treatment::SymmetricBeta) => {
+                if sha256(&serde_json::to_vec(&self.captures)?) != HELD_OUT_CAPTURE_SHA256
+                    || !self.plane_draws.is_empty()
+                {
+                    return Err(
+                        "RACEEXP04 requires the registered held-out captures and no plane draws"
+                            .into(),
+                    );
+                }
+            }
+            (ExperimentId::Temperature, _) => {
+                return Err("RACEEXP04 requires the symmetric-beta-v1 treatment".into());
+            }
             (ExperimentId::SoftmaxFeatures, Treatment::PositiveF48) => {
-                if sha256(&serde_json::to_vec(&self.captures)?) != POSITIVE_F48_CAPTURE_SHA256
+                if sha256(&serde_json::to_vec(&self.captures)?) != HELD_OUT_CAPTURE_SHA256
                     || sha256(&serde_json::to_vec(&self.feature_draws)?) != POSITIVE_F48_DRAW_SHA256
                     || !self.plane_draws.is_empty()
                 {
@@ -595,12 +613,13 @@ impl ProbeSpec {
                 development_sources.insert(&capture.source.manifest_sha256);
             }
         }
-        if !matches!(self.treatment, Treatment::NestedL6 | Treatment::PositiveF48)
-            && self.captures.iter().any(|capture| {
-                capture.input.role != InputRole::Development
-                    && !development_sources.contains(&capture.source.manifest_sha256)
-            })
-        {
+        if !matches!(
+            self.treatment,
+            Treatment::NestedL6 | Treatment::PositiveF48 | Treatment::SymmetricBeta
+        ) && self.captures.iter().any(|capture| {
+            capture.input.role != InputRole::Development
+                && !development_sources.contains(&capture.source.manifest_sha256)
+        }) {
             return Err(
                 "each measured source model requires a development capture for cosine calibration"
                     .into(),

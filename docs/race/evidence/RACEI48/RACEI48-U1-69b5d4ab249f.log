@@ -1,0 +1,411 @@
+warning: unused workspace dependency `burn-tensor-testgen`
+   --> Cargo.toml:221:1
+    |
+221 | burn-tensor-testgen = { path = "crates/burn-tensor-testgen", version = "0.23.0-pre.2", default-features = false }
+    | ^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `burn-tensor-testgen`
+warning: unused workspace dependency `cfg-if`
+   --> Cargo.toml:146:1
+    |
+146 | cfg-if = "1.0.5"
+    | ^^^^^^
+    |
+help: consider removing the workspace dependency `cfg-if`
+warning: unused workspace dependency `dashmap`
+  --> Cargo.toml:44:1
+   |
+44 | dashmap = "6.2.1"
+   | ^^^^^^^
+   |
+help: consider removing the workspace dependency `dashmap`
+warning: unused workspace dependency `float-cmp`
+  --> Cargo.toml:53:1
+   |
+53 | float-cmp = "0.10.0"
+   | ^^^^^^^^^
+   |
+help: consider removing the workspace dependency `float-cmp`
+warning: unused workspace dependency `insta`
+  --> Cargo.toml:63:1
+   |
+63 | insta = "1.48.0"
+   | ^^^^^
+   |
+help: consider removing the workspace dependency `insta`
+warning: unused workspace dependency `js-sys`
+  --> Cargo.toml:66:1
+   |
+66 | js-sys = "0.3.106"
+   | ^^^^^^
+   |
+help: consider removing the workspace dependency `js-sys`
+warning: unused workspace dependency `libc`
+   --> Cargo.toml:172:1
+    |
+172 | libc = "0.2.189"
+    | ^^^^
+    |
+help: consider removing the workspace dependency `libc`
+warning: unused workspace dependency `lzma-rust2`
+  --> Cargo.toml:69:1
+   |
+69 | lzma-rust2 = "0.21.0"
+   | ^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `lzma-rust2`
+warning: unused workspace dependency `opentelemetry`
+  --> Cargo.toml:70:1
+   |
+70 | opentelemetry = "0.33.0"
+   | ^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `opentelemetry`
+warning: unused workspace dependency `opentelemetry-aws`
+  --> Cargo.toml:71:1
+   |
+71 | opentelemetry-aws = "0.21.0"
+   | ^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `opentelemetry-aws`
+warning: unused workspace dependency `opentelemetry-otlp`
+  --> Cargo.toml:72:1
+   |
+72 | opentelemetry-otlp = "0.33.0"
+   | ^^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `opentelemetry-otlp`
+warning: unused workspace dependency `opentelemetry_sdk`
+  --> Cargo.toml:73:1
+   |
+73 | opentelemetry_sdk = "0.33.0"
+   | ^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `opentelemetry_sdk`
+warning: unused workspace dependency `portable-atomic-util`
+   --> Cargo.toml:181:1
+    |
+181 | portable-atomic-util = { version = "0.2.8", features = ["alloc"] }
+    | ^^^^^^^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `portable-atomic-util`
+warning: unused workspace dependency `pretty_assertions`
+  --> Cargo.toml:80:1
+   |
+80 | pretty_assertions = "1.4.1"
+   | ^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `pretty_assertions`
+warning: unused workspace dependency `tracing-opentelemetry`
+   --> Cargo.toml:116:1
+    |
+116 | tracing-opentelemetry = "0.34.0"
+    | ^^^^^^^^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `tracing-opentelemetry`
+warning: workspace (manifest) generated 15 warnings
+warning: missing `[lints]` to inherit `[workspace.lints]`
+  --> crates/burn-store/safetensors-tests/Cargo.toml
+   = note: `cargo::missing_lints_inheritance` is set to `warn` by default
+help: to inherit `workspace.lints, add:
+   |
+12 ~ serde = { workspace = true }
+13 + [lints]
+14 + workspace = true
+   |
+help: to clarify your intent to not inherit, add:
+   |
+12 ~ serde = { workspace = true }
+13 + [lints]
+   |
+warning: `safetensors-tests` (manifest) generated 1 warning
+warning: missing `[lints]` to inherit `[workspace.lints]`
+  --> crates/burn-store/pytorch-tests/Cargo.toml
+   = note: `cargo::missing_lints_inheritance` is set to `warn` by default
+help: to inherit `workspace.lints, add:
+   |
+10 ~ serde = { workspace = true }
+11 + [lints]
+12 + workspace = true
+   |
+help: to clarify your intent to not inherit, add:
+   |
+10 ~ serde = { workspace = true }
+11 + [lints]
+   |
+warning: `pytorch-tests` (manifest) generated 1 warning
+   Compiling race-language-model v0.23.0-pre.2 (/workspace/burn/examples/race-language-model)
+    Finished `release` profile [optimized] target(s) in 4.06s
+     Running unittests src/lib.rs (target/release/build/race-language-model/e123ec1bd634ea33/out/race_language_model-e123ec1bd634ea33)
+
+running 183 tests
+test artifact::tests::bundle_publication_preserves_existing_output_and_rejects_invalid_source ... ok
+test artifact::tests::bundle_rejects_bad_manifest_and_inconsistent_linked_bytes ... ok
+test artifact::tests::key_norm_pack_requires_its_own_role_and_exact_calibration_digest ... ok
+test artifact::tests::pack_role_and_configured_tensor_count_are_checked_before_decoder_construction ... ok
+test batch::tests::collates_the_same_slice_that_was_validated ... ok
+test batch::tests::rejects_invalid_rows_vocabularies_and_supervision ... ok
+test batch::tests::shifts_eos_and_right_pads_both_paired_rows ... ok
+test batch::tests::terminal_inputs_and_zero_target_rows_keep_independent_masks ... ok
+test cache::tests::append_proposal_checks_live_owner_session_and_position ... ok
+test artifact::tests::model_bundle_round_trips_all_profiles_and_exact_parameter_bits ... ok
+test cache::tests::batch_failures_preserve_all_committed_lanes_and_allow_retry ... ok
+test artifact::tests::bundle_rejects_incompatible_native_tensor_tables_with_updated_digests ... ok
+test cache::tests::decode_one_matches_full_forward_and_each_layer_prefix_through_capacity ... ok
+test cache::tests::chunked_append_matches_every_one_shot_boundary_at_absolute_positions ... ok
+test cache::tests::native_batch_failures_preserve_all_committed_lanes_and_allow_retry ... ok
+test cache::tests::mixed_offset_batch_matches_standalone_and_preserves_parked_lane ... ok
+test cache::tests::native_packed_budget_gates_atomic_retry_and_scheduler_grouping ... ok
+test cache::tests::native_mixed_offset_batch_matches_composed_and_preserves_parked_lane ... ok
+test cache::tests::native_decode_one_matches_full_forward_and_each_layer_prefix_through_capacity ... ok
+test cache::tests::native_width_one_batch_preserves_mixed_positions_on_failure_and_retry ... ok
+test cache::tests::packed_batch_budget_uses_rectangular_width_and_omits_empty_lanes ... ok
+test cache::tests::native_prefill_and_uneven_chunks_match_composed_at_every_boundary ... ok
+test cache::tests::prefill_does_not_change_state_on_wrong_or_overlapping_session ... ok
+test cache::tests::prefill_rejects_nonfinite_outputs_before_commit ... ok
+test cache::tests::prefill_uses_verified_bos_and_pad_ids_and_bounds_committed_length ... ok
+test cache::tests::readout_preference_selects_the_verified_models_packed_admission ... ok
+test cache::tests::rejected_nonzero_appends_preserve_state_and_can_retry_within_budget ... ok
+test cache::tests::rejects_exact_and_overflowing_summary_geometry ... ok
+test cache::tests::prefill_matches_full_logits_and_every_masked_prefix_summary ... ok
+test cache::tests::reset_zeros_nonzero_layers_and_invalidates_old_generation ... ok
+test cache::tests::verified_cache_preserves_failure_retry_reset_and_sibling_lifecycle ... ok
+test config::tests::rejects_invalid_model_and_position_geometry ... ok
+test config::tests::rejects_overflowing_decoder_weights_and_rotary_values ... ok
+test config::tests::rejects_overflowing_exact_scores_ffn_activations_and_logits ... ok
+test config::tests::rejects_unknown_json_fields_tags_and_mismatched_mode_options ... ok
+test config::tests::rejects_unsupported_semantics_and_unrepresentable_sketch ... ok
+test config::tests::smoke_defaults_round_trip_as_burn_json ... ok
+test config::tests::validates_reference_budgets_for_each_mode ... ok
+test cache::tests::verified_profiles_have_fixed_plain_flex_summaries ... ok
+test data::tests::external_reader_checks_all_split_ids_and_requires_bound_byte_bpe ... ok
+test checkpoint::tests::optimizer_preflight_rejects_incomplete_foreign_and_incoherent_state ... ok
+test data::tests::fixture_seed_divides_documents_before_windowing ... ok
+test data::tests::fixture_tokenizer_matches_smoke_config_and_special_ids ... ok
+test data::tests::invalid_window_precedes_input_reads ... ok
+test data::tests::malformed_tokenizer_or_documents_fail ... ok
+test data::tests::external_reader_requires_matching_lineage_and_codec_sidecars ... ok
+test data::tests::external_reader_validates_selected_bytes_and_windows ... ok
+test data::tests::prepared_fixture_loads_and_collates ... ok
+test data::tests::windows_pair_every_token_once_and_keep_short_tail_and_eos ... ok
+test evaluation::tests::aggregates_nll_by_tokens_and_exponentiates_once ... ok
+test evaluation::tests::rejects_compatible_split_and_batcher_with_a_different_decoder_vocab ... ok
+test data::tests::split_reader_rejects_corruption_and_checks_only_selected_shard_body ... ok
+test data::tests::split_reader_checks_schema_and_rows_even_with_matching_checksums ... ok
+test exact_cache::tests::exact_cached_bottom_right_uses_post_write_length_and_ignores_capacity_tail ... ok
+test evaluation::tests::unequal_validation_windows_score_the_same_across_batch_groupings ... ok
+test exact_cache::tests::exact_last_row_admission_checks_all_written_keys_and_values ... ok
+test exact_cache::tests::exact_cached_uneven_chunks_and_single_tokens_match_ordinary_forward ... ok
+test exact_cache::tests::exact_last_row_projection_matches_all_rows_and_preserves_continuation ... ok
+test exact_cache::tests::exact_cache_rejects_nonexact_export_and_keeps_committed_prefix_on_failure ... ok
+test inference::tests::cursor_excludes_prompt_from_stops_and_preserves_terminal_order ... ok
+test inference::tests::greedy_uses_numeric_ties_and_excludes_only_pad_and_bos ... ok
+test inference::tests::invalid_generation_options_are_rejected_before_loading ... ok
+test inference::tests::prompt_rejects_empty_ids_and_invalid_absolute_positions ... ok
+test inference::tests::prompt_rejects_non_finite_vocab_logits ... ok
+test inference::tests::seeded_temperature_top_k_and_top_p_keep_the_crossing_token ... ok
+test inference::tests::stop_text_holds_cross_word_prefixes_until_they_resolve ... ok
+test inference::tests::stop_text_preserves_utf8_and_truncates_at_the_earliest_complete_match ... ok
+test inference::tests::artifact_generation_uses_verified_tokenizer_and_omits_terminal_decode ... ok
+test key_norm_gate::tests::key_norm_gate_changes_both_summaries_and_preserves_the_norm_gradient ... ok
+test key_norm_gate::tests::key_norm_gate_masks_nonfinite_keys_and_keeps_extreme_finite_norms_bounded ... ok
+test model::native_rmsnorm::tests::native_rmsnorm_declines_unsupported_inputs_for_portable_fallback ... ok
+test model::native_rmsnorm::tests::native_rmsnorm_forward_matches_burn_and_f64_on_offset_rows ... ok
+test model::native_rmsnorm::tests::native_rmsnorm_fixed_blocks_match_bits_at_one_and_three_workers ... ok
+test model::native_rmsnorm::tests::native_rmsnorm_gradients_match_burn_and_f64_with_partial_tracking ... ok
+test model::native_rmsnorm::tests::native_rmsnorm_leaves_checkpointing_to_burn ... ok
+test model::tests::common_initialization_matches_across_modes_and_planes_are_layer_local ... ok
+test model::tests::collated_fixture_produces_distinct_exact_and_race_logits ... ok
+test model::tests::direct_rotary_adjoint_matches_burn_and_inverse_rotation_with_masking ... ok
+test model::tests::frozen_planes_are_visitable_and_preserved_through_valid_and_train ... ok
+test model::tests::full_modes_are_causal_with_right_padding_leading_holes_and_empty_rows ... ok
+test model::tests::direct_rotary_matches_burn_and_pair_formula_at_absolute_offsets ... ok
+test model::tests::native_cache_readout_matches_one_shot_context_and_final_summaries ... ok
+test model::tests::masked_decoder_backward_is_finite_and_learned_theta_is_trainable ... ok
+test model::tests::native_training_rejects_unsupported_decoder_and_input_contexts ... ok
+test inference::tests::checkpoint_source_and_model_export_report_identical_prompt_logits ... ok
+test model::tests::native_training_matches_masked_decoder_logits_and_gradients_with_native_budget ... ok
+test model::tests::projection_splits_heads_and_rotates_only_query_and_key_at_the_absolute_offset ... ok
+test model::tests::position_boundaries_metadata_and_batch_budget_are_checked ... ok
+test model::tiled_exact_attention::tests::finite_operands_with_infinite_scores_stay_in_the_tile ... ok
+test model::tiled_exact_attention::tests::key_after_first_tile_cannot_change_earlier_queries ... ok
+test model::tiled_exact_attention::tests::unsupported_execution_and_nonfinite_operand_keep_portable_route ... ok
+test model::tests::offset_decoder_matches_portable_exact_and_learned_race_logits ... ok
+test model::tinystories_trial::key_norm_tests::key_norm_layer_admits_the_exact_budget_and_masks_poison_before_the_gate ... ok
+test model::tinystories_trial::trained_parity::trained_checkpoint_readout_parity ... ignored, requires the pinned local I31 packed training shard and step-410 model export
+test model::tiled_exact_attention::tests::visible_zero_partition_preserves_portable_gradient_classification ... ok
+test model::tiled_exact_attention::tests::matches_portable_forward_and_qkv_adjoints_across_tiles ... ok
+test paper_ratio_boundary_experiment::tests::assigned_qkv_outputs_and_gradients_match_the_differentiable_oracle_and_worker_pools ... ok
+test paper_ratio_boundary_experiment::diagnostic::supplied_cache_lifecycle_read_only_composed_and_native_oracles ... ok
+test paper_ratio_boundary_experiment::tests::carried_readout_mixed_absolute_offsets_and_masked_rollback ... ok
+test paper_ratio_boundary_experiment::tests::masked_nan_rows_do_not_interrupt_future_suffix_and_tiny_mass_is_not_clamped ... ok
+test paper_ratio_boundary_experiment::tests::workspace_and_backend_admission_precede_training_allocations ... ok
+test race::assignment::tests::assignment_api_rejects_rank_shape_and_dtype_errors_before_projecting ... ok
+test race::assignment::tests::masked_nan_payloads_produce_uniform_rows_in_both_modes ... ok
+test race::assignment::tests::matches_fixed_plane_fixture_for_both_modes ... ok
+test race::assignment::tests::paper_unit_l2_preserves_direction_when_naive_squaring_overflows_or_underflows ... ok
+test paper_ratio_boundary_experiment::diagnostic::supplied_native_decoder_matches_composed_loss_gradients_and_one_update ... ok
+test race::assignment::tests::preserves_batch_head_and_token_order_for_transposed_inputs ... ok
+test race::gradients::learned_forward_rejects_incompatible_theta_metadata ... ok
+test race::gradients::fixed_modes_qkv_gradients_match_f64_central_differences ... ok
+test race::gradients::learned_paper_ratio_theta_and_qkv_match_f64_central_differences ... ok
+test race::gradients::native_flex_autodiff_tests::native_training_checks_budget_and_rejects_nondefault_autodiff ... ok
+test race::gradients::masked_nan_gradients_are_zero_and_trimmed_gradients_match ... ok
+test race::gradients::native_flex_autodiff_tests::native_training_matches_pinned_f64_gradients_for_all_profiles ... ok
+test race::gradients::native_flex_autodiff_tests::native_training_matches_composed_across_replayed_chunks_and_poisoned_padding ... ok
+test race::gradients::native_flex_autodiff_tests::native_training_untracked_preserves_default_autodiff_context_and_plain_results ... ok
+test race::gradients::native_flex_autodiff_tests::native_training_registers_only_tracked_parents_and_supports_theta_alone ... ok
+test race::gradients::native_flex_autodiff_tests::native_training_zero_overlap_has_zero_context_and_leaf_adjoints ... ok
+test race::native_flex_backward::tests::zero_overlap_query_passes_future_suffix_across_a_poisoned_chunk_boundary ... ok
+test race::native_flex_tests::native_all_invalid_chunk_preserves_signed_zero_carry_bits ... ok
+test race::native_flex_tests::native_checks_mask_carry_and_learned_workspace_at_the_budget_boundary ... ok
+test race::native_flex_tests::native_matches_the_independent_v1_oracles ... ok
+test paper_ratio_boundary_experiment::tests::learned_assignments_and_beta_gradients_match_provided_composed_readout_at_boundaries ... ok
+test race::native_flex_tests::native_reads_contiguous_offset_windows_and_keeps_zero_overlap_context_zero ... ok
+test race::native_flex_tests::native_one_token_carry_preserves_ordered_updates_and_masked_bits ... ok
+test race::native_flex_tests::native_rejects_autodiff_on_the_query_and_mixed_inputs ... ok
+test race::native_flex_tests::native_rejects_malformed_shapes_dtypes_and_u32_validity ... ok
+test race::native_flex_tests::native_rejects_short_extension_storage_before_assigning ... ok
+test race::readout::tests::carried_context_inserts_current_row_without_exposing_the_future ... ok
+test race::readout::tests::future_valid_token_changes_its_own_output_without_changing_prior_context ... ok
+test race::native_flex_tests::native_matches_composed_and_isolated_streams_on_offset_padded_views ... ok
+test race::readout::tests::matches_independent_context_and_final_summaries_with_inclusive_first_token ... ok
+test race::readout::tests::public_forward_preserves_full_budget_and_empty_sequence_errors ... ok
+test race::readout::tests::nan_padding_matches_trimmed_context_and_summaries_across_heads ... ok
+test race::readout::tests::repo_matches_pinned_reference_context_and_final_summaries ... ok
+test race::readout::tests::repo_normalizes_buckets_with_epsilon_and_sums_tables ... ok
+test race::readout::tests::valid_zero_overlap_returns_zero_context_with_nonempty_summaries ... ok
+test race::tests::flex::rejects_empty_full_forward_and_zero_head_or_sketch_dimensions ... ok
+test race::tests::flex::rejects_incompatible_heads_widths_and_mask_shape ... ok
+test race::tests::flex::rejects_malformed_actual_ranks_from_extension_wrappers ... ok
+test race::tests::flex::rejects_non_fp32_qkv_and_planes ... ok
+test race::tests::flex::validates_fp32_inputs_with_and_without_a_mask_and_enforces_the_budget ... ok
+test race::tests::rejects_sketch_and_buffer_overflow_without_allocating_tensors ... ok
+test race::native_flex_tests::native_uneven_chunks_carry_compact_state_and_match_one_shot ... ok
+test scheduler::tests::abandoned_work_releases_capacity_only_after_ownership_ends ... ok
+test scheduler::tests::failed_mixed_append_restores_healthy_lanes_for_retry ... ok
+test scheduler::tests::interleaved_requests_isolate_completion_cancellation_and_reuse ... ok
+test swiglu::native::tests::accumulates_alias_gradients_and_uses_strided_upstream ... ok
+test scheduler::tests::rectangle_budget_splits_ready_lanes_and_preserves_singleton_admission ... ok
+test swiglu::native::tests::matches_burn_swiglu_with_test_projections_on_exact_and_learned_paper_outputs ... ok
+test swiglu::native::tests::matches_composition_and_independent_parents_with_offset_tails ... ok
+test swiglu::native::tests::preserves_saturation_signed_zeros_and_nonfinite_classification ... ok
+test swiglu::native::tests::rejects_unsupported_layout_dtype_and_checkpointing_for_composition ... ok
+test swiglu::native::tests::matches_on_one_and_three_rayon_workers_for_multiple_blocks_and_tail ... ok
+test training::chunked_vocab_loss::tests::multi_tile_loss_and_scaled_gradients_match_dense_with_masked_payloads ... ok
+test scheduler::tests::reload_keeps_old_weights_and_separates_even_identical_export_reloads ... ok
+test training::chunked_vocab_loss::tests::native_loss_keeps_extreme_and_invalid_target_semantics ... ok
+test training::chunked_vocab_loss::tests::parallel_tile_keeps_ieee_row_classification ... ok
+test training::chunked_vocab_loss::tests::projected_overflow_keeps_ieee_loss_and_gradients_on_the_native_path ... ok
+test training::chunked_vocab_loss::tests::wide_head_loss_and_both_gradients_are_bitwise_equal_at_one_and_three_workers ... ok
+test training::step::tests::group_tail_and_warmup_follow_committed_updates ... ok
+test training::step::tests::hourly_restart_waits_for_elapsed_interval ... ok
+test training::chunked_vocab_loss::tests::exact_and_learned_paper_ratio_accept_the_same_unequal_group_as_dense ... ok
+test training::step::tests::length_aware_batches_keep_planned_groups_and_tail ... ok
+test training::step::tests::length_buckets_reduce_padding_and_replay_a_committed_group ... ok
+test training::step::tests::seeded_order_replays_and_keeps_each_epoch_tail ... ok
+test training::step::tests::validation_identity_covers_provenance_and_batch_geometry ... ok
+test training::step::tinystories_trial::optimizer::tests::grouped_muon_changes_only_hidden_matrix_updates_relative_to_adamw ... ok
+test training::step::tinystories_trial::option_tests::explicit_seeds_resolve_as_one_tuple_without_changing_training_policy ... ok
+test training::step::tinystories_trial::prefetch_tests::producer_distinguishes_queued_and_abandoned_batches ... ok
+test training::step::tinystories_trial::worker_wait::tests::polling_peers_join_after_return_error_and_panic ... ok
+test training::tests::next_token_nll_keeps_dense_extreme_logits_stable ... ok
+test training::tests::next_token_nll_propagates_supervised_nonfinite_losses ... ok
+test training::tests::next_token_nll_scores_eos_and_excludes_masked_sentinels_and_terminal_input ... ok
+test training::step::tests::chunked_vocabulary_checkpoint_replays_updates_and_state ... ok
+test training::tests::update::adamw_updates_common_weights_and_learned_theta_with_frozen_planes ... ok
+test training::tests::update::rejects_untracked_and_inconsistent_batches_without_optimizer_mutation ... ok
+test training::tests::update::rejected_later_microbatch_leaves_existing_adamw_state_and_weights_intact ... ok
+test transfer::tests::all_race_targets_keep_native_orientation_fresh_ids_and_seeded_state ... ok
+test transfer::tests::projection_probe_detects_a_square_weight_transpose ... ok
+test transfer::tests::projection_probe_rejects_identical_nonfinite_outputs ... ok
+test training::tests::update::uneven_microbatch_gradients_and_two_adamw_updates_match_one_batch ... ok
+test transfer::tests::transfer_enforces_compatible_modes_and_topology_and_provenance ... ok
+test training::step::tests::learned_checkpoint_resume_matches_uninterrupted_update_and_state ... ok
+
+test result: ok. 182 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.20s
+
+     Running unittests src/main.rs (target/release/build/race-language-model/2bad2ee3ea3bb8e2/out/race_language_model-2bad2ee3ea3bb8e2)
+
+running 2 tests
+test tests::generate_cuda_with_no_feature_fails_before_opening_the_model ... ok
+test tests::generate_cuda_accepts_the_default_and_conflicts_with_each_explicit_cpu_readout ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests examples/race-cache-bench.rs (target/release/build/race-language-model/e96782326af2be4d/out/cache_comparator_bench-e96782326af2be4d)
+
+running 4 tests
+test tests::latencies_sort_and_use_nearest_rank_in_microseconds ... ok
+test tests::matched_parser_accepts_explicit_devices_and_rejects_malformed_selectors ... ok
+test tests::matched_cuda_requires_its_feature_before_opening_artifacts ... ok
+test tests::matched_trial_accounting_counts_prefill_tokens_and_each_decode_separately ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/paper_ratio_boundary_experiment/switch.rs (target/release/build/race-language-model/273bf1e30905fbb1/out/paper_ratio_boundary_check-273bf1e30905fbb1)
+
+running 1 test
+test tests::switch_defaults_to_supplied_and_rejects_other_values ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests examples/race-key-norm-gate.rs (target/release/build/race-language-model/6884c296a42dbcb4/out/race_key_norm_gate-6884c296a42dbcb4)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests examples/race-quality-eval.rs (target/release/build/race-language-model/0f52f0adcf0cd816/out/race_quality_eval-0f52f0adcf0cd816)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests examples/race-quality-experiment.rs (target/release/build/race-language-model/071a83bf12f2f3d5/out/race_quality_experiment-071a83bf12f2f3d5)
+
+running 28 tests
+test spec::probe::key_norm::tests::median_requires_valid_positive_development_mass ... ok
+test spec::probe::key_norm::tests::registered_weight_is_positive_and_bounded_at_extremes ... ok
+test spec::probe::nested_l6::tests::nested_l6_draws_bind_layer_and_width_and_reuse_planes_at_saved_beta ... ok
+test spec::probe::oracle::nested_l6::tests::nested_l6_matches_independent_six_table_oracle_with_causal_invariance ... ok
+test spec::probe::oracle::positive_f48::tests::positive_f48_normalizes_large_log_products_without_exponentiating_absolute_scale ... ok
+test spec::probe::oracle::positive_f48::tests::positive_f48_matches_direct_feature_products_and_keeps_the_causal_prefix ... ok
+test spec::probe::oracle::query_norm::tests::query_norm_matches_independent_eight_way_softmax_with_unmodified_keys_and_prefix ... ok
+test spec::probe::oracle::tests::convex_cosine_fit_recovers_a_fixed_analytic_gain ... ok
+test spec::probe::oracle::symmetric_beta::tests::symmetric_beta_matches_independent_eight_way_query_and_key_softmax ... ok
+test spec::probe::oracle::tests::hard_zero_hits_are_unavailable_while_soft_stays_defined ... ok
+test spec::probe::oracle::tests::key_norm_summary_retains_ties_and_unavailable_rows ... ok
+test spec::probe::oracle::tests::parallel_keys_have_equal_angular_and_sketch_weights_but_distinct_raw_weights ... ok
+test spec::probe::oracle::tests::key_norm_treatment_reweights_the_same_positive_visible_affinities ... ok
+test spec::probe::oracle::tests::zero_query_is_uniform_in_raw_and_soft_and_angular_is_undefined ... ok
+test spec::probe::query_norm::tests::query_norm_constant_fit_is_monotone_bounded_and_matches_development_entropy ... ok
+test spec::probe::positive_f48::tests::positive_f48_reuses_feature_bytes_across_sources_and_cannot_alias_the_nested_domain ... ok
+test spec::tests::key_norm_treatment_requires_exp05_and_exact_registered_exp01_captures ... ok
+test spec::tests::nested_l6_admits_only_registered_capacity_profile_without_development_calibration ... ok
+test spec::tests::positive_f48_requires_the_exact_captures_and_isolated_feature_draws ... ok
+test spec::tests::query_norm_requires_the_explicit_switch_and_exact_registered_captures ... ok
+test spec::tests::rejects_budget_violations_and_ambiguous_capture_identity ... ok
+test spec::tests::rejects_unknown_schema_fields_selectors_and_mismatched_arms ... ok
+test spec::tests::selected_profile_needs_a_measurement ... ok
+test spec::tests::spec_roundtrip_and_digest_are_stable_without_opening_artifacts ... ok
+test spec::tests::symmetric_beta_requires_the_exact_held_out_captures_and_disallows_draws ... ok
+test tests::command_requires_explicit_spec_and_refuses_unimplemented_stages ... ok
+test spec::tests::preflight_rejects_bundle_attention_and_record_budget_before_admission ... ok
+test spec::tests::preflight_verifies_legacy_exact_and_paper_donor_without_dataset_access ... ok
+
+test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running unittests examples/race-train-bench.rs (target/release/build/race-language-model/d9c5cebc204abc2c/out/race_train_bench-d9c5cebc204abc2c)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests examples/tinystories-trial.rs (target/release/build/race-language-model/3340cff4d6487f8b/out/tinystories_trial-3340cff4d6487f8b)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

@@ -3250,13 +3250,55 @@ phases:
       - id: RACEI48
         requirement: Screen EXP04 symmetric query and key assignment temperature on frozen P3/L3
         acceptance_evidence_required: Preregister saved beta and fixed half and double beta controls on the same verified held-out captures with unchanged planes and capacity. Verify causal FP64 reference agreement and finite support, report context error, entropy, mass and concentration across stories, and review the progression decision before training.
-        status: Planned
+        status: Verified
         sources:
           - experiments/RACEEXP04-temperature/PLAN.md
           - experiments/RACEEXP11-softmax-features/ANALYSIS.md#progression-decision
         refs:
+          - {file: WORK_LOG.yaml, id: RACEW084, rel: related}
           - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI47, rel: depends_on}
           - {file: DECISIONS.yaml, id: RACEDEC094, rel: governs}
+          - {file: DECISIONS.yaml, id: RACEDEC095, rel: governs}
+          - {file: DECISIONS.yaml, id: RACEDEC096, rel: related}
+        implementation:
+          - ref: ../../examples/race-language-model/examples/race_quality_experiment/probe/symmetric_beta.rs
+            summary: Bind nine frozen held-out captures and symmetric fixed-beta settings.
+          - ref: ../../examples/race-language-model/examples/race_quality_experiment/probe/oracle/symmetric_beta.rs
+            summary: Compare the causal FP64 context of symmetric Q/K assignments and preserve the original sketch state.
+          - ref: experiments/RACEEXP04-temperature/SYMMETRIC_BETA_REGISTRATION.md
+            summary: Register the exact fixed betas, predeclared story, pool and model-source decision criteria.
+          - ref: experiments/RACEEXP04-temperature/symmetric-beta-spec.json
+            summary: Pin the explicit mode with exact captures and no fit or draws.
+        verification:
+          - ref: evidence/RACEI48/RACEI48-Q1-db58dcd2ac01.yaml
+            command: Format, strict release Clippy and campaign CPU build
+            result: Passed
+            scope: No production model or cache changes.
+          - ref: evidence/RACEI48/RACEI48-U1-69b5d4ab249f.yaml
+            command: Run the mixed release suite and explicit eight-slot symmetric oracle
+            result: Passed
+            scope: 217 tests passed and one optional archive fixture ignored.
+          - ref: evidence/RACEI48/RACEI48-I1-c719e84a1862.yaml
+            command: Supervise frozen captures and five exact prior replays
+            result: Passed
+            scope: 576 rows, nine captures, preserved support and all first values, 0.252 wall seconds and 89.9 MiB RSS.
+          - ref: experiments/RACEEXP04-temperature/evidence/SYMMETRIC_BETA_RESULTS.yaml
+            command: Verify the frozen context gate and nominate the eligible arm
+            result: Passed
+            scope: Double beta reduced pooled context error by 3.70 percent and improved all story and source means. Half beta
+              worsened 7.03 percent.
+      - id: RACEI49
+        requirement: Qualify the trainable EXP04 symmetric double-beta profile
+        acceptance_evidence_required: Add an explicit isolated CPU profile that applies twice softplus of the original learned theta in both query and key assignments. Verify exact initial tensors, gradients, causal and plain versus tracked parity, bounded 24-slot state, legacy feature-off behavior, and a distinct candidate model-only artifact and same-profile scoring through a matched real-data smoke before any paired training study.
+        status: Planned
+        sources:
+          - experiments/RACEEXP04-temperature/ANALYSIS.md#progression-decision
+          - experiments/RACEEXP04-temperature/evidence/SYMMETRIC_BETA_RESULTS.yaml
+          - experiments/SWITCHES.md
+        refs:
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI48, rel: depends_on}
+          - {file: DECISIONS.yaml, id: RACEDEC096, rel: governs}
+          - {file: DECISIONS.yaml, id: RACEDEC077, rel: related}
         implementation: []
         verification: []
   - id: J

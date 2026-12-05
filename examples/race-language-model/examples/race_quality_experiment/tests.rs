@@ -532,3 +532,53 @@ fn positive_f48_requires_the_exact_captures_and_isolated_feature_draws() {
         "feature_draws requires RACEEXP11 positive-gaussian-f48-v1",
     );
 }
+
+#[test]
+fn symmetric_beta_requires_the_exact_held_out_captures_and_disallows_draws() {
+    let registered: Value = serde_json::from_str(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../docs/race/experiments/RACEEXP04-temperature/symmetric-beta-spec.json"
+    )))
+    .unwrap();
+    let spec = checked(registered.clone()).unwrap();
+    assert!(probe::available(&spec));
+    assert_eq!(spec.captures.len(), 9);
+    assert_eq!(
+        sha256(&serde_json::to_vec(&spec.captures).unwrap()),
+        HELD_OUT_CAPTURE_SHA256
+    );
+    assert!(
+        spec.captures
+            .iter()
+            .all(|capture| capture.input.role == InputRole::Validation)
+    );
+
+    let mut changed = registered.clone();
+    changed["captures"][0]["input"]["query_rows"][0] = 1.into();
+    rejected(
+        changed,
+        "RACEEXP04 requires the registered held-out captures and no plane draws",
+    );
+    let mut changed = registered.clone();
+    changed["plane_draws"] = serde_json::json!([{"seed": 1, "tables": 6}]);
+    rejected(
+        changed,
+        "RACEEXP04 requires the registered held-out captures and no plane draws",
+    );
+    let mut changed = registered.clone();
+    changed["feature_draws"] = serde_json::json!([]);
+    rejected(
+        changed,
+        "feature_draws requires RACEEXP11 positive-gaussian-f48-v1",
+    );
+    let mut changed = registered.clone();
+    changed.as_object_mut().unwrap().remove("treatment");
+    rejected(
+        changed,
+        "RACEEXP04 requires the symmetric-beta-v1 treatment",
+    );
+    let mut old_route = registered;
+    old_route["experiment_id"] = "RACEEXP01".into();
+    old_route["run_id"] = "RACEEXP01-symmetric-beta-seeds3-1".into();
+    rejected(old_route, "treatment must be off for RACEEXP01");
+}

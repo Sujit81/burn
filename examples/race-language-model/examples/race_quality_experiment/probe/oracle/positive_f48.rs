@@ -41,62 +41,6 @@ fn log_affinity(query: &[f64; FEATURE_COUNT], key: &[f64; FEATURE_COUNT]) -> f64
 
 #[derive(Serialize)]
 #[serde(crate = "burn::serde")]
-struct ArmMetrics {
-    context: Vec<f64>,
-    l2_to_raw: f64,
-    positive_keys: usize,
-    max_key_probability: f64,
-    effective_keys: f64,
-    log_partition: Option<f64>,
-    mass: Option<f64>,
-}
-
-impl ArmMetrics {
-    fn checked(
-        distribution: Distribution,
-        raw: Option<&[f64]>,
-        visible: usize,
-    ) -> Result<Self, Box<dyn Error>> {
-        let context = distribution
-            .context
-            .ok_or("positive feature comparison has undefined context")?;
-        let probability = distribution.probabilities;
-        if probability.len() != visible || probability.iter().any(|&p| !p.is_finite() || p <= 0.0) {
-            return Err(
-                "positive feature comparison requires identical positive causal support".into(),
-            );
-        }
-        let l2_to_raw = raw.map_or(0.0, |reference| context_error(&context, reference).l2);
-        let effective_keys = 1.0 / dot(&probability, &probability);
-        if !l2_to_raw.is_finite()
-            || !effective_keys.is_finite()
-            || context.iter().any(|x| !x.is_finite())
-            || distribution
-                .log_partition
-                .is_some_and(|log_partition| !log_partition.is_finite())
-            || distribution
-                .mass
-                .is_some_and(|mass| !mass.is_finite() || mass <= 0.0)
-        {
-            return Err(
-                "positive feature comparison contains nonfinite context, mass or concentration"
-                    .into(),
-            );
-        }
-        Ok(Self {
-            context,
-            l2_to_raw,
-            positive_keys: probability.len(),
-            max_key_probability: probability.into_iter().fold(0.0, f64::max),
-            effective_keys,
-            log_partition: distribution.log_partition,
-            mass: distribution.mass,
-        })
-    }
-}
-
-#[derive(Serialize)]
-#[serde(crate = "burn::serde")]
 struct FeatureArm {
     seed: u64,
     #[serde(flatten)]

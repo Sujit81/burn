@@ -105,11 +105,23 @@ experiments:
     resource_correction: ../evidence/RACEI47/FROZEN_TELEMETRY.yaml
 - id: RACEEXP04
   title: Assignment sharpness and beta
-  status: conditional
+  status: symmetric-double-beta-nominated
   plan: RACEEXP04-temperature/PLAN.md
   analysis: RACEEXP04-temperature/ANALYSIS.md
   evidence: RACEEXP04-temperature/evidence/README.md
-  runs: []
+  runs:
+  - run_id: RACEEXP04-symmetric-beta-seeds3-1
+    requirement: RACEI48
+    status: completed-gate-passed
+    kind: frozen_symmetric_beta_screen
+    profile: symmetric-beta-v1
+    measured_stories: 3
+    measured_layer_head_queries: 576
+    double_beta_pooled_relative_reduction: 0.03696709725655076
+    half_beta_pooled_relative_reduction: -0.07026888820544508
+    selected_arm: double_beta
+    wall_seconds: 0.25155224998889025
+    evidence: RACEEXP04-temperature/evidence/SYMMETRIC_BETA_RESULTS.yaml
 - id: RACEEXP05
   title: Norm information in the implicit kernel
   status: norm-screens-complete
