@@ -8,11 +8,11 @@ The main session owns scope decisions, user replies, record updates, evidence ch
 
 ## Live checkpoint
 
-The audit started from `98a5c41327bfd6816199afc722f94db4f93e691c` on `dev/01_race`. That was the branch tip and the worktree was clean before the current policy edits. The branch tracks `origin/dev/01_race`. During this handoff, main added local edits to `AGENTS.md`, `docs/race/WORKFLOW.yaml` and `docs/race/DECISIONS.yaml` for the `workflow_docs` role and RACEDEC057. RACEDEC057 is Accepted and linked to RACEST153. The edits add the role and pin, a current-work handoff, and the scheduling rule to update this root guide before candidate freeze or after publication because it affects candidate fingerprints. No new requirement or state transition was added. Those changes are under review with this guide. Do not treat them as published until main verifies the resulting commit and remote branch. The guide itself is also a new root-level candidate path.
+The original guide audit started from `98a5c41327bfd6816199afc722f94db4f93e691c`. The guide and RACEDEC057 were published at `30b80adb9c8c36166b21127a9bbbce542099d8e9` and main verified the remote. This refresh is based on the published `dev/01_race` revision `22d79db1878c47053e36254c6dd1d3f6e2735a63`. The original audit's state through RACEST153 and its check counts remain historical. The original audit did not run a build or test; later J06 checks are recorded in RACEW050.
 
-The latest recorded state is `RACEST153`, dated 2026-12-05. The latest work card is `RACEW049` for `RACEJ05`. `workflow.py status` reports phase J Active, 43 Verified requirements, 5 Implemented, 1 Deferred, no active requirement, no ready requirement, no worktree and no pending decision. It lists `RACEDEF054` as Open and `RACEDEF059` through `RACEDEF064` as Fixed pending verification. `RACEJ01` through `RACEJ05` are source Implemented with CPU evidence. `RACEH04` and CUDA compilation, device parity and GPU measurements remain Deferred. Do not change that status or start device work without a scope decision.
+At this snapshot, [RACEJ06](docs/race/IMPLEMENTATION_TRACKER.yaml) is Verified and [RACEJ07](docs/race/IMPLEMENTATION_TRACKER.yaml) is In progress under [RACEW051](docs/race/WORK_LOG.yaml), opened by RACEST157. `workflow.py status` reports 44 Verified, 5 Implemented, 1 Deferred, 1 In progress and 1 Planned requirement, with J07 active and J08 queued, no ready requirement, no worktree and no blocking decision. RACEH04 remains Deferred. RACEDEF054, RACEDEF059–061 and RACEDEF073 remain open. Read current status and the J07 brief again before continuing because the active card and defect set can change.
 
-The live read-only check passed at audit time with 49 requirements, 66 defects, 57 decisions, 153 state events and 49 work cards. The reviewed current-cycle CPU release checks for J05 and the independent review are linked from [RACEW049](docs/race/WORK_LOG.yaml), [RACEJ05](docs/race/IMPLEMENTATION_TRACKER.yaml) and [the J05 evidence directory](docs/race/evidence/RACEJ05/). This audit did not run a Rust build, production test, training run or worktree operation. Main may separately publish this documentation and the reviewed policy edits after review and explicit authorization.
+J06's host validation is recorded in [HOST_VALIDATION.yaml](docs/race/evidence/RACEJ06/HOST_VALIDATION.yaml), including the [passing CUDA-feature test receipt](docs/race/evidence/RACEJ06/RACEJ06-U1-87b2f1315fe8.yaml) and [CLI integration receipt](docs/race/evidence/RACEJ06/RACEJ06-I1-3ef4d1e1a71b.yaml). The CUDA-enabled release suite passed with `BURN_DEVICE` unset, including the repaired Flex checkpoint path. Five individually selected driver-safe CUDA fixtures passed. Nine device fixtures remain deferred. These results establish host compilation and driver-independent behavior. CUDA device execution and performance need separate evidence. RACEDEC058–060 govern the host-validation scope. RACEDEC061 requires notifying the user before starting a performance requirement, including its workload and hardware prerequisites. Continue correctness work. Send the advance notice before opening the performance requirement.
 
 ## Resume checklist
 
@@ -29,13 +29,15 @@ python3 -B docs/race/workflow.py list decisions --status Proposed
 python3 -B docs/race/workflow.py list defects
 ```
 
-Then read the current [workflow policy](docs/race/WORKFLOW.yaml), [state](docs/race/STATE.yaml), [implementation tracker](docs/race/IMPLEMENTATION_TRACKER.yaml), [work log](docs/race/WORK_LOG.yaml), [decisions](docs/race/DECISIONS.yaml), [defects](docs/race/DEFECTS.yaml) and [roadmap](docs/race/tasks.md). Use `show <ID>` and `brief <requirement-ID>` for a candidate, and inspect its exact prerequisite, acceptance, scope, evidence and decision links. The live state has no ready card at this checkpoint. If it still has none, do not fabricate a requirement or open a card. Main must resolve the next scope from the policy, roadmap and user-approved constraints first.
+Then read the current [workflow policy](docs/race/WORKFLOW.yaml), [state](docs/race/STATE.yaml), [implementation tracker](docs/race/IMPLEMENTATION_TRACKER.yaml), [work log](docs/race/WORK_LOG.yaml), [decisions](docs/race/DECISIONS.yaml), [defects](docs/race/DEFECTS.yaml) and [roadmap](docs/race/tasks.md). Use `show <ID>` and `brief <requirement-ID>` for the active or next requirement, and inspect its exact prerequisites, acceptance, scope, evidence and decision links. At this snapshot RACEJ07 is active and no second card is ready. Resume W051 from its latest receipt and current fingerprint. Do not open overlapping work or infer future eligibility from `tasks.md` alone.
 
-Use these read-only queries to inspect the current J05 trail.
+Use these read-only queries to inspect the current J07 card and the completed J06 host-validation trail.
 
 ```sh
-python3 -B docs/race/workflow.py show RACEJ05
-python3 -B docs/race/workflow.py brief RACEJ05
+python3 -B docs/race/workflow.py show RACEJ07
+python3 -B docs/race/workflow.py brief RACEJ07
+python3 -B docs/race/workflow.py show RACEJ06
+python3 -B docs/race/workflow.py brief RACEJ06
 python3 -B docs/race/workflow.py list requirements --phase J
 python3 -B docs/race/workflow.py list cards
 ```
@@ -90,7 +92,7 @@ The check is enforced in layers.
 | `workflow.py run` | Runs the supplied argv from a path inside the checkout, records the exit result, candidate fingerprint before the run, whether it changed during the run, working directory, duration and effective worker settings. It writes a log and YAML receipt below ignored `target/race-workflow/` | Runner or main selects and owns the exact authorized command. Reviewer checks the receipt and log |
 | `workflow.py gate` | Requires readiness and all stages before CL, checks final receipt and review fingerprints, high or critical linked defects, current cycle evidence and worktree binding. On a worktree, a pass can return `closure_ready: false` before integration. | Main uses a pass to close records after any required worktree integration. Publisher stages only the approved paths after main authorizes commit and push |
 
-The script enforces stage order and evidence shape. Human and agent roles enforce command intent, CPU-only scope, independent review, repair decisions and publication authority. `run` itself accepts an explicit command line. A nonzero command still produces a failed receipt and log. It returns `124` for a timeout and `127` when it cannot start the command. `check` then requires the failed attempt to link a filed defect. The receipt must match the attempt, the stage and the candidate, and the archived or local log must match the stored digest.
+The script enforces stage order and evidence shape. Human and agent roles enforce command intent against the card's authorized backend, feature, host and device scope, independent review, repair decisions and publication authority. A host compile with CUDA features does not authorize device execution. `run` itself accepts an explicit command line. A nonzero command still produces a failed receipt and log. It returns `124` for a timeout and `127` when it cannot start the command. `check` then requires the failed attempt to link a filed defect. The receipt must match the attempt, the stage and the candidate, and the archived or local log must match the stored digest.
 
 ### Git hooks, Codex or Claude hooks, skills and CI
 
@@ -145,7 +147,7 @@ GitHub Actions under `.github/workflows/` are a separate upstream Burn CI and re
 
 The six canonical YAML files have schema version 1. `validate_project.py` rejects duplicate YAML keys, unsupported schemas, unresolved references, unknown relation types, missing source anchors, dependency cycles, illegal status transitions, inconsistent state heads, malformed defects and unverified evidence. Requirement IDs use `RACE<phase><number>`, work cards use `RACEW<number>`, decisions use `RACEDEC<number>`, defects use `RACEDEF<number>`, and state events use `RACEST<number>`. References have a target file, ID and relation. Requirement sources are paths relative to `docs/race/`, optionally followed by a checked Markdown anchor.
 
-`STATE.yaml` directs selection. `IMPLEMENTATION_TRACKER.yaml` defines the dependency graph. A requirement is ready when every dependency is Verified and no applicable blocking proposed decision remains. `WORK_LOG.yaml` carries the detailed handoff for that requirement. Status transitions and state events are checked as one historical sequence. At this checkpoint the IDs are 49 requirements and 49 cards, with state trail through RACEST153.
+`STATE.yaml` directs selection. `IMPLEMENTATION_TRACKER.yaml` defines the dependency graph. A requirement is ready when every dependency is Verified and no applicable blocking proposed decision remains. `WORK_LOG.yaml` carries the detailed handoff for that requirement. Status transitions and state events are checked as one historical sequence. Use `status` and `check` for live counts. This snapshot follows RACEST157.
 
 ### Fixtures, artifact evidence and receipt provenance
 
@@ -156,7 +158,7 @@ The six canonical YAML files have schema version 1. `validate_project.py` reject
 | [`docs/race/fixtures/causal_oracle_v1.yaml`](docs/race/fixtures/causal_oracle_v1.yaml) | Pinned Q/K/V, planes, expected prefix context and final summaries consumed by the scalar oracle and RACE B-stage fixture helpers. It records source revision and digest for the optional upstream comparison. |
 | [`docs/race/fixtures/gradient_visibility_v1.yaml`](docs/race/fixtures/gradient_visibility_v1.yaml) | Validity, masked-gradient and later end-to-end gradient cases consumed by `verify_gradient_visibility.py`, `race-a04-autograd.py` and `race-b05-end-to-end-oracle.py`. |
 | `examples/race-language-model/fixtures/` | Small checked-in document and tokenizer inputs used by release smoke helpers. The Rust example produces derived data, run directories, checkpoints, exports and reports below ignored `target/`. |
-| `docs/race/evidence/<RACE-ID>/` | Reviewed, cited receipt YAML, matching logs and standalone acceptance notes. The current tree contains 187 YAML files and 171 logs under this directory, grouped by requirement. J directories contain static source notes and applicable CPU receipts. RACEJ01 I1 is specifically Skipped because CUDA compilation and execution are deferred. |
+| `docs/race/evidence/<RACE-ID>/` | Reviewed, cited receipt YAML, matching logs and standalone acceptance notes. J01–J05 retain their historical source and CPU receipts. RACEJ01 I1 remains Skipped as recorded for that card. J06 host CUDA-feature compile, driver-independent tests and CLI receipts are under `docs/race/evidence/RACEJ06/`. |
 | `target/race-workflow/<ID>-<STAGE>-<unique>.yaml` and `.log` | `workflow.py run` writes the local receipt and complete command log. Receipts point to the matching log and store its SHA-256. The directory is under ignored `target/`. `race-card.py archive` verifies and copies reviewed receipts and logs into `docs/race/evidence/<ID>/`, then changes the work-log receipt refs. |
 
 The run receipt captures schema version, requirement ID, stage, exact argv, repository-relative working directory, start time, elapsed duration, candidate revision and fingerprint, whether the candidate changed during the run, worker count and environment values, exit code, result, log path and log digest. An archived receipt must still point to the log with the same basename and digest. Archive only reviewed receipts and their cited logs. Keep full build output, temporary smoke results, model checkpoints and large run artifacts local under `target/`.
@@ -238,14 +240,14 @@ The RACE-specific Python files outside those helper directories are [`docs/race/
 | [`crates/burn-backend-tests/.cargo/config.toml`](crates/burn-backend-tests/.cargo/config.toml) | Burn backend test and benchmark aliases including CPU, Flex, CUDA, ROCm, WGPU, Vulkan, remote and Metal selections. Test aliases set `--release`. Bench aliases use Cargo's bench profile. Both require explicit invocation and remain upstream context for this RACE workflow. |
 | [`.cargo/audit.toml`](.cargo/audit.toml), [`deny.toml`](deny.toml) | Upstream dependency audit and cargo-deny configuration. |
 | [`rustfmt.toml`](rustfmt.toml) | Root Rust formatting rules. |
-| [`examples/race-language-model/Cargo.toml`](examples/race-language-model/Cargo.toml) | RACE example package, feature gates and examples. CPU feature sets include `flex`, `native-flex`, `autodiff` and `service`. CUDA source is behind `native-cubecl-cuda`. The current task scope defers CUDA feature compilation and device execution. |
+| [`examples/race-language-model/Cargo.toml`](examples/race-language-model/Cargo.toml) | RACE example package, feature gates and examples. CPU feature sets include `flex`, `native-flex`, `autodiff` and `service`. CUDA source is behind `native-cubecl-cuda`. J06 verified host release compilation and tests with CUDA features enabled. Device execution and qualification remain separate and deferred. |
 | `examples/race-language-model/fixtures/` | Small local documents, tokenizer and input metadata for smoke scripts. `target/` holds outputs. |
 | [`docs/race/WORKFLOW.yaml`](docs/race/WORKFLOW.yaml) | RACE-specific Python, PyYAML, CPU worker and release profile expectations. There is no tracked `rust-toolchain.toml` or `rust-toolchain` file. RACE receipts and plans name `cargo +stable`. |
 | `.github/workflows/` | Upstream Burn CI, scheduled dependency/Valgrind/vulnerability jobs, staging checks, crate publication and Dependabot automation. `test.yml` runs on main pushes and pull requests, with path filters. `test-gpu.yml` is manually dispatched. `combine-dependabot-prs.yml` runs weekly or manually. `dependencies.yml` runs weekly and on version tags. `publish.yml` runs on version tags or manual dispatch. `staging.yml` runs on staging branch pushes. `stale-pr.yml` runs daily. `valgrind.yml` and `vulnerabilities.yml` run weekly, with the latter also on release tags. The tracked workflow filenames are `combine-dependabot-prs.yml`, `dependencies.yml`, `publish.yml`, `staging.yml`, `stale-pr.yml`, `test-gpu.yml`, `test.yml`, `valgrind.yml` and `vulnerabilities.yml`. The workflow files do not invoke `docs/race/workflow.py` or the `.codex` lifecycle helpers. |
 | [`README.md`](README.md) | Upstream Burn project overview and general user and example entry points. It has no RACE workflow procedure or `workflow.py` command. RACE lifecycle guidance is in `AGENTS.md` and `docs/race/`. |
 | `.github/copilot-instructions.md`, `.github/instructions/backend-ops.instructions.md`, `design.instructions.md`, `tests.instructions.md` | GitHub Copilot review notes and path-scoped guidance for backend operations, design and tests. |
 | [`.github/dependabot.yml`](.github/dependabot.yml) | Scheduled dependency update configuration. It creates update PRs and is independent of RACE stage selection. |
-| `.github/pull_request_template.md`, [`CONTRIBUTING.md`](CONTRIBUTING.md) | Upstream PR checklist, validation expectation, Conventional Commit policy, changelog rules and AI disclosure. RACE source-only evidence and deferrals belong in the tracker and PR description. |
+| `.github/pull_request_template.md`, [`CONTRIBUTING.md`](CONTRIBUTING.md) | Upstream PR checklist, validation expectation, Conventional Commit policy, changelog rules and AI disclosure. Record implementation evidence and device deferrals in the tracker and PR description. |
 
 Use this command to discover Cargo manifests without treating every crate as RACE policy.
 
@@ -275,7 +277,7 @@ The upstream Burn workspace is the tensor framework under `crates/`, its `xtask`
 
 Start from `status`, then filter `requirements` by phase and status if the queue is large. `ready` requires all `depends_on` requirements to be Verified and no applicable blocking Proposed decision. Read `show <ID>` for the full requirement, prerequisites and incoming refs. `brief <ID>` is requirement-specific and returns the current work card, design line ranges, delegation pins, handoff rules, blockers and recent state events. Read source and current evidence before opening or resuming a card.
 
-The current query returns no ready card. J01 through J05 are Implemented and H04 is Deferred. A new scope or hardware qualification requires the applicable user authority and a corresponding tracker/decision update. A pending blocking decision holds only the affected work. Main can continue independent approved work.
+The current query has RACEJ07 In progress and no second ready card. J01–J05 remain Implemented, J06 is Verified for its host-validation scope, and H04 remains Deferred for device evidence. J07 exercises the raw shared CUDA carry launch through a real CubeCL CPU client. It does not relax the public CUDA admission rules or establish CUDA execution. A new scope or hardware qualification requires the applicable user authority and a corresponding tracker/decision update. Before a performance requirement starts, notify the user with its workload and hardware prerequisites under RACEDEC061. Continue correctness and compatibility checks until the next eligible performance requirement.
 
 Main opens one work card for a ready requirement and records the selected concrete scope, prerequisites, acceptance criteria, constraints, inputs and exact handoff. The `race-card.py open` helper writes the work-log card, tracker status and state event in sequence. The argument form below uses task-specific environment variables.
 
@@ -305,7 +307,7 @@ The required order is `IM → Q1 → U1 → I1 → RV → FX/RV2/Q2/U2/I2 when n
 |---|---|---|
 | IM | Main or implementer changes only the briefed scope and performs implementation self-checks. Opening the card changes the requirement from Planned to In progress. Main records implementation evidence and changes it to Implemented when source and artifact evidence justify it. | IM is required. Do not treat a successful source-only implementation as device verification. |
 | Q1 | Runner or main runs the relevant formatting, lint and source-quality commands against the stable candidate. | Retry the same stage after a failed check. Record a filed defect on the failed attempt before advancing. |
-| U1 | Runner or main runs unit, numerical, oracle and targeted package checks for the accepted CPU scope. | Use the card's feature/backend matrix. Deferred device checks are recorded as skipped or deferred with an explicit reason. |
+| U1 | Runner or main runs unit, numerical, oracle and targeted package checks within the card's approved host/device scope. | Use the card's feature/backend matrix. Driver-independent CUDA-feature fixtures may run with an explicit CPU client. Device-only checks are recorded as deferred with an explicit reason. |
 | I1 | Runner or main runs the relevant integration, CLI or end-to-end checks. | A supported expected rejection is a passing test when exit status, output and diagnostics match the assertion. |
 | RV | A distinct reviewer checks the candidate, acceptance criteria and receipts. | RV is required and its fingerprint identifies the candidate. The reviewer must differ from the IM actor. |
 | FX | Main coordinates an accepted repair of an actionable review finding and records the defect/fix. | Record Skipped with a reason when RV needs no repair. If a repair is made, record FX Passed and continue to independent re-review and rechecks. |
@@ -317,7 +319,7 @@ The checker accepts `Skipped` only for run or repair stages where it can be just
 
 ### Record and validate checks
 
-For a card already In progress, the main CLI recipe records a command receipt and log. `run` does not itself append the work-log attempt. A wrapper may do that for main, while delegated runner attempts must record `actor: runner` and the exact receipt path. The following is the policy's RACE code-validation command. Provide an eligible `requirement_id` and set `quality_stage` to Q1 or Q2 as shown in the current card brief before invoking this recipe.
+For a card already In progress, the main CLI recipe records a command receipt and log. `run` does not itself append the work-log attempt. A wrapper may do that for main, while delegated runner attempts must record `actor: runner` and the exact receipt path. The following is the policy’s general Flex CPU quality command. Provide an eligible `requirement_id` and set `quality_stage` to Q1 or Q2 as shown in the current card brief before invoking this recipe.
 
 ```bash
 : "${requirement_id:?Set the eligible requirement ID}"
@@ -328,18 +330,18 @@ case "$quality_stage" in
 esac
 python3 -B docs/race/workflow.py run "$requirement_id" "$quality_stage" -- \
   cargo +stable clippy --release --locked -p race-language-model \
-  --features flex,autodiff --all-targets -- -D warnings
+  --features flex,autodiff --all-targets --no-deps -- -D warnings
 ```
 
-The Clippy invocation above belongs to Q1 or Q2. For U1/U2 or I1/I2, use the command and release profile from the live card brief. The `run` parser also accepts `--cwd <checkout-relative-directory>` and `--timeout <seconds>`. It resolves the working directory inside the card checkout and defaults to a 1,800-second timeout. Its environment pins Cargo, Rayon and OpenMP worker variables to the full effective CPU allocation. Use the exact command and release profile supplied by the actual card. Do not use a general alias as a substitute for a card-specific command.
+The Clippy invocation above belongs to Q1 or Q2. For an affected backend, compile all affected targets in release with the card’s explicit feature set. The J06 quality recipe selected the CUDA feature and scoped strict lints to package targets. [J06 release quality receipt](docs/race/evidence/RACEJ06/RACEJ06-Q1-76373bfe9e0f.yaml) For U1/U2 or I1/I2, use the command and release profile from the live card brief. The `run` parser also accepts `--cwd <checkout-relative-directory>` and `--timeout <seconds>`. It resolves the working directory inside the card checkout and defaults to a 1,800-second timeout. Its environment pins Cargo, Rayon and OpenMP worker variables to the full effective CPU allocation. Use the exact command and release profile supplied by the actual card. Do not use a general alias as a substitute for a card-specific command.
 
-For context, the RACE policy records the Burn Flex baseline as `cargo +stable test --release --locked --no-default-features -p burn-backend-tests --features flex-rayon,std --test tensor --test autodiff`, with `crates/burn-backend-tests` as the intended working directory. It records RACE `code_validation` as the release Clippy command above. Current J05 CPU receipts also include formatting, strict release Clippy, no-default release checks, CPU tests and a matched Flex workload. Read the cited receipts for the exact candidate and current check list before reuse. General Burn contribution validation is `cargo run-checks`, backed by `cargo xtask validate`. That broad upstream command is separate from the RACE card gate.
+For context, the RACE policy records the Burn Flex baseline as `cargo +stable test --release --locked --no-default-features -p burn-backend-tests --features flex-rayon,std --test tensor --test autodiff`, with `crates/burn-backend-tests` as the intended working directory. It records RACE `code_validation` as the release Clippy command above. Historical J05 CPU receipts also include formatting, strict release Clippy, no-default release checks, CPU tests and a matched Flex workload. Read the cited receipts for the exact candidate and current check list before reuse. General Burn contribution validation is `cargo run-checks`, backed by `cargo xtask validate`. That broad upstream command is separate from the RACE card gate.
 
 `workflow.py run` writes `target/race-workflow/<ID>-<STAGE>-<unique>.yaml` and the matching `.log`. Read the exact receipt output. Then record the attempt with its actual actor, result and receipt path. A passed run must have exit code zero. A failed run must link to a filed defect. `check` verifies receipt/log paths and the log digest. The `gate` verifies that final passing receipts and reviews still identify the same candidate.
 
 Before CL, inspect the scoped diff and all evidence. Run `python3 -B docs/race/workflow.py check`, then run `workflow.py gate` for the card. The gate requires every stage before CL, prerequisite eligibility, candidate evidence, reviewer independence and no blocking Critical or High defect linked to the card. For a worktree, a Passed gate may return `closure_ready: false` while the verified feature candidate awaits integration. Main integrates the candidate, records its feature commit, main revision and integration evidence, then runs the gate again. Only a Passed result with `closure_ready: true` is ready for CL and Verified status. A same-checkout card has no worktree integration field and proceeds after the gate pass. The gate is read-only. Main updates accepted records after reviewing the output.
 
-`Implemented` means the source change and its implementation artifacts are recorded. `Verified` means the card has a closed CL cycle and passing acceptance evidence for the requirement's full scope. J01 through J05 are `Implemented` because CUDA code is source-checked with CPU releases and independent review, while CUDA compilation, numerical/device tests and performance remain deferred. H04 is `Deferred`. Do not upgrade those records based only on CPU checks.
+`Implemented` means the source change and its implementation artifacts are recorded. `Verified` means the card has a closed CL cycle and passing acceptance evidence for the requirement's full scope. J01 through J05 retain `Implemented` status. J06 is `Verified` for its CUDA-feature host compilation and driver-independent acceptance criteria. CUDA device qualification and H04 measurements remain deferred.
 
 ### Archive evidence and publish the validated step
 
@@ -530,9 +532,9 @@ Read the live RACE policy before trusting a prior brief. The currently loaded `b
 
 ## Scenario runbook
 
-### Current checkpoint has no eligible card
+### Resume an active correctness card
 
-The latest event is RACEST153. `status` showed no active requirement, no ready requirement and no pending decision. The last card RACEW049 closes the RACEJ05 source implementation with passing CPU release checks and independent review. The requirement remains Implemented because CUDA compilation, parity and measurements are deferred. Start from the live status and tracker if those facts have changed. If the queue remains empty, main checks the roadmap and user-approved scope before opening a new card. Do not select a card only because a later phase exists in `tasks.md`.
+At this snapshot, W051 was active for J07. Its acceptance is the shared carry kernel’s two CubeCL CPU launches and a separate public admission check. Read the current stage and evidence from W051 before resuming. J08 follows J07 for the standalone optimizer compatibility repair. Use the live dependency graph and status before opening the next card.
 
 ### Strict lint or smoke assertion fails
 
@@ -576,9 +578,11 @@ The main-checkout fingerprint excludes `AGENTS.md` and `docs/race/`, which are r
 
 The shell wrapper `race-run-stage.sh` exits if its workflow command fails, so it may stop before writing a work-log attempt. In that case locate the generated `target/race-workflow/<ID>-<STAGE>-<unique>.yaml`, read its receipt path and exit result, and record a Failed stage with its linked defect. The wrapper is for main actor runs. A delegated runner records actor `runner` through the card helper. Main verifies the receipt before advancing.
 
-### Keep current GPU deferrals intact
+### Separate CUDA host evidence from device qualification
 
-The authorized current phase J scope is CUDA source implementation and CPU regressions. No CUDA feature compile, GPU unit or integration execution, ignored CUDA fixture, GPU benchmark or training run is authorized by the current checkpoint. `RACEH04` is Deferred and `RACEDEF054` is Open because this environment had no GPU exposed to the RACE and Exact cache routes. RACEJ01's I1 is recorded as Skipped. RACEDEF059–RACEDEF064 describe source repairs whose CUDA verification still awaits an authorized qualified device. Record the exact deferred scope and reason when a stage cannot run. The upstream manual GPU CI workflow does not grant local RACE device authorization.
+J06 authorized CUDA-feature host compilation, selected driver-independent fixtures and CLI smoke. Its first strict Clippy run exposed dependency lint scope, followed by actual CubeCL macro and fixture compile errors. The unit suite then exposed a Flex checkpoint restore that selected the default CUDA device for AdamW moments. Main logged RACEDEF067–071 and verified the repairs in the same development cycle with refreshed receipts and independent review. [J06 host evidence](docs/race/evidence/RACEJ06/HOST_VALIDATION.yaml)
+
+RACEH04 remains Deferred and RACEDEF054 remains Open because the workspace exposes no CUDA device for the RACE and Exact cache routes. Nine hardware tests, device parity, rollback and accelerator measurements need a qualified CUDA host. RACEDEF060 and RACEDEF061 still need backing and device service evidence. Notify the user before starting any performance requirement under RACEDEC061.
 
 ### Blocking decision or unavailable agent
 
@@ -606,10 +610,10 @@ Treat this guide as derived, timestamped context. Keep the authority links and c
 
 For the next main session at the audited checkpoint:
 
-1. Read `AGENTS.md`, `docs/race/WORKFLOW.yaml` and the current `git status` before relying on this guide. Verify whether the local policy edits and this file have been reviewed and published.
-2. Run the read-only status/check/list queries. Confirm that RACEST153, RACEW049 and the current no-ready state still match. If they do not, update this snapshot from live records before proceeding.
-3. Keep RACEJ01–J05 Implemented and RACEH04 Deferred unless fresh, authorized evidence changes their scope. RACEDEF054 stays linked to hardware qualification. RACEDEF059–064 stay pending device verification until that scope is authorized and actually run.
+1. Read `AGENTS.md`, `docs/race/WORKFLOW.yaml` and the current `git status`. Verify the current revision and publication state.
+2. Run the read-only status, check and list queries. Use the current card and its prerequisites, latest receipt and fingerprint.
+3. Preserve the recorded scope of J06 and subsequent host checks. Device parity, ownership and measurements need separate CUDA evidence. Check current defect dispositions in `DEFECTS.yaml`.
 4. Do not open a new requirement while the eligible list remains empty. Main resolves the next approved scope from the roadmap and user direction.
 5. Reuse or recreate `workflow_docs` at `gpt-6-luna` xhigh when this guide needs an update. Provide the current revision, changed paths, role/environment changes and linked tracker IDs. Main reviews and separately authorizes any publication.
 
-This documentation task added `dev_workflow.md` at the repository root. It changed no requirement, stage result, tracker status, state event, code, test or runtime artifact. The initial audit ran only read-only status, check, help, brief, list, hook and skill metadata queries plus static source reads. Main owns the final review and commit/push authorization.
+The initial guide audit ran read-only status, check, help, brief, list, hook and skill metadata queries and read the relevant source. Later validation belongs to the linked cards and receipts. Main owns review and publication authorization.

@@ -1,0 +1,36 @@
+schema_version: 1
+requirement_id: RACEJ07
+source_base_revision: 22d79db1878c47053e36254c6dd1d3f6e2735a63
+reviewed_fingerprint: be3240f81c4b7a900fac23576240ba6eb0b018d230aca1a3f2ebfa252635a410
+status: Verified
+scope:
+  features: [native-cubecl-cpu, native-cubecl-cuda]
+  profile: release
+  runtime: Explicit CubeCL CPU client with LLVM execution.
+  cpu_workers: 4
+  backend_override: BURN_DEVICE unset
+verification:
+  quality:
+    receipt: RACEJ07-Q1-e7d82d879b30.yaml
+    result: Passed
+  unit:
+    receipt: RACEJ07-U1-f20d9ca8cd94.yaml
+    result: Passed
+    test: race::cubecl_cuda::tests::raw_forward_carry_specializations_run_on_cubecl_cpu
+    launches: 2
+    fixture:
+      dimensions: [2, 1, 3, 1]
+      query_and_key: [1, 1, 1, 1, 1, 1]
+      valid_positions: [1, 0, 1, 0, 0, 0]
+    summary: The no-carry active stream produced context 4 and 6 with final mass 2 and weighted value 12. The carried variant produced context 4 and 5 with final mass 4 and weighted value 20. Masked context and both inactive signed-zero summaries matched bitwise.
+  integration:
+    receipt: RACEJ07-I1-2644b457b2dd.yaml
+    result: Passed
+    test: race::cubecl_cuda::tests::cuda_route_rejects_plain_flex_inputs_without_a_fallback
+    summary: The public CUDA route retained its explicit device requirement and rejected Flex.
+deferred: CUDA compiler lowering and execution, CUDA device ownership and backing validation, and GPU performance under H04.
+refs:
+  - {file: ../../DEFECTS.yaml, id: RACEDEF059, rel: related}
+  - {file: ../../DEFECTS.yaml, id: RACEDEF074, rel: related}
+  - {file: ../../WORK_LOG.yaml, id: RACEW051, rel: related}
+  - {file: ../../IMPLEMENTATION_TRACKER.yaml, id: RACEH04, rel: related}

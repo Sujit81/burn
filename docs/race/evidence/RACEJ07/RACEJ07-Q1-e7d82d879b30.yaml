@@ -1,0 +1,31 @@
+schema_version: 1
+requirement_id: RACEJ07
+stage: Q1
+argv:
+- env
+- -u
+- BURN_DEVICE
+- bash
+- -euo
+- pipefail
+- -c
+- cargo +stable fmt --check -p race-language-model; cargo +stable clippy --release
+  --offline --locked --no-default-features -p race-language-model --features native-cubecl-cpu,native-cubecl-cuda
+  --all-targets --no-deps -- -D warnings; git diff --check; git diff --exit-code HEAD
+  -- Cargo.lock
+cwd: .
+started: '2026-12-05T02:52:16.410935+00:00'
+duration_seconds: 0.866
+candidate:
+  revision: 22d79db1878c47053e36254c6dd1d3f6e2735a63
+  fingerprint: be3240f81c4b7a900fac23576240ba6eb0b018d230aca1a3f2ebfa252635a410
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEJ07/RACEJ07-Q1-e7d82d879b30.log
+log_sha256: 93afe3b2b50c54c7e4bfffa3cdd2f8f28968ea044149bbd9037b140f9d69db04

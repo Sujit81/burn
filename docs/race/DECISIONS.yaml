@@ -1040,3 +1040,16 @@ decisions:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ06, rel: governs}
       - {file: WORK_LOG.yaml, id: RACEW050, rel: related}
       - {file: DEFECTS.yaml, id: RACEDEF071, rel: related}
+  - id: RACEDEC061
+    status: Accepted
+    level: Routine
+    title: Notify the user before starting a performance requirement
+    decision: Notify the user when the next eligible requirement calls for performance measurement, before starting that requirement. Continue correctness and compatibility checks.
+    rationale: The user asked for advance notice at the transition to performance work.
+    consequences: State the requirement, measurement workload and hardware prerequisites at that transition. Continue to record functional integration smoke separately from performance measurements.
+    sources:
+      - tasks.md#keep-the-plan-and-trackers-aligned
+    refs:
+      - {file: WORKFLOW.yaml, id: RACEWORKFLOW, rel: governs}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ07, rel: related}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH04, rel: related}

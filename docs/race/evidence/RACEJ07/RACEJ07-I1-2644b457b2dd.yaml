@@ -1,0 +1,34 @@
+schema_version: 1
+requirement_id: RACEJ07
+stage: I1
+argv:
+- env
+- -u
+- BURN_DEVICE
+- bash
+- -euo
+- pipefail
+- -c
+- 'output=$(cargo +stable test --release --offline --locked --no-default-features
+  -p race-language-model --features native-cubecl-cpu,native-cubecl-cuda --lib race::cubecl_cuda::tests::cuda_route_rejects_plain_flex_inputs_without_a_fallback
+  -- --exact --ignored --test-threads=4)
+
+  printf ''%s\n'' "$output"
+
+  grep -F ''test result: ok. 1 passed'' <<< "$output"'
+cwd: .
+started: '2026-12-05T02:53:04.216529+00:00'
+duration_seconds: 0.83
+candidate:
+  revision: 22d79db1878c47053e36254c6dd1d3f6e2735a63
+  fingerprint: be3240f81c4b7a900fac23576240ba6eb0b018d230aca1a3f2ebfa252635a410
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEJ07/RACEJ07-I1-2644b457b2dd.log
+log_sha256: 8240d5e500329f32d96680906ea6bcf283650a7b3b66387d3c9a9d0c6c480ee6

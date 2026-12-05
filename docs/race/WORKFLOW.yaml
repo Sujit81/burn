@@ -12,6 +12,7 @@ refs:
   - {file: DECISIONS.yaml, id: RACEDEC056, rel: related}
   - {file: DECISIONS.yaml, id: RACEDEC057, rel: related}
   - {file: DECISIONS.yaml, id: RACEDEC059, rel: related}
+  - {file: DECISIONS.yaml, id: RACEDEC061, rel: related}
 sources:
   - tasks.md
   - race_feasabilty.md#12-delivery-sequence-evidence-and-gono-go-points
@@ -38,6 +39,7 @@ authority:
   routine: Main session decides within approved scope and links material decisions to affected records.
   uncertainty: Dispatch research to inspect current code and authoritative online sources, then decide from verified evidence.
   pending: Pause affected work while a blocking decision is unresolved. Continue independent work.
+  performance_notice: Notify the user before starting the next performance requirement and identify its workload and hardware prerequisites.
   external: Main authorizes the scoped publisher from verified evidence and independently confirms the intended remote branch and exact result.
 roles:
   main: Orchestrate work, verify findings, make decisions, answer the user, and own tracking and publication approval.

@@ -1,4 +1,4 @@
-//! Deferred CUDA correctness tests. The source-only gate does not compile or run them.
+//! Host checks for the shared forward kernel and deferred CUDA correctness tests.
 
 use burn::tensor::{Bool, BoolStore, DType, Device, Tensor, TensorData};
 use burn_cubecl::CubeDevice;
@@ -101,6 +101,76 @@ fn assert_close<const D: usize>(actual: &Tensor<D>, expected: &Tensor<D>, device
         assert!(
             (actual - expected).abs() <= 2.0e-4 + 2.0e-4 * expected.abs(),
             "element {index}: {actual} versus {expected}"
+        );
+    }
+}
+
+#[cfg(feature = "native-cubecl-cpu")]
+#[test]
+fn raw_forward_carry_specializations_run_on_cubecl_cpu() {
+    use burn::backend::ops::FloatTensorOps;
+    use burn_cubecl::CubeBackend;
+    use cubecl::prelude::{CubeCount, CubeDim};
+
+    use super::{Geometry, ReadoutBuffers, forward, wrap_output};
+
+    let device = CubeDevice::Cpu(cubecl::cpu::CpuDevice);
+    let upload = |data| CubeBackend::float_from_data(data, &device);
+    let geometry = Geometry {
+        qkv: [2, 1, 3, 1],
+        slots: 1,
+        streams: 2,
+    };
+    let assignments = upload(TensorData::new(vec![1.0f32; 6], geometry.qkv));
+    let value = upload(TensorData::new(
+        vec![4.0f32, f32::NAN, 8.0, f32::NAN, f32::NAN, f32::NAN],
+        geometry.qkv,
+    ));
+    let validity = upload(TensorData::new(
+        vec![1.0f32, 0.0, 1.0, 0.0, 0.0, 0.0],
+        [2, 3],
+    ));
+    assert_eq!(value.client.name(), "cpu");
+
+    let prior_mass = upload(TensorData::new(vec![2.0f32, -0.0], [2, 1, 1]));
+    let prior_weighted = upload(TensorData::new(vec![8.0f32, -0.0], [2, 1, 1, 1]));
+    for (previous, context, mass, weighted) in [
+        (
+            None,
+            [4.0f32, 0.0, 6.0, 0.0, 0.0, 0.0],
+            [2.0, 0.0],
+            [12.0, 0.0],
+        ),
+        (
+            Some((prior_mass, prior_weighted)),
+            [4.0, 0.0, 5.0, 0.0, 0.0, 0.0],
+            [4.0, -0.0],
+            [20.0, -0.0],
+        ),
+    ] {
+        let (actual_context, actual_mass, actual_weighted) = forward::run(
+            ReadoutBuffers {
+                query: assignments.clone(),
+                key: assignments.clone(),
+                value: value.clone(),
+                validity: validity.clone(),
+                previous,
+            },
+            &geometry,
+            RaceMode::PaperRatio,
+            (CubeCount::Static(2, 1, 1), CubeDim::new_1d(1)),
+        );
+        assert_eq!(
+            bits(&wrap_output::<4>(actual_context, "context").unwrap()),
+            context.map(f32::to_bits)
+        );
+        assert_eq!(
+            bits(&wrap_output::<3>(actual_mass, "final mass").unwrap()),
+            mass.map(f32::to_bits)
+        );
+        assert_eq!(
+            bits(&wrap_output::<4>(actual_weighted, "final weighted values").unwrap()),
+            weighted.map(f32::to_bits)
         );
     }
 }

@@ -1352,7 +1352,7 @@ defects:
       - {file: WORK_LOG.yaml, id: RACEW044, rel: related}
   - id: RACEDEF059
     summary: The draft CUDA kernel matched optional carry tensors without an expansion-time marker.
-    status: Fixed pending verification
+    status: Verified
     severity: Medium
     owner: main
     reported_on: '2026-12-05'
@@ -1363,12 +1363,15 @@ defects:
     observed: The draft omitted the marker that the pinned runtime fixture requires for matching a payload arm. This was found by source inspection.
     diagnosis: The option's discriminant is known at expansion time and the CUDA kernel cannot use it as a runtime enum.
     fix_ref: examples/race-language-model/src/race/cubecl_cuda/forward.rs
-    regression_test: Deferred CUDA forward tests cover calls with and without the carried summary pair.
-    resolution: Use the documented comptime attribute on both optional finalizers and the helper's optional read branch. J06 compiled the CUDA feature. J07 will exercise both specializations on CubeCL CPU. CUDA device execution remains pending.
+    regression_test: Run both shared raw forward specializations on a real CubeCL CPU client and compare context and summary bits.
+    resolution: J06 compiled the marked branches. J07 executed both carry specializations and passed inclusive context, masked rows and signed-zero summary assertions. CUDA lowering and device parity remain deferred.
+    verification:
+      - {ref: evidence/RACEJ07/RACEJ07-U1-f20d9ca8cd94.yaml, result: Passed}
     refs:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ01, rel: affects}
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ07, rel: related}
       - {file: WORK_LOG.yaml, id: RACEW045, rel: related}
+      - {file: WORK_LOG.yaml, id: RACEW051, rel: related}
   - id: RACEDEF060
     summary: The draft U32 CUDA launch capped logical views without checking the backing handle length.
     status: Fixed pending verification
@@ -1660,5 +1663,27 @@ defects:
       - {ref: evidence/RACEJ06/OPTIMIZER_NO_DEFAULT_BASELINE.log, result: Failed}
       - {ref: evidence/RACEJ06/OPTIMIZER_NO_DEFAULT_CANDIDATE.log, result: Failed}
     refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ08, rel: affects}
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ06, rel: related}
       - {file: WORK_LOG.yaml, id: RACEW050, rel: related}
+  - id: RACEDEF074
+    summary: The draft resume guide implied an extra approval requirement after performance notice.
+    status: Verified
+    severity: Low
+    owner: main
+    reported_on: '2026-12-05'
+    affected_revision: 22d79db1878c47053e36254c6dd1d3f6e2735a63
+    steps_to_reproduce:
+      - Read the draft guide for the RACEDEC061 handoff and compare it with the canonical workflow decision.
+    expected: The guide states that the user receives advance notice and preserves the applicable scope and authorization rules.
+    observed: Independent review found two phrases implying that the notice creates a separate approval requirement.
+    diagnosis: The derived guide added wording beyond the canonical decision to give advance notice.
+    regression_test: Independently rereview the updated guide against RACEDEC061 and rerun the scoped candidate gates.
+    fix_ref: ../../dev_workflow.md
+    resolution: The guide now states the advance notice requirement and preserves the existing authorization rules. Independent review confirmed alignment on the final candidate.
+    verification:
+      - {ref: evidence/RACEJ07/RACEJ07-Q1-e7d82d879b30.yaml, result: Passed}
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ07, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW051, rel: related}
+      - {file: DECISIONS.yaml, id: RACEDEC061, rel: related}

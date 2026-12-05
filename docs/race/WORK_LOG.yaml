@@ -5694,3 +5694,130 @@ cards:
             summary: Closed the reviewed CUDA host scope after all formal release checks and the publication gate. Separate GPU
               qualification and the reproduced pre-existing optimizer no-std build defect remain open.
             fingerprint: 7f05eae7daf35c557185ad9063cea36cb5a54c02188982afbdae35b7d761b35d
+  - id: RACEW051
+    requirement_id: RACEJ07
+    owner: main
+    base_revision: 22d79db1878c47053e36254c6dd1d3f6e2735a63
+    brief:
+      goal: Exercise the production causal forward kernel on a real CubeCL CPU runtime to verify optional prefix expansion
+        and signed-zero state preservation for RACEDEF059
+      context: dev/01_race at 22d79db18. Brief refreshed from current sources.
+      inputs:
+        - AGENTS.md
+        - docs/race/operator_contract.md
+        - docs/race/evidence/RACEJ06/HOST_VALIDATION.yaml
+        - docs/race/evidence/RACEG04/CUBECL_CPU.yaml
+        - docs/race/DEFECTS.yaml
+        - examples/race-language-model/src/race/cubecl_cuda.rs
+        - examples/race-language-model/src/race/cubecl_cuda/forward.rs
+        - examples/race-language-model/src/race/cubecl_cuda/tests.rs
+      scope:
+        - examples/race-language-model/src/race/cubecl_cuda/tests.rs
+        - docs/race
+        - dev_workflow.md
+      acceptance: Exercise raw CubeCL launch for real CPU buffers in carried and empty variants, verify inclusive context,
+        masked rows and signed-zero carry bits, and confirm public CUDA admission continues to reject Flex inputs.
+      constraints: Use strict release Cargo and four workers. Select native-cubecl-cpu and native-cubecl-cuda at compile
+        time. Construct CPU runtime explicitly. Preserve real CUDA admission and record GPU compilation and runtime qualification
+        separately. Complete independent review before publish.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEJ07
+        rel: related
+      - file: STATE.yaml
+        id: RACEST157
+        rel: related
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-05'
+            summary: Added an explicit two-stream CubeCL CPU test for both shared forward carry specializations. Coder strict dual-native
+              Clippy and exact execution passed, with bitwise inclusive context and summary assertions.
+          - stage: Q1
+            result: Passed
+            actor: runner
+            date: '2026-12-05'
+            summary: Formatting, scoped strict release Clippy for both native CubeCL features, whitespace and unchanged lockfile
+              passed.
+            receipt: docs/race/evidence/RACEJ07/RACEJ07-Q1-0b1046732483.yaml
+          - stage: U1
+            result: Passed
+            actor: runner
+            date: '2026-12-05'
+            summary: The exact production raw forward fixture passed both real CubeCL CPU launches with inclusive and masked readout
+              and bitwise signed-zero carry checks.
+            receipt: docs/race/evidence/RACEJ07/RACEJ07-U1-746d56ffd554.yaml
+      - number: 2
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Aligned the derived guide with the performance notice decision following independent review. The previously
+              passing raw CPU test source is identical.
+            findings:
+              - RACEDEF074
+          - stage: Q1
+            result: Passed
+            actor: runner
+            date: '2026-12-05'
+            summary: Release formatting, strict package Clippy on both native features, whitespace and the lockfile check passed
+              on the final guide fingerprint.
+            receipt: docs/race/evidence/RACEJ07/RACEJ07-Q1-e7d82d879b30.yaml
+          - stage: U1
+            result: Passed
+            actor: runner
+            date: '2026-12-05'
+            summary: Both carry specializations ran on a real CubeCL CPU client and matched the expected inclusive, masked and signed-zero
+              readback bits on the final fingerprint.
+            receipt: docs/race/evidence/RACEJ07/RACEJ07-U1-f20d9ca8cd94.yaml
+          - stage: I1
+            result: Passed
+            actor: runner
+            date: '2026-12-05'
+            summary: Public CUDA admission rejected a plain Flex tensor through the exact host-safe fixture. No CUDA allocation
+              or kernel execution was needed.
+            receipt: docs/race/evidence/RACEJ07/RACEJ07-I1-2644b457b2dd.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-05'
+            summary: Independently checked production raw CPU carry execution, bitwise assertions, driverless public admission,
+              guide wording and exact final receipt and log digests.
+            fingerprint: be3240f81c4b7a900fac23576240ba6eb0b018d230aca1a3f2ebfa252635a410
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: RV2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further repairs.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Verified the shared carry specializations on CubeCL CPU and public CUDA admission. Kept actual device qualification
+              and performance deferred.
+            fingerprint: be3240f81c4b7a900fac23576240ba6eb0b018d230aca1a3f2ebfa252635a410

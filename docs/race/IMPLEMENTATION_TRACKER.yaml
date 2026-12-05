@@ -2303,16 +2303,50 @@ phases:
       - id: RACEJ07
         requirement: Execute shared CubeCL carry specializations on CPU for the CUDA forward path
         acceptance_evidence_required: Exercise the production forward launch with and without prior summaries on a real CubeCL CPU client. Verify inclusive readout, masked positions and carried state, including signed zero in an inactive stream. Record CUDA compiler and device execution separately.
-        status: Planned
+        status: Verified
         sources:
           - tasks.md#phase-j
           - operator_contract.md#inputs-and-inclusive-prefix
         refs:
+          - {file: WORK_LOG.yaml, id: RACEW051, rel: related}
+          - {file: DEFECTS.yaml, id: RACEDEF074, rel: defect}
           - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ06, rel: depends_on}
           - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEG04, rel: depends_on}
           - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ01, rel: related}
           - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH04, rel: related}
           - {file: DEFECTS.yaml, id: RACEDEF059, rel: related}
           - {file: DEFECTS.yaml, id: RACEDEF068, rel: related}
+        implementation:
+          - ref: examples/race-language-model/src/race/cubecl_cuda/tests.rs
+            summary: Add a real CubeCL CPU regression for both shared optional carry specializations.
+          - ref: evidence/RACEJ07/CARRY_CPU.yaml
+            summary: Record JIT CPU execution, checked public CUDA admission, and actual device boundary.
+        verification:
+          - ref: evidence/RACEJ07/RACEJ07-Q1-e7d82d879b30.yaml
+            command: Dual-native release all-target Clippy
+            result: Passed
+            scope: Strict scoped package lints and unchanged Cargo.lock.
+          - ref: evidence/RACEJ07/RACEJ07-U1-f20d9ca8cd94.yaml
+            command: Exact raw CPU carry specialization test
+            result: Passed
+            scope: Two real CubeCL CPU launches with bitwise context and summary assertions.
+          - ref: evidence/RACEJ07/RACEJ07-I1-2644b457b2dd.yaml
+            command: Exact public CUDA admission fixture
+            result: Passed
+            scope: CUDA operator rejects a Flex input through its ordinary admission logic.
+          - ref: evidence/RACEJ07/CARRY_CPU.yaml
+            command: Independent review and J07 workflow gate
+            result: Passed
+            scope: GPU compilation and execution remain unverified.
+      - id: RACEJ08
+        requirement: Restore the standalone no-std build for ModuleOptimizer
+        acceptance_evidence_required: The locked release burn-optim no-default build passes. Existing std scheduler import paths, learning-rate group order, default optimizer state restore and CUDA-enabled Flex checkpoint resume retain their behavior.
+        status: Planned
+        sources:
+          - tasks.md#phase-j
+        refs:
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ07, rel: depends_on}
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ06, rel: related}
+          - {file: DEFECTS.yaml, id: RACEDEF073, rel: defect}
         implementation: []
         verification: []
