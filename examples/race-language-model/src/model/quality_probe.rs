@@ -6,6 +6,9 @@ use burn::tensor::activation::softplus;
 
 use super::*;
 
+mod last_layer;
+pub use last_layer::{LastLayerCapture, LastLayerLogits, replay_last_layer};
+
 /// One layer's post-RoPE Q/K and unrotated V, with its ordinary source context.
 pub struct ProjectedLayer {
     /// Row-major [heads, positions, head dimension].

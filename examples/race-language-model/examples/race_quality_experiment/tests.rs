@@ -582,3 +582,41 @@ fn symmetric_beta_requires_the_exact_held_out_captures_and_disallows_draws() {
     old_route["run_id"] = "RACEEXP01-symmetric-beta-seeds3-1".into();
     rejected(old_route, "treatment must be off for RACEEXP01");
 }
+
+#[test]
+fn recency_probe_requires_the_frozen_inputs_and_all_five_scored_arms() {
+    let registered: Value = serde_json::from_str(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../docs/race/experiments/RACEEXP10-recency-hybrid/recency-attribution-spec.json"
+    )))
+    .unwrap();
+    let spec = checked(registered.clone()).unwrap();
+    assert_eq!(spec.captures.len(), 9);
+    assert_eq!(spec.arms, RECENCY_ARMS);
+    assert_eq!(
+        spec.captures
+            .iter()
+            .flat_map(|capture| &capture.input.query_rows)
+            .filter(|&&row| row >= 64)
+            .count(),
+        51
+    );
+    let mut invalid = registered.clone();
+    invalid["arms"][1] = "native".into();
+    rejected(
+        invalid,
+        "requires the registered held-out captures and five attribution arms",
+    );
+    let mut invalid = registered.clone();
+    invalid["captures"][1]["input"]["query_rows"][0] = 1.into();
+    rejected(
+        invalid,
+        "requires the registered held-out captures and five attribution arms",
+    );
+    let mut invalid = registered;
+    invalid["treatment"] = "off".into();
+    rejected(
+        invalid,
+        "RACEEXP10 requires the last-layer-recency-v1 treatment",
+    );
+}

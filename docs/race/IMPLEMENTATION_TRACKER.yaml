@@ -3376,13 +3376,57 @@ phases:
       - id: RACEI51
         requirement: Attribute last-layer local mass and content errors on frozen EXP10 validation inputs
         acceptance_evidence_required: Register exact saved sources, held-out targets and a fixed local window. Isolate raw softmax, recent-key mass substitution and conditional local context substitution in the last layer. Verify prefix visibility, branch recombination and identical teacher-forced targets, and use downstream NLL alongside context metrics to decide whether to qualify a local/global treatment.
-        status: Planned
+        status: Verified
         sources:
           - experiments/RACEEXP10-recency-hybrid/PLAN.md
+          - experiments/RACEEXP10-recency-hybrid/LAST_LAYER_ATTRIBUTION.yaml
           - experiments/RACEEXP04-temperature/ANALYSIS.md#2026-12-05--three-seed-double-beta-training-result
         refs:
+          - {file: WORK_LOG.yaml, id: RACEW087, rel: related}
           - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI50, rel: depends_on}
           - {file: DECISIONS.yaml, id: RACEDEC099, rel: governs}
+          - {file: DECISIONS.yaml, id: RACEDEC100, rel: governs}
+          - {file: DEFECTS.yaml, id: RACEDEF115, rel: defect}
+          - {file: DEFECTS.yaml, id: RACEDEF116, rel: defect}
+          - {file: DEFECTS.yaml, id: RACEDEF117, rel: defect}
+          - {file: DEFECTS.yaml, id: RACEDEF118, rel: defect}
+        implementation:
+          - ref: experiments/RACEEXP10-recency-hybrid/LAST_LAYER_ATTRIBUTION.yaml
+            summary: Register the fixed W64 comparison, exact source and target binds, and NLL decision rules.
+          - ref: ../../examples/race-language-model/src/model/quality_probe/last_layer.rs
+            summary: Replay selected final-layer rows through the ordinary decoder suffix with bitwise native reinserted-context
+              control.
+          - ref: ../../examples/race-language-model/examples/race_quality_experiment/probe/recency.rs
+            summary: Measure FP64 causal mass and conditional-content replacements with matched target scoring.
+          - ref: ../../race/scripts/race-exp10-recency-report.py
+            summary: Independently verify sealed probe receipts and aggregate the preregistered paired gate.
+        verification:
+          - ref: evidence/RACEI51/RACEI51-Q1-5c0b13982231.yaml
+            command: Verify preregistration, formatting, strict release Clippy and real export preflight
+            result: Passed
+            scope: Exact spec and three model bundles.
+          - ref: evidence/RACEI51/RACEI51-U1-166253f301b9.yaml
+            command: Build feature-off and run the all-target CPU release suite
+            result: Passed
+            scope: 223 passed, one optional archive fixture ignored.
+          - ref: evidence/RACEI51/RACEI51-I1-c43f1be9fec1.yaml
+            command: Replay three historical probes and evaluate all registered captures
+            result: Passed
+            scope: 72 queried next tokens, 360 identical-route scores, five tamper rejections and exact repair replay.
+          - ref: experiments/RACEEXP10-recency-hybrid/evidence/LAST_LAYER_ATTRIBUTION_RESULTS.yaml
+            command: Independently verify frozen paired scores, branch support and progression outcome
+            result: Passed
+            scope: Neither substitution cleared progression. Continue to RACEI52.
+      - id: RACEI52
+        requirement: Measure the downstream sensitivity of the final-layer fixed-plane sketch to a common absolute RoPE shift
+        acceptance_evidence_required: Bind the verified EXP02 model states and frozen validation captures. Apply common shifts to final-layer Q and K while holding earlier activations, V, planes, beta, visibility, and targets fixed. Verify invariant raw dot scores and raw context, then use actual downstream teacher-forced NLL against a preregistered sensitivity floor to decide whether to qualify a geometry intervention.
+        status: Planned
+        sources:
+          - experiments/RACEEXP06-plane-geometry/PLAN.md
+          - experiments/RACEEXP10-recency-hybrid/ANALYSIS.md#2026-12-05--frozen-last-layer-outcome
+        refs:
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI51, rel: depends_on}
+          - {file: DECISIONS.yaml, id: RACEDEC101, rel: governs}
         implementation: []
         verification: []
   - id: J

@@ -9559,3 +9559,153 @@ cards:
             summary: Closed the verified negative symmetric double-beta training comparison. Retain the profile for reproduction
               and advance to downstream local attribution after publishing.
             fingerprint: 83cc9f944ed9d53cd8f6fba8b2b16a139cfd9637026d41ccde999f9833940ca3
+  - id: RACEW087
+    requirement_id: RACEI51
+    owner: main
+    base_revision: 4ec9d0b7c3c0c0a50599c5efbcb68b6b2790ade1
+    brief:
+      goal: Determine whether replacing recent-key mass or recent conditional context improves held-out teacher-forced NLL
+        with the source decoder weights held fixed.
+      context: dev/01_race at 4ec9d0b7c. Brief refreshed from current sources.
+      inputs:
+        - experiments/RACEEXP10-recency-hybrid/PLAN.md
+        - experiments/RACEEXP10-recency-hybrid/LAST_LAYER_ATTRIBUTION.yaml
+        - experiments/RACEEXP04-temperature/symmetric-beta-spec.json
+        - experiments/RACEEXP02-matched-baselines/STUDY.yaml
+        - ../../examples/race-language-model/src/model/quality_probe.rs
+        - ../../examples/race-language-model/examples/race_quality_experiment/probe/oracle.rs
+        - ../../race/scripts/race-frozen-probe-supervise.py
+      scope:
+        - One last layer per archived EXP02 P3/L3 source; three seeds by three original held-out TinyStories spans, with
+          the same preregistered query rows and W=64
+        - Unchanged composed source, recombination replay, full causal raw-softmax context and two one-factor interventions
+          scored by actual downstream logits
+        - Seal source/spec/dataset and target identities, verify causal and numerical controls, and decide from preregistered
+          NLL and context metrics
+      acceptance: Pass same-target, ordinary path replay, branch recombination, prefix-visibility and degenerate-branch
+        controls before issuing a gate decision. Keep all branch changes isolated to the opt-in diagnostic and independently
+        review source and evidence.
+      constraints: RACEI50 published at 4ec9d0b7c. FP32 Flex with three Rayon and OMP workers, release locked/offline, no
+        retraining, CUDA execution, new dependency or supplied PaperRatio edits. Preserve raw logs under target.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI51
+        rel: related
+      - file: STATE.yaml
+        id: RACEST273
+        rel: related
+      - file: DECISIONS.yaml
+        id: RACEDEC100
+        rel: related
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-05'
+            summary: Implemented isolated EXP10 last-layer replay and exact capture admission. Repaired draft lint and report identity/degenerate-branch
+              review findings before formal source-freeze gates.
+            findings:
+              - RACEDEF115
+              - RACEDEF116
+              - RACEDEF117
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Pinned both preregistration hashes, passed strict CPU release formatting/Clippy/build, and preflight verified
+              all three model bundles without scoring.
+            receipt: docs/race/evidence/RACEI51/RACEI51-Q1-e19f8f674fb7.yaml
+          - stage: U1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Feature-off release compilation and 222 mixed CPU release tests passed, one archived fixture ignored. Validated
+              causal last-layer replay, mass/content formulas and admission.
+            receipt: docs/race/evidence/RACEI51/RACEI51-U1-442bfa07f3b9.yaml
+          - stage: I1
+            result: Failed
+            actor: main
+            date: '2026-12-05'
+            summary: The supervised probe completed and all prior replays matched. The report rejected one real exact recent mass
+              rounded to 1.0 at capture 4 query 69 head 1 before publishing the compact result.
+            receipt: docs/race/evidence/RACEI51/RACEI51-I1-fb417a5828b5.yaml
+            findings:
+              - RACEDEF118
+      - number: 2
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-05'
+            summary: Record both independently normalized older masses to distinguish real empty support from a recent share rounded
+              to one. Preserve the preregistration and all original context/scoring paths.
+            findings:
+              - RACEDEF118
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Rechecked original preregistration, sealed new CPU release binary after strict Clippy and all three actual
+              model bundles, and confirmed the canonical machine spec is unchanged.
+            receipt: docs/race/evidence/RACEI51/RACEI51-Q1-5c0b13982231.yaml
+          - stage: U1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Feature-off release compiled, 223 mixed CPU release tests passed with one archived fixture ignored, including
+              the positive older share regression.
+            receipt: docs/race/evidence/RACEI51/RACEI51-U1-166253f301b9.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Completed all 72 aligned targets and 360 scores, reproduced the first probe exactly, matched three legacy files
+              byte for byte, and rejected five tampered records. Verified the independently positive older mass under FP64 rounding.
+            receipt: docs/race/evidence/RACEI51/RACEI51-I1-c43f1be9fec1.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-05'
+            summary: Independently verified exact targets and source layer planes, all 21 controls, first-to-fixed output equality,
+              three legacy replays, genuine rounded branch mass and full gate arithmetic. Neither intervention advances.
+            fingerprint: b748f58b058291e2057850ad111b07f878f658e75201b17b6f222cccdcb9b62c
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Earlier findings were resolved and all three formal checks passed in the current cycle before the independent
+              review.
+          - stage: RV2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Earlier findings were resolved and all three formal checks passed in the current cycle before the independent
+              review.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Earlier findings were resolved and all three formal checks passed in the current cycle before the independent
+              review.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Earlier findings were resolved and all three formal checks passed in the current cycle before the independent
+              review.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Earlier findings were resolved and all three formal checks passed in the current cycle before the independent
+              review.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Verified the negative frozen attribution and closed all four linked defects. Proceed to the fixed-plane common
+              absolute RoPE shift diagnostic after the push.
+            fingerprint: b748f58b058291e2057850ad111b07f878f658e75201b17b6f222cccdcb9b62c

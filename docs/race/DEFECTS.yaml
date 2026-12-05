@@ -2447,3 +2447,78 @@ defects:
     refs:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI49, rel: affects}
       - {file: WORK_LOG.yaml, id: RACEW085, rel: related}
+  - id: RACEDEF115
+    summary: The draft recency report did not bind the inherited captures and declared execution limits.
+    status: Verified
+    severity: Medium
+    owner: main
+    reported_on: '2026-12-05'
+    affected_revision: 4ec9d0b7c3c0c0a50599c5efbcb68b6b2790ade1
+    steps_to_reproduce:
+      - Change the draft probe spec and regenerate internally consistent runtime and JSONL identities.
+      - Summarize the receipt without comparing the exact capture bytes and budget against the independent registration.
+    expected: The executable spec and resolved captures match the preregistered hashes and machine limits, and the completion agrees with the bound artifact identities and counts.
+    observed: Independent preregistration review found that a self-consistent replacement spec or raised resource limit could pass the draft report without an independent seal.
+    fix_ref: ../../race/scripts/race-exp10-recency-report.py
+    verification:
+      - {result: Passed, ref: evidence/RACEI51/RACEI51-I1-c43f1be9fec1.yaml}
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI51, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW087, rel: related}
+      - {file: DECISIONS.yaml, id: RACEDEC100, rel: related}
+  - id: RACEDEF116
+    summary: The draft recency report did not verify the all-local mass and context identities.
+    status: Verified
+    severity: Medium
+    owner: main
+    reported_on: '2026-12-05'
+    affected_revision: 4ec9d0b7c3c0c0a50599c5efbcb68b6b2790ade1
+    steps_to_reproduce:
+      - On a draft all-local control row, replace one recent mass with a number between zero and one without changing its score comparison.
+      - Run the draft summarizer with an otherwise consistent runtime identity.
+    expected: All-local rows use full recent mass and the two appropriate given context and score equivalences. Both nonempty branches carry positive mass on primary rows.
+    observed: The independent review found that the draft Python verifier accepted invalid recent mass endpoints and only checked the score tolerance for the empty older branch.
+    fix_ref: ../../race/scripts/race-exp10-recency-report.py
+    verification:
+      - {result: Passed, ref: evidence/RACEI51/RACEI51-I1-c43f1be9fec1.yaml}
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI51, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW087, rel: related}
+      - {file: DECISIONS.yaml, id: RACEDEC100, rel: related}
+  - id: RACEDEF117
+    summary: Strict release Clippy rejected an indirect emptiness check in the draft last-layer helper.
+    status: Verified
+    severity: Low
+    owner: coder
+    reported_on: '2026-12-05'
+    affected_revision: 4ec9d0b7c3c0c0a50599c5efbcb68b6b2790ade1
+    steps_to_reproduce:
+      - Run strict CPU release Clippy on the draft last-layer replay helper using first().is_none() for the empty query list.
+    expected: The helper checks for an empty query list with is_empty() and passes strict scoped Clippy.
+    observed: The author's initial Clippy run rejected the indirect predicate. The source was corrected before the formal checks.
+    fix_ref: ../../examples/race-language-model/src/model/quality_probe/last_layer.rs
+    verification:
+      - {result: Passed, ref: evidence/RACEI51/RACEI51-Q1-5c0b13982231.yaml}
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI51, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW087, rel: related}
+  - id: RACEDEF118
+    summary: The report rejected a rounded recent probability despite positive older-key normalization.
+    status: Verified
+    severity: Medium
+    owner: coder
+    reported_on: '2026-12-05'
+    affected_revision: 4ec9d0b7c3c0c0a50599c5efbcb68b6b2790ade1
+    steps_to_reproduce:
+      - Run the first RACEI51 integration cycle on the registered EXP10 captures.
+      - Inspect capture 4, query 69, head 1. Exact recent mass rounds to 1.0 in FP64.
+    expected: Require positive normalization in both nonempty branches and accept valid recent mass that rounds to 1.0 when the independently normalized older share is positive.
+    observed: The probe completed, but the report rejected the post-softmax rounded value by requiring each recent mass strictly below 1.0. The compact result was withheld.
+    fix_ref: ../../examples/race-language-model/examples/race_quality_experiment/probe/oracle/recency.rs
+    verification:
+      - {result: Failed, ref: evidence/RACEI51/RACEI51-I1-fb417a5828b5.yaml}
+      - {result: Passed, ref: evidence/RACEI51/RACEI51-I1-c43f1be9fec1.yaml}
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI51, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW087, rel: related}
+      - {file: DECISIONS.yaml, id: RACEDEC100, rel: related}

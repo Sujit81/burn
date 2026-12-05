@@ -1,0 +1,62 @@
+schema_version: 1
+requirement_id: RACEI51
+stage: Q1
+argv:
+- env
+- -u
+- BURN_DEVICE
+- CARGO_BUILD_JOBS=3
+- RAYON_NUM_THREADS=3
+- OMP_NUM_THREADS=3
+- bash
+- -ec
+- '
+
+  plan=docs/race/experiments/RACEEXP10-recency-hybrid/LAST_LAYER_ATTRIBUTION.yaml
+
+  spec=docs/race/experiments/RACEEXP10-recency-hybrid/recency-attribution-spec.json
+
+  printf "%s  %s\n" 1e980ffe9cfd50ed00cb670853ea8d81ee4606490e54cd40f7dc901fc4a7ce71
+  "$plan" 836d73975c01230cad9923b833d5e99a033ed32762ab9632e34ef91c6b109737 "$spec"
+  | sha256sum -c
+
+  cargo +stable fmt --check -p race-language-model
+
+  cargo +stable clippy --release --locked --offline --no-default-features -p race-language-model
+  --features race-quality-experiments --all-targets --no-deps -- -D warnings
+
+  cargo +stable build --release --locked --offline --no-default-features -p race-language-model
+  --features race-quality-experiments --example race-quality-experiment
+
+  mkdir -p "$1"
+
+  install -m 700 target/release/examples/race-quality-experiment "$1/race-quality-experiment"
+
+  "$1/race-quality-experiment" --spec "$spec" preflight > "$1/preflight.json"
+
+  python3 -B -c "import json,sys; p=json.load(open(sys.argv[1])); assert p[\"admission\"]
+  == \"models-verified\" and p[\"execution_available\"] and not p[\"probe_executed\"]
+  and len(p[\"verified_models\"]) == 3; assert p[\"resolved_spec_sha256\"] == \"8e2a185cbec48529f5d8905de3a9393376891a77967dff46d414d97a93492f1e\";
+  print(\"Three model bundles and the resolved preregistered spec verified.\")" "$1/preflight.json"
+
+  sha256sum "$1/race-quality-experiment"
+
+  git diff --check'
+- _
+- target/race-quality-experiments/exp10-recency-release-tools
+cwd: .
+started: '2026-12-05T18:16:00.408268+00:00'
+duration_seconds: 6.039
+candidate:
+  revision: 4ec9d0b7c3c0c0a50599c5efbcb68b6b2790ade1
+  fingerprint: 68eac58bdeee52a47b3b7dee76b9bd67f7f56489b713db43e9c00776b77c4304
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI51/RACEI51-Q1-e19f8f674fb7.log
+log_sha256: 652c642e7ca0aff8f0b3f74d73641ede9fc4bafbd350efd2ff13c738ea6eb4ff

@@ -73,6 +73,8 @@ enum ExperimentId {
     Temperature,
     #[serde(rename = "RACEEXP05")]
     NormInformation,
+    #[serde(rename = "RACEEXP10")]
+    Recency,
     #[serde(rename = "RACEEXP11")]
     SoftmaxFeatures,
 }
@@ -84,6 +86,7 @@ impl ExperimentId {
             Self::SketchCapacity => "RACEEXP03",
             Self::Temperature => "RACEEXP04",
             Self::NormInformation => "RACEEXP05",
+            Self::Recency => "RACEEXP10",
             Self::SoftmaxFeatures => "RACEEXP11",
         }
     }
@@ -102,6 +105,8 @@ enum Treatment {
     NestedL6,
     #[serde(rename = "symmetric-beta-v1")]
     SymmetricBeta,
+    #[serde(rename = "last-layer-recency-v1")]
+    LastLayerRecency,
     #[serde(rename = "positive-gaussian-f48-v1")]
     PositiveF48,
 }
@@ -357,6 +362,14 @@ enum Arm {
     FiniteHard,
     #[serde(rename = "finite-soft-p3-l3")]
     FiniteSoft,
+    Native,
+    Recombined,
+    #[serde(rename = "raw_softmax")]
+    RawSoftmax,
+    #[serde(rename = "recent_mass_only")]
+    RecentMassOnly,
+    #[serde(rename = "recent_content_only")]
+    RecentContentOnly,
 }
 
 const CORE_ARMS: [Arm; 5] = [
@@ -365,6 +378,14 @@ const CORE_ARMS: [Arm; 5] = [
     Arm::PoweredAngular,
     Arm::FiniteHard,
     Arm::FiniteSoft,
+];
+
+const RECENCY_ARMS: [Arm; 5] = [
+    Arm::Native,
+    Arm::Recombined,
+    Arm::RawSoftmax,
+    Arm::RecentMassOnly,
+    Arm::RecentContentOnly,
 ];
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -497,6 +518,17 @@ impl ProbeSpec {
             (ExperimentId::Temperature, _) => {
                 return Err("RACEEXP04 requires the symmetric-beta-v1 treatment".into());
             }
+            (ExperimentId::Recency, Treatment::LastLayerRecency) => {
+                if sha256(&serde_json::to_vec(&self.captures)?) != HELD_OUT_CAPTURE_SHA256
+                    || !self.plane_draws.is_empty()
+                    || self.arms != RECENCY_ARMS
+                {
+                    return Err("RACEEXP10 requires the registered held-out captures and five attribution arms without draws".into());
+                }
+            }
+            (ExperimentId::Recency, _) => {
+                return Err("RACEEXP10 requires the last-layer-recency-v1 treatment".into());
+            }
             (ExperimentId::SoftmaxFeatures, Treatment::PositiveF48) => {
                 if sha256(&serde_json::to_vec(&self.captures)?) != HELD_OUT_CAPTURE_SHA256
                     || sha256(&serde_json::to_vec(&self.feature_draws)?) != POSITIVE_F48_DRAW_SHA256
@@ -521,8 +553,9 @@ impl ProbeSpec {
             );
         }
         self.budget.validate()?;
-        if self.arms.len() != CORE_ARMS.len()
-            || CORE_ARMS.iter().any(|arm| !self.arms.contains(arm))
+        if !matches!(self.treatment, Treatment::LastLayerRecency)
+            && (self.arms.len() != CORE_ARMS.len()
+                || CORE_ARMS.iter().any(|arm| !self.arms.contains(arm)))
         {
             return Err("RACEEXP01 requires each of its five core operators exactly once".into());
         }
@@ -615,7 +648,10 @@ impl ProbeSpec {
         }
         if !matches!(
             self.treatment,
-            Treatment::NestedL6 | Treatment::PositiveF48 | Treatment::SymmetricBeta
+            Treatment::NestedL6
+                | Treatment::PositiveF48
+                | Treatment::SymmetricBeta
+                | Treatment::LastLayerRecency
         ) && self.captures.iter().any(|capture| {
             capture.input.role != InputRole::Development
                 && !development_sources.contains(&capture.source.manifest_sha256)

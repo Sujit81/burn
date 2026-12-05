@@ -1,0 +1,347 @@
+schema_version: 1
+requirement: RACEI51
+run_id: RACEEXP10-last-layer-recency-seeds3-1
+registration_sha256: 1e980ffe9cfd50ed00cb670853ea8d81ee4606490e54cd40f7dc901fc4a7ce71
+resolved_spec_sha256: 8e2a185cbec48529f5d8905de3a9393376891a77967dff46d414d97a93492f1e
+runtime:
+  schema_version: 1
+  run_id: RACEEXP10-last-layer-recency-seeds3-1
+  argv:
+  - /workspace/burn/target/race-quality-experiments/exp10-recency-release-tools-fixed/race-quality-experiment
+  - --spec
+  - /workspace/burn/docs/race/experiments/RACEEXP10-recency-hybrid/recency-attribution-spec.json
+  - probe
+  binary_sha256: 020969d7c4861946a72c958f6a13743ec1a527afc7d4cfc9dd3ea1da66dd1156
+  spec_file_sha256: 836d73975c01230cad9923b833d5e99a033ed32762ab9632e34ef91c6b109737
+  platform: Linux-6.18.64-x86_64-with-glibc2.41
+  limits:
+    batch_size: 1
+    rayon_workers: 3
+    omp_workers: 3
+    wall_seconds: 600
+    max_rss_bytes: 8589934592
+  workers: 3
+  child_pid: 475966
+  exit_code: 0
+  cutoff: null
+  wall_seconds: 0.7038404890045058
+  cpu_seconds: 0.8602969999999999
+  cpu_user_seconds: 0.8181959999999999
+  cpu_system_seconds: 0.042101
+  peak_rss_bytes: 94027776
+  wait4_peak_rss_bytes: 94027776
+  sampled_vm_hwm_peak_bytes: 94027776
+  telemetry_method:
+    cpu: Linux wait4 for the selected child PID; user plus system CPU time
+    rss: max of Linux wait4 ru_maxrss and sampled /proc child VmHWM, converted from
+      KiB
+    wall: monotonic from child launch through reap
+    sample_interval_seconds: 0.05
+    cutoff: SIGKILL to the isolated process group when a deadline, RSS sample or signal
+      is detected
+  stdout: /workspace/burn/target/race-quality-experiments/exp10-recency-runs-fixed/RACEEXP10-last-layer-recency-seeds3-1/probe.jsonl
+  stdout_sha256: 672596a3edc29fa4b6e573e7daa6608e88b428908abf7b39aafe8943ea8084b7
+  stderr: /workspace/burn/target/race-quality-experiments/exp10-recency-runs-fixed/RACEEXP10-last-layer-recency-seeds3-1/stderr.log
+  stderr_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+completion:
+  event: probe_complete
+  measured_captures: 9
+  measured_layer_head_queries: 288
+  primary_queries: 51
+  resolved_spec_sha256: 8e2a185cbec48529f5d8905de3a9393376891a77967dff46d414d97a93492f1e
+  run_id: RACEEXP10-last-layer-recency-seeds3-1
+  scored_queries: 72
+  scores_per_arm: 72
+  source_calibrations: 0
+  verified_inputs: 9
+  verified_models:
+  - config_sha256: 2d18d8f8145b93663d1adffa1d314f8355272f2e80d9471d89bb38577d0084a3
+    max_positions: 4096
+    model_record_sha256: c01f116289528bb023b54b6145212850b8880d3bd4da5bb482ac776cf307398a
+    source:
+      manifest_sha256: 15e355230ef1f76283e8866e5063f022596d2e93cda7ab7f1c592573c31d8137
+      model_dir: target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-a/experimental-paper-ratio/snapshots/step-0000001024/model
+      profile: experimental-p3-l3-v1
+    tokenizer_sha256: 773799eedfe3bca48ad97c763dac99bf801a59c7d6d50868e81728697ef00d46
+  - config_sha256: 2d18d8f8145b93663d1adffa1d314f8355272f2e80d9471d89bb38577d0084a3
+    max_positions: 4096
+    model_record_sha256: 2e6cccdd68e72485da0928226b81f9e39b7b82192191a9ae256019168e3a6f50
+    source:
+      manifest_sha256: c7b62475ddc35399dd085fab7a317348b01e38d5288a32985ccd7a77419e9826
+      model_dir: target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-b/experimental-paper-ratio/snapshots/step-0000001024/model
+      profile: experimental-p3-l3-v1
+    tokenizer_sha256: 773799eedfe3bca48ad97c763dac99bf801a59c7d6d50868e81728697ef00d46
+  - config_sha256: 2d18d8f8145b93663d1adffa1d314f8355272f2e80d9471d89bb38577d0084a3
+    max_positions: 4096
+    model_record_sha256: 7b08cbf6d4b887c78c9a3ea3fed5ae13d0eb3ffe17d2fc75e24ad42797a4bd7c
+    source:
+      manifest_sha256: 2f79e7cb069f82bda5058228c9ab896fcc21a14b63375bdb9dad18e40911569d
+      model_dir: target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-c/experimental-paper-ratio/snapshots/step-0000001024/model
+      profile: experimental-p3-l3-v1
+    tokenizer_sha256: 773799eedfe3bca48ad97c763dac99bf801a59c7d6d50868e81728697ef00d46
+validation:
+  same_target_scores: 360
+  all_native_noop_logits_bitwise: true
+  max_context_bound_ratio: 0.008626022015542262
+  max_recombined_logit_bound_ratio: 0.005918669666836222
+  max_recombined_nll_abs: 1.815774675950621e-06
+primary:
+  targets: 51
+  arms:
+    native:
+      mean_nll: 4.110322128278659
+      top1_accuracy: 0.29411764705882354
+      paired_nll_gain: 0.0
+    recombined:
+      mean_nll: 4.110322164515724
+      top1_accuracy: 0.29411764705882354
+      paired_nll_gain: -3.623706468551944e-08
+    raw_softmax:
+      mean_nll: 6.025880435103975
+      top1_accuracy: 0.1568627450980392
+      paired_nll_gain: -1.9155583068253172
+    recent_mass_only:
+      mean_nll: 4.182396390907712
+      top1_accuracy: 0.27450980392156865
+      paired_nll_gain: -0.07207426262905349
+    recent_content_only:
+      mean_nll: 4.609119097800425
+      top1_accuracy: 0.23529411764705882
+      paired_nll_gain: -0.4987969695217673
+by_seed:
+  seed-a:
+    targets: 17
+    arms:
+      native:
+        mean_nll: 4.400439740498963
+        top1_accuracy: 0.23529411764705882
+        paired_nll_gain: 0.0
+      recombined:
+        mean_nll: 4.400439904480213
+        top1_accuracy: 0.23529411764705882
+        paired_nll_gain: -1.6398124926884997e-07
+      raw_softmax:
+        mean_nll: 5.917111620541354
+        top1_accuracy: 0.17647058823529413
+        paired_nll_gain: -1.51667188004239
+      recent_mass_only:
+        mean_nll: 4.3216183449600685
+        top1_accuracy: 0.29411764705882354
+        paired_nll_gain: 0.07882139553889461
+      recent_content_only:
+        mean_nll: 4.9272388212718035
+        top1_accuracy: 0.17647058823529413
+        paired_nll_gain: -0.52679908077284
+  seed-b:
+    targets: 17
+    arms:
+      native:
+        mean_nll: 3.646931514593316
+        top1_accuracy: 0.35294117647058826
+        paired_nll_gain: 0.0
+      recombined:
+        mean_nll: 3.64693153497198
+        top1_accuracy: 0.35294117647058826
+        paired_nll_gain: -2.0378664092814054e-08
+      raw_softmax:
+        mean_nll: 5.931798816754102
+        top1_accuracy: 0.17647058823529413
+        paired_nll_gain: -2.2848673021607855
+      recent_mass_only:
+        mean_nll: 3.799611705872808
+        top1_accuracy: 0.29411764705882354
+        paired_nll_gain: -0.15268019127949115
+      recent_content_only:
+        mean_nll: 4.204643604173382
+        top1_accuracy: 0.23529411764705882
+        paired_nll_gain: -0.557712089580066
+  seed-c:
+    targets: 17
+    arms:
+      native:
+        mean_nll: 4.283595129743695
+        top1_accuracy: 0.29411764705882354
+        paired_nll_gain: 0.0
+      recombined:
+        mean_nll: 4.2835950540949765
+        top1_accuracy: 0.29411764705882354
+        paired_nll_gain: 7.564871930510573e-08
+      raw_softmax:
+        mean_nll: 6.228730868016473
+        top1_accuracy: 0.11764705882352941
+        paired_nll_gain: -1.9451357382727767
+      recent_mass_only:
+        mean_nll: 4.425959121890259
+        top1_accuracy: 0.23529411764705882
+        paired_nll_gain: -0.14236399214656395
+      recent_content_only:
+        mean_nll: 4.695474867956091
+        top1_accuracy: 0.29411764705882354
+        paired_nll_gain: -0.4118797382123957
+by_story:
+  1-validation-00009412:
+    targets: 9
+    arms:
+      native:
+        mean_nll: 3.7504621874814097
+        top1_accuracy: 0.0
+        paired_nll_gain: 0.0
+      recombined:
+        mean_nll: 3.750462004762906
+        top1_accuracy: 0.0
+        paired_nll_gain: 1.827185041294557e-07
+      raw_softmax:
+        mean_nll: 5.036552248951203
+        top1_accuracy: 0.0
+        paired_nll_gain: -1.2860900614697928
+      recent_mass_only:
+        mean_nll: 3.684644885078157
+        top1_accuracy: 0.0
+        paired_nll_gain: 0.06581730240325293
+      recent_content_only:
+        mean_nll: 4.837680349112837
+        top1_accuracy: 0.0
+        paired_nll_gain: -1.087218161631427
+  1-validation-00020201:
+    targets: 21
+    arms:
+      native:
+        mean_nll: 2.161328262225223
+        top1_accuracy: 0.6190476190476191
+        paired_nll_gain: 0.0
+      recombined:
+        mean_nll: 2.161328304477511
+        top1_accuracy: 0.6190476190476191
+        paired_nll_gain: -4.225228796204762e-08
+      raw_softmax:
+        mean_nll: 4.115621223540132
+        top1_accuracy: 0.38095238095238093
+        paired_nll_gain: -1.9542929613149087
+      recent_mass_only:
+        mean_nll: 2.412161772533976
+        top1_accuracy: 0.5238095238095238
+        paired_nll_gain: -0.2508335103087532
+      recent_content_only:
+        mean_nll: 2.5709178885344324
+        top1_accuracy: 0.47619047619047616
+        paired_nll_gain: -0.40958962630920936
+  1-validation-00015639:
+    targets: 21
+    arms:
+      native:
+        mean_nll: 6.2135416832452
+        top1_accuracy: 0.09523809523809523
+        paired_nll_gain: 0.0
+      recombined:
+        mean_nll: 6.213541807305143
+        top1_accuracy: 0.09523809523809523
+        paired_nll_gain: -1.2405994232969488e-07
+      raw_softmax:
+        mean_nll: 8.360137440733293
+        top1_accuracy: 0.0
+        paired_nll_gain: -2.1465957574880936
+      recent_mass_only:
+        mean_nll: 6.1659530832084
+        top1_accuracy: 0.14285714285714285
+        paired_nll_gain: 0.04758860003680061
+      recent_content_only:
+        mean_nll: 6.549365485075386
+        top1_accuracy: 0.09523809523809523
+        paired_nll_gain: -0.3358238018301854
+primary_eos:
+  targets: 9
+  arms:
+    native:
+      mean_nll: 5.639274120799982
+      top1_accuracy: 0.0
+      paired_nll_gain: 0.0
+    recombined:
+      mean_nll: 5.639274443005137
+      top1_accuracy: 0.0
+      paired_nll_gain: -3.222051544090239e-07
+    raw_softmax:
+      mean_nll: 7.428194287172009
+      top1_accuracy: 0.0
+      paired_nll_gain: -1.7889201663720284
+    recent_mass_only:
+      mean_nll: 5.565719444082223
+      top1_accuracy: 0.0
+      paired_nll_gain: 0.07355467671775834
+    recent_content_only:
+      mean_nll: 6.429927950072734
+      top1_accuracy: 0.0
+      paired_nll_gain: -0.790653829272752
+primary_other_targets:
+  targets: 42
+  arms:
+    native:
+      mean_nll: 3.7826895584526605
+      top1_accuracy: 0.35714285714285715
+      paired_nll_gain: 0.0
+    recombined:
+      mean_nll: 3.7826895334108492
+      top1_accuracy: 0.35714285714285715
+      paired_nll_gain: 2.504181168380296e-08
+    raw_softmax:
+      mean_nll: 5.725384609660826
+      top1_accuracy: 0.19047619047619047
+      paired_nll_gain: -1.942695051208165
+    recent_mass_only:
+      mean_nll: 3.8859700223703166
+      top1_accuracy: 0.3333333333333333
+      paired_nll_gain: -0.10328046391765604
+    recent_content_only:
+      mean_nll: 4.218945772313503
+      top1_accuracy: 0.2857142857142857
+      paired_nll_gain: -0.43625621386084196
+all_local_controls:
+  targets: 21
+  arms:
+    native:
+      mean_nll: 3.6506057827272893
+      top1_accuracy: 0.14285714285714285
+      paired_nll_gain: 0.0
+    recombined:
+      mean_nll: 3.6506057040120936
+      top1_accuracy: 0.14285714285714285
+      paired_nll_gain: 7.871519571077203e-08
+    raw_softmax:
+      mean_nll: 4.337440678424676
+      top1_accuracy: 0.14285714285714285
+      paired_nll_gain: -0.686834895697387
+    recent_mass_only:
+      mean_nll: 3.6506057040120936
+      top1_accuracy: 0.14285714285714285
+      paired_nll_gain: 7.871519571077203e-08
+    recent_content_only:
+      mean_nll: 4.337440678424676
+      top1_accuracy: 0.14285714285714285
+      paired_nll_gain: -0.686834895697387
+primary_head_context:
+  head_queries: 204
+  mean_native_recent_mass: 0.37589381048096376
+  mean_exact_recent_mass: 0.5549797995834338
+  exact_recent_rounded_to_one_head_queries: 1
+  mean_signed_mass_delta: 0.1790859891024701
+  mean_absolute_mass_delta: 0.24947561029933224
+  mean_l2_to_raw:
+    native: 4.879298595053958
+    recombined: 4.879298597561058
+    raw_softmax: 0.0
+    recent_mass_only: 4.727815453738956
+    recent_content_only: 3.3236100667656103
+gate:
+  full_raw_softmax_pass: false
+  interventions:
+    recent_mass_only:
+      pooled_pass: false
+      seeds_pass: false
+      stories_pass: false
+      pass: false
+    recent_content_only:
+      pooled_pass: false
+      seeds_pass: false
+      stories_pass: false
+      pass: false
+  nominated_intervention: null
+  ambiguous: false

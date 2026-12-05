@@ -1570,3 +1570,33 @@ decisions:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI51, rel: governs}
       - {file: WORK_LOG.yaml, id: RACEW086, rel: related}
       - {file: DECISIONS.yaml, id: RACEDEC098, rel: related}
+  - id: RACEDEC100
+    status: Accepted
+    level: Routine
+    title: Register a fixed recent-key window and downstream NLL screen
+    decision: Replace only selected final-layer context rows of the three frozen EXP02 learned P3/L3 checkpoints. Use the exact EXP04 held-out bindings, 64 inclusive recent keys, and separate raw-softmax, mass-only and content-only interventions.
+    rationale: Frozen context distance gave the wrong progression signal in two matched-training studies. Downstream teacher-forced NLL on the same tokens directly measures how these substitutions affect the frozen model.
+    consequences: Require score and context replay, a positive pooled raw reference above replay tolerance, at least 0.01 nats pooled candidate gain, and gains above 0.0002 nats in every seed and story. Record all-local and EOS controls separately. A passing diagnostic can nominate broader frozen validation.
+    sources:
+      - experiments/RACEEXP10-recency-hybrid/PLAN.md#racei51-frozen-last-layer-attribution
+      - experiments/RACEEXP10-recency-hybrid/LAST_LAYER_ATTRIBUTION.yaml
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI51, rel: governs}
+      - {file: WORK_LOG.yaml, id: RACEW087, rel: related}
+      - {file: DECISIONS.yaml, id: RACEDEC099, rel: related}
+  - id: RACEDEC101
+    status: Accepted
+    level: Routine
+    title: Withhold local/global qualification and isolate fixed-plane position sensitivity
+    decision: Close the frozen recent-key attribution as a verified negative and keep its probe opt-in. Run a separate common absolute RoPE shift diagnostic on the frozen final layer at unchanged plane geometry and model weights.
+    rationale: Recent mass and content substitutions reduced distance to raw attention and raised pooled next-token loss. The direct raw substitution also raised loss on all three seeds. Fixed-plane position sensitivity is a separate mechanism that can be isolated with an invariant raw-dot control.
+    consequences: Keep the frozen result scoped to 51 paired observations over 17 unique token positions. Test the common-shift response on the same registered captures with unchanged visibility and require an invariant raw comparator before recording a geometry nomination.
+    sources:
+      - experiments/RACEEXP10-recency-hybrid/evidence/LAST_LAYER_ATTRIBUTION_RESULTS.yaml
+      - experiments/RACEEXP06-plane-geometry/PLAN.md
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI51, rel: governs}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI52, rel: governs}
+      - {file: WORK_LOG.yaml, id: RACEW087, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF118, rel: related}
+      - {file: DECISIONS.yaml, id: RACEDEC100, rel: related}

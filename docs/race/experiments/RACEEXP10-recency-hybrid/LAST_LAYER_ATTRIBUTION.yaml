@@ -1,0 +1,70 @@
+schema_version: 1
+experiment: RACEEXP10
+requirement: RACEI51
+work_card: RACEW087
+registered_date: '2026-12-05'
+base_revision: 4ec9d0b7c3c0c0a50599c5efbcb68b6b2790ade1
+prior_sources:
+  checkpoints: ../RACEEXP02-matched-baselines/STUDY.yaml
+  ordered_capture_bindings: ../RACEEXP04-temperature/symmetric-beta-spec.json
+  resolved_capture_sha256: d85d4210ab5c2d3c880f2b3d9fc403038bd67fc563cc725eeae8e7f239a62c85
+  learning_diagnostic: ../RACEEXP04-temperature/evidence/DOUBLE_BETA_PAIRED_RESULTS.yaml
+execution:
+  spec: recency-attribution-spec.json
+  spec_file_sha256: 836d73975c01230cad9923b833d5e99a033ed32762ab9632e34ef91c6b109737
+  treatment: last-layer-recency-v1
+  crate_feature: race-quality-experiments
+  cargo_profile: release
+  backend: plain-flex-fp32
+  training: false
+  batch: 1
+  rayon_workers: 3
+  omp_workers: 3
+  wall_seconds_max: 600
+  rss_bytes_max: 8589934592
+  model_count: 3
+  held_out_story_count: 3
+  captures: 9
+  heads: 4
+  head_dimension: 16
+  sequence_widths: [105, 485, 1055]
+operator:
+  layers_replaced: [last]
+  recent_window_including_query: 64
+  older_keys: j < max(0, q + 1 - 64)
+  recent_keys: max(0, q + 1 - 64) <= j <= q
+  arms:
+    native: Unchanged composed P3/L3 with the saved planes and learned beta.
+    recombined: Native recent mass and both native conditional contexts.
+    raw_softmax: Full causal raw scaled dot-product softmax on the same Q, K, and V.
+    recent_mass_only: Raw-softmax recent mass with both native conditional contexts.
+    recent_content_only: Native recent mass, raw-softmax recent conditional, and native older conditional.
+admission:
+  scope: Verify original model manifests, model weights, tokenizer, validation shard and exact ordered token ID spans.
+  scoring: Teacher-forced next token at each registered query row using actual last-layer residual and FFN, final normalization and vocabulary projection.
+  ordinary_logits: Bitwise equality of unchanged replay and reinserted saved-context rows with ordinary scoring at the same tensor shape.
+  context_absolute_scaled_bound: 0.00006
+  recombination_logit_absolute_scaled_bound: 0.0002
+  recombination_nll_absolute_bound: 0.0002
+  scaled_bound_formula: factor * (1 + abs(reference))
+  empty_older_control: Mass-only equals native recombination and content-only equals full raw softmax when all keys are recent.
+  visibility: No future keys or values. Require a causal suffix perturbation test and positive finite normalization for every nonempty branch.
+  primary_queries: 51
+  primary_per_seed: 17
+  primary_per_story_across_seeds: [9, 21, 21]
+  all_local_control_queries: 21
+  eos_id: 2
+  primary_eos_queries: 9
+aggregation:
+  unit: One model and sampled target pair. Heads are never counted as separate NLL observations.
+  primary: Arithmetic mean of paired native minus arm NLL in nats per target over the 51 queries.
+  groups: Report all three seed means and all three story means under the same pairing. Report all-local controls separately.
+  secondary: Report cross-entropy and top-1 by arm, context distance to the raw reference, and absolute and signed recent-mass differences. Show EOS and other primary targets separately.
+gate:
+  raw_softmax_minimum_pooled_gain_exclusive: 0.0002
+  intervention_minimum_pooled_gain_inclusive: 0.01
+  intervention_minimum_each_seed_gain_exclusive: 0.0002
+  intervention_minimum_each_story_gain_exclusive: 0.0002
+  rule: All technical controls must pass. A candidate must meet all three intervention thresholds and the pooled full raw-softmax arm must improve.
+  intent: The 0.01-nat practical floor is 50 times the per-query scoring replay tolerance and screens for effects large enough to follow up. The raw-softmax arm is a diagnostic reference with a positive pooled gate.
+  interpretation: A passing intervention is a nomination for a broader independent frozen screen. Use the observed mass direction before designing a recency weighting. If both interventions pass, prefer the larger paired gain when their difference exceeds replay tolerance. A missed gate keeps the local/global treatment unqualified. These reused spans and the last-layer intervention limit generalization.

@@ -27,10 +27,10 @@ current:
   status: Active
   refs:
     - file: STATE.yaml
-      id: RACEST272
+      id: RACEST275
       rel: head
     - file: IMPLEMENTATION_TRACKER.yaml
-      id: RACEI51
+      id: RACEI52
       rel: next
 trail:
   - id: RACEST001
@@ -3854,4 +3854,46 @@ trail:
         rel: records
       - file: IMPLEMENTATION_TRACKER.yaml
         id: RACEI50
+        rel: records
+  - id: RACEST273
+    date: '2026-12-05'
+    status: Active
+    summary: Opened RACEW087 for EXP10 frozen last-layer recent-key attribution on the sequential branch.
+    changes:
+      - requirement_id: RACEI51
+        status: In progress
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW087
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI51
+        rel: records
+  - id: RACEST274
+    date: '2026-12-05'
+    status: Active
+    summary: Implemented RACEI51 and recorded its artifacts.
+    changes:
+      - requirement_id: RACEI51
+        status: Implemented
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW087
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI51
+        rel: records
+  - id: RACEST275
+    date: '2026-12-05'
+    status: Active
+    summary: Verified and closed RACEI51. RACEI52 is next.
+    changes:
+      - requirement_id: RACEI51
+        status: Verified
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW087
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI51
         rel: records

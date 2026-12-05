@@ -190,9 +190,12 @@ context error by 3.70% at the saved 24-slot capacity and cleared its
 registered gate. **RACEI49** qualified the separate trainable CPU
 profile and scorer at two matched updates. **RACEI50** completed three
 matched pairs at 1,024 updates. Double beta increased held-out NLL on
-each seed and missed the confirmation gate. **RACEI51** measures whether
-last-layer recent-key mass or local context changes improve held-out
-token NLL before nominating another trainable intervention.
+each seed and missed the confirmation gate. **RACEI51** measured last-layer
+recent-key mass and local context on three frozen models. Both substitutions
+and the full raw-softmax reference raised pooled held-out NLL. **RACEI52**
+isolates fixed-plane sensitivity to a common RoPE position shift in the
+last layer, with raw scaled dot-product invariance and matching token scores.
+[Recent-key attribution](experiments/RACEEXP10-recency-hybrid/ANALYSIS.md#2026-12-05--frozen-last-layer-outcome) · [Fixed-plane experiment](experiments/RACEEXP06-plane-geometry/PLAN.md)
 [Nested L6 results](experiments/RACEEXP03-sketch-capacity/ANALYSIS.md#2026-12-05--nested-six-table-frozen-result) ·
 [Positive F48 results](experiments/RACEEXP11-softmax-features/ANALYSIS.md#2026-12-05--fixed-48-feature-gaussian-screen) ·
 [Symmetric beta results](experiments/RACEEXP04-temperature/ANALYSIS.md#2026-12-05--frozen-symmetric-beta-result) ·

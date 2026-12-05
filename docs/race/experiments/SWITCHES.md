@@ -64,6 +64,17 @@ distinct `race-double-beta-v1` evaluator accepts the candidate model-only
 artifact. Resume remains outside this qualification.
 [Trainable qualification](RACEEXP04-temperature/DOUBLE_BETA_QUALIFICATION.md)
 
+## EXP10 final-layer recent-key attribution
+
+The opt-in `last-layer-recency-v1` probe selects the nine registered
+validation captures with the `race-quality-experiments` feature. It
+scores the ordinary final layer, recombined P3/L3, raw softmax, and the
+two recent-key substitutions at a fixed 64-key window. The probe checks
+bitwise reinsertion of saved context through the ordinary decoder and
+requires identical next-token targets. All replacements are local to the
+diagnostic. [Executable spec](RACEEXP10-recency-hybrid/recency-attribution-spec.json) ·
+[Registration](RACEEXP10-recency-hybrid/LAST_LAYER_ATTRIBUTION.yaml)
+
 ## Two levels of opt-in
 
 | Level | Proposed switch | Required behavior |

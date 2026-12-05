@@ -7,7 +7,7 @@ use std::{
 };
 
 use race_language_model::{
-    batch::{InputMode, TokenBatcher},
+    batch::{InputMode, TokenBatch, TokenBatcher},
     data::{DatasetSplit, load_prepared_split},
     model::quality_probe::{ProjectionCapture, capture, sketch_banks},
 };
@@ -21,6 +21,7 @@ mod nested_l6;
 mod oracle;
 mod positive_f48;
 mod query_norm;
+mod recency;
 mod symmetric_beta;
 
 pub(crate) fn available(spec: &ProbeSpec) -> bool {
@@ -115,26 +116,34 @@ fn project(
     input: &Input,
     tokens: &[u32],
 ) -> Result<ProjectionCapture, Box<dyn Error>> {
-    let model = &source.loaded.decoder;
+    let batch = capture_batch(source, input, tokens)?;
+    capture(
+        &source.loaded.decoder,
+        batch.inputs,
+        &batch.input_validity,
+        input.position_start,
+    )
+}
+
+fn capture_batch(
+    source: &BoundModel,
+    input: &Input,
+    tokens: &[u32],
+) -> Result<TokenBatch, Box<dyn Error>> {
     let batch = TokenBatcher {
         width: input.width,
         vocab_size: source.loaded.manifest.tokenizer.vocab_size,
         pad_id: source.loaded.manifest.tokenizer.special_ids.pad,
         input_mode: InputMode::Paired,
     }
-    .collate(&[tokens], &model.device())?;
+    .collate(&[tokens], &source.loaded.decoder.device())?;
     if batch.input_count != input.width
         || batch.supervised_count != input.width
         || batch.inputs.dims() != [1, input.width]
     {
         return Err("quality capture must have entirely valid inputs and targets".into());
     }
-    capture(
-        model,
-        batch.inputs,
-        &batch.input_validity,
-        input.position_start,
-    )
+    Ok(batch)
 }
 
 #[derive(Default)]
@@ -382,6 +391,9 @@ pub(crate) fn run(spec: &ProbeSpec, digest: &str) -> Result<(), Box<dyn Error>> 
     }
     if matches!(spec.treatment, Treatment::SymmetricBeta) {
         return symmetric_beta::run(&mut out, spec, digest, start);
+    }
+    if matches!(spec.treatment, Treatment::LastLayerRecency) {
+        return recency::run(&mut out, spec, digest, start);
     }
     let mut start_receipt = json!({
             "event": "probe_start",

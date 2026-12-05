@@ -238,11 +238,27 @@ experiments:
   runs: []
 - id: RACEEXP10
   title: Recency and local Exact plus global sketch
-  status: conditional
+  status: frozen-last-layer-gate-missed
   plan: RACEEXP10-recency-hybrid/PLAN.md
   analysis: RACEEXP10-recency-hybrid/ANALYSIS.md
   evidence: RACEEXP10-recency-hybrid/evidence/README.md
-  runs: []
+  runs:
+  - run_id: RACEEXP10-last-layer-recency-seeds3-1
+    requirement: RACEI51
+    status: completed-gate-missed
+    kind: frozen_last_layer_nll_attribution
+    profile: last-layer-recency-v1
+    recent_window: 64
+    measured_stories: 3
+    source_models: 3
+    primary_targets: 51
+    all_local_controls: 21
+    native_mean_nll: 4.110322128278659
+    raw_softmax_nll_gain: -1.9155583068253172
+    recent_mass_only_nll_gain: -0.07207426262905349
+    recent_content_only_nll_gain: -0.4987969695217673
+    nominated_intervention: null
+    evidence: RACEEXP10-recency-hybrid/evidence/LAST_LAYER_ATTRIBUTION_RESULTS.yaml
 - id: RACEEXP11
   title: Positive features for dot-product softmax
   status: positive-f48-screen-complete

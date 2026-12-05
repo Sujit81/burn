@@ -1,0 +1,83 @@
+schema_version: 1
+requirement_id: RACEI51
+stage: I1
+argv:
+- env
+- -u
+- BURN_DEVICE
+- CARGO_BUILD_JOBS=3
+- RAYON_NUM_THREADS=3
+- OMP_NUM_THREADS=3
+- bash
+- -ec
+- "\nroot=target/race-quality-experiments\nprobe=\"$root/exp10-recency-release-tools-fixed/race-quality-experiment\"\
+  \ndir=docs/race/experiments/RACEEXP10-recency-hybrid\nsup=race/scripts/race-frozen-probe-supervise.py\n\
+  parent=\"$root/exp10-recency-runs-fixed\"\nreplays=\"$root/exp10-recency-replays-fixed\"\
+  \nrun=\"$parent/RACEEXP10-last-layer-recency-seeds3-1\"\nprintf '%s  %s\\n' 020969d7c4861946a72c958f6a13743ec1a527afc7d4cfc9dd3ea1da66dd1156\
+  \ \"$probe\" | sha256sum -c\nreplay() {\n    python3 -B \"$sup\" \"$probe\" \"$1\"\
+  \ \"$replays\"\n    cmp \"$replays/$2/probe.jsonl\" \"$root/$3/$2/probe.jsonl\"\n\
+  \    printf 'Byte-identical legacy replay %s\\n' \"$2\"\n}\nreplay docs/race/experiments/RACEEXP01-frozen-operators/probe-spec.json\
+  \ RACEEXP01-operators-seed29-1 .\nreplay docs/race/experiments/RACEEXP04-temperature/symmetric-beta-spec.json\
+  \ RACEEXP04-symmetric-beta-seeds3-1 exp04-beta-runs\nreplay docs/race/experiments/RACEEXP05-norm-information/probe-spec.json\
+  \ RACEEXP05-key-norm-seed29-1 .\npython3 -B \"$sup\" \"$probe\" \"$dir/recency-attribution-spec.json\"\
+  \ \"$parent\"\npython3 -B race/scripts/race-exp10-recency-report.py \"$run\" --output\
+  \ \"$run/summary.yaml\"\npython3 -B - \"$run\" <<'PY'\nimport copy\nimport importlib.util\n\
+  import json\nimport sys\nfrom pathlib import Path\n\nimport yaml\n\nrun = Path(sys.argv[1])\n\
+  path = Path(\"race/scripts/race-exp10-recency-report.py\")\nloader = importlib.util.spec_from_file_location(\"\
+  recency_report\", path)\nreport = importlib.util.module_from_spec(loader)\nloader.loader.exec_module(report)\n\
+  registration = yaml.safe_load(report.PLAN.read_bytes())\nsettings = registration[\"\
+  execution\"]\nspec_path = report.PLAN.with_name(settings[\"spec\"])\nmutated_spec\
+  \ = run / \"mutated-spec.json\"\nspec = json.loads(spec_path.read_bytes())\nspec[\"\
+  budget\"][\"wall_seconds\"] = 599\nmutated_spec.write_text(json.dumps(spec))\n\n\
+  def rejects(label, expected, action):\n    try:\n        action()\n    except ValueError\
+  \ as error:\n        assert expected in str(error), error\n        print(f\"Verified\
+  \ rejection {label}: {error}\")\n    else:\n        raise AssertionError(f\"accepted\
+  \ {label}\")\n\nrejects(\"changed registered budget\", \"preregistered specification\
+  \ digest\", lambda: report.read_run(run, mutated_spec, settings[\"spec_file_sha256\"\
+  ], 64))\n_, spec, _, captures, _ = report.read_run(run, spec_path, settings[\"spec_file_sha256\"\
+  ], 64)\nbinding = spec[\"captures\"][0]\ntargets = report.bound_targets(spec[\"\
+  captures\"])[0]\nmodel = json.loads((Path(binding[\"source\"][\"model_dir\"]) /\
+  \ \"manifest.json\").read_bytes())[\"model\"]\nfirst = captures[0]\nassert report.inspect_capture(first,\
+  \ binding, 0, registration, model, targets) == first[\"rows\"]\nbad = copy.deepcopy(first)\n\
+  bad[\"rows\"][0][\"heads\"][0][\"native_recent_mass\"] = 0.5\nrejects(\"partial\
+  \ mass with empty older branch\", \"all-local mass\", lambda: report.inspect_capture(bad,\
+  \ binding, 0, registration, model, targets))\nbad = copy.deepcopy(first)\nbad[\"\
+  rows\"][0][\"heads\"][0][\"recent_mass_only_context_error\"][\"l2_to_raw\"] += 0.125\n\
+  rejects(\"all-local context mismatch\", \"all-local context replay\", lambda: report.inspect_capture(bad,\
+  \ binding, 0, registration, model, targets))\nbad = copy.deepcopy(first)\nbad[\"\
+  rows\"][0][\"target_id\"] = (targets[0] + 1) % model[\"vocab_size\"]\nrejects(\"\
+  legal but wrong target\", \"actual next tokens\", lambda: report.inspect_capture(bad,\
+  \ binding, 0, registration, model, targets))\nbinding = spec[\"captures\"][4]\n\
+  model = json.loads((Path(binding[\"source\"][\"model_dir\"]) / \"manifest.json\"\
+  ).read_bytes())[\"model\"]\ntargets = report.bound_targets(spec[\"captures\"])[4]\n\
+  corrected = captures[4]\nreport.inspect_capture(corrected, binding, 4, registration,\
+  \ model, targets)\nbad = copy.deepcopy(corrected)\nhead = next(row for row in bad[\"\
+  rows\"] if row[\"query_row\"] == 69)[\"heads\"][1]\nassert head[\"exact_recent_mass\"\
+  ] == 1 and 0 < head[\"exact_older_mass\"] <= 2**-53\nprint(\"Verified positive independently\
+  \ normalized older mass after recent rounded to 1:\", head[\"exact_older_mass\"\
+  ])\nhead[\"exact_older_mass\"] = 0\nrejects(\"zero actual older share on primary\"\
+  , \"nonempty branch masses\", lambda: report.inspect_capture(bad, binding, 4, registration,\
+  \ model, targets))\noriginal = run.parents[1] / \"exp10-recency-runs\" / run.name\
+  \ / \"probe.jsonl\"\nprior_events = [json.loads(line) for line in original.read_bytes().splitlines()]\n\
+  fixed_events = [json.loads(line) for line in (run / \"probe.jsonl\").read_bytes().splitlines()]\n\
+  for event in fixed_events[1:-1]:\n    for row in event[\"rows\"]:\n        for head\
+  \ in row[\"heads\"]:\n            del head[\"exact_older_mass\"], head[\"native_older_mass\"\
+  ]\nassert fixed_events == prior_events\nprint(\"Every output field from the original\
+  \ probe replays exactly, including all 360 NLL/greedy score pairs and FP64 contexts.\"\
+  )\nPY\nsha256sum \"$run/probe.jsonl\" \"$run/runtime.json\" \"$run/summary.yaml\""
+cwd: .
+started: '2026-12-05T18:20:10.885150+00:00'
+duration_seconds: 12.107
+candidate:
+  revision: 4ec9d0b7c3c0c0a50599c5efbcb68b6b2790ade1
+  fingerprint: b748f58b058291e2057850ad111b07f878f658e75201b17b6f222cccdcb9b62c
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI51/RACEI51-I1-c43f1be9fec1.log
+log_sha256: 78c6bc83c8749a503456aead1ce81a2337d4fd0c0a90f96a46815a2f44cc5af7
