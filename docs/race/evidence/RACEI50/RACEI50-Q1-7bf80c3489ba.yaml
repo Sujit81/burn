@@ -1,0 +1,35 @@
+schema_version: 1
+requirement_id: RACEI50
+stage: Q1
+argv:
+- python3
+- -B
+- -c
+- "from pathlib import Path\nfrom hashlib import file_digest\nimport runpy\nimport\
+  \ subprocess\n\nscript = Path(\"race/scripts/race-exp04-double-beta-study.py\")\n\
+  helper = Path(\"race/scripts/race-exp04-double-beta-check.py\")\nspec = Path(\"\
+  docs/race/experiments/RACEEXP04-temperature/DOUBLE_BETA_STUDY.yaml\")\nparts = runpy.run_path(str(script))\n\
+  plan, anchors = parts[\"registered_inputs\"](spec)\nassert len(plan[\"bound_file_sha256\"\
+  ]) == 19 and len(anchors) == 3\nassert subprocess.check_output([\"git\", \"rev-parse\"\
+  , \"HEAD\"], text=True).strip() == plan[\"published_implementation_revision\"]\n\
+  assert not Path(plan[\"run_directory\"]).exists()\nassert Path(\"/sys/fs/cgroup/cpu.max\"\
+  ).read_text().strip() == \"400000 100000\"\nassert int(Path(\"/sys/fs/cgroup/memory.max\"\
+  ).read_text()) == 32 * 1024**3\nfor path in (script, helper, spec):\n    with path.open(\"\
+  rb\") as source:\n        print(path, file_digest(source, \"sha256\").hexdigest())\n\
+  for file, digest in plan[\"bound_file_sha256\"].items():\n    print(file, digest)\n"
+cwd: .
+started: '2026-12-05T17:33:52.599007+00:00'
+duration_seconds: 0.766
+candidate:
+  revision: cb2dc3c51714df46ba4527cfecf8c17136a36e3b
+  fingerprint: 83cc9f944ed9d53cd8f6fba8b2b16a139cfd9637026d41ccde999f9833940ca3
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI50/RACEI50-Q1-7bf80c3489ba.log
+log_sha256: f33d6406abc95fc82725e44bf3579250a54c2468128fd80183ed6f1d8b9e0535

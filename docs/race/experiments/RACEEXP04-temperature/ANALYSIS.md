@@ -70,3 +70,72 @@ FP32 values. The final run verifies the actual FP32 bits, along with
 the exact profile metadata. The two-update scores verify route and
 artifact correctness. The next comparison uses three fresh matched
 TinyStories pairs and the predeclared full validation checkpoint.
+
+## 2026-12-05 · Three-seed double-beta training result
+
+All six fresh TinyStories arms completed 1,024 AdamW updates at B8
+on Flex FP32 with three workers, peak LR 0.003 and 100 warm-up updates.
+The pairs started from identical named FP32 tensors and matched each
+other and the archived EXP02 controls in committed work. All final
+models scored 2,443,888 official validation targets. Burn Exact is
+the archived EXP02 anchor at the same boundary. The configured context
+cap was 4,096. The sampled batches reached 1,089, 1,119 and 1,123 positions.
+[Registered study](DOUBLE_BETA_STUDY.yaml) · [Paired evidence](evidence/DOUBLE_BETA_PAIRED_RESULTS.yaml)
+
+| Seed | Matched targets | Control NLL | Double beta NLL | Archived Exact NLL | Gain from double beta |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| A | 1,892,094 | 3.678489 | 3.684545 | 3.449516 | -0.006056 |
+| B | 1,892,914 | 3.665298 | 3.665808 | 3.442605 | -0.000510 |
+| C | 1,895,152 | 3.675789 | 3.688102 | 3.451768 | -0.012313 |
+
+| Route | Mean NLL | Geometric mean PPL | Top-1 accuracy |
+| --- | ---: | ---: | ---: |
+| Unweighted learned-beta P3/L3 | 3.673192 | 39.377 | 29.388% |
+| Double-beta P3/L3 | 3.679485 | 39.626 | 29.274% |
+| Archived Burn Exact | 3.447963 | 31.436 | 33.635% |
+
+Double beta increased mean NLL by **0.006293 nats per target**.
+The sample SD across seeds was 0.005905 nats, with per-seed
+gains from -0.012313 to -0.000510. Geometric mean perplexity changed by
+**+0.63%** versus unweighted P3/L3. The gap to archived Exact
+went from 0.225229 to 0.231522 nats. The maximum
+fresh-control replay difference versus EXP02 was 1.18e-06 nats.
+The candidate widened this gap by 2.79%.
+
+### Longer-story learning trajectory
+
+The fixed 160-story cohort contains 85,082 valid targets and overlaps
+the official validation split. Reported effective beta pools the two
+saved layers across three seed exports at each checkpoint. The reviewer
+decoded the saved control theta from the verified FP32 tensors.
+
+| Updates | Unweighted NLL | Double beta NLL | Mean control effective beta | Mean candidate effective beta |
+| --- | ---: | ---: | ---: | ---: |
+| 0 | 8.505844 | 8.506028 | 1.000000 | 2.000000 |
+| 100 | 5.331157 | 5.318443 | 1.093437 | 2.158298 |
+| 256 | 4.373230 | 4.371953 | 1.273993 | 2.258814 |
+| 1,024 | 3.723184 | 3.728868 | 1.933242 | 2.380428 |
+
+### CPU and memory
+
+| Fresh route | Mean train wall s | Mean train CPU s | Mean targets/s | Peak training RSS GiB | Mean scoring wall s | Peak scoring RSS GiB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Unweighted learned-beta P3/L3 | 74.31 | 207.75 | 25,485 | 1.491 | 59.26 | 0.392 |
+| Double-beta P3/L3 | 76.35 | 210.56 | 24,800 | 1.485 | 45.25 | 0.392 |
+
+All 36 children finished in 13.73 minutes including
+training, exports and scoring. The fresh candidate scorer uses the
+plain boundary scan and the ordinary control scorer uses composed
+attention. Timings include these implementation choices and data loading.
+
+### Decision
+
+The profile missed the registered all-seed improvement threshold.
+Keep the explicit profile available to reproduce the result. Double beta
+improved the frozen context comparison and increased final held-out NLL
+on every matched training seed.
+
+The next experiment measures actual teacher-forced token NLL after a
+frozen last-layer intervention. It will separate recent-key mass from
+conditional local context at a fixed causal window.
+[Local attribution plan](../RACEEXP10-recency-hybrid/PLAN.md)

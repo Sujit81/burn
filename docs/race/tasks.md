@@ -188,12 +188,16 @@ draw worsened pooled validation context error. **RACEI48** found that
 doubling beta on both query and key assignments reduced pooled frozen
 context error by 3.70% at the saved 24-slot capacity and cleared its
 registered gate. **RACEI49** qualified the separate trainable CPU
-profile and scorer at two matched updates. **RACEI50** compares held-out
-quality at 1,024 matched updates across three seeds.
+profile and scorer at two matched updates. **RACEI50** completed three
+matched pairs at 1,024 updates. Double beta increased held-out NLL on
+each seed and missed the confirmation gate. **RACEI51** measures whether
+last-layer recent-key mass or local context changes improve held-out
+token NLL before nominating another trainable intervention.
 [Nested L6 results](experiments/RACEEXP03-sketch-capacity/ANALYSIS.md#2026-12-05--nested-six-table-frozen-result) ·
 [Positive F48 results](experiments/RACEEXP11-softmax-features/ANALYSIS.md#2026-12-05--fixed-48-feature-gaussian-screen) ·
 [Symmetric beta results](experiments/RACEEXP04-temperature/ANALYSIS.md#2026-12-05--frozen-symmetric-beta-result) ·
-[Double-beta qualification](experiments/RACEEXP04-temperature/evidence/DOUBLE_BETA_QUALIFICATION.yaml)
+[Double-beta qualification](experiments/RACEEXP04-temperature/evidence/DOUBLE_BETA_QUALIFICATION.yaml) ·
+[Double-beta paired result](experiments/RACEEXP04-temperature/evidence/DOUBLE_BETA_PAIRED_RESULTS.yaml)
 [Qualification](experiments/RACEEXP05-norm-information/evidence/QUALIFICATION.yaml) ·
 [Matched run analysis](experiments/RACEEXP05-norm-information/ANALYSIS.md#2026-12-05--three-seed-paired-training-result) ·
 [Query-sharpness results](experiments/RACEEXP05-norm-information/evidence/QUERY_NORM_RESULTS.yaml)

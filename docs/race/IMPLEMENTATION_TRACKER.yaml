@@ -3336,15 +3336,53 @@ phases:
       - id: RACEI50
         requirement: Compare trainable symmetric double beta at matched TinyStories work
         acceptance_evidence_required: Register and run three fresh double-beta and unweighted P3/L3 seed pairs with exact shared initial tensors, order and update boundary, full held-out metrics and the archived matched Exact anchor. Verify profile score routing, report theta and effective beta by checkpoint, paired quality and contextual CPU resource evidence, and record progression.
-        status: Planned
+        status: Verified
         sources:
           - experiments/RACEEXP04-temperature/DOUBLE_BETA_QUALIFICATION.md
           - experiments/RACEEXP04-temperature/evidence/DOUBLE_BETA_QUALIFICATION.yaml
           - experiments/RACEEXP02-matched-baselines/STUDY.yaml
         refs:
+          - {file: WORK_LOG.yaml, id: RACEW086, rel: related}
           - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI49, rel: depends_on}
           - {file: DECISIONS.yaml, id: RACEDEC061, rel: related}
           - {file: DECISIONS.yaml, id: RACEDEC098, rel: governs}
+          - {file: DECISIONS.yaml, id: RACEDEC099, rel: related}
+        implementation:
+          - ref: ../../race/scripts/race-exp04-double-beta-study.py
+            summary: Run the sealed matched three-seed study and verify exact corpus, work, beta metadata and score boundaries.
+          - ref: ../../race/scripts/race-exp04-double-beta-check.py
+            summary: Reuse the checked trace, artifact, profile and score paths while preserving its qualification command.
+          - ref: experiments/RACEEXP04-temperature/DOUBLE_BETA_STUDY.yaml
+            summary: Freeze release binaries, original dependency artifacts, data and update/score/cap criteria.
+          - ref: experiments/RACEEXP04-temperature/DOUBLE_BETA_STUDY.md
+            summary: Record the matched comparison and progression interpretation.
+        verification:
+          - ref: evidence/RACEI50/RACEI50-Q1-7bf80c3489ba.yaml
+            command: Verify sealed data and executable hashes, source, quotas and clean scope
+            result: Passed
+            scope: 19 bound files and exact source script hashes.
+          - ref: evidence/RACEI50/RACEI50-U1-2de4546292b5.yaml
+            command: Run the qualified double-beta oracle and artifact release tests
+            result: Passed
+            scope: Two focused Rust tests with offline locked CPU inputs.
+          - ref: evidence/RACEI50/RACEI50-I1-1f75bc5f7283.yaml
+            command: Run all matched TinyStories pairs and full plus trajectory validation
+            result: Passed
+            scope: Six fresh 1024-update CPU arms, 36 children, all registered score targets verified.
+          - ref: experiments/RACEEXP04-temperature/evidence/DOUBLE_BETA_PAIRED_RESULTS.yaml
+            command: Verify matched quality metrics, checkpoint theta and beta, resources and progression
+            result: Passed
+            scope: All three seeds worsened, mean NLL +0.006293 and PPL +0.63 percent. Keep the opt-in profile for reproduction.
+      - id: RACEI51
+        requirement: Attribute last-layer local mass and content errors on frozen EXP10 validation inputs
+        acceptance_evidence_required: Register exact saved sources, held-out targets and a fixed local window. Isolate raw softmax, recent-key mass substitution and conditional local context substitution in the last layer. Verify prefix visibility, branch recombination and identical teacher-forced targets, and use downstream NLL alongside context metrics to decide whether to qualify a local/global treatment.
+        status: Planned
+        sources:
+          - experiments/RACEEXP10-recency-hybrid/PLAN.md
+          - experiments/RACEEXP04-temperature/ANALYSIS.md#2026-12-05--three-seed-double-beta-training-result
+        refs:
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI50, rel: depends_on}
+          - {file: DECISIONS.yaml, id: RACEDEC099, rel: governs}
         implementation: []
         verification: []
   - id: J

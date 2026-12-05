@@ -1555,3 +1555,18 @@ decisions:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI50, rel: governs}
       - {file: WORK_LOG.yaml, id: RACEW085, rel: related}
       - {file: DECISIONS.yaml, id: RACEDEC096, rel: related}
+  - id: RACEDEC099
+    status: Accepted
+    level: Routine
+    title: Close double-beta confirmation and measure downstream local attribution
+    decision: Keep double-beta-v1 opt-in for reproduction and withhold confirmation. Next measure a frozen last-layer local-versus-history attribution against actual held-out token NLL before registering a new trainable intervention.
+    rationale: Double beta improved the frozen context proxy but raised final held-out NLL on all three matched training seeds. The next attribution separates changes in recent-key mass from changes in local conditional context and checks a raw-softmax last-layer oracle on the same model.
+    consequences: Preserve all double-beta results and checkpoint metadata. Preregister a fixed local window, exact model and capture data, last-layer substitution controls and matched token score. Use the NLL attribution to decide whether the local/global hypothesis warrants further work.
+    sources:
+      - experiments/RACEEXP04-temperature/evidence/DOUBLE_BETA_PAIRED_RESULTS.yaml
+      - experiments/RACEEXP10-recency-hybrid/PLAN.md
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI50, rel: governs}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI51, rel: governs}
+      - {file: WORK_LOG.yaml, id: RACEW086, rel: related}
+      - {file: DECISIONS.yaml, id: RACEDEC098, rel: related}

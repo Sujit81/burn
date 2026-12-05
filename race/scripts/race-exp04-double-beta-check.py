@@ -62,14 +62,14 @@ class Qualification:
 
     def call(self, label, binary, argv, seconds, rejected=()):
         wall_budget = min(seconds, self.deadline - monotonic())
-        require(wall_budget > 0, "Qualification exceeded the global 360-second cap")
+        require(wall_budget > 0, "Global trial deadline reached")
         path = self.out / "receipts" / label
-        path.mkdir()
+        path.mkdir(parents=True)
         out, err = path / "stdout.log", path / "stderr.log"
         command = [str(binary), *map(str, argv)]
         caps = {"wall_seconds": wall_budget, "max_rss_bytes": self.recipe["supervisor"]["per_child_max_rss_bytes"]}
         row = MONITOR["supervise"](command, out, err, caps, self.env)
-        row.update(argv=command, stdout_sha256=digest(out), stderr_sha256=digest(err))
+        row.update(argv=command, limits=caps, stdout_sha256=digest(out), stderr_sha256=digest(err))
         write_json(path / "receipt.json", row)
         print(label, row["exit_code"], f"{row['wall_seconds']:.2f}s", row["peak_rss_bytes"], flush=True)
         require(row["cutoff"] is None, f"{label} exceeded its limits")
@@ -82,75 +82,118 @@ class Qualification:
         return out, row
 
     def trial(self, label, binary, route):
+        result, _, _ = self.train(label, binary, route, 2)
+        return result
+
+    def train(self, label, binary, route, steps, intermediate=()):
         output = self.out / label
         options = self.recipe["training"]
         data = self.main_data
         args = ["--route", route, "--config", self.initial / "config.json", "--data", ROOT / data["manifest"],
                 "--output", output, "--seconds", options["wall_seconds"], "--final-save-seconds", options["final_save_seconds"],
-                "--max-updates", 2, "--snapshot-every", options["max_updates"], "--optimizer", "adamw",
+                "--max-updates", steps, "--snapshot-every", options["max_updates"], "--optimizer", options["optimizer"],
                 "--worker-wait", options["worker_wait"], "--export-initial",
                 "--data-seed", self.seed["data"], "--weight-seed", self.seed["weights"], "--plane-seed", self.seed["planes"]]
+        if intermediate:
+            args.extend(["--snapshot-at", ",".join(map(str, intermediate))])
         _, receipt = self.call(label, binary, args, options["supervisor_wall_seconds"])
         result = read_json(output / "result.json")
-        require(result["route"] == route and result["initial_step"] == 0 and result["progress"]["optimizer_steps"] == 2 and
-                result["stop_reason"] == "max_updates" and result["optimizer"] == "adamw" and result["rayon_workers"] == 3 and
-                result["manifest_sha256"] == data["sha256"] and result["tokenizer_sha256"] == self.tokenizer,
-                f"Unexpected completed trial metadata for {label}")
+        progress = result["progress"]
+        require(result["route"] == route and result["initial_step"] == 0 and progress["optimizer_steps"] == steps and
+                result["stop_reason"] == "max_updates" and result["optimizer"] == options["optimizer"] and
+                result["rayon_workers"] == options["workers"] and result["manifest_sha256"] == data["sha256"] and
+                result["tokenizer_sha256"] == self.tokenizer, f"Unexpected completed trial metadata for {label}")
         require(result["config"] == read_json(self.initial / "config.json") and result["options"] == {
             "step": {"batch_size": options["batch"], "learning_rate": options["base_learning_rate"],
                      "data_seed": self.seed["data"], "weight_seed": self.seed["weights"], "plane_seed": self.seed["planes"]},
             "accumulation_steps": 1, "warmup_updates": options["warmup_updates"],
         } and result["worker_wait"] == options["worker_wait"], f"Resolved recipe changed in {label}")
         raw = (output / "steps.jsonl").read_bytes()
-        rows = [json.loads(line) for line in raw.splitlines()]
-        require([row["step"] for row in rows] == [1, 2], f"Unexpected trace extent for {label}")
-        counter = "double_beta_v1_layers" if route == CANDIDATE else "experimental_paper_ratio_layers"
+        lines = raw.splitlines(keepends=True)
+        rows = [json.loads(line) for line in lines]
+        require(raw.endswith(b"\n") and [row["step"] for row in rows] == list(range(1, steps + 1)),
+                f"Unexpected trace extent for {label}")
+        candidate = route == CANDIDATE
+        counter = "double_beta_v1_layers" if candidate else "experimental_paper_ratio_layers"
+        layer_count = result["config"]["model"]["layers"]
         for row in rows:
             admissions = row["admissions"]
-            require(admissions[counter] == 2 and sum(v for k, v in admissions.items() if k.endswith("_layers")) == 2 and
+            lr = options["base_learning_rate"] * min(1, row["step"] / options["warmup_updates"])
+            require(admissions[counter] == layer_count and sum(v for k, v in admissions.items() if k.endswith("_layers")) == layer_count and
                     admissions["chunked_vocab_updates"] == 1 and len(row["selected_windows"]) == options["batch"] and
                     row["supervised_count"] > 0 and row["gradient_tensors"] > 0 and isfinite(row["nll_sum"]) and
-                    isclose(row["applied_learning_rate"], 0.003 * row["step"] / 100, abs_tol=1e-12),
-                    f"Unexpected update admission in {label}")
+                    isclose(row["applied_learning_rate"], lr, abs_tol=1e-12),
+                    f"Unexpected update admission in {label} at step {row['step']}")
+        training_targets = sum(row["supervised_count"] for row in rows)
+        require(progress["trained_supervised_count"] == training_targets and progress["schedule_step"] == steps,
+                f"Training progress does not match its committed trace for {label}")
         initial = output / "initial-model"
         payload = payload_sha256(initial / "model.bpk")
         require(payload == payload_sha256(self.initial / "model.bpk") and
                 result["initial_shared_weights_sha256"] == self.anchor["initial_shared_weights_sha256"],
                 f"Initial tensors changed in {label}")
-        require(digest(initial / "manifest.json") == result["initial_export"]["model_manifest_sha256"],
+        initial_sha = digest(initial / "manifest.json")
+        require(result["initial_export"]["step"] == 0 and initial_sha == result["initial_export"]["model_manifest_sha256"],
                 f"Initial manifest changed in {label}")
-        final = output / "snapshots/step-0000000002"
-        bound = read_json(final / "boundary.json")
-        model = final / "model"
-        require(bound["step"] == 2 and bound["route"] == route and bound["trace_bytes"] == len(raw) and
-                bound["trace_sha256"] == sha256(raw).hexdigest() and
-                digest(model / "manifest.json") == bound["model_manifest_sha256"], f"Snapshot binding changed in {label}")
-        if route == CANDIDATE:
-            require(result["double_beta"] == bound["double_beta"] == IDENTITY and not (final / "restart").exists(),
-                    "Incorrect candidate profile or unexpected restart directory")
-        else:
-            require(digest(final / "restart/manifest.json") == bound["restart_manifest_sha256"] and
-                    "double_beta" not in result and "double_beta" not in bound,
-                    "Unweighted restart failed verification")
-        return {"model": model, "initial": initial, "manifest_sha256": bound["model_manifest_sha256"],
+        require(result.get("double_beta") == (IDENTITY if candidate else None), f"Incorrect trial profile for {label}")
+        models = {0: {"model": initial, "model_manifest_sha256": initial_sha, "supervised_targets": 0}}
+        for step in (*intermediate, steps):
+            directory = output / "snapshots" / f"step-{step:010d}"
+            boundary_file = directory / "boundary.json"
+            bound = read_json(boundary_file)
+            prefix = b"".join(lines[:step])
+            model = directory / "model"
+            model_sha = digest(model / "manifest.json")
+            require(bound["step"] == step and bound["route"] == route and bound["initial_step"] == 0 and
+                    bound["epoch"] == rows[step - 1]["epoch"] and bound["epoch_completed"] == rows[step - 1]["epoch_completed"] and
+                    bound["trace_bytes"] == len(prefix) and bound["trace_sha256"] == sha256(prefix).hexdigest() and
+                    model_sha == bound["model_manifest_sha256"], f"Snapshot binding changed in {label} at {step}")
+            if candidate:
+                require(bound["double_beta"] == IDENTITY and bound["restart_manifest_sha256"] is None and
+                        not (directory / "restart").exists(), "Incorrect candidate profile or unexpected restart directory")
+            else:
+                require(digest(directory / "restart/manifest.json") == bound["restart_manifest_sha256"] and
+                        "double_beta" not in bound, "Unweighted restart failed verification")
+            models[step] = {"model": model, "model_manifest_sha256": model_sha,
+                            "boundary_sha256": digest(boundary_file), "trace_sha256": bound["trace_sha256"],
+                            "restart_manifest_sha256": bound["restart_manifest_sha256"],
+                            "supervised_targets": sum(row["supervised_count"] for row in rows[:step])}
+        final = models[steps]
+        reported_final = result["final_snapshot"]
+        require(reported_final["step"] == steps and
+                output / reported_final["model_directory"] == final["model"] and
+                reported_final["boundary_sha256"] == final["boundary_sha256"] and
+                (reported_final["restart_directory"] is None) == candidate,
+                f"Final snapshot report differs from its boundary for {label}")
+        return {"model": final["model"], "initial": initial, "manifest_sha256": final["model_manifest_sha256"],
                 "initial_tensor_payload_sha256": payload, "initial_shared_weights_sha256": result["initial_shared_weights_sha256"],
-                "ordered_work_sha256": trace_identity(rows), "training_targets": sum(row["supervised_count"] for row in rows),
+                "ordered_work_sha256": trace_identity(rows), "training_targets": training_targets,
                 "deterministic_updates_sha256": trace_identity(rows, trace_keys + ("nll_sum", "mean_nll", "gradient_tensors", "admissions")),
-                "training_receipt": receipt}
+                "training_receipt": receipt}, models, rows
 
-    def score_args(self, model):
-        return ["--model", model, "--data", ROOT / self.validation["manifest"], "--split", "validation",
-                "--batch-size", self.recipe["scoring"]["batch"], "--length-aware"]
+    def score_args(self, model, data=None):
+        data = self.validation if data is None else data
+        options = self.recipe["scoring"]
+        args = ["--model", model, "--data", ROOT / data["manifest"], "--split", options["split"],
+                "--batch-size", options["batch"]]
+        if options["length_aware"]:
+            args.append("--length-aware")
+        return args
 
-    def score(self, label, scorer, trial):
-        out, receipt = self.call(label, scorer, self.score_args(trial["model"]), self.recipe["scoring"]["trajectory_wall_seconds"])
+    def score(self, label, scorer, trial, *, data=None, timeout=None):
+        data = self.validation if data is None else data
+        if timeout is None:
+            timeout = self.recipe["scoring"]["trajectory_wall_seconds"]
+        out, receipt = self.call(label, scorer, self.score_args(trial["model"], data), timeout)
         value = read_json(out)
         require(value["model_manifest_sha256"] == trial["manifest_sha256"] and
-                value["dataset_manifest_sha256"] == self.validation["sha256"] and value["tokenizer_sha256"] == self.tokenizer,
+                value["dataset_manifest_sha256"] == data["sha256"] and value["tokenizer_sha256"] == self.tokenizer and
+                value["config"] == read_json(self.initial / "config.json"),
                 f"Scoring identity changed in {label}")
         metrics = value["validation"]
         count = metrics["supervised_count"]
-        require(count == self.validation["validation_targets"] and isfinite(metrics["nll_sum"]) and
+        require(count == data["validation_targets"] and 0 <= metrics["correct_count"] <= count and
+                isfinite(metrics["nll_sum"]) and
                 isclose(metrics["nll_sum"] / count, metrics["mean_nll"]) and
                 isclose(exp(metrics["mean_nll"]), metrics["perplexity"]) and
                 isclose(metrics["correct_count"] / count, metrics["accuracy"]), f"Scoring arithmetic changed in {label}")

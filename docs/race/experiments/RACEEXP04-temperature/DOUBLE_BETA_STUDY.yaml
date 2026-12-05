@@ -1,0 +1,138 @@
+schema_version: 1
+experiment: RACEEXP04
+requirement: RACEI50
+work_card: RACEW086
+run_id: RACEEXP04-paired-double-beta-seeds3-1
+published_implementation_revision: cb2dc3c51714df46ba4527cfecf8c17136a36e3b
+route:
+  control: experimental-paper-ratio
+  candidate: experimental-double-beta-v1
+  candidate_profile: double-beta-v1
+  effective_beta_multiplier: 2.0
+features: &id001
+- tinystories-trial
+- native-swiglu
+- race-quality-experiments
+- key-norm-gate-v1
+- double-beta-v1
+executables:
+  tinystories-trial: target/race-quality-experiments/exp04-double-release-tools/tinystories-trial
+  race-double-beta-v1: target/race-quality-experiments/exp04-double-release-tools/race-double-beta-v1
+  race-quality-eval: target/race-quality-experiments/exp04-double-release-tools/race-quality-eval
+seed_tuples:
+- id: seed-a
+  data: 29
+  weights: 42
+  planes: 99
+  initial_model: target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-a/experimental-paper-ratio/initial-model
+  initial_model_manifest_sha256: 94ac04f5bd579eb83e65499ef1166f6ba267f064f38ff6316bd51f7b5f9370db
+  ordered_work_sha256: 18b04d7ebd56aa9f7b036a27445f7770bdbc8c8a930bed0642719f6fb4ed6bf7
+  initial_shared_weights_sha256: 1469dfe0263152fc6dfd5dba599dc8ff8159ea9664d3efaea4c4b6fcc8039bb9
+  matched_training_targets: 1892094
+  max_actual_width: 1089
+  order:
+  - experimental-double-beta-v1
+  - experimental-paper-ratio
+- id: seed-b
+  data: 31
+  weights: 43
+  planes: 101
+  initial_model: target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-b/experimental-paper-ratio/initial-model
+  initial_model_manifest_sha256: 27996919a8c6b5d7a06368c85b3c5f0dd98c56ab7cfa81e4fc7de5eb090ae780
+  ordered_work_sha256: a67cb08a7799fb046ab15ef8858b811005ffc9c342e63c9a52701089f3ddbc7f
+  initial_shared_weights_sha256: 85a3b01314c404a5e51d175f2f10535479d70b2fef03b9638b1443a00ef4a8cc
+  matched_training_targets: 1892914
+  max_actual_width: 1119
+  order:
+  - experimental-paper-ratio
+  - experimental-double-beta-v1
+- id: seed-c
+  data: 37
+  weights: 47
+  planes: 103
+  initial_model: target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-c/experimental-paper-ratio/initial-model
+  initial_model_manifest_sha256: 8f1baa2722c1c3358b940983f5896275cd6029b401c96676dbdc0a45b8e9274e
+  ordered_work_sha256: cc5131aff554c4ae31f7fb8a74b4a7389e171efb8974e168002be65b60e810d0
+  initial_shared_weights_sha256: 225fe7dd48f952fdf765542c2bddb8fd499b93e87f3cb3b817b9ccf3c72c671f
+  matched_training_targets: 1895152
+  max_actual_width: 1123
+  order:
+  - experimental-double-beta-v1
+  - experimental-paper-ratio
+train_and_primary_validation:
+  manifest: target/race-performance/tinystories-data/manifest.json
+  sha256: ec743747b590a8a493ca7000409d7a085459b0b44f131f570abb2356fd419417
+  validation_targets: 2443888
+trajectory_validation:
+  manifest: target/race-performance/tinystories-three-way.dMPWN6/story-cases/longer_stories/manifest.json
+  sha256: 108f413123545c7980fcb61d4c40256c000ce01cf18a44e9d440e64f2b06e7e1
+  validation_targets: 85082
+  selection: Existing fixed I30 160 longer-story validation cohort, secondary only
+tokenizer_sha256: 773799eedfe3bca48ad97c763dac99bf801a59c7d6d50868e81728697ef00d46
+training:
+  feature_set: *id001
+  workers: 3
+  worker_wait: spin
+  batch: 8
+  optimizer: adamw
+  base_learning_rate: 0.003
+  warmup_updates: 100
+  max_updates: 1024
+  checkpoints:
+  - 0
+  - 100
+  - 256
+  - 1024
+  max_configured_context: 4096
+  actual_context: Record observed maximum, never infer from configured cap
+  wall_seconds: 180
+  final_save_seconds: 15
+  supervisor_wall_seconds: 210
+scoring:
+  feature_set: *id001
+  batch: 8
+  length_aware: true
+  split: validation
+  primary_full_checkpoint: 1024
+  full_wall_seconds: 210
+  trajectory_checkpoints:
+  - 0
+  - 100
+  - 256
+  - 1024
+  trajectory_wall_seconds: 60
+supervisor:
+  per_child_max_rss_bytes: 8589934592
+  full_campaign_max_wall_seconds: 2400
+control_replay_tolerance_nats: 1.0e-05
+minimum_each_seed_gain_nats: 1.0e-05
+run_directory: target/race-quality-experiments/RACEEXP04-paired-double-beta-seeds3-1
+bound_file_sha256:
+  docs/race/experiments/RACEEXP02-matched-baselines/STUDY.yaml: 2c1ec60a47b6c0c474d124f0edb64c421d25651f7ee750de77d4b22a96f041e9
+  docs/race/experiments/RACEEXP02-matched-baselines/evidence/RUN_RESULTS.yaml: 5c6a16e93ba58e6c1101e5e1062dbcf1dbb6a7f488bfcf0a5a9c580d51a9f321
+  docs/race/experiments/RACEEXP04-temperature/DOUBLE_BETA_QUALIFICATION.md: e4ca2db2c5a3c0187351f1d38a4a3ce8239a27beabf4486004c7d9e3b39a5bfc
+  docs/race/experiments/RACEEXP04-temperature/evidence/DOUBLE_BETA_QUALIFICATION.yaml: 0d645050cdab08b0e52e49708af14d6cd1d5f8ecdc2f543126e60b3172931de0
+  race/scripts/race-frozen-probe-supervise.py: 36499fa69e9dd6b89774e020ee5555be50ca1590e450a12abac9097f6e5cd24d
+  target/race-performance/tinystories-data/manifest.json: ec743747b590a8a493ca7000409d7a085459b0b44f131f570abb2356fd419417
+  target/race-performance/tinystories-three-way.dMPWN6/story-cases/longer_stories/manifest.json: 108f413123545c7980fcb61d4c40256c000ce01cf18a44e9d440e64f2b06e7e1
+  ? target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-a/experimental-paper-ratio/initial-model/manifest.json
+  : 94ac04f5bd579eb83e65499ef1166f6ba267f064f38ff6316bd51f7b5f9370db
+  ? target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-a/experimental-paper-ratio/initial-model/model.bpk
+  : 709a4db170f117208666eaaff3fe3c54c9f73abbe2a7d1081870384eff5d8a67
+  ? target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-a/experimental-paper-ratio/initial-model/config.json
+  : 2d18d8f8145b93663d1adffa1d314f8355272f2e80d9471d89bb38577d0084a3
+  ? target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-b/experimental-paper-ratio/initial-model/manifest.json
+  : 27996919a8c6b5d7a06368c85b3c5f0dd98c56ab7cfa81e4fc7de5eb090ae780
+  ? target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-b/experimental-paper-ratio/initial-model/model.bpk
+  : cd82e787ef3f73d65a28c44c17077b7b1ce91964a6a98ad75ae2ed7f750e4cf1
+  ? target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-b/experimental-paper-ratio/initial-model/config.json
+  : 2d18d8f8145b93663d1adffa1d314f8355272f2e80d9471d89bb38577d0084a3
+  ? target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-c/experimental-paper-ratio/initial-model/manifest.json
+  : 8f1baa2722c1c3358b940983f5896275cd6029b401c96676dbdc0a45b8e9274e
+  ? target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-c/experimental-paper-ratio/initial-model/model.bpk
+  : da62275541aba433a7ddcdeb0543ad2a5e1be1f1f7e500c7d44f1759e292b954
+  ? target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-c/experimental-paper-ratio/initial-model/config.json
+  : 2d18d8f8145b93663d1adffa1d314f8355272f2e80d9471d89bb38577d0084a3
+  target/race-quality-experiments/exp04-double-release-tools/tinystories-trial: f9b05cd21dc33bd3462d16f831dedf52bb3161cb1eb2c647a686c3318701de19
+  target/race-quality-experiments/exp04-double-release-tools/race-double-beta-v1: 9751f7a1fc448210a9cacec5a4137544d036c9b3c5b9b3f12c66a5873cef17fd
+  target/race-quality-experiments/exp04-double-release-tools/race-quality-eval: abba0a12497891d27f5e2f4ae8a733d552ca46cf8d7336dc01bd097c4019bad4

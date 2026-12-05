@@ -9455,3 +9455,107 @@ cards:
             summary: Qualified the isolated doubled-beta training/scoring route after preserving the original I1 failure and rerunning
               the corrected full cycle. No matched quality inference from two updates.
             fingerprint: 149393fb02ec039dbb7dd1b00598e5ff943f3591ca108e45eb7983c59e7c55a6
+  - id: RACEW086
+    requirement_id: RACEI50
+    owner: main
+    base_revision: cb2dc3c51714df46ba4527cfecf8c17136a36e3b
+    brief:
+      goal: Measure whether the qualified symmetric double-beta profile reduces TinyStories held-out loss at matched work.
+      context: dev/01_race at cb2dc3c51. Brief refreshed from current sources.
+      inputs:
+        - experiments/RACEEXP04-temperature/DOUBLE_BETA_STUDY.md
+        - experiments/RACEEXP04-temperature/DOUBLE_BETA_STUDY.yaml
+        - experiments/RACEEXP04-temperature/DOUBLE_BETA_QUALIFICATION.md
+        - experiments/RACEEXP04-temperature/evidence/DOUBLE_BETA_QUALIFICATION.yaml
+        - experiments/RACEEXP02-matched-baselines/STUDY.yaml
+        - ../../race/scripts/race-exp04-double-beta-check.py
+        - ../../race/scripts/race-frozen-probe-supervise.py
+      scope:
+        - Three serial fresh TinyStories double-beta and unweighted P3/L3 pairs, same 1024-update boundary
+        - Full official validation per trained model plus seed-matched checkpoint trajectory
+        - Exact match to archived control work and verified Exact anchors with double-beta layer telemetry and resource
+          evidence
+      acceptance: Verify source executable and corpus bindings, initial FP32 tensors, ordered batches and targets, same
+        pooled NLL denominator, beta artifact and scorer identity, deterministic analysis and explicit progression outcome
+        after independent review.
+      constraints: RACEI49 published, DEC061 advance notice sent. CPU release FP32 Flex, three workers, 8 GiB per child
+        and 40-minute global cap; no GPU, cache or model code edits.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI50
+        rel: related
+      - file: STATE.yaml
+        id: RACEST270
+        rel: related
+      - file: DECISIONS.yaml
+        id: RACEDEC099
+        rel: related
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-05'
+            summary: Implemented the sealed three-pair study with exact registered binary/input bindings, per-child limits, validated
+              artifacts and shared CPU trial/score checks.
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Verify exact sealed study/run-script hashes, 19 prerequisites, revision, host quotas and fresh artifact paths.
+            receipt: docs/race/evidence/RACEI50/RACEI50-Q1-7bf80c3489ba.yaml
+          - stage: U1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Replay release double-beta oracle and pack role tests on the published model source.
+            receipt: docs/race/evidence/RACEI50/RACEI50-U1-2de4546292b5.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: All six fresh matched CPU arms completed 1024 updates and the full and cohort validation scores across 36 child
+              receipts within the registered caps.
+            receipt: docs/race/evidence/RACEI50/RACEI50-I1-1f75bc5f7283.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-05'
+            summary: Independently audited all 23 initial named tensors per arm, 24 checkpoints, 36 selected-PID receipts, six committed
+              traces and 30 scores against the original matched anchors. Verified all three effects, beta and score identities,
+              and the missed gate. No actionable issue.
+            fingerprint: 83cc9f944ed9d53cd8f6fba8b2b16a139cfd9637026d41ccde999f9833940ca3
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Independent review verified the frozen runner and all measured evidence without an actionable finding.
+          - stage: RV2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Independent review verified the frozen runner and all measured evidence without an actionable finding.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Independent review verified the frozen runner and all measured evidence without an actionable finding.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Independent review verified the frozen runner and all measured evidence without an actionable finding.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Independent review verified the frozen runner and all measured evidence without an actionable finding.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Closed the verified negative symmetric double-beta training comparison. Retain the profile for reproduction
+              and advance to downstream local attribution after publishing.
+            fingerprint: 83cc9f944ed9d53cd8f6fba8b2b16a139cfd9637026d41ccde999f9833940ca3
