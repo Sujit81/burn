@@ -25,6 +25,8 @@ const MAX_DRAW_TABLES: usize = 12;
 const MAX_DRAWS: usize = 8;
 const MAX_WALL_SECONDS: u64 = 600;
 const MAX_RSS_BYTES: u64 = 8 * 1024 * 1024 * 1024;
+const REGISTERED_CAPTURE_SHA256: &str =
+    "45af5616faa56723d14881f9d87bc267ad01256ad8605559dfd1416716d53c39";
 
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(crate = "burn::serde", deny_unknown_fields)]
@@ -40,6 +42,8 @@ pub(super) struct ProbeSpec {
     captures: Vec<Capture>,
     arms: Vec<Arm>,
     plane_draws: Vec<PlaneDraw>,
+    #[serde(default, skip_serializing_if = "Treatment::is_off")]
+    treatment: Treatment,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -47,6 +51,32 @@ pub(super) struct ProbeSpec {
 enum ExperimentId {
     #[serde(rename = "RACEEXP01")]
     FrozenOperators,
+    #[serde(rename = "RACEEXP05")]
+    NormInformation,
+}
+
+impl ExperimentId {
+    fn name(&self) -> &'static str {
+        match self {
+            Self::FrozenOperators => "RACEEXP01",
+            Self::NormInformation => "RACEEXP05",
+        }
+    }
+}
+
+#[derive(Default, Debug, Serialize, Deserialize)]
+#[serde(crate = "burn::serde", rename_all = "kebab-case")]
+enum Treatment {
+    #[default]
+    Off,
+    #[serde(rename = "key-norm-weight-v1")]
+    KeyNormWeight,
+}
+
+impl Treatment {
+    fn is_off(&self) -> bool {
+        matches!(self, Self::Off)
+    }
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -365,8 +395,31 @@ impl ProbeSpec {
         if self.schema_version != 1 {
             return Err("unsupported campaign schema_version; expected 1".into());
         }
-        if !valid_run_id(&self.run_id) {
-            return Err("run_id must match RACEEXP01-<arm>-<seed-tag>-<positive-attempt>".into());
+        if !valid_run_id(&self.run_id, self.experiment_id.name()) {
+            return Err(format!(
+                "run_id must match {}-<arm>-<seed-tag>-<positive-attempt>",
+                self.experiment_id.name()
+            )
+            .into());
+        }
+        match (&self.experiment_id, &self.treatment) {
+            (ExperimentId::FrozenOperators, Treatment::Off) => {}
+            (ExperimentId::NormInformation, Treatment::KeyNormWeight) => {
+                if sha256(&serde_json::to_vec(&self.captures)?) != REGISTERED_CAPTURE_SHA256
+                    || !self.plane_draws.is_empty()
+                {
+                    return Err(
+                        "RACEEXP05 requires the registered EXP01 captures and no extra plane draws"
+                            .into(),
+                    );
+                }
+            }
+            _ => {
+                return Err(
+                    "treatment must be off for RACEEXP01 and key-norm-weight-v1 for RACEEXP05"
+                        .into(),
+                );
+            }
         }
         if !self.attention.is_compatible() {
             return Err(
@@ -553,11 +606,14 @@ impl ProbeSpec {
     }
 }
 
-fn valid_run_id(id: &str) -> bool {
+fn valid_run_id(id: &str, experiment: &str) -> bool {
     if id.len() > 128 {
         return false;
     }
-    let Some(rest) = id.strip_prefix("RACEEXP01-") else {
+    let Some(rest) = id
+        .strip_prefix(experiment)
+        .and_then(|tail| tail.strip_prefix('-'))
+    else {
         return false;
     };
     let Some((arm_and_seed, attempt)) = rest.rsplit_once('-') else {

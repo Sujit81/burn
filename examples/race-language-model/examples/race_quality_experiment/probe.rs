@@ -15,6 +15,7 @@ use serde_json::{Value, json};
 
 use super::*;
 
+mod key_norm;
 mod oracle;
 
 pub(crate) fn available(spec: &ProbeSpec) -> bool {
@@ -135,6 +136,12 @@ fn project(
 struct Development {
     indices: Vec<usize>,
     rows: Vec<oracle::FitRow>,
+    key_norms: Vec<Vec<f64>>,
+}
+
+struct FittedSource {
+    cosine: oracle::Calibration,
+    key_norms: Vec<key_norm::LayerCalibration>,
 }
 
 fn calibrations(
@@ -144,7 +151,7 @@ fn calibrations(
     sources: &VerifiedSources,
     inputs: &[Vec<u32>],
     start: Instant,
-) -> Result<BTreeMap<String, oracle::Calibration>, Box<dyn Error>> {
+) -> Result<BTreeMap<String, FittedSource>, Box<dyn Error>> {
     let mut by_source = BTreeMap::<_, Development>::new();
     for (index, registered) in spec.captures.iter().enumerate() {
         if registered.input.role != InputRole::Development {
@@ -155,10 +162,16 @@ fn calibrations(
         let projected = project(source, &registered.input, &inputs[index])?;
         let dev = by_source.entry(&source.source.manifest_sha256).or_default();
         dev.indices.push(index);
-        for layer in &projected.layers {
+        if !spec.treatment.is_off() {
+            dev.key_norms.resize_with(projected.layers.len(), Vec::new);
+        }
+        for (index, layer) in projected.layers.iter().enumerate() {
             for head in 0..projected.shape[0] {
                 let head = oracle::Head::new(layer, projected.shape, head);
                 let directions = head.directions();
+                if let Some(norms) = dev.key_norms.get_mut(index) {
+                    norms.extend_from_slice(directions.key_norms());
+                }
                 for &query in &registered.input.query_rows {
                     dev.rows.push(head.fit_row(query, &directions));
                 }
@@ -168,10 +181,16 @@ fn calibrations(
     let mut fitted = BTreeMap::new();
     for (source_digest, dev) in by_source {
         ensure_time(start, spec)?;
-        let calibration = oracle::calibrate(&dev.rows);
-        emit(
-            out,
-            json!({
+        let fit = FittedSource {
+            cosine: oracle::calibrate(&dev.rows),
+            key_norms: dev
+                .key_norms
+                .into_iter()
+                .enumerate()
+                .map(|(layer, norms)| key_norm::fit_layer(layer, norms))
+                .collect::<Result<_, _>>()?,
+        };
+        let mut receipt = json!({
                 "event": "calibration",
                 "run_id": spec.run_id,
                 "resolved_spec_sha256": digest,
@@ -180,10 +199,13 @@ fn calibrations(
                 "objective": "mean KL(raw scaled dot softmax || gain-scaled cosine softmax)",
                 "gain_bounds": [oracle::GAIN_MIN, oracle::GAIN_MAX],
                 "max_bisection_steps": oracle::FIT_STEPS,
-                "fit": calibration,
-            }),
-        )?;
-        fitted.insert(source_digest.clone(), calibration);
+                "fit": fit.cosine,
+        });
+        if !fit.key_norms.is_empty() {
+            receipt["key_norm_calibration"] = json!(fit.key_norms);
+        }
+        emit(out, receipt)?;
+        fitted.insert(source_digest.clone(), fit);
     }
     Ok(fitted)
 }
@@ -282,7 +304,7 @@ fn measure(
     binding: &BoundCapture,
     sources: &VerifiedSources,
     tokens: &[u32],
-    gain: f64,
+    fit: &FittedSource,
 ) -> Result<(ProjectionCapture, Vec<ComparedRow>), Box<dyn Error>> {
     let source = &sources.models[binding.model_index];
     let donor = &sources.models[binding.bank_index];
@@ -293,6 +315,10 @@ fn measure(
     }
     let mut rows = Vec::new();
     for (layer, (projected_layer, bank)) in projected.layers.iter().zip(&banks).enumerate() {
+        let median_key_norm = fit
+            .key_norms
+            .get(layer)
+            .map(|calibration| calibration.median_l2);
         for head in 0..projected.shape[0] {
             let projection = oracle::Head::new(projected_layer, projected.shape, head);
             let directions = projection.directions();
@@ -303,14 +329,24 @@ fn measure(
                     &directions,
                     &sketch,
                     bank,
-                    gain,
-                    source.source.profile.exact(),
+                    oracle::Settings {
+                        gain: fit.cosine.gain,
+                        source_exact: source.source.profile.exact(),
+                        median_key_norm,
+                    },
                 );
                 if !record
                     .source_max_bound_ratio
                     .is_some_and(|ratio| ratio <= 1.0)
                 {
                     return Err(format!("source FP32 context mismatch versus its FP64 reference at layer {layer}, head {head}, row {query}, bound ratio {:?}", record.source_max_bound_ratio).into());
+                }
+                if record.key_norm_weight.as_ref().is_some_and(|pair| {
+                    !pair.constant_control_same_support
+                        || pair.constant_control_max_abs > key_norm::TIE_TOLERANCE
+                        || pair.constant_control_total_variation > key_norm::TIE_TOLERANCE
+                }) {
+                    return Err(format!("constant key weight did not preserve normalization at layer {layer}, head {head}, row {query}").into());
                 }
                 rows.push(ComparedRow {
                     layer,
@@ -330,9 +366,7 @@ pub(crate) fn run(spec: &ProbeSpec, digest: &str) -> Result<(), Box<dyn Error>> 
     }
     declared_workers(spec)?;
     let mut out = io::stdout().lock();
-    emit(
-        &mut out,
-        json!({
+    let mut start_receipt = json!({
             "event": "probe_start",
             "schema_version": 1,
             "run_id": spec.run_id,
@@ -345,8 +379,16 @@ pub(crate) fn run(spec: &ProbeSpec, digest: &str) -> Result<(), Box<dyn Error>> 
             "hard_zero_mass_policy": "no normalized context, counted separately",
             "downstream_substitutions": false,
             "logits_nll_measured": false,
-        }),
-    )?;
+    });
+    if !spec.treatment.is_off() {
+        start_receipt["key_norm_protocol"] = json!({
+            "weight": "0.5 + r^2 / (r^2 + r0^2)",
+            "r0": "per-source, per-layer median of all valid development key norms",
+            "constant_control_weight": key_norm::CONSTANT_WEIGHT,
+            "absolute_l2_tie_tolerance": key_norm::TIE_TOLERANCE,
+        });
+    }
+    emit(&mut out, start_receipt)?;
     let sources = spec.load_sources()?;
     let inputs = load_inputs(spec, start)?;
     let fitted = calibrations(&mut out, spec, digest, &sources, &inputs, start)?;
@@ -364,8 +406,8 @@ pub(crate) fn run(spec: &ProbeSpec, digest: &str) -> Result<(), Box<dyn Error>> 
         ensure_time(start, spec)?;
         let source = &sources.models[binding.model_index].source;
         let donor = &sources.models[binding.bank_index].source;
-        let gain = fitted[&source.manifest_sha256].gain;
-        let (projected, rows) = measure(registered, binding, &sources, &inputs[index], gain)
+        let fit = &fitted[&source.manifest_sha256];
+        let (projected, rows) = measure(registered, binding, &sources, &inputs[index], fit)
             .map_err(|error| format!("capture {index}: {error}"))?;
         ensure_time(start, spec)?;
         let (arms, adjacent) = summaries(&rows);
@@ -379,9 +421,7 @@ pub(crate) fn run(spec: &ProbeSpec, digest: &str) -> Result<(), Box<dyn Error>> 
             .filter_map(|row| row.record.source_max_bound_ratio)
             .fold(0.0, f64::max);
         let [heads, positions, head_dim] = projected.shape;
-        emit(
-            &mut out,
-            json!({
+        let mut receipt = json!({
                 "event": "capture",
                 "run_id": spec.run_id,
                 "resolved_spec_sha256": digest,
@@ -395,14 +435,20 @@ pub(crate) fn run(spec: &ProbeSpec, digest: &str) -> Result<(), Box<dyn Error>> 
                 "target_validity": "all-valid",
                 "verified_next_tokens": positions,
                 "measured_layer_head_queries": rows.len(),
-                "cosine_gain": gain,
+                "cosine_gain": fit.cosine.gain,
                 "max_source_context_abs_error": max_source_error,
                 "max_source_context_bound_ratio": max_source_bound_ratio,
                 "arm_summary": arms,
                 "adjacent_summary": adjacent,
                 "rows": rows.iter().map(ComparedRow::json).collect::<Vec<_>>(),
-            }),
-        )?;
+        });
+        if !spec.treatment.is_off() {
+            receipt["key_norm_summary"] = json!(key_norm::summarize(
+                rows.iter()
+                    .filter_map(|row| row.record.key_norm_weight.as_ref())
+            ));
+        }
+        emit(&mut out, receipt)?;
         measured += 1;
         query_rows += rows.len();
     }

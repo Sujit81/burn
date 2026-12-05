@@ -86,6 +86,38 @@ fn spec_roundtrip_and_digest_are_stable_without_opening_artifacts() {
 }
 
 #[test]
+fn key_norm_treatment_requires_exp05_and_exact_registered_exp01_captures() {
+    let original: Value = serde_json::from_str(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../docs/race/experiments/RACEEXP01-frozen-operators/probe-spec.json"
+    )))
+    .unwrap();
+    let base = checked(original.clone()).unwrap();
+    let original_sha = "2791106911c54d96310229f4cbb8def30787d7085b513d68d41b2b7246789883";
+    assert_eq!(base.digest().unwrap(), original_sha);
+    let mut switch_off = original.clone();
+    switch_off["treatment"] = "off".into();
+    assert_eq!(checked(switch_off).unwrap().digest().unwrap(), original_sha);
+
+    let mut weighted = original;
+    weighted["treatment"] = "key-norm-weight-v1".into();
+    rejected(weighted.clone(), "treatment must be off");
+    weighted["experiment_id"] = "RACEEXP05".into();
+    rejected(weighted.clone(), "run_id must match RACEEXP05");
+    weighted["run_id"] = "RACEEXP05-key-norm-seed29-1".into();
+    assert_ne!(
+        checked(weighted.clone()).unwrap().digest().unwrap(),
+        original_sha
+    );
+
+    let mut missing = weighted.clone();
+    missing.as_object_mut().unwrap().remove("treatment");
+    rejected(missing, "key-norm-weight-v1 for RACEEXP05");
+    weighted["captures"][0]["input"]["query_rows"][0] = 1.into();
+    rejected(weighted, "requires the registered EXP01 captures");
+}
+
+#[test]
 fn rejects_unknown_schema_fields_selectors_and_mismatched_arms() {
     let mut spec = example();
     spec["schema_version"] = 2.into();

@@ -1,0 +1,32 @@
+schema_version: 1
+requirement_id: RACEI42
+stage: Q1
+argv:
+- env
+- -u
+- BURN_DEVICE
+- RAYON_NUM_THREADS=3
+- OMP_NUM_THREADS=3
+- bash
+- -ec
+- "\n cargo +stable fmt --check -p race-language-model\n cargo +stable clippy --release\
+  \ --locked --offline --no-default-features -p race-language-model --features race-quality-experiments\
+  \ --all-targets --no-deps -- -D warnings\n cargo +stable build --release --locked\
+  \ --offline --no-default-features -p race-language-model --features race-quality-experiments\
+  \ --example race-quality-experiment\n git diff --check\n"
+cwd: .
+started: '2026-12-05T15:02:36.475411+00:00'
+duration_seconds: 1.368
+candidate:
+  revision: 53dfb038ad244757febbbc9b09823fa015b5fa9f
+  fingerprint: 89a7f0d5668d017f90b166aead40796bb9c97683aeec999ab1069000145e723b
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI42/RACEI42-Q1-01040bf7e24a.log
+log_sha256: 71b8020a4601e99adf172c624b095357d691c7537aff1116aeb00da03a818ab4

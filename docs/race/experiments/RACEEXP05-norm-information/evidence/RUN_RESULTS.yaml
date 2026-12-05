@@ -1,0 +1,198 @@
+schema_version: 1
+run_id: RACEEXP05-key-norm-seed29-1
+experiment: RACEEXP05
+scope: Frozen context mechanism screen only. Both validation captures use the same story under different sources.
+resolved_spec_sha256: ee2e82859a093b5629cbb2eb2629148603a7fb35905bf2b7d320ec32fa9fc79c
+unchanged_controls:
+  run_id: RACEEXP01-operators-seed29-1
+  original_rows_exactly_reproduced: 320
+calibrations:
+- source_manifest_sha256: 353111061a1807abb14349da8d33550ae1428e06da709e38cde6854e68b1f8d9
+  development_capture_indices:
+  - 1
+  layers:
+  - layer: 0
+    median_l2: 2.361499144309348
+    valid_key_norms: 4472
+  - layer: 1
+    median_l2: 17.66848362712036
+    valid_key_norms: 4472
+- source_manifest_sha256: 50e443457951a13c3742a84ecad76dd53a07d3d5cee875106da92b803ea6563b
+  development_capture_indices:
+  - 2
+  layers:
+  - layer: 0
+    median_l2: 2.819725169957721
+    valid_key_norms: 4472
+  - layer: 1
+    median_l2: 3.085914664470483
+    valid_key_norms: 4472
+- source_manifest_sha256: 51ea6059fa5dc2b9af8c92e24c3025da5722ab4cf0fefb9b13d13d58a4cf1ddf
+  development_capture_indices:
+  - 0
+  layers:
+  - layer: 0
+    median_l2: 3.0876657190989
+    valid_key_norms: 4472
+  - layer: 1
+    median_l2: 7.837803618821615
+    valid_key_norms: 4472
+runtime:
+  schema_version: 1
+  run_id: RACEEXP05-key-norm-seed29-1
+  argv:
+  - target/release/examples/race-quality-experiment
+  - --spec
+  - docs/race/experiments/RACEEXP05-norm-information/probe-spec.json
+  - probe
+  binary_sha256: a5053cacba96fc87cc4be09683f2a70174f83fe0863d65e4d1ceaf4f83c93c89
+  spec_file_sha256: 1dd71f612fbcbadfd3bb2f386bdf7667c66ef6c15d4f68dc50ca567930b2fdd6
+  platform: Linux-6.18.64-x86_64-with-glibc2.41
+  limits:
+    batch_size: 1
+    rayon_workers: 3
+    omp_workers: 3
+    wall_seconds: 600
+    max_rss_bytes: 8589934592
+  workers: 3
+  exit_code: 0
+  cutoff: null
+  wall_seconds: 6.033806852006819
+  cpu_seconds: 6.016761
+  peak_rss_bytes: 956690432
+  stdout: target/race-quality-experiments/RACEEXP05-key-norm-seed29-1/probe.jsonl
+  stdout_sha256: f86addb962dbced5f8774644b8d864f5ecaee32a28c09a93e8a734c3fcfb013c
+  stderr: target/race-quality-experiments/RACEEXP05-key-norm-seed29-1/stderr.log
+  stderr_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+measured_captures:
+- capture_index: 3
+  role: validation
+  source_manifest_sha256: 51ea6059fa5dc2b9af8c92e24c3025da5722ab4cf0fefb9b13d13d58a4cf1ddf
+  actual_shape:
+  - 1
+  - 4
+  - 1118
+  - 16
+  key_norm_summary:
+    comparable_rows: 64
+    constant_control_max_abs: 0.0
+    constant_control_max_total_variation: 0.0
+    control_undefined_rows: 0
+    improved_rows: 37
+    max_weight: 1.330878795169685
+    mean_control_l2: 0.9079243139868879
+    mean_improvement_l2: 0.010934917424817205
+    mean_weighted_l2: 0.8969893965620708
+    median_improvement_l2: 0.0066713812624235175
+    min_weight: 0.600390455790746
+    positive_keys_lost: 0
+    sampled_rows: 64
+    support_loss_rows: 0
+    tie_rows: 8
+    weighted_undefined_rows: 0
+    worse_rows: 19
+- capture_index: 4
+  role: validation
+  source_manifest_sha256: 353111061a1807abb14349da8d33550ae1428e06da709e38cde6854e68b1f8d9
+  actual_shape:
+  - 1
+  - 4
+  - 1118
+  - 16
+  key_norm_summary:
+    comparable_rows: 64
+    constant_control_max_abs: 0.0
+    constant_control_max_total_variation: 0.0
+    control_undefined_rows: 0
+    improved_rows: 36
+    max_weight: 1.4444486439426987
+    mean_control_l2: 2.681052934328559
+    mean_improvement_l2: 0.02067504040970591
+    mean_weighted_l2: 2.660377893918853
+    median_improvement_l2: 0.01216010575825701
+    min_weight: 0.5910982587531853
+    positive_keys_lost: 0
+    sampled_rows: 64
+    support_loss_rows: 0
+    tie_rows: 8
+    weighted_undefined_rows: 0
+    worse_rows: 20
+- capture_index: 5
+  role: training-fixture
+  source_manifest_sha256: 51ea6059fa5dc2b9af8c92e24c3025da5722ab4cf0fefb9b13d13d58a4cf1ddf
+  actual_shape:
+  - 1
+  - 4
+  - 4096
+  - 16
+  key_norm_summary:
+    comparable_rows: 64
+    constant_control_max_abs: 0.0
+    constant_control_max_total_variation: 0.0
+    control_undefined_rows: 0
+    improved_rows: 39
+    max_weight: 1.3621394227357186
+    mean_control_l2: 0.8052824664701436
+    mean_improvement_l2: 0.013531077688663413
+    mean_weighted_l2: 0.7917513887814805
+    median_improvement_l2: 0.009198516487655052
+    min_weight: 0.5734407586580483
+    positive_keys_lost: 0
+    sampled_rows: 64
+    support_loss_rows: 0
+    tie_rows: 8
+    weighted_undefined_rows: 0
+    worse_rows: 17
+- capture_index: 6
+  role: training-fixture
+  source_manifest_sha256: 353111061a1807abb14349da8d33550ae1428e06da709e38cde6854e68b1f8d9
+  actual_shape:
+  - 1
+  - 4
+  - 4096
+  - 16
+  key_norm_summary:
+    comparable_rows: 64
+    constant_control_max_abs: 0.0
+    constant_control_max_total_variation: 0.0
+    control_undefined_rows: 0
+    improved_rows: 33
+    max_weight: 1.4577696503676405
+    mean_control_l2: 2.4498396883352522
+    mean_improvement_l2: 0.015101209036369953
+    mean_weighted_l2: 2.4347384792988827
+    median_improvement_l2: 0.005752682906995432
+    min_weight: 0.5656769941710714
+    positive_keys_lost: 0
+    sampled_rows: 64
+    support_loss_rows: 0
+    tie_rows: 8
+    weighted_undefined_rows: 0
+    worse_rows: 23
+- capture_index: 7
+  role: training-fixture
+  source_manifest_sha256: 50e443457951a13c3742a84ecad76dd53a07d3d5cee875106da92b803ea6563b
+  actual_shape:
+  - 1
+  - 4
+  - 8096
+  - 16
+  key_norm_summary:
+    comparable_rows: 64
+    constant_control_max_abs: 0.0
+    constant_control_max_total_variation: 0.0
+    control_undefined_rows: 0
+    improved_rows: 38
+    max_weight: 1.3209521329026606
+    mean_control_l2: 0.28797132384846175
+    mean_improvement_l2: 0.02142833584034034
+    mean_weighted_l2: 0.2665429880081215
+    median_improvement_l2: 0.01896180532565097
+    min_weight: 0.6034227112679171
+    positive_keys_lost: 0
+    sampled_rows: 64
+    support_loss_rows: 0
+    tie_rows: 8
+    weighted_undefined_rows: 0
+    worse_rows: 18
+training_progression_gate_passed: true

@@ -3011,13 +3011,43 @@ phases:
       - id: RACEI42
         requirement: Screen the EXP05 bounded key-norm treatment on frozen captures
         acceptance_evidence_required: Bind the EXP01 inputs and fixed development norm calibration, explicitly gate the treatment, and compare raw reference context errors against unchanged soft PaperRatio on the same rows. Record support, paired effects and a decision about training.
-        status: Planned
+        status: Verified
         sources:
           - experiments/RACEEXP05-norm-information/PLAN.md
           - experiments/RACEEXP02-matched-baselines/ANALYSIS.md#decision
         refs:
+          - {file: WORK_LOG.yaml, id: RACEW078, rel: related}
           - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI41, rel: depends_on}
           - {file: DECISIONS.yaml, id: RACEDEC061, rel: related}
+          - {file: DECISIONS.yaml, id: RACEDEC077, rel: related}
+        implementation:
+          - ref: ../../examples/race-language-model/examples/race_quality_experiment/probe/key_norm.rs
+            summary: Registered weight and paired summaries.
+          - ref: experiments/RACEEXP05-norm-information/FROZEN_REGISTRATION.md
+            summary: Fixed input, formula and progression criteria.
+        verification:
+          - ref: evidence/RACEI42/RACEI42-Q1-01040bf7e24a.yaml
+            command: Format lint and build campaign-only example.
+            result: Passed
+            scope: Scoped release.
+          - ref: evidence/RACEI42/RACEI42-U1-136591606662.yaml
+            command: Run mixed release tests including off and formula controls.
+            result: Passed
+            scope: 201 passed, one opt-in archived fixture skipped.
+          - ref: evidence/RACEI42/RACEI42-I1-159bd51d7b7a.yaml
+            command: Execute supervised frozen EXP05 comparison.
+            result: Passed
+            scope: 320 observations, both validation means positive, no soft support loss.
+      - id: RACEI43
+        requirement: Implement and qualify a trainable EXP05 key-norm profile
+        acceptance_evidence_required: Implement the screened key-only weight behind a distinct opt-in profile with fixed development calibration. Verify autograd, masked causal behavior, budget admission, explicit candidate export and scoring, and legacy feature-off behavior before registering a paired training run.
+        status: Planned
+        sources:
+          - experiments/RACEEXP05-norm-information/ANALYSIS.md#decision
+          - experiments/SWITCHES.md
+        refs:
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI42, rel: depends_on}
+          - {file: DECISIONS.yaml, id: RACEDEC086, rel: related}
           - {file: DECISIONS.yaml, id: RACEDEC077, rel: related}
         implementation: []
         verification: []

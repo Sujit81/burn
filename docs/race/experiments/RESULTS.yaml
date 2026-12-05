@@ -95,11 +95,25 @@ experiments:
   runs: []
 - id: RACEEXP05
   title: Norm information in the implicit kernel
-  status: conditional
+  status: frozen-screen-verified
   plan: RACEEXP05-norm-information/PLAN.md
   analysis: RACEEXP05-norm-information/ANALYSIS.md
   evidence: RACEEXP05-norm-information/evidence/README.md
-  runs: []
+  runs:
+  - run_id: RACEEXP05-key-norm-seed29-1
+    requirement: RACEI42
+    status: passed
+    kind: frozen_key_norm_screen
+    measured_layer_head_queries: 320
+    validation_mean_context_l2_reductions:
+    - 0.010934917424817205
+    - 0.02067504040970591
+    training_progression_gate_passed: true
+    wall_seconds: 6.033806852006819
+    child_peak_rss_bytes: 956690432
+    mean_nll: null
+    perplexity: null
+    evidence: RACEEXP05-norm-information/evidence/RUN_RESULTS.yaml
 - id: RACEEXP06
   title: Plane geometry and position sensitivity
   status: conditional

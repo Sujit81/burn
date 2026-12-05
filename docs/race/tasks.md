@@ -172,6 +172,9 @@ are the leading I30 follow-up hypothesis. The long fixture also shows a
 finite-collision effect. [EXP01 findings](experiments/RACEEXP01-frozen-operators/ANALYSIS.md)
 **RACEI41** reproduced the matched P3/L3 versus Exact gap across three seeds
 through update 1,024. [EXP02 results](experiments/RACEEXP02-matched-baselines/ANALYSIS.md)
+**RACEI42** completed the EXP05 frozen key-norm screen. Both validation
+captures passed the registered context-improvement gate for a later paired
+training comparison. [EXP05 results](experiments/RACEEXP05-norm-information/ANALYSIS.md)
 **RACEI14** remains queued for x86-v4 qualification after the trials.
 [Three-route results](three_route_15_min_report.md) ·
 [CPU optimization plan](cpu_optimization_plan.md)

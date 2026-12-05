@@ -4,6 +4,7 @@ use burn::serde::Serialize;
 use race_language_model::model::quality_probe::{ProjectedLayer, SketchBank};
 
 use super::super::Arm;
+use super::key_norm;
 
 const TABLES: usize = 3;
 const BITS: usize = 3;
@@ -12,6 +13,12 @@ const PLANES: usize = TABLES * BITS;
 pub(super) const GAIN_MIN: f64 = 0.01;
 pub(super) const GAIN_MAX: f64 = 128.0;
 pub(super) const FIT_STEPS: usize = 48;
+
+pub(super) struct Settings {
+    pub(super) gain: f64,
+    pub(super) source_exact: bool,
+    pub(super) median_key_norm: Option<f64>,
+}
 
 pub(super) struct Head<'a> {
     query: &'a [f32],
@@ -76,12 +83,11 @@ impl<'a> Head<'a> {
         directions: &Directions,
         sketch: &SketchRows,
         bank: &SketchBank,
-        gain: f64,
-        source_exact: bool,
+        settings: Settings,
     ) -> Row {
         let axes = self.axes(position, directions);
         let (raw, raw_partition) = softmax(&axes.raw, 1.0);
-        let (cosine, cosine_partition) = softmax(&axes.cosine, gain);
+        let (cosine, cosine_partition) = softmax(&axes.cosine, settings.gain);
         let zero_key_count = directions.key_norms[..=position]
             .iter()
             .filter(|&&x| x == 0.0)
@@ -101,6 +107,15 @@ impl<'a> Head<'a> {
         let keys = &sketch.keys[..=position];
         let hard: Vec<f64> = keys.iter().map(|key| q.hard_matches(key) as f64).collect();
         let soft: Vec<f64> = keys.iter().map(|key| q.soft_overlap(key)).collect();
+        let weighted = settings.median_key_norm.map(|reference| {
+            let key_weights: Vec<_> = directions.key_norms[..=position]
+                .iter()
+                .map(|&norm| key_norm::weight(norm, reference))
+                .collect();
+            let candidate = self.reweight(&soft, key_weights.iter().copied());
+            let constant = self.reweight(&soft, std::iter::repeat(key_norm::CONSTANT_WEIGHT));
+            (reference, key_weights, candidate, constant)
+        });
         let mut occupancy = [0u8; TABLES];
         for key in keys {
             for (table, &slot) in key.corner.iter().enumerate() {
@@ -115,7 +130,7 @@ impl<'a> Head<'a> {
         );
         let hard = self.positive_distribution(hard);
         let soft = self.positive_distribution(soft);
-        let source = if source_exact { &raw } else { &soft };
+        let source = if settings.source_exact { &raw } else { &soft };
         let source_context = self
             .row(self.source_context, position)
             .iter()
@@ -158,6 +173,9 @@ impl<'a> Head<'a> {
             (Arm::FiniteSoft, &soft),
         ]
         .map(|(arm, distribution)| ArmRow::new(arm, distribution, &raw));
+        let key_norm_weight = weighted.map(|(reference, key_weights, candidate, constant)| {
+            KeyNormRow::new(reference, &key_weights, &soft, &candidate, &constant, &raw)
+        });
 
         Row {
             query_row: position,
@@ -174,7 +192,7 @@ impl<'a> Head<'a> {
                 keys.iter().map(|key| key.entropy[table]).sum::<f64>() / keys.len() as f64
             }),
             source_context,
-            source_reference_arm: if source_exact {
+            source_reference_arm: if settings.source_exact {
                 Arm::RawDotSoftmax
             } else {
                 Arm::FiniteSoft
@@ -183,7 +201,17 @@ impl<'a> Head<'a> {
             source_max_bound_ratio,
             arms,
             adjacent: edges,
+            key_norm_weight,
         }
+    }
+
+    fn reweight(&self, soft: &[f64], key_weights: impl Iterator<Item = f64>) -> Distribution {
+        self.positive_distribution(
+            soft.iter()
+                .zip(key_weights)
+                .map(|(&affinity, weight)| affinity * weight)
+                .collect(),
+        )
     }
 
     fn probability_distribution(
@@ -215,6 +243,12 @@ impl<'a> Head<'a> {
 pub(super) struct Directions {
     keys: Vec<Vec<f64>>,
     key_norms: Vec<f64>,
+}
+
+impl Directions {
+    pub(super) fn key_norms(&self) -> &[f64] {
+        &self.key_norms
+    }
 }
 
 struct Axes {
@@ -553,6 +587,98 @@ impl Edge {
 
 #[derive(Serialize)]
 #[serde(crate = "burn::serde")]
+pub(super) struct KeyNormRow {
+    median_key_norm: f64,
+    pub(super) min_weight: f64,
+    pub(super) max_weight: f64,
+    pub(super) control_defined: bool,
+    pub(super) weighted_defined: bool,
+    control_mass: Option<f64>,
+    weighted_mass: Option<f64>,
+    control_positive_keys: usize,
+    weighted_positive_keys: usize,
+    pub(super) positive_keys_lost: usize,
+    pub(super) control_l2_to_raw: Option<f64>,
+    pub(super) weighted_l2_to_raw: Option<f64>,
+    pub(super) improvement_l2: Option<f64>,
+    weighted_context: Option<Vec<f64>>,
+    weighted_vs_raw: Option<Difference>,
+    weighted_vs_control: Option<Difference>,
+    pub(super) constant_control_max_abs: f64,
+    pub(super) constant_control_total_variation: f64,
+    pub(super) constant_control_same_support: bool,
+}
+
+impl KeyNormRow {
+    fn new(
+        reference: f64,
+        weights: &[f64],
+        control: &Distribution,
+        candidate: &Distribution,
+        constant: &Distribution,
+        raw: &Distribution,
+    ) -> Self {
+        let base_vs_raw = control.difference(raw);
+        let weighted_vs_raw = candidate.difference(raw);
+        let control_l2_to_raw = base_vs_raw.as_ref().map(|error| error.context.l2);
+        let weighted_l2_to_raw = weighted_vs_raw.as_ref().map(|error| error.context.l2);
+        let constant_delta = constant.difference(control);
+        let positive_keys = |distribution: &Distribution| {
+            distribution
+                .probabilities
+                .iter()
+                .filter(|&&p| p > 0.0)
+                .count()
+        };
+        let control_positive_keys = positive_keys(control);
+        let weighted_positive_keys = positive_keys(candidate);
+        let positive_keys_lost = if candidate.context.is_some() {
+            control
+                .probabilities
+                .iter()
+                .zip(&candidate.probabilities)
+                .filter(|&(base, changed)| *base > 0.0 && *changed == 0.0)
+                .count()
+        } else {
+            control_positive_keys
+        };
+        Self {
+            median_key_norm: reference,
+            min_weight: weights.iter().copied().fold(f64::INFINITY, f64::min),
+            max_weight: weights.iter().copied().fold(0.0, f64::max),
+            control_defined: control.context.is_some(),
+            weighted_defined: candidate.context.is_some(),
+            control_mass: control.mass,
+            weighted_mass: candidate.mass,
+            control_positive_keys,
+            weighted_positive_keys,
+            positive_keys_lost,
+            control_l2_to_raw,
+            weighted_l2_to_raw,
+            improvement_l2: control_l2_to_raw
+                .zip(weighted_l2_to_raw)
+                .map(|(base, changed)| base - changed),
+            weighted_context: candidate.context.clone(),
+            weighted_vs_raw,
+            weighted_vs_control: candidate.difference(control),
+            constant_control_max_abs: constant_delta
+                .as_ref()
+                .map_or(0.0, |delta| delta.context.max_abs),
+            constant_control_total_variation: constant_delta
+                .as_ref()
+                .map_or(0.0, |delta| delta.total_variation),
+            constant_control_same_support: constant.context.is_some() == control.context.is_some()
+                && constant
+                    .probabilities
+                    .iter()
+                    .map(|&p| p > 0.0)
+                    .eq(control.probabilities.iter().map(|&p| p > 0.0)),
+        }
+    }
+}
+
+#[derive(Serialize)]
+#[serde(crate = "burn::serde")]
 pub(super) struct Row {
     query_row: usize,
     visible_keys: usize,
@@ -570,13 +696,15 @@ pub(super) struct Row {
     pub(super) source_max_bound_ratio: Option<f64>,
     pub(super) arms: [ArmRow; 5],
     pub(super) adjacent: [Edge; 4],
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(super) key_norm_weight: Option<KeyNormRow>,
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    fn fixture(query: [f32; 2]) -> Row {
+    fn fixture_with_norm(query: [f32; 2], position: usize, median_key_norm: Option<f64>) -> Row {
         let layer = ProjectedLayer {
             query: [query, query].concat(),
             key: vec![1.0, 0.0, 2.0, 0.0],
@@ -590,7 +718,21 @@ mod tests {
         let head = Head::new(&layer, [1, 2, 2], 0);
         let directions = head.directions();
         let sketch = SketchRows::new(&directions, &bank, 2);
-        head.measure(1, &directions, &sketch, &bank, 1.0, false)
+        head.measure(
+            position,
+            &directions,
+            &sketch,
+            &bank,
+            Settings {
+                gain: 1.0,
+                source_exact: false,
+                median_key_norm,
+            },
+        )
+    }
+
+    fn fixture(query: [f32; 2]) -> Row {
+        fixture_with_norm(query, 1, None)
     }
 
     #[test]
@@ -634,5 +776,62 @@ mod tests {
         assert!((fitted.gain - 2.0).abs() < 1e-12);
         assert!(fitted.mean_raw_to_cosine_kl < 1e-15);
         assert!(!fitted.at_bound);
+    }
+
+    #[test]
+    fn key_norm_treatment_reweights_the_same_positive_visible_affinities() {
+        let row = fixture_with_norm([1.0, 0.0], 1, Some(1.0));
+        let pair = row.key_norm_weight.unwrap();
+        let expected = 13.0 / 23.0;
+        assert_eq!(row.arms[4].context, Some(vec![0.5, 0.5]));
+        for value in pair.weighted_context.unwrap() {
+            assert!((value - expected).abs() < 1e-14);
+        }
+        assert_eq!(pair.positive_keys_lost, 0);
+        assert_eq!(pair.constant_control_max_abs, 0.0);
+        assert_eq!(pair.constant_control_total_variation, 0.0);
+        assert!(pair.constant_control_same_support);
+        assert!(pair.improvement_l2.unwrap() > 0.0);
+
+        let prefix = fixture_with_norm([1.0, 0.0], 0, Some(1.0))
+            .key_norm_weight
+            .unwrap();
+        assert_eq!(prefix.weighted_context, Some(vec![0.0, 0.0]));
+        assert_eq!((prefix.min_weight, prefix.max_weight), (1.0, 1.0));
+        assert!(
+            !serde_json::to_value(fixture([1.0, 0.0]))
+                .unwrap()
+                .as_object()
+                .unwrap()
+                .contains_key("key_norm_weight")
+        );
+    }
+
+    #[test]
+    fn key_norm_summary_retains_ties_and_unavailable_rows() {
+        let mut row = fixture_with_norm([1.0, 0.0], 1, Some(1.0))
+            .key_norm_weight
+            .unwrap();
+        row.control_l2_to_raw = Some(0.25);
+        row.weighted_l2_to_raw = Some(0.25 - key_norm::TIE_TOLERANCE / 2.0);
+        row.improvement_l2 = row
+            .control_l2_to_raw
+            .zip(row.weighted_l2_to_raw)
+            .map(|(base, weighted)| base - weighted);
+        let summary = serde_json::to_value(key_norm::summarize(std::iter::once(&row))).unwrap();
+        assert_eq!(summary["tie_rows"], 1);
+        assert_eq!(summary["improved_rows"], 0);
+        assert_eq!(summary["comparable_rows"], 1);
+
+        row.weighted_defined = false;
+        row.weighted_l2_to_raw = None;
+        row.improvement_l2 = None;
+        row.positive_keys_lost = 2;
+        let summary = serde_json::to_value(key_norm::summarize(std::iter::once(&row))).unwrap();
+        assert_eq!(summary["support_loss_rows"], 1);
+        assert_eq!(summary["positive_keys_lost"], 2);
+        assert_eq!(summary["weighted_undefined_rows"], 1);
+        assert_eq!(summary["comparable_rows"], 0);
+        assert!(summary["mean_improvement_l2"].is_null());
     }
 }

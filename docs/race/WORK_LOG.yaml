@@ -8570,3 +8570,96 @@ cards:
             summary: Closed EXP02 with 3 complete paired seeds and positive baseline NLL gap. Queue bounded EXP05 norm gating as
               next hypothesis.
             fingerprint: e02cb28805b1f4b0eb8b8137b8a83f6ca306e43175d6b502db81f20d32a5d3a8
+  - id: RACEW078
+    requirement_id: RACEI42
+    owner: main
+    base_revision: 53dfb038ad244757febbbc9b09823fa015b5fa9f
+    brief:
+      goal: Test one registered norm-information mechanism on unchanged captured Q/K/V before considering candidate training.
+      context: dev/01_race at 53dfb038a. Brief refreshed from current sources.
+      inputs:
+        - docs/race/experiments/RACEEXP05-norm-information/FROZEN_REGISTRATION.md
+        - docs/race/experiments/RACEEXP01-frozen-operators/probe-spec.json
+        - docs/race/experiments/RACEEXP02-matched-baselines/ANALYSIS.md
+      scope:
+        - opt-in example-only treatment
+        - separate EXP05 documents and results
+      acceptance: Compare unchanged finite soft sketch and fixed positive weighting at common support with disjoint calibration.
+        Verify legacy EXP01 digest and scope. Quantify paired context changes and decide whether this treatment warrants
+        training.
+      constraints: CPU only, B1, three Rayon and OMP workers, 600 seconds, 8 GiB monitored RSS. No optimizer, no training,
+        preserve DEC077.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI42
+        rel: related
+      - file: STATE.yaml
+        id: RACEST246
+        rel: related
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-05'
+            summary: Implemented the explicit default-off bounded key-norm treatment, development-only median fit and paired context
+              summaries.
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Scoped release formatting, lint and build passed for the isolated campaign example.
+            receipt: docs/race/evidence/RACEI42/RACEI42-Q1-01040bf7e24a.yaml
+          - stage: U1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Mixed release suites passed, including explicit switch, EXP01 digest and numerical weighting regressions.
+            receipt: docs/race/evidence/RACEI42/RACEI42-U1-136591606662.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Ran the opt-in EXP05 frozen comparison on registered captures under supervised CPU and RSS limits.
+            receipt: docs/race/evidence/RACEI42/RACEI42-I1-159bd51d7b7a.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-05'
+            summary: Exact treatment source, stable EXP01 controls, bounded measured output, independent row arithmetic and final
+              EXP05 report passed. No blockers.
+            fingerprint: 89a7f0d5668d017f90b166aead40796bb9c97683aeec999ab1069000145e723b
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Independent review required no repairs to the frozen candidate or result.
+          - stage: RV2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Independent review required no repairs to the frozen candidate or result.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Independent review required no repairs to the frozen candidate or result.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Independent review required no repairs to the frozen candidate or result.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Independent review required no repairs to the frozen candidate or result.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Closed and verified frozen key-norm screen. Advance to distinct candidate implementation qualification; no
+              candidate training or model-loss claim.
+            fingerprint: 89a7f0d5668d017f90b166aead40796bb9c97683aeec999ab1069000145e723b
