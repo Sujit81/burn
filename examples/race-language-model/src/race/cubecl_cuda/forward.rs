@@ -101,7 +101,7 @@ fn causal_forward(
             for slot in 0..slots {
                 let cell = mass_start + slot;
                 denominator +=
-                    query[assignment_start + slot] * with_carry(mass, previous_mass, cell);
+                    query[assignment_start + slot] * with_carry(mass[cell], previous_mass, cell);
             }
         }
         if denominator == 0.0 {
@@ -113,11 +113,12 @@ fn causal_forward(
             let mut sum = 0.0f32;
             for slot in 0..slots {
                 let cell = weighted_start + slot * width + channel;
-                let total = with_carry(weighted, previous_weighted, cell);
+                let total = with_carry(weighted[cell], previous_weighted, cell);
                 let contribution = if comptime!(paper_ratio) {
                     total
                 } else {
-                    total / (with_carry(mass, previous_mass, mass_start + slot) + epsilon)
+                    let cell = mass_start + slot;
+                    total / (with_carry(mass[cell], previous_mass, cell) + epsilon)
                 };
                 sum += query[assignment_start + slot] * contribution;
             }
@@ -143,14 +144,12 @@ fn zero_row(context: &mut Tensor<f32>, start: usize, width: usize) {
 }
 
 #[cube]
-fn with_carry(local: &Tensor<f32>, previous: ComptimeOption<&Tensor<f32>>, index: usize) -> f32 {
-    let prefix = local[index];
+fn with_carry(prefix: f32, previous: ComptimeOption<&Tensor<f32>>, index: usize) -> f32 {
     #[comptime]
-    let total = match previous {
+    match previous {
         ComptimeOption::Some(previous) => prefix + previous[index],
         ComptimeOption::None => prefix,
-    };
-    total
+    }
 }
 
 #[cube]

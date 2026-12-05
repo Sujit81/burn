@@ -59,6 +59,9 @@ The tracker, defect log, decision ledger, state trail and work log are the canon
   Use `--release` for RACE Cargo builds, checks, Clippy, and tests. Keep Codex workflow helpers in
   `.codex/scripts/` and executable RACE checks in `race/scripts/`. Run them from the repo checkout
   and include the release profile in briefs for agents that run Cargo.
+  Compile all affected backend-gated targets in release, including kernel macro expansions and test
+  fixtures, on the host when supported. Use scoped strict Clippy with `--all-targets --no-deps`
+  and record device execution separately. See RACEDEF067–069 for the CUDA build findings.
   Use relevant Burn feature/backend commands from the brief. File a linked defect for a failed
   check and triage it before advancing. Main routes every actionable defect found in the current
   cycle through a fix, affected checks, and independent re-review in that cycle before authorizing

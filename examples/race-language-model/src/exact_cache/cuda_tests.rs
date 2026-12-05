@@ -14,10 +14,7 @@ use crate::{artifact::save_model_bundle, cache::CacheError, race::ReferenceInput
 
 fn primitive<T: Any>(input: impl Any) -> T {
     let boxed: Box<dyn Any> = Box::new(input);
-    *boxed
-        .downcast::<T>()
-        .ok()
-        .expect("unfused CubeCL primitive")
+    *boxed.downcast::<T>().expect("unfused CubeCL primitive")
 }
 
 fn uncached(model: &VerifiedExactModel, tokens: &[u32]) -> (Vec<f32>, Vec<Vec<f32>>) {

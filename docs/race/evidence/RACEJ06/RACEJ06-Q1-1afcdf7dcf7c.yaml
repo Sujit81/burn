@@ -1,0 +1,26 @@
+schema_version: 1
+requirement_id: RACEJ06
+stage: Q1
+argv:
+- bash
+- -euc
+- cargo +stable fmt --check -p race-language-model; cargo +stable clippy --release
+  --locked --offline --no-default-features -p race-language-model --features flex,native-cubecl-cuda,native-flex,autodiff,service
+  --all-targets --no-deps -- -D warnings; git diff --check; git diff --exit-code HEAD
+  -- Cargo.lock
+cwd: .
+started: '2026-12-05T02:17:12.321511+00:00'
+duration_seconds: 19.605
+candidate:
+  revision: 30b80adb9c8c36166b21127a9bbbce542099d8e9
+  fingerprint: 16ccca7695d6d31aedbc0e0ed389dfb1c7db52c7f12b1525e21bd637e05a1414
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 101
+result: Failed
+log: docs/race/evidence/RACEJ06/RACEJ06-Q1-1afcdf7dcf7c.log
+log_sha256: 0a74d92aa0a59672ec3e999f8e74f6e388598a8e43d6be18ccdac1e2abcf8121

@@ -171,6 +171,7 @@ pub(crate) fn load_checkpoint(directory: &Path) -> Result<RestoredCheckpoint, Bo
     if manifest.model.tokenizer.artifact.sha256 != progress.tokenizer_sha256 {
         return Err("checkpoint progress tokenizer differs from the stored tokenizer".into());
     }
+    let optimizer_device = model.device();
     let model = model.train();
     let bytes = Bytes::from_bytes_vec(manifest.optimizer.read(directory, OPTIMIZER)?).shared();
     let role = OptimizerBinding {
@@ -183,7 +184,9 @@ pub(crate) fn load_checkpoint(directory: &Path) -> Result<RestoredCheckpoint, Bo
         progress.optimizer_steps,
     )?;
     let record = OptimizerRecord::from_bytes(bytes)?;
-    let optimizer = AdamWConfig::new().init().load_record(record);
+    let optimizer = AdamWConfig::new()
+        .init()
+        .load_record_on_device(record, &optimizer_device);
     if optimizer.to_record().len() != moment_count {
         return Err("native AdamW load omitted validated optimizer state".into());
     }

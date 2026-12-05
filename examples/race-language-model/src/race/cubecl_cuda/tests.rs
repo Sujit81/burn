@@ -181,7 +181,7 @@ fn cuda_profiles_match_composed_with_strides_poisoned_padding_and_irregular_carr
 #[ignore = "Requires a CUDA device and authorization for deferred runtime validation"]
 fn cuda_rejects_a_raw_buffer_with_foreign_device_metadata() {
     let device = Device::cuda(0);
-    let tensor = Tensor::from_data([1.0f32], (&device, DType::F32));
+    let tensor = Tensor::<1>::from_data([1.0f32], (&device, DType::F32));
     let mut raw = cuda_float(tensor, "value").unwrap();
     // Adjust the declaration only, so no second CUDA device needs to exist.
     raw.device = CubeDevice::Cuda(CudaDevice::new(1));

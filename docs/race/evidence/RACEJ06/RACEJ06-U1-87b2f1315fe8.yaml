@@ -1,0 +1,38 @@
+schema_version: 1
+requirement_id: RACEJ06
+stage: U1
+argv:
+- env
+- -u
+- BURN_DEVICE
+- bash
+- -euo
+- pipefail
+- -c
+- "cargo +stable test --release --offline --locked --no-default-features -p race-language-model\
+  \ --features flex,native-cubecl-cuda,native-flex,autodiff,service --all-targets\
+  \ -- --test-threads=4\nfor name in \\\n  race::cubecl_cuda::tests::cuda_route_rejects_plain_flex_inputs_without_a_fallback\
+  \ \\\n  cache::cuda_tests::cuda_loader_rejects_exact_and_corrupt_exports_before_device_selection\
+  \ \\\n  cache::cuda_tests::cuda_loader_rejects_an_unavailable_index_for_a_valid_export\
+  \ \\\n  cache::cuda_tests::cuda_loader_rejects_an_oversized_rolling_summary_before_device_selection\
+  \ \\\n  exact_cache::cuda_tests::cuda_exact_loader_rejects_wrong_artifact_and_bad_device_before_transfer\n\
+  do\n  output=$(cargo +stable test --release --offline --locked --no-default-features\
+  \ -p race-language-model --features flex,native-cubecl-cuda,native-flex,autodiff,service\
+  \ --lib \"$name\" -- --ignored --exact --test-threads=4)\n  printf '%s\\n' \"$output\"\
+  \n  grep -F 'test result: ok. 1 passed' <<< \"$output\"\ndone"
+cwd: .
+started: '2026-12-05T02:31:03.845423+00:00'
+duration_seconds: 25.992
+candidate:
+  revision: 30b80adb9c8c36166b21127a9bbbce542099d8e9
+  fingerprint: 7f05eae7daf35c557185ad9063cea36cb5a54c02188982afbdae35b7d761b35d
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEJ06/RACEJ06-U1-87b2f1315fe8.log
+log_sha256: 352fb396b6472ece14c6dc1604d078b0ae0343b1e87a9f3e069b7a61f6189b17

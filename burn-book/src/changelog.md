@@ -952,6 +952,11 @@ let pack_tensor = tensor.into_pack();
   ([#6041](https://github.com/tracel-ai/burn/pull/6041),
   [#6113](https://github.com/tracel-ai/burn/pull/6113))
 
+#### Optimizer record loading
+
+- Add `ModuleOptimizer::load_record_on_device` to restore optimizer state on a specified device,
+  including when the build links multiple backends.
+
 #### PyTorch checkpoint loading
 
 - Add `PytorchReader::from_bytes` for loading checkpoints from memory.

@@ -11,6 +11,7 @@ refs:
   - {file: DECISIONS.yaml, id: RACEDEC054, rel: related}
   - {file: DECISIONS.yaml, id: RACEDEC056, rel: related}
   - {file: DECISIONS.yaml, id: RACEDEC057, rel: related}
+  - {file: DECISIONS.yaml, id: RACEDEC059, rel: related}
 sources:
   - tasks.md
   - race_feasabilty.md#12-delivery-sequence-evidence-and-gono-go-points
@@ -31,7 +32,7 @@ facts:
   reference_backend: Flex CPU
   burn_baseline: cargo +stable test --release --locked --no-default-features -p burn-backend-tests --features flex-rayon,std --test tensor --test autodiff
   burn_baseline_cwd: crates/burn-backend-tests
-  code_validation: cargo +stable clippy --release --locked -p race-language-model --features flex,autodiff --all-targets -- -D warnings
+  code_validation: cargo +stable clippy --release --locked -p race-language-model --features flex,autodiff --all-targets --no-deps -- -D warnings
 authority:
   major: User-confirmed changes to goals, public contracts, model semantics, dependencies, quality gates or agreed scope.
   routine: Main session decides within approved scope and links material decisions to affected records.

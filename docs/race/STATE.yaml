@@ -27,11 +27,11 @@ current:
   status: Active
   refs:
     - file: STATE.yaml
-      id: RACEST153
+      id: RACEST156
       rel: head
     - file: IMPLEMENTATION_TRACKER.yaml
-      id: RACEJ05
-      rel: related
+      id: RACEJ07
+      rel: next
 trail:
   - id: RACEST001
     date: '2026-12-04'
@@ -2207,3 +2207,45 @@ trail:
       - {file: DECISIONS.yaml, id: RACEDEC054, rel: related}
       - {file: DECISIONS.yaml, id: RACEDEC055, rel: related}
       - {file: DECISIONS.yaml, id: RACEDEC056, rel: related}
+  - id: RACEST154
+    date: '2026-12-05'
+    status: Active
+    summary: Opened RACEW050 for CUDA release host validation on the sequential branch.
+    changes:
+      - requirement_id: RACEJ06
+        status: In progress
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW050
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEJ06
+        rel: records
+  - id: RACEST155
+    date: '2026-12-05'
+    status: Active
+    summary: Implemented RACEJ06 and recorded its artifacts.
+    changes:
+      - requirement_id: RACEJ06
+        status: Implemented
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW050
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEJ06
+        rel: records
+  - id: RACEST156
+    date: '2026-12-05'
+    status: Active
+    summary: Verified and closed RACEJ06. RACEJ07 is next.
+    changes:
+      - requirement_id: RACEJ06
+        status: Verified
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW050
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEJ06
+        rel: records

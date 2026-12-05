@@ -1,0 +1,2396 @@
+warning: unused workspace dependency `burn-tensor-testgen`
+   --> Cargo.toml:221:1
+    |
+221 | burn-tensor-testgen = { path = "crates/burn-tensor-testgen", version = "0.23.0-pre.2", default-features = false }
+    | ^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `burn-tensor-testgen`
+warning: unused workspace dependency `cfg-if`
+   --> Cargo.toml:146:1
+    |
+146 | cfg-if = "1.0.5"
+    | ^^^^^^
+    |
+help: consider removing the workspace dependency `cfg-if`
+warning: unused workspace dependency `dashmap`
+  --> Cargo.toml:44:1
+   |
+44 | dashmap = "6.2.1"
+   | ^^^^^^^
+   |
+help: consider removing the workspace dependency `dashmap`
+warning: unused workspace dependency `float-cmp`
+  --> Cargo.toml:53:1
+   |
+53 | float-cmp = "0.10.0"
+   | ^^^^^^^^^
+   |
+help: consider removing the workspace dependency `float-cmp`
+warning: unused workspace dependency `insta`
+  --> Cargo.toml:63:1
+   |
+63 | insta = "1.48.0"
+   | ^^^^^
+   |
+help: consider removing the workspace dependency `insta`
+warning: unused workspace dependency `js-sys`
+  --> Cargo.toml:66:1
+   |
+66 | js-sys = "0.3.106"
+   | ^^^^^^
+   |
+help: consider removing the workspace dependency `js-sys`
+warning: unused workspace dependency `libc`
+   --> Cargo.toml:172:1
+    |
+172 | libc = "0.2.189"
+    | ^^^^
+    |
+help: consider removing the workspace dependency `libc`
+warning: unused workspace dependency `lzma-rust2`
+  --> Cargo.toml:69:1
+   |
+69 | lzma-rust2 = "0.21.0"
+   | ^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `lzma-rust2`
+warning: unused workspace dependency `opentelemetry`
+  --> Cargo.toml:70:1
+   |
+70 | opentelemetry = "0.33.0"
+   | ^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `opentelemetry`
+warning: unused workspace dependency `opentelemetry-aws`
+  --> Cargo.toml:71:1
+   |
+71 | opentelemetry-aws = "0.21.0"
+   | ^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `opentelemetry-aws`
+warning: unused workspace dependency `opentelemetry-otlp`
+  --> Cargo.toml:72:1
+   |
+72 | opentelemetry-otlp = "0.33.0"
+   | ^^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `opentelemetry-otlp`
+warning: unused workspace dependency `opentelemetry_sdk`
+  --> Cargo.toml:73:1
+   |
+73 | opentelemetry_sdk = "0.33.0"
+   | ^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `opentelemetry_sdk`
+warning: unused workspace dependency `portable-atomic-util`
+   --> Cargo.toml:181:1
+    |
+181 | portable-atomic-util = { version = "0.2.8", features = ["alloc"] }
+    | ^^^^^^^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `portable-atomic-util`
+warning: unused workspace dependency `pretty_assertions`
+  --> Cargo.toml:80:1
+   |
+80 | pretty_assertions = "1.4.1"
+   | ^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `pretty_assertions`
+warning: unused workspace dependency `tracing-opentelemetry`
+   --> Cargo.toml:116:1
+    |
+116 | tracing-opentelemetry = "0.34.0"
+    | ^^^^^^^^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `tracing-opentelemetry`
+warning: workspace (manifest) generated 15 warnings
+warning: missing `[lints]` to inherit `[workspace.lints]`
+  --> crates/burn-store/safetensors-tests/Cargo.toml
+   = note: `cargo::missing_lints_inheritance` is set to `warn` by default
+help: to inherit `workspace.lints, add:
+   |
+12 ~ serde = { workspace = true }
+13 + [lints]
+14 + workspace = true
+   |
+help: to clarify your intent to not inherit, add:
+   |
+12 ~ serde = { workspace = true }
+13 + [lints]
+   |
+warning: `safetensors-tests` (manifest) generated 1 warning
+warning: missing `[lints]` to inherit `[workspace.lints]`
+  --> crates/burn-store/pytorch-tests/Cargo.toml
+   = note: `cargo::missing_lints_inheritance` is set to `warn` by default
+help: to inherit `workspace.lints, add:
+   |
+10 ~ serde = { workspace = true }
+11 + [lints]
+12 + workspace = true
+   |
+help: to clarify your intent to not inherit, add:
+   |
+10 ~ serde = { workspace = true }
+11 + [lints]
+   |
+warning: `pytorch-tests` (manifest) generated 1 warning
+warning: unused import: `backward_data::*`
+  --> crates/burn-cubecl/src/kernel/conv/mod.rs:16:16
+   |
+16 | pub(crate) use backward_data::*;
+   |                ^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `conv_transpose3d::*`
+  --> crates/burn-cubecl/src/kernel/conv/mod.rs:18:16
+   |
+18 | pub(crate) use conv_transpose3d::*;
+   |                ^^^^^^^^^^^^^^^^^^^
+
+warning: method `run_member` is never used
+   --> crates/burn-cubecl/src/ops/collective.rs:304:8
+    |
+237 | impl Exchange {
+    | ------------- method in this implementation
+...
+304 |     fn run_member(self, member: &GroupMember, elem: ElemType, buffers: MemberBuffers) {
+    |        ^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `dgrad_gemm_simple_async` is never used
+  --> crates/burn-cubecl/src/kernel/conv/backward_data/implicit_gemm/launch.rs:38:8
+   |
+38 | pub fn dgrad_gemm_simple_async<const N: usize>(
+   |        ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `dgrad_gemm_simple_tma` is never used
+  --> crates/burn-cubecl/src/kernel/conv/backward_data/implicit_gemm/launch.rs:61:8
+   |
+61 | pub fn dgrad_gemm_simple_tma<const N: usize>(
+   |        ^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `wgrad_gemm_simple_async` is never used
+  --> crates/burn-cubecl/src/kernel/conv/backward_weight/implicit_gemm/launch.rs:38:15
+   |
+38 | pub(crate) fn wgrad_gemm_simple_async<const N: usize>(
+   |               ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `wgrad_gemm_simple_tma` is never used
+  --> crates/burn-cubecl/src/kernel/conv/backward_weight/implicit_gemm/launch.rs:61:15
+   |
+61 | pub(crate) fn wgrad_gemm_simple_tma<const N: usize>(
+   |               ^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `skip_large_filter` is never used
+  --> crates/burn-cubecl/src/kernel/conv/forward/depthwise.rs:15:4
+   |
+15 | fn skip_large_filter(filter_shape: &[usize]) -> bool {
+   |    ^^^^^^^^^^^^^^^^^
+
+warning: function `conv_depthwise` is never used
+  --> crates/burn-cubecl/src/kernel/conv/forward/depthwise.rs:35:8
+   |
+35 | pub fn conv_depthwise<const N: usize>(
+   |        ^^^^^^^^^^^^^^
+
+warning: function `conv_gemm_simple_async` is never used
+  --> crates/burn-cubecl/src/kernel/conv/forward/implicit_gemm/launch.rs:43:8
+   |
+43 | pub fn conv_gemm_simple_async<const N: usize>(
+   |        ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `conv_gemm_simple_tma` is never used
+  --> crates/burn-cubecl/src/kernel/conv/forward/implicit_gemm/launch.rs:73:8
+   |
+73 | pub fn conv_gemm_simple_tma<const N: usize>(
+   |        ^^^^^^^^^^^^^^^^^^^^
+
+warning: function `conv_im2col_1x1` is never used
+  --> crates/burn-cubecl/src/kernel/conv/im2col.rs:70:8
+   |
+70 | pub fn conv_im2col_1x1<const N: usize>(
+   |        ^^^^^^^^^^^^^^^
+
+warning: function `conv_im2col` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:124:8
+    |
+124 | pub fn conv_im2col<const N: usize>(
+    |        ^^^^^^^^^^^
+
+warning: function `forward_columns` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:177:4
+    |
+177 | fn forward_columns(input: &CubeTensor, rows: usize, cols: usize) -> Option<CubeTensor> {
+    |    ^^^^^^^^^^^^^^^
+
+warning: function `reshape_input` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:194:4
+    |
+194 | fn reshape_input(input: CubeTensor) -> CubeTensor {
+    |    ^^^^^^^^^^^^^
+
+warning: function `is_spatial_contiguous` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:220:4
+    |
+220 | fn is_spatial_contiguous(shape: &[usize], strides: &[usize]) -> bool {
+    |    ^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `from_handle` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:237:4
+    |
+237 | fn from_handle(
+    |    ^^^^^^^^^^^
+
+warning: function `check_pointwise` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:263:4
+    |
+263 | fn check_pointwise<const N: usize>(
+    |    ^^^^^^^^^^^^^^^
+
+warning: function `check_pointwise_strided` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:279:4
+    |
+279 | fn check_pointwise_strided<const N: usize>(
+    |    ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `strided_spatial_view` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:303:4
+    |
+303 | fn strided_spatial_view(input: CubeTensor, out_shape: &[usize], stride: &[usize]) -> CubeTensor {
+    |    ^^^^^^^^^^^^^^^^^^^^
+
+warning: function `reshape_weight` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:323:4
+    |
+323 | fn reshape_weight(weight: CubeTensor) -> CubeTensor {
+    |    ^^^^^^^^^^^^^^
+
+warning: function `dgrad_im2col` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:345:8
+    |
+345 | pub fn dgrad_im2col<const N: usize>(
+    |        ^^^^^^^^^^^^
+
+warning: function `dgrad_im2col_1x1` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:385:8
+    |
+385 | pub fn dgrad_im2col_1x1<const N: usize>(
+    |        ^^^^^^^^^^^^^^^^
+
+warning: function `wgrad_im2col_1x1` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:418:8
+    |
+418 | pub fn wgrad_im2col_1x1<const N: usize>(
+    |        ^^^^^^^^^^^^^^^^
+
+warning: constant `MIN_SPLIT_ROWS` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:448:7
+    |
+448 | const MIN_SPLIT_ROWS: usize = 2048;
+    |       ^^^^^^^^^^^^^^
+
+warning: constant `MAX_SPLIT` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:452:7
+    |
+452 | const MAX_SPLIT: usize = 64;
+    |       ^^^^^^^^^
+
+warning: function `split_count` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:474:4
+    |
+474 | fn split_count(k: usize) -> Option<usize> {
+    |    ^^^^^^^^^^^
+
+warning: function `wgrad_im2col_1x1_split` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:502:8
+    |
+502 | pub fn wgrad_im2col_1x1_split<const N: usize>(
+    |        ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: struct `TapBlock` is never constructed
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:577:8
+    |
+577 | struct TapBlock {
+    |        ^^^^^^^^
+
+warning: function `flatten_columns` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:585:4
+    |
+585 | fn flatten_columns(mut columns: CubeTensor) -> CubeTensor {
+    |    ^^^^^^^^^^^^^^^
+
+warning: function `im2col_matrix` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:604:4
+    |
+604 | fn im2col_matrix<const N: usize>(
+    |    ^^^^^^^^^^^^^
+
+warning: function `plan_taps` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:656:4
+    |
+656 | fn plan_taps<const N: usize>(
+    |    ^^^^^^^^^
+
+warning: function `im2col` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:758:4
+    |
+758 | fn im2col<const N: usize>(
+    |    ^^^^^^
+
+warning: function `col2im` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:800:4
+    |
+800 | fn col2im<const N: usize>(
+    |    ^^^^^^
+
+warning: function `wgrad_im2col` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:947:8
+    |
+947 | pub fn wgrad_im2col<const N: usize>(
+    |        ^^^^^^^^^^^^
+
+warning: function `split_dim` is never used
+  --> crates/burn-cubecl/src/kernel/utils.rs:31:8
+   |
+31 | pub fn split_dim(mut tensor: CubeTensor, dim: usize, shape: &[usize]) -> CubeTensor {
+   |        ^^^^^^^^^
+
+warning: `burn-cubecl` (lib) generated 36 warnings (run `cargo fix --lib -p burn-cubecl` to apply 2 suggestions)
+   Compiling burn-optim v0.23.0-pre.2 (/workspace/burn/crates/burn-optim)
+   Compiling burn v0.23.0-pre.2 (/workspace/burn/crates/burn)
+   Compiling race-language-model v0.23.0-pre.2 (/workspace/burn/examples/race-language-model)
+    Finished `release` profile [optimized] target(s) in 24.15s
+     Running unittests src/lib.rs (target/release/build/race-language-model/eff033d8c647f78d/out/race_language_model-eff033d8c647f78d)
+
+running 151 tests
+test artifact::tests::bundle_publication_preserves_existing_output_and_rejects_invalid_source ... ok
+test artifact::tests::pack_role_and_configured_tensor_count_are_checked_before_decoder_construction ... ok
+test batch::tests::collates_the_same_slice_that_was_validated ... ok
+test batch::tests::rejects_invalid_rows_vocabularies_and_supervision ... ok
+test batch::tests::shifts_eos_and_right_pads_both_paired_rows ... ok
+test batch::tests::terminal_inputs_and_zero_target_rows_keep_independent_masks ... ok
+test cache::cuda_tests::cuda_cache_matches_flex_for_all_profiles_through_capacity_and_reset ... ignored, Requires a CUDA device and authorization for deferred runtime validation
+test cache::cuda_tests::cuda_cache_rejects_multiple_active_requests_and_rolls_back_a_poisoned_append ... ignored, Requires a CUDA device and authorization for deferred runtime validation
+test cache::cuda_tests::cuda_loader_rejects_an_oversized_rolling_summary_before_device_selection ... ignored, Requires the CUDA feature for deferred source acceptance
+test cache::cuda_tests::cuda_loader_rejects_an_unavailable_index_for_a_valid_export ... ignored, Requires the CUDA feature and authorization for deferred device discovery
+test cache::cuda_tests::cuda_loader_rejects_exact_and_corrupt_exports_before_device_selection ... ignored, Requires the CUDA feature for deferred source acceptance
+test artifact::tests::bundle_rejects_bad_manifest_and_inconsistent_linked_bytes ... ok
+test cache::tests::append_proposal_checks_live_owner_session_and_position ... ok
+test cache::tests::batch_failures_preserve_all_committed_lanes_and_allow_retry ... ok
+test artifact::tests::model_bundle_round_trips_all_profiles_and_exact_parameter_bits ... ok
+test cache::tests::chunked_append_matches_every_one_shot_boundary_at_absolute_positions ... ok
+test cache::tests::decode_one_matches_full_forward_and_each_layer_prefix_through_capacity ... ok
+test artifact::tests::bundle_rejects_incompatible_native_tensor_tables_with_updated_digests ... ok
+test cache::tests::native_batch_failures_preserve_all_committed_lanes_and_allow_retry ... ok
+test cache::tests::mixed_offset_batch_matches_standalone_and_preserves_parked_lane ... ok
+test cache::tests::native_packed_budget_gates_atomic_retry_and_scheduler_grouping ... ok
+test cache::tests::native_mixed_offset_batch_matches_composed_and_preserves_parked_lane ... ok
+test cache::tests::native_width_one_batch_preserves_mixed_positions_on_failure_and_retry ... ok
+test cache::tests::prefill_does_not_change_state_on_wrong_or_overlapping_session ... ok
+test cache::tests::packed_batch_budget_uses_rectangular_width_and_omits_empty_lanes ... ok
+test cache::tests::native_decode_one_matches_full_forward_and_each_layer_prefix_through_capacity ... ok
+test cache::tests::native_prefill_and_uneven_chunks_match_composed_at_every_boundary ... ok
+test cache::tests::prefill_uses_verified_bos_and_pad_ids_and_bounds_committed_length ... ok
+test cache::tests::prefill_rejects_nonfinite_outputs_before_commit ... ok
+test cache::tests::readout_preference_selects_the_verified_models_packed_admission ... ok
+test cache::tests::rejects_exact_and_overflowing_summary_geometry ... ok
+test cache::tests::rejected_nonzero_appends_preserve_state_and_can_retry_within_budget ... ok
+test cache::tests::reset_zeros_nonzero_layers_and_invalidates_old_generation ... ok
+test cache::tests::prefill_matches_full_logits_and_every_masked_prefix_summary ... ok
+test config::tests::rejects_invalid_model_and_position_geometry ... ok
+test config::tests::rejects_overflowing_decoder_weights_and_rotary_values ... ok
+test config::tests::rejects_overflowing_exact_scores_ffn_activations_and_logits ... ok
+test config::tests::rejects_unknown_json_fields_tags_and_mismatched_mode_options ... ok
+test config::tests::rejects_unsupported_semantics_and_unrepresentable_sketch ... ok
+test config::tests::smoke_defaults_round_trip_as_burn_json ... ok
+test config::tests::validates_reference_budgets_for_each_mode ... ok
+test data::tests::fixture_seed_divides_documents_before_windowing ... ok
+test data::tests::fixture_tokenizer_matches_smoke_config_and_special_ids ... ok
+test data::tests::invalid_window_precedes_input_reads ... ok
+test data::tests::malformed_tokenizer_or_documents_fail ... ok
+test checkpoint::tests::optimizer_preflight_rejects_incomplete_foreign_and_incoherent_state ... ok
+test data::tests::prepared_fixture_loads_and_collates ... ok
+test cache::tests::verified_cache_preserves_failure_retry_reset_and_sibling_lifecycle ... ok
+test data::tests::windows_pair_every_token_once_and_keep_short_tail_and_eos ... ok
+test evaluation::tests::aggregates_nll_by_tokens_and_exponentiates_once ... ok
+test evaluation::tests::rejects_compatible_split_and_batcher_with_a_different_decoder_vocab ... ok
+test cache::tests::verified_profiles_have_fixed_plain_flex_summaries ... ok
+test exact_cache::cuda_tests::cuda_exact_all_and_last_rows_match_uncached_at_irregular_boundaries ... ignored, Requires an unfused CUDA device and authorization for deferred runtime validation
+test exact_cache::cuda_tests::cuda_exact_last_row_rejects_poison_without_mutating_the_full_backing ... ignored, Requires an unfused CUDA device and authorization for deferred runtime validation
+test exact_cache::cuda_tests::cuda_exact_loader_rejects_wrong_artifact_and_bad_device_before_transfer ... ignored, Requires the CUDA feature and authorization for deferred admission validation
+test evaluation::tests::unequal_validation_windows_score_the_same_across_batch_groupings ... ok
+test exact_cache::tests::exact_cached_bottom_right_uses_post_write_length_and_ignores_capacity_tail ... ok
+test data::tests::split_reader_rejects_corruption_and_checks_only_selected_shard_body ... ok
+test data::tests::split_reader_checks_schema_and_rows_even_with_matching_checksums ... ok
+test exact_cache::tests::exact_cache_rejects_nonexact_export_and_keeps_committed_prefix_on_failure ... ok
+test exact_cache::tests::exact_cached_uneven_chunks_and_single_tokens_match_ordinary_forward ... ok
+test exact_cache::tests::exact_last_row_projection_matches_all_rows_and_preserves_continuation ... ok
+test inference::tests::cuda_generation_matches_the_stable_flex_completion_report ... ignored, Requires a CUDA device and authorization for deferred runtime validation
+test exact_cache::tests::exact_last_row_admission_checks_all_written_keys_and_values ... ok
+test inference::tests::greedy_uses_numeric_ties_and_excludes_only_pad_and_bos ... ok
+test inference::tests::invalid_generation_options_are_rejected_before_loading ... ok
+test inference::tests::prompt_rejects_empty_ids_and_invalid_absolute_positions ... ok
+test inference::tests::prompt_rejects_non_finite_vocab_logits ... ok
+test inference::tests::seeded_temperature_top_k_and_top_p_keep_the_crossing_token ... ok
+test inference::tests::stop_text_holds_cross_word_prefixes_until_they_resolve ... ok
+test inference::tests::stop_text_preserves_utf8_and_truncates_at_the_earliest_complete_match ... ok
+test model::tests::collated_fixture_produces_distinct_exact_and_race_logits ... ok
+test model::tests::common_initialization_matches_across_modes_and_planes_are_layer_local ... ok
+test model::tests::frozen_planes_are_visitable_and_preserved_through_valid_and_train ... ok
+test inference::tests::cursor_excludes_prompt_from_stops_and_preserves_terminal_order ... ok
+test model::tests::full_modes_are_causal_with_right_padding_leading_holes_and_empty_rows ... ok
+test model::tests::native_cache_readout_matches_one_shot_context_and_final_summaries ... ok
+test inference::tests::artifact_generation_uses_verified_tokenizer_and_omits_terminal_decode ... ok
+test model::tests::native_training_rejects_unsupported_decoder_and_input_contexts ... ok
+test model::tests::position_boundaries_metadata_and_batch_budget_are_checked ... ok
+test model::tests::projection_splits_heads_and_rotates_only_query_and_key_at_the_absolute_offset ... ok
+test race::assignment::tests::assignment_api_rejects_rank_shape_and_dtype_errors_before_projecting ... ok
+test race::assignment::tests::masked_nan_payloads_produce_uniform_rows_in_both_modes ... ok
+test race::assignment::tests::matches_fixed_plane_fixture_for_both_modes ... ok
+test race::assignment::tests::paper_unit_l2_preserves_direction_when_naive_squaring_overflows_or_underflows ... ok
+test race::assignment::tests::preserves_batch_head_and_token_order_for_transposed_inputs ... ok
+test race::cubecl_cuda::tests::cuda_paper_zero_overlap_and_exact_public_budget_admission ... ignored, Requires a CUDA device and authorization for deferred runtime validation
+test race::cubecl_cuda::tests::cuda_preserves_carried_fp32_grouping_and_inactive_summary_bits ... ignored, Requires a CUDA device and authorization for deferred runtime validation
+test race::cubecl_cuda::tests::cuda_profiles_match_composed_with_strides_poisoned_padding_and_irregular_carry ... ignored, Requires a CUDA device and authorization for deferred runtime validation
+test race::cubecl_cuda::tests::cuda_rejects_a_raw_buffer_with_foreign_device_metadata ... ignored, Requires a CUDA device and authorization for deferred runtime validation
+test race::cubecl_cuda::tests::cuda_route_rejects_plain_flex_inputs_without_a_fallback ... ignored, Requires a CUDA-feature build for deferred runtime validation
+test race::gradients::fixed_modes_qkv_gradients_match_f64_central_differences ... ok
+test race::gradients::learned_forward_rejects_incompatible_theta_metadata ... ok
+test race::gradients::learned_paper_ratio_theta_and_qkv_match_f64_central_differences ... ok
+test model::tests::masked_decoder_backward_is_finite_and_learned_theta_is_trainable ... ok
+test race::gradients::native_flex_autodiff_tests::native_training_checks_budget_and_rejects_nondefault_autodiff ... ok
+test race::gradients::masked_nan_gradients_are_zero_and_trimmed_gradients_match ... ok
+test model::tests::native_training_matches_masked_decoder_logits_and_gradients_with_native_budget ... ok
+test race::gradients::native_flex_autodiff_tests::native_training_matches_pinned_f64_gradients_for_all_profiles ... ok
+test race::gradients::native_flex_autodiff_tests::native_training_untracked_preserves_default_autodiff_context_and_plain_results ... ok
+test race::gradients::native_flex_autodiff_tests::native_training_zero_overlap_has_zero_context_and_leaf_adjoints ... ok
+test race::native_flex_backward::tests::zero_overlap_query_passes_future_suffix_across_a_poisoned_chunk_boundary ... ok
+test race::native_flex_tests::native_all_invalid_chunk_preserves_signed_zero_carry_bits ... ok
+test race::gradients::native_flex_autodiff_tests::native_training_registers_only_tracked_parents_and_supports_theta_alone ... ok
+test race::native_flex_tests::native_checks_mask_carry_and_learned_workspace_at_the_budget_boundary ... ok
+test race::gradients::native_flex_autodiff_tests::native_training_matches_composed_across_replayed_chunks_and_poisoned_padding ... ok
+test race::native_flex_tests::native_matches_the_independent_v1_oracles ... ok
+test race::native_flex_tests::native_reads_contiguous_offset_windows_and_keeps_zero_overlap_context_zero ... ok
+test race::native_flex_tests::native_rejects_autodiff_on_the_query_and_mixed_inputs ... ok
+test race::native_flex_tests::native_rejects_malformed_shapes_dtypes_and_u32_validity ... ok
+test race::native_flex_tests::native_rejects_short_extension_storage_before_assigning ... ok
+test race::native_flex_tests::native_one_token_carry_preserves_ordered_updates_and_masked_bits ... ok
+test race::native_flex_tests::native_matches_composed_and_isolated_streams_on_offset_padded_views ... ok
+test race::readout::tests::carried_context_inserts_current_row_without_exposing_the_future ... ok
+test race::readout::tests::future_valid_token_changes_its_own_output_without_changing_prior_context ... ok
+test race::readout::tests::matches_independent_context_and_final_summaries_with_inclusive_first_token ... ok
+test race::native_flex_tests::native_uneven_chunks_carry_compact_state_and_match_one_shot ... ok
+test race::readout::tests::public_forward_preserves_full_budget_and_empty_sequence_errors ... ok
+test race::readout::tests::nan_padding_matches_trimmed_context_and_summaries_across_heads ... ok
+test race::readout::tests::repo_matches_pinned_reference_context_and_final_summaries ... ok
+test race::readout::tests::repo_normalizes_buckets_with_epsilon_and_sums_tables ... ok
+test race::readout::tests::valid_zero_overlap_returns_zero_context_with_nonempty_summaries ... ok
+test race::tests::flex::rejects_empty_full_forward_and_zero_head_or_sketch_dimensions ... ok
+test race::tests::flex::rejects_incompatible_heads_widths_and_mask_shape ... ok
+test race::tests::flex::rejects_malformed_actual_ranks_from_extension_wrappers ... ok
+test race::tests::flex::rejects_non_fp32_qkv_and_planes ... ok
+test race::tests::flex::validates_fp32_inputs_with_and_without_a_mask_and_enforces_the_budget ... ok
+test race::tests::rejects_sketch_and_buffer_overflow_without_allocating_tensors ... ok
+test scheduler::tests::abandoned_work_releases_capacity_only_after_ownership_ends ... ok
+test scheduler::tests::failed_mixed_append_restores_healthy_lanes_for_retry ... ok
+test scheduler::tests::interleaved_requests_isolate_completion_cancellation_and_reuse ... ok
+test scheduler::tests::rectangle_budget_splits_ready_lanes_and_preserves_singleton_admission ... ok
+test inference::tests::checkpoint_source_and_model_export_report_identical_prompt_logits ... ok
+test service::tests::disconnected_inflight_stream_holds_slot_until_worker_returns ... ok
+test service::tests::full_stream_parks_its_decode_without_blocking_other_requests ... ok
+test training::step::tests::group_tail_and_warmup_follow_committed_updates ... ok
+test service::tests::model_failure_sends_one_terminal_error_and_releases_the_slot ... ok
+test training::step::tests::seeded_order_replays_and_keeps_each_epoch_tail ... ok
+test training::step::tests::validation_identity_covers_provenance_and_batch_geometry ... ok
+test training::tests::next_token_nll_scores_eos_and_excludes_masked_sentinels_and_terminal_input ... ok
+test service::tests::reserved_ingress_capacity_returns_429_before_streaming ... ok
+test scheduler::tests::reload_keeps_old_weights_and_separates_even_identical_export_reloads ... ok
+test training::tests::update::rejects_untracked_and_inconsistent_batches_without_optimizer_mutation ... ok
+test training::tests::update::rejected_later_microbatch_leaves_existing_adamw_state_and_weights_intact ... ok
+test training::tests::update::adamw_updates_common_weights_and_learned_theta_with_frozen_planes ... ok
+test transfer::tests::projection_probe_detects_a_square_weight_transpose ... ok
+test transfer::tests::projection_probe_rejects_identical_nonfinite_outputs ... ok
+test training::tests::update::uneven_microbatch_gradients_and_two_adamw_updates_match_one_batch ... ok
+test transfer::tests::all_race_targets_keep_native_orientation_fresh_ids_and_seeded_state ... ok
+test transfer::tests::transfer_enforces_compatible_modes_and_topology_and_provenance ... ok
+test training::step::tests::learned_checkpoint_resume_matches_uninterrupted_update_and_state ... ok
+
+test result: ok. 137 passed; 0 failed; 14 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+     Running unittests src/main.rs (target/release/build/race-language-model/3754ce6e34469515/out/race_language_model-3754ce6e34469515)
+
+running 2 tests
+test tests::serve_rejects_the_generate_cuda_selector ... ok
+test tests::generate_cuda_accepts_the_default_and_conflicts_with_each_explicit_cpu_readout ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests examples/race-cache-bench.rs (target/release/build/race-language-model/1fbe314f8dc974fc/out/cache_comparator_bench-1fbe314f8dc974fc)
+
+running 3 tests
+test tests::matched_parser_accepts_explicit_devices_and_rejects_malformed_selectors ... ok
+test tests::matched_trial_accounting_counts_prefill_tokens_and_each_decode_separately ... ok
+test tests::latencies_sort_and_use_nearest_rank_in_microseconds ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests examples/race-quality-eval.rs (target/release/build/race-language-model/243ce8138fcc4afc/out/race_quality_eval-243ce8138fcc4afc)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests examples/race-train-bench.rs (target/release/build/race-language-model/ed3e246094b51750/out/race_train_bench-ed3e246094b51750)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+warning: unused workspace dependency `burn-tensor-testgen`
+   --> Cargo.toml:221:1
+    |
+221 | burn-tensor-testgen = { path = "crates/burn-tensor-testgen", version = "0.23.0-pre.2", default-features = false }
+    | ^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `burn-tensor-testgen`
+warning: unused workspace dependency `cfg-if`
+   --> Cargo.toml:146:1
+    |
+146 | cfg-if = "1.0.5"
+    | ^^^^^^
+    |
+help: consider removing the workspace dependency `cfg-if`
+warning: unused workspace dependency `dashmap`
+  --> Cargo.toml:44:1
+   |
+44 | dashmap = "6.2.1"
+   | ^^^^^^^
+   |
+help: consider removing the workspace dependency `dashmap`
+warning: unused workspace dependency `float-cmp`
+  --> Cargo.toml:53:1
+   |
+53 | float-cmp = "0.10.0"
+   | ^^^^^^^^^
+   |
+help: consider removing the workspace dependency `float-cmp`
+warning: unused workspace dependency `insta`
+  --> Cargo.toml:63:1
+   |
+63 | insta = "1.48.0"
+   | ^^^^^
+   |
+help: consider removing the workspace dependency `insta`
+warning: unused workspace dependency `js-sys`
+  --> Cargo.toml:66:1
+   |
+66 | js-sys = "0.3.106"
+   | ^^^^^^
+   |
+help: consider removing the workspace dependency `js-sys`
+warning: unused workspace dependency `libc`
+   --> Cargo.toml:172:1
+    |
+172 | libc = "0.2.189"
+    | ^^^^
+    |
+help: consider removing the workspace dependency `libc`
+warning: unused workspace dependency `lzma-rust2`
+  --> Cargo.toml:69:1
+   |
+69 | lzma-rust2 = "0.21.0"
+   | ^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `lzma-rust2`
+warning: unused workspace dependency `opentelemetry`
+  --> Cargo.toml:70:1
+   |
+70 | opentelemetry = "0.33.0"
+   | ^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `opentelemetry`
+warning: unused workspace dependency `opentelemetry-aws`
+  --> Cargo.toml:71:1
+   |
+71 | opentelemetry-aws = "0.21.0"
+   | ^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `opentelemetry-aws`
+warning: unused workspace dependency `opentelemetry-otlp`
+  --> Cargo.toml:72:1
+   |
+72 | opentelemetry-otlp = "0.33.0"
+   | ^^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `opentelemetry-otlp`
+warning: unused workspace dependency `opentelemetry_sdk`
+  --> Cargo.toml:73:1
+   |
+73 | opentelemetry_sdk = "0.33.0"
+   | ^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `opentelemetry_sdk`
+warning: unused workspace dependency `portable-atomic-util`
+   --> Cargo.toml:181:1
+    |
+181 | portable-atomic-util = { version = "0.2.8", features = ["alloc"] }
+    | ^^^^^^^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `portable-atomic-util`
+warning: unused workspace dependency `pretty_assertions`
+  --> Cargo.toml:80:1
+   |
+80 | pretty_assertions = "1.4.1"
+   | ^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `pretty_assertions`
+warning: unused workspace dependency `tracing-opentelemetry`
+   --> Cargo.toml:116:1
+    |
+116 | tracing-opentelemetry = "0.34.0"
+    | ^^^^^^^^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `tracing-opentelemetry`
+warning: workspace (manifest) generated 15 warnings
+warning: missing `[lints]` to inherit `[workspace.lints]`
+  --> crates/burn-store/safetensors-tests/Cargo.toml
+   = note: `cargo::missing_lints_inheritance` is set to `warn` by default
+help: to inherit `workspace.lints, add:
+   |
+12 ~ serde = { workspace = true }
+13 + [lints]
+14 + workspace = true
+   |
+help: to clarify your intent to not inherit, add:
+   |
+12 ~ serde = { workspace = true }
+13 + [lints]
+   |
+warning: `safetensors-tests` (manifest) generated 1 warning
+warning: missing `[lints]` to inherit `[workspace.lints]`
+  --> crates/burn-store/pytorch-tests/Cargo.toml
+   = note: `cargo::missing_lints_inheritance` is set to `warn` by default
+help: to inherit `workspace.lints, add:
+   |
+10 ~ serde = { workspace = true }
+11 + [lints]
+12 + workspace = true
+   |
+help: to clarify your intent to not inherit, add:
+   |
+10 ~ serde = { workspace = true }
+11 + [lints]
+   |
+warning: `pytorch-tests` (manifest) generated 1 warning
+warning: unused import: `backward_data::*`
+  --> crates/burn-cubecl/src/kernel/conv/mod.rs:16:16
+   |
+16 | pub(crate) use backward_data::*;
+   |                ^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `conv_transpose3d::*`
+  --> crates/burn-cubecl/src/kernel/conv/mod.rs:18:16
+   |
+18 | pub(crate) use conv_transpose3d::*;
+   |                ^^^^^^^^^^^^^^^^^^^
+
+warning: method `run_member` is never used
+   --> crates/burn-cubecl/src/ops/collective.rs:304:8
+    |
+237 | impl Exchange {
+    | ------------- method in this implementation
+...
+304 |     fn run_member(self, member: &GroupMember, elem: ElemType, buffers: MemberBuffers) {
+    |        ^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `dgrad_gemm_simple_async` is never used
+  --> crates/burn-cubecl/src/kernel/conv/backward_data/implicit_gemm/launch.rs:38:8
+   |
+38 | pub fn dgrad_gemm_simple_async<const N: usize>(
+   |        ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `dgrad_gemm_simple_tma` is never used
+  --> crates/burn-cubecl/src/kernel/conv/backward_data/implicit_gemm/launch.rs:61:8
+   |
+61 | pub fn dgrad_gemm_simple_tma<const N: usize>(
+   |        ^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `wgrad_gemm_simple_async` is never used
+  --> crates/burn-cubecl/src/kernel/conv/backward_weight/implicit_gemm/launch.rs:38:15
+   |
+38 | pub(crate) fn wgrad_gemm_simple_async<const N: usize>(
+   |               ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `wgrad_gemm_simple_tma` is never used
+  --> crates/burn-cubecl/src/kernel/conv/backward_weight/implicit_gemm/launch.rs:61:15
+   |
+61 | pub(crate) fn wgrad_gemm_simple_tma<const N: usize>(
+   |               ^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `skip_large_filter` is never used
+  --> crates/burn-cubecl/src/kernel/conv/forward/depthwise.rs:15:4
+   |
+15 | fn skip_large_filter(filter_shape: &[usize]) -> bool {
+   |    ^^^^^^^^^^^^^^^^^
+
+warning: function `conv_depthwise` is never used
+  --> crates/burn-cubecl/src/kernel/conv/forward/depthwise.rs:35:8
+   |
+35 | pub fn conv_depthwise<const N: usize>(
+   |        ^^^^^^^^^^^^^^
+
+warning: function `conv_gemm_simple_async` is never used
+  --> crates/burn-cubecl/src/kernel/conv/forward/implicit_gemm/launch.rs:43:8
+   |
+43 | pub fn conv_gemm_simple_async<const N: usize>(
+   |        ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `conv_gemm_simple_tma` is never used
+  --> crates/burn-cubecl/src/kernel/conv/forward/implicit_gemm/launch.rs:73:8
+   |
+73 | pub fn conv_gemm_simple_tma<const N: usize>(
+   |        ^^^^^^^^^^^^^^^^^^^^
+
+warning: function `conv_im2col_1x1` is never used
+  --> crates/burn-cubecl/src/kernel/conv/im2col.rs:70:8
+   |
+70 | pub fn conv_im2col_1x1<const N: usize>(
+   |        ^^^^^^^^^^^^^^^
+
+warning: function `conv_im2col` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:124:8
+    |
+124 | pub fn conv_im2col<const N: usize>(
+    |        ^^^^^^^^^^^
+
+warning: function `forward_columns` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:177:4
+    |
+177 | fn forward_columns(input: &CubeTensor, rows: usize, cols: usize) -> Option<CubeTensor> {
+    |    ^^^^^^^^^^^^^^^
+
+warning: function `reshape_input` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:194:4
+    |
+194 | fn reshape_input(input: CubeTensor) -> CubeTensor {
+    |    ^^^^^^^^^^^^^
+
+warning: function `is_spatial_contiguous` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:220:4
+    |
+220 | fn is_spatial_contiguous(shape: &[usize], strides: &[usize]) -> bool {
+    |    ^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `from_handle` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:237:4
+    |
+237 | fn from_handle(
+    |    ^^^^^^^^^^^
+
+warning: function `check_pointwise` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:263:4
+    |
+263 | fn check_pointwise<const N: usize>(
+    |    ^^^^^^^^^^^^^^^
+
+warning: function `check_pointwise_strided` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:279:4
+    |
+279 | fn check_pointwise_strided<const N: usize>(
+    |    ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `strided_spatial_view` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:303:4
+    |
+303 | fn strided_spatial_view(input: CubeTensor, out_shape: &[usize], stride: &[usize]) -> CubeTensor {
+    |    ^^^^^^^^^^^^^^^^^^^^
+
+warning: function `reshape_weight` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:323:4
+    |
+323 | fn reshape_weight(weight: CubeTensor) -> CubeTensor {
+    |    ^^^^^^^^^^^^^^
+
+warning: function `dgrad_im2col` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:345:8
+    |
+345 | pub fn dgrad_im2col<const N: usize>(
+    |        ^^^^^^^^^^^^
+
+warning: function `dgrad_im2col_1x1` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:385:8
+    |
+385 | pub fn dgrad_im2col_1x1<const N: usize>(
+    |        ^^^^^^^^^^^^^^^^
+
+warning: function `wgrad_im2col_1x1` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:418:8
+    |
+418 | pub fn wgrad_im2col_1x1<const N: usize>(
+    |        ^^^^^^^^^^^^^^^^
+
+warning: constant `MIN_SPLIT_ROWS` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:448:7
+    |
+448 | const MIN_SPLIT_ROWS: usize = 2048;
+    |       ^^^^^^^^^^^^^^
+
+warning: constant `MAX_SPLIT` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:452:7
+    |
+452 | const MAX_SPLIT: usize = 64;
+    |       ^^^^^^^^^
+
+warning: function `split_count` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:474:4
+    |
+474 | fn split_count(k: usize) -> Option<usize> {
+    |    ^^^^^^^^^^^
+
+warning: function `wgrad_im2col_1x1_split` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:502:8
+    |
+502 | pub fn wgrad_im2col_1x1_split<const N: usize>(
+    |        ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: struct `TapBlock` is never constructed
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:577:8
+    |
+577 | struct TapBlock {
+    |        ^^^^^^^^
+
+warning: function `flatten_columns` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:585:4
+    |
+585 | fn flatten_columns(mut columns: CubeTensor) -> CubeTensor {
+    |    ^^^^^^^^^^^^^^^
+
+warning: function `im2col_matrix` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:604:4
+    |
+604 | fn im2col_matrix<const N: usize>(
+    |    ^^^^^^^^^^^^^
+
+warning: function `plan_taps` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:656:4
+    |
+656 | fn plan_taps<const N: usize>(
+    |    ^^^^^^^^^
+
+warning: function `im2col` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:758:4
+    |
+758 | fn im2col<const N: usize>(
+    |    ^^^^^^
+
+warning: function `col2im` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:800:4
+    |
+800 | fn col2im<const N: usize>(
+    |    ^^^^^^
+
+warning: function `wgrad_im2col` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:947:8
+    |
+947 | pub fn wgrad_im2col<const N: usize>(
+    |        ^^^^^^^^^^^^
+
+warning: function `split_dim` is never used
+  --> crates/burn-cubecl/src/kernel/utils.rs:31:8
+   |
+31 | pub fn split_dim(mut tensor: CubeTensor, dim: usize, shape: &[usize]) -> CubeTensor {
+   |        ^^^^^^^^^
+
+warning: `burn-cubecl` (lib) generated 36 warnings (run `cargo fix --lib -p burn-cubecl` to apply 2 suggestions)
+    Finished `release` profile [optimized] target(s) in 0.24s
+     Running unittests src/lib.rs (target/release/build/race-language-model/eff033d8c647f78d/out/race_language_model-eff033d8c647f78d)
+
+running 1 test
+test race::cubecl_cuda::tests::cuda_route_rejects_plain_flex_inputs_without_a_fallback ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 150 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 150 filtered out; finished in 0.00s
+warning: unused workspace dependency `burn-tensor-testgen`
+   --> Cargo.toml:221:1
+    |
+221 | burn-tensor-testgen = { path = "crates/burn-tensor-testgen", version = "0.23.0-pre.2", default-features = false }
+    | ^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `burn-tensor-testgen`
+warning: unused workspace dependency `cfg-if`
+   --> Cargo.toml:146:1
+    |
+146 | cfg-if = "1.0.5"
+    | ^^^^^^
+    |
+help: consider removing the workspace dependency `cfg-if`
+warning: unused workspace dependency `dashmap`
+  --> Cargo.toml:44:1
+   |
+44 | dashmap = "6.2.1"
+   | ^^^^^^^
+   |
+help: consider removing the workspace dependency `dashmap`
+warning: unused workspace dependency `float-cmp`
+  --> Cargo.toml:53:1
+   |
+53 | float-cmp = "0.10.0"
+   | ^^^^^^^^^
+   |
+help: consider removing the workspace dependency `float-cmp`
+warning: unused workspace dependency `insta`
+  --> Cargo.toml:63:1
+   |
+63 | insta = "1.48.0"
+   | ^^^^^
+   |
+help: consider removing the workspace dependency `insta`
+warning: unused workspace dependency `js-sys`
+  --> Cargo.toml:66:1
+   |
+66 | js-sys = "0.3.106"
+   | ^^^^^^
+   |
+help: consider removing the workspace dependency `js-sys`
+warning: unused workspace dependency `libc`
+   --> Cargo.toml:172:1
+    |
+172 | libc = "0.2.189"
+    | ^^^^
+    |
+help: consider removing the workspace dependency `libc`
+warning: unused workspace dependency `lzma-rust2`
+  --> Cargo.toml:69:1
+   |
+69 | lzma-rust2 = "0.21.0"
+   | ^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `lzma-rust2`
+warning: unused workspace dependency `opentelemetry`
+  --> Cargo.toml:70:1
+   |
+70 | opentelemetry = "0.33.0"
+   | ^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `opentelemetry`
+warning: unused workspace dependency `opentelemetry-aws`
+  --> Cargo.toml:71:1
+   |
+71 | opentelemetry-aws = "0.21.0"
+   | ^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `opentelemetry-aws`
+warning: unused workspace dependency `opentelemetry-otlp`
+  --> Cargo.toml:72:1
+   |
+72 | opentelemetry-otlp = "0.33.0"
+   | ^^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `opentelemetry-otlp`
+warning: unused workspace dependency `opentelemetry_sdk`
+  --> Cargo.toml:73:1
+   |
+73 | opentelemetry_sdk = "0.33.0"
+   | ^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `opentelemetry_sdk`
+warning: unused workspace dependency `portable-atomic-util`
+   --> Cargo.toml:181:1
+    |
+181 | portable-atomic-util = { version = "0.2.8", features = ["alloc"] }
+    | ^^^^^^^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `portable-atomic-util`
+warning: unused workspace dependency `pretty_assertions`
+  --> Cargo.toml:80:1
+   |
+80 | pretty_assertions = "1.4.1"
+   | ^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `pretty_assertions`
+warning: unused workspace dependency `tracing-opentelemetry`
+   --> Cargo.toml:116:1
+    |
+116 | tracing-opentelemetry = "0.34.0"
+    | ^^^^^^^^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `tracing-opentelemetry`
+warning: workspace (manifest) generated 15 warnings
+warning: missing `[lints]` to inherit `[workspace.lints]`
+  --> crates/burn-store/safetensors-tests/Cargo.toml
+   = note: `cargo::missing_lints_inheritance` is set to `warn` by default
+help: to inherit `workspace.lints, add:
+   |
+12 ~ serde = { workspace = true }
+13 + [lints]
+14 + workspace = true
+   |
+help: to clarify your intent to not inherit, add:
+   |
+12 ~ serde = { workspace = true }
+13 + [lints]
+   |
+warning: `safetensors-tests` (manifest) generated 1 warning
+warning: missing `[lints]` to inherit `[workspace.lints]`
+  --> crates/burn-store/pytorch-tests/Cargo.toml
+   = note: `cargo::missing_lints_inheritance` is set to `warn` by default
+help: to inherit `workspace.lints, add:
+   |
+10 ~ serde = { workspace = true }
+11 + [lints]
+12 + workspace = true
+   |
+help: to clarify your intent to not inherit, add:
+   |
+10 ~ serde = { workspace = true }
+11 + [lints]
+   |
+warning: `pytorch-tests` (manifest) generated 1 warning
+warning: unused import: `backward_data::*`
+  --> crates/burn-cubecl/src/kernel/conv/mod.rs:16:16
+   |
+16 | pub(crate) use backward_data::*;
+   |                ^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `conv_transpose3d::*`
+  --> crates/burn-cubecl/src/kernel/conv/mod.rs:18:16
+   |
+18 | pub(crate) use conv_transpose3d::*;
+   |                ^^^^^^^^^^^^^^^^^^^
+
+warning: method `run_member` is never used
+   --> crates/burn-cubecl/src/ops/collective.rs:304:8
+    |
+237 | impl Exchange {
+    | ------------- method in this implementation
+...
+304 |     fn run_member(self, member: &GroupMember, elem: ElemType, buffers: MemberBuffers) {
+    |        ^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `dgrad_gemm_simple_async` is never used
+  --> crates/burn-cubecl/src/kernel/conv/backward_data/implicit_gemm/launch.rs:38:8
+   |
+38 | pub fn dgrad_gemm_simple_async<const N: usize>(
+   |        ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `dgrad_gemm_simple_tma` is never used
+  --> crates/burn-cubecl/src/kernel/conv/backward_data/implicit_gemm/launch.rs:61:8
+   |
+61 | pub fn dgrad_gemm_simple_tma<const N: usize>(
+   |        ^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `wgrad_gemm_simple_async` is never used
+  --> crates/burn-cubecl/src/kernel/conv/backward_weight/implicit_gemm/launch.rs:38:15
+   |
+38 | pub(crate) fn wgrad_gemm_simple_async<const N: usize>(
+   |               ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `wgrad_gemm_simple_tma` is never used
+  --> crates/burn-cubecl/src/kernel/conv/backward_weight/implicit_gemm/launch.rs:61:15
+   |
+61 | pub(crate) fn wgrad_gemm_simple_tma<const N: usize>(
+   |               ^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `skip_large_filter` is never used
+  --> crates/burn-cubecl/src/kernel/conv/forward/depthwise.rs:15:4
+   |
+15 | fn skip_large_filter(filter_shape: &[usize]) -> bool {
+   |    ^^^^^^^^^^^^^^^^^
+
+warning: function `conv_depthwise` is never used
+  --> crates/burn-cubecl/src/kernel/conv/forward/depthwise.rs:35:8
+   |
+35 | pub fn conv_depthwise<const N: usize>(
+   |        ^^^^^^^^^^^^^^
+
+warning: function `conv_gemm_simple_async` is never used
+  --> crates/burn-cubecl/src/kernel/conv/forward/implicit_gemm/launch.rs:43:8
+   |
+43 | pub fn conv_gemm_simple_async<const N: usize>(
+   |        ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `conv_gemm_simple_tma` is never used
+  --> crates/burn-cubecl/src/kernel/conv/forward/implicit_gemm/launch.rs:73:8
+   |
+73 | pub fn conv_gemm_simple_tma<const N: usize>(
+   |        ^^^^^^^^^^^^^^^^^^^^
+
+warning: function `conv_im2col_1x1` is never used
+  --> crates/burn-cubecl/src/kernel/conv/im2col.rs:70:8
+   |
+70 | pub fn conv_im2col_1x1<const N: usize>(
+   |        ^^^^^^^^^^^^^^^
+
+warning: function `conv_im2col` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:124:8
+    |
+124 | pub fn conv_im2col<const N: usize>(
+    |        ^^^^^^^^^^^
+
+warning: function `forward_columns` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:177:4
+    |
+177 | fn forward_columns(input: &CubeTensor, rows: usize, cols: usize) -> Option<CubeTensor> {
+    |    ^^^^^^^^^^^^^^^
+
+warning: function `reshape_input` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:194:4
+    |
+194 | fn reshape_input(input: CubeTensor) -> CubeTensor {
+    |    ^^^^^^^^^^^^^
+
+warning: function `is_spatial_contiguous` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:220:4
+    |
+220 | fn is_spatial_contiguous(shape: &[usize], strides: &[usize]) -> bool {
+    |    ^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `from_handle` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:237:4
+    |
+237 | fn from_handle(
+    |    ^^^^^^^^^^^
+
+warning: function `check_pointwise` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:263:4
+    |
+263 | fn check_pointwise<const N: usize>(
+    |    ^^^^^^^^^^^^^^^
+
+warning: function `check_pointwise_strided` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:279:4
+    |
+279 | fn check_pointwise_strided<const N: usize>(
+    |    ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `strided_spatial_view` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:303:4
+    |
+303 | fn strided_spatial_view(input: CubeTensor, out_shape: &[usize], stride: &[usize]) -> CubeTensor {
+    |    ^^^^^^^^^^^^^^^^^^^^
+
+warning: function `reshape_weight` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:323:4
+    |
+323 | fn reshape_weight(weight: CubeTensor) -> CubeTensor {
+    |    ^^^^^^^^^^^^^^
+
+warning: function `dgrad_im2col` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:345:8
+    |
+345 | pub fn dgrad_im2col<const N: usize>(
+    |        ^^^^^^^^^^^^
+
+warning: function `dgrad_im2col_1x1` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:385:8
+    |
+385 | pub fn dgrad_im2col_1x1<const N: usize>(
+    |        ^^^^^^^^^^^^^^^^
+
+warning: function `wgrad_im2col_1x1` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:418:8
+    |
+418 | pub fn wgrad_im2col_1x1<const N: usize>(
+    |        ^^^^^^^^^^^^^^^^
+
+warning: constant `MIN_SPLIT_ROWS` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:448:7
+    |
+448 | const MIN_SPLIT_ROWS: usize = 2048;
+    |       ^^^^^^^^^^^^^^
+
+warning: constant `MAX_SPLIT` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:452:7
+    |
+452 | const MAX_SPLIT: usize = 64;
+    |       ^^^^^^^^^
+
+warning: function `split_count` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:474:4
+    |
+474 | fn split_count(k: usize) -> Option<usize> {
+    |    ^^^^^^^^^^^
+
+warning: function `wgrad_im2col_1x1_split` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:502:8
+    |
+502 | pub fn wgrad_im2col_1x1_split<const N: usize>(
+    |        ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: struct `TapBlock` is never constructed
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:577:8
+    |
+577 | struct TapBlock {
+    |        ^^^^^^^^
+
+warning: function `flatten_columns` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:585:4
+    |
+585 | fn flatten_columns(mut columns: CubeTensor) -> CubeTensor {
+    |    ^^^^^^^^^^^^^^^
+
+warning: function `im2col_matrix` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:604:4
+    |
+604 | fn im2col_matrix<const N: usize>(
+    |    ^^^^^^^^^^^^^
+
+warning: function `plan_taps` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:656:4
+    |
+656 | fn plan_taps<const N: usize>(
+    |    ^^^^^^^^^
+
+warning: function `im2col` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:758:4
+    |
+758 | fn im2col<const N: usize>(
+    |    ^^^^^^
+
+warning: function `col2im` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:800:4
+    |
+800 | fn col2im<const N: usize>(
+    |    ^^^^^^
+
+warning: function `wgrad_im2col` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:947:8
+    |
+947 | pub fn wgrad_im2col<const N: usize>(
+    |        ^^^^^^^^^^^^
+
+warning: function `split_dim` is never used
+  --> crates/burn-cubecl/src/kernel/utils.rs:31:8
+   |
+31 | pub fn split_dim(mut tensor: CubeTensor, dim: usize, shape: &[usize]) -> CubeTensor {
+   |        ^^^^^^^^^
+
+warning: `burn-cubecl` (lib) generated 36 warnings (run `cargo fix --lib -p burn-cubecl` to apply 2 suggestions)
+    Finished `release` profile [optimized] target(s) in 0.24s
+     Running unittests src/lib.rs (target/release/build/race-language-model/eff033d8c647f78d/out/race_language_model-eff033d8c647f78d)
+
+running 1 test
+test cache::cuda_tests::cuda_loader_rejects_exact_and_corrupt_exports_before_device_selection ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 150 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 150 filtered out; finished in 0.00s
+warning: unused workspace dependency `burn-tensor-testgen`
+   --> Cargo.toml:221:1
+    |
+221 | burn-tensor-testgen = { path = "crates/burn-tensor-testgen", version = "0.23.0-pre.2", default-features = false }
+    | ^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `burn-tensor-testgen`
+warning: unused workspace dependency `cfg-if`
+   --> Cargo.toml:146:1
+    |
+146 | cfg-if = "1.0.5"
+    | ^^^^^^
+    |
+help: consider removing the workspace dependency `cfg-if`
+warning: unused workspace dependency `dashmap`
+  --> Cargo.toml:44:1
+   |
+44 | dashmap = "6.2.1"
+   | ^^^^^^^
+   |
+help: consider removing the workspace dependency `dashmap`
+warning: unused workspace dependency `float-cmp`
+  --> Cargo.toml:53:1
+   |
+53 | float-cmp = "0.10.0"
+   | ^^^^^^^^^
+   |
+help: consider removing the workspace dependency `float-cmp`
+warning: unused workspace dependency `insta`
+  --> Cargo.toml:63:1
+   |
+63 | insta = "1.48.0"
+   | ^^^^^
+   |
+help: consider removing the workspace dependency `insta`
+warning: unused workspace dependency `js-sys`
+  --> Cargo.toml:66:1
+   |
+66 | js-sys = "0.3.106"
+   | ^^^^^^
+   |
+help: consider removing the workspace dependency `js-sys`
+warning: unused workspace dependency `libc`
+   --> Cargo.toml:172:1
+    |
+172 | libc = "0.2.189"
+    | ^^^^
+    |
+help: consider removing the workspace dependency `libc`
+warning: unused workspace dependency `lzma-rust2`
+  --> Cargo.toml:69:1
+   |
+69 | lzma-rust2 = "0.21.0"
+   | ^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `lzma-rust2`
+warning: unused workspace dependency `opentelemetry`
+  --> Cargo.toml:70:1
+   |
+70 | opentelemetry = "0.33.0"
+   | ^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `opentelemetry`
+warning: unused workspace dependency `opentelemetry-aws`
+  --> Cargo.toml:71:1
+   |
+71 | opentelemetry-aws = "0.21.0"
+   | ^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `opentelemetry-aws`
+warning: unused workspace dependency `opentelemetry-otlp`
+  --> Cargo.toml:72:1
+   |
+72 | opentelemetry-otlp = "0.33.0"
+   | ^^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `opentelemetry-otlp`
+warning: unused workspace dependency `opentelemetry_sdk`
+  --> Cargo.toml:73:1
+   |
+73 | opentelemetry_sdk = "0.33.0"
+   | ^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `opentelemetry_sdk`
+warning: unused workspace dependency `portable-atomic-util`
+   --> Cargo.toml:181:1
+    |
+181 | portable-atomic-util = { version = "0.2.8", features = ["alloc"] }
+    | ^^^^^^^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `portable-atomic-util`
+warning: unused workspace dependency `pretty_assertions`
+  --> Cargo.toml:80:1
+   |
+80 | pretty_assertions = "1.4.1"
+   | ^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `pretty_assertions`
+warning: unused workspace dependency `tracing-opentelemetry`
+   --> Cargo.toml:116:1
+    |
+116 | tracing-opentelemetry = "0.34.0"
+    | ^^^^^^^^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `tracing-opentelemetry`
+warning: workspace (manifest) generated 15 warnings
+warning: missing `[lints]` to inherit `[workspace.lints]`
+  --> crates/burn-store/safetensors-tests/Cargo.toml
+   = note: `cargo::missing_lints_inheritance` is set to `warn` by default
+help: to inherit `workspace.lints, add:
+   |
+12 ~ serde = { workspace = true }
+13 + [lints]
+14 + workspace = true
+   |
+help: to clarify your intent to not inherit, add:
+   |
+12 ~ serde = { workspace = true }
+13 + [lints]
+   |
+warning: `safetensors-tests` (manifest) generated 1 warning
+warning: missing `[lints]` to inherit `[workspace.lints]`
+  --> crates/burn-store/pytorch-tests/Cargo.toml
+   = note: `cargo::missing_lints_inheritance` is set to `warn` by default
+help: to inherit `workspace.lints, add:
+   |
+10 ~ serde = { workspace = true }
+11 + [lints]
+12 + workspace = true
+   |
+help: to clarify your intent to not inherit, add:
+   |
+10 ~ serde = { workspace = true }
+11 + [lints]
+   |
+warning: `pytorch-tests` (manifest) generated 1 warning
+warning: unused import: `backward_data::*`
+  --> crates/burn-cubecl/src/kernel/conv/mod.rs:16:16
+   |
+16 | pub(crate) use backward_data::*;
+   |                ^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `conv_transpose3d::*`
+  --> crates/burn-cubecl/src/kernel/conv/mod.rs:18:16
+   |
+18 | pub(crate) use conv_transpose3d::*;
+   |                ^^^^^^^^^^^^^^^^^^^
+
+warning: method `run_member` is never used
+   --> crates/burn-cubecl/src/ops/collective.rs:304:8
+    |
+237 | impl Exchange {
+    | ------------- method in this implementation
+...
+304 |     fn run_member(self, member: &GroupMember, elem: ElemType, buffers: MemberBuffers) {
+    |        ^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `dgrad_gemm_simple_async` is never used
+  --> crates/burn-cubecl/src/kernel/conv/backward_data/implicit_gemm/launch.rs:38:8
+   |
+38 | pub fn dgrad_gemm_simple_async<const N: usize>(
+   |        ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `dgrad_gemm_simple_tma` is never used
+  --> crates/burn-cubecl/src/kernel/conv/backward_data/implicit_gemm/launch.rs:61:8
+   |
+61 | pub fn dgrad_gemm_simple_tma<const N: usize>(
+   |        ^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `wgrad_gemm_simple_async` is never used
+  --> crates/burn-cubecl/src/kernel/conv/backward_weight/implicit_gemm/launch.rs:38:15
+   |
+38 | pub(crate) fn wgrad_gemm_simple_async<const N: usize>(
+   |               ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `wgrad_gemm_simple_tma` is never used
+  --> crates/burn-cubecl/src/kernel/conv/backward_weight/implicit_gemm/launch.rs:61:15
+   |
+61 | pub(crate) fn wgrad_gemm_simple_tma<const N: usize>(
+   |               ^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `skip_large_filter` is never used
+  --> crates/burn-cubecl/src/kernel/conv/forward/depthwise.rs:15:4
+   |
+15 | fn skip_large_filter(filter_shape: &[usize]) -> bool {
+   |    ^^^^^^^^^^^^^^^^^
+
+warning: function `conv_depthwise` is never used
+  --> crates/burn-cubecl/src/kernel/conv/forward/depthwise.rs:35:8
+   |
+35 | pub fn conv_depthwise<const N: usize>(
+   |        ^^^^^^^^^^^^^^
+
+warning: function `conv_gemm_simple_async` is never used
+  --> crates/burn-cubecl/src/kernel/conv/forward/implicit_gemm/launch.rs:43:8
+   |
+43 | pub fn conv_gemm_simple_async<const N: usize>(
+   |        ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `conv_gemm_simple_tma` is never used
+  --> crates/burn-cubecl/src/kernel/conv/forward/implicit_gemm/launch.rs:73:8
+   |
+73 | pub fn conv_gemm_simple_tma<const N: usize>(
+   |        ^^^^^^^^^^^^^^^^^^^^
+
+warning: function `conv_im2col_1x1` is never used
+  --> crates/burn-cubecl/src/kernel/conv/im2col.rs:70:8
+   |
+70 | pub fn conv_im2col_1x1<const N: usize>(
+   |        ^^^^^^^^^^^^^^^
+
+warning: function `conv_im2col` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:124:8
+    |
+124 | pub fn conv_im2col<const N: usize>(
+    |        ^^^^^^^^^^^
+
+warning: function `forward_columns` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:177:4
+    |
+177 | fn forward_columns(input: &CubeTensor, rows: usize, cols: usize) -> Option<CubeTensor> {
+    |    ^^^^^^^^^^^^^^^
+
+warning: function `reshape_input` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:194:4
+    |
+194 | fn reshape_input(input: CubeTensor) -> CubeTensor {
+    |    ^^^^^^^^^^^^^
+
+warning: function `is_spatial_contiguous` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:220:4
+    |
+220 | fn is_spatial_contiguous(shape: &[usize], strides: &[usize]) -> bool {
+    |    ^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `from_handle` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:237:4
+    |
+237 | fn from_handle(
+    |    ^^^^^^^^^^^
+
+warning: function `check_pointwise` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:263:4
+    |
+263 | fn check_pointwise<const N: usize>(
+    |    ^^^^^^^^^^^^^^^
+
+warning: function `check_pointwise_strided` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:279:4
+    |
+279 | fn check_pointwise_strided<const N: usize>(
+    |    ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `strided_spatial_view` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:303:4
+    |
+303 | fn strided_spatial_view(input: CubeTensor, out_shape: &[usize], stride: &[usize]) -> CubeTensor {
+    |    ^^^^^^^^^^^^^^^^^^^^
+
+warning: function `reshape_weight` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:323:4
+    |
+323 | fn reshape_weight(weight: CubeTensor) -> CubeTensor {
+    |    ^^^^^^^^^^^^^^
+
+warning: function `dgrad_im2col` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:345:8
+    |
+345 | pub fn dgrad_im2col<const N: usize>(
+    |        ^^^^^^^^^^^^
+
+warning: function `dgrad_im2col_1x1` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:385:8
+    |
+385 | pub fn dgrad_im2col_1x1<const N: usize>(
+    |        ^^^^^^^^^^^^^^^^
+
+warning: function `wgrad_im2col_1x1` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:418:8
+    |
+418 | pub fn wgrad_im2col_1x1<const N: usize>(
+    |        ^^^^^^^^^^^^^^^^
+
+warning: constant `MIN_SPLIT_ROWS` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:448:7
+    |
+448 | const MIN_SPLIT_ROWS: usize = 2048;
+    |       ^^^^^^^^^^^^^^
+
+warning: constant `MAX_SPLIT` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:452:7
+    |
+452 | const MAX_SPLIT: usize = 64;
+    |       ^^^^^^^^^
+
+warning: function `split_count` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:474:4
+    |
+474 | fn split_count(k: usize) -> Option<usize> {
+    |    ^^^^^^^^^^^
+
+warning: function `wgrad_im2col_1x1_split` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:502:8
+    |
+502 | pub fn wgrad_im2col_1x1_split<const N: usize>(
+    |        ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: struct `TapBlock` is never constructed
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:577:8
+    |
+577 | struct TapBlock {
+    |        ^^^^^^^^
+
+warning: function `flatten_columns` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:585:4
+    |
+585 | fn flatten_columns(mut columns: CubeTensor) -> CubeTensor {
+    |    ^^^^^^^^^^^^^^^
+
+warning: function `im2col_matrix` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:604:4
+    |
+604 | fn im2col_matrix<const N: usize>(
+    |    ^^^^^^^^^^^^^
+
+warning: function `plan_taps` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:656:4
+    |
+656 | fn plan_taps<const N: usize>(
+    |    ^^^^^^^^^
+
+warning: function `im2col` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:758:4
+    |
+758 | fn im2col<const N: usize>(
+    |    ^^^^^^
+
+warning: function `col2im` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:800:4
+    |
+800 | fn col2im<const N: usize>(
+    |    ^^^^^^
+
+warning: function `wgrad_im2col` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:947:8
+    |
+947 | pub fn wgrad_im2col<const N: usize>(
+    |        ^^^^^^^^^^^^
+
+warning: function `split_dim` is never used
+  --> crates/burn-cubecl/src/kernel/utils.rs:31:8
+   |
+31 | pub fn split_dim(mut tensor: CubeTensor, dim: usize, shape: &[usize]) -> CubeTensor {
+   |        ^^^^^^^^^
+
+warning: `burn-cubecl` (lib) generated 36 warnings (run `cargo fix --lib -p burn-cubecl` to apply 2 suggestions)
+    Finished `release` profile [optimized] target(s) in 0.22s
+     Running unittests src/lib.rs (target/release/build/race-language-model/eff033d8c647f78d/out/race_language_model-eff033d8c647f78d)
+
+running 1 test
+test cache::cuda_tests::cuda_loader_rejects_an_unavailable_index_for_a_valid_export ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 150 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 150 filtered out; finished in 0.00s
+warning: unused workspace dependency `burn-tensor-testgen`
+   --> Cargo.toml:221:1
+    |
+221 | burn-tensor-testgen = { path = "crates/burn-tensor-testgen", version = "0.23.0-pre.2", default-features = false }
+    | ^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `burn-tensor-testgen`
+warning: unused workspace dependency `cfg-if`
+   --> Cargo.toml:146:1
+    |
+146 | cfg-if = "1.0.5"
+    | ^^^^^^
+    |
+help: consider removing the workspace dependency `cfg-if`
+warning: unused workspace dependency `dashmap`
+  --> Cargo.toml:44:1
+   |
+44 | dashmap = "6.2.1"
+   | ^^^^^^^
+   |
+help: consider removing the workspace dependency `dashmap`
+warning: unused workspace dependency `float-cmp`
+  --> Cargo.toml:53:1
+   |
+53 | float-cmp = "0.10.0"
+   | ^^^^^^^^^
+   |
+help: consider removing the workspace dependency `float-cmp`
+warning: unused workspace dependency `insta`
+  --> Cargo.toml:63:1
+   |
+63 | insta = "1.48.0"
+   | ^^^^^
+   |
+help: consider removing the workspace dependency `insta`
+warning: unused workspace dependency `js-sys`
+  --> Cargo.toml:66:1
+   |
+66 | js-sys = "0.3.106"
+   | ^^^^^^
+   |
+help: consider removing the workspace dependency `js-sys`
+warning: unused workspace dependency `libc`
+   --> Cargo.toml:172:1
+    |
+172 | libc = "0.2.189"
+    | ^^^^
+    |
+help: consider removing the workspace dependency `libc`
+warning: unused workspace dependency `lzma-rust2`
+  --> Cargo.toml:69:1
+   |
+69 | lzma-rust2 = "0.21.0"
+   | ^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `lzma-rust2`
+warning: unused workspace dependency `opentelemetry`
+  --> Cargo.toml:70:1
+   |
+70 | opentelemetry = "0.33.0"
+   | ^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `opentelemetry`
+warning: unused workspace dependency `opentelemetry-aws`
+  --> Cargo.toml:71:1
+   |
+71 | opentelemetry-aws = "0.21.0"
+   | ^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `opentelemetry-aws`
+warning: unused workspace dependency `opentelemetry-otlp`
+  --> Cargo.toml:72:1
+   |
+72 | opentelemetry-otlp = "0.33.0"
+   | ^^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `opentelemetry-otlp`
+warning: unused workspace dependency `opentelemetry_sdk`
+  --> Cargo.toml:73:1
+   |
+73 | opentelemetry_sdk = "0.33.0"
+   | ^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `opentelemetry_sdk`
+warning: unused workspace dependency `portable-atomic-util`
+   --> Cargo.toml:181:1
+    |
+181 | portable-atomic-util = { version = "0.2.8", features = ["alloc"] }
+    | ^^^^^^^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `portable-atomic-util`
+warning: unused workspace dependency `pretty_assertions`
+  --> Cargo.toml:80:1
+   |
+80 | pretty_assertions = "1.4.1"
+   | ^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `pretty_assertions`
+warning: unused workspace dependency `tracing-opentelemetry`
+   --> Cargo.toml:116:1
+    |
+116 | tracing-opentelemetry = "0.34.0"
+    | ^^^^^^^^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `tracing-opentelemetry`
+warning: workspace (manifest) generated 15 warnings
+warning: missing `[lints]` to inherit `[workspace.lints]`
+  --> crates/burn-store/safetensors-tests/Cargo.toml
+   = note: `cargo::missing_lints_inheritance` is set to `warn` by default
+help: to inherit `workspace.lints, add:
+   |
+12 ~ serde = { workspace = true }
+13 + [lints]
+14 + workspace = true
+   |
+help: to clarify your intent to not inherit, add:
+   |
+12 ~ serde = { workspace = true }
+13 + [lints]
+   |
+warning: `safetensors-tests` (manifest) generated 1 warning
+warning: missing `[lints]` to inherit `[workspace.lints]`
+  --> crates/burn-store/pytorch-tests/Cargo.toml
+   = note: `cargo::missing_lints_inheritance` is set to `warn` by default
+help: to inherit `workspace.lints, add:
+   |
+10 ~ serde = { workspace = true }
+11 + [lints]
+12 + workspace = true
+   |
+help: to clarify your intent to not inherit, add:
+   |
+10 ~ serde = { workspace = true }
+11 + [lints]
+   |
+warning: `pytorch-tests` (manifest) generated 1 warning
+warning: unused import: `backward_data::*`
+  --> crates/burn-cubecl/src/kernel/conv/mod.rs:16:16
+   |
+16 | pub(crate) use backward_data::*;
+   |                ^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `conv_transpose3d::*`
+  --> crates/burn-cubecl/src/kernel/conv/mod.rs:18:16
+   |
+18 | pub(crate) use conv_transpose3d::*;
+   |                ^^^^^^^^^^^^^^^^^^^
+
+warning: method `run_member` is never used
+   --> crates/burn-cubecl/src/ops/collective.rs:304:8
+    |
+237 | impl Exchange {
+    | ------------- method in this implementation
+...
+304 |     fn run_member(self, member: &GroupMember, elem: ElemType, buffers: MemberBuffers) {
+    |        ^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `dgrad_gemm_simple_async` is never used
+  --> crates/burn-cubecl/src/kernel/conv/backward_data/implicit_gemm/launch.rs:38:8
+   |
+38 | pub fn dgrad_gemm_simple_async<const N: usize>(
+   |        ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `dgrad_gemm_simple_tma` is never used
+  --> crates/burn-cubecl/src/kernel/conv/backward_data/implicit_gemm/launch.rs:61:8
+   |
+61 | pub fn dgrad_gemm_simple_tma<const N: usize>(
+   |        ^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `wgrad_gemm_simple_async` is never used
+  --> crates/burn-cubecl/src/kernel/conv/backward_weight/implicit_gemm/launch.rs:38:15
+   |
+38 | pub(crate) fn wgrad_gemm_simple_async<const N: usize>(
+   |               ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `wgrad_gemm_simple_tma` is never used
+  --> crates/burn-cubecl/src/kernel/conv/backward_weight/implicit_gemm/launch.rs:61:15
+   |
+61 | pub(crate) fn wgrad_gemm_simple_tma<const N: usize>(
+   |               ^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `skip_large_filter` is never used
+  --> crates/burn-cubecl/src/kernel/conv/forward/depthwise.rs:15:4
+   |
+15 | fn skip_large_filter(filter_shape: &[usize]) -> bool {
+   |    ^^^^^^^^^^^^^^^^^
+
+warning: function `conv_depthwise` is never used
+  --> crates/burn-cubecl/src/kernel/conv/forward/depthwise.rs:35:8
+   |
+35 | pub fn conv_depthwise<const N: usize>(
+   |        ^^^^^^^^^^^^^^
+
+warning: function `conv_gemm_simple_async` is never used
+  --> crates/burn-cubecl/src/kernel/conv/forward/implicit_gemm/launch.rs:43:8
+   |
+43 | pub fn conv_gemm_simple_async<const N: usize>(
+   |        ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `conv_gemm_simple_tma` is never used
+  --> crates/burn-cubecl/src/kernel/conv/forward/implicit_gemm/launch.rs:73:8
+   |
+73 | pub fn conv_gemm_simple_tma<const N: usize>(
+   |        ^^^^^^^^^^^^^^^^^^^^
+
+warning: function `conv_im2col_1x1` is never used
+  --> crates/burn-cubecl/src/kernel/conv/im2col.rs:70:8
+   |
+70 | pub fn conv_im2col_1x1<const N: usize>(
+   |        ^^^^^^^^^^^^^^^
+
+warning: function `conv_im2col` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:124:8
+    |
+124 | pub fn conv_im2col<const N: usize>(
+    |        ^^^^^^^^^^^
+
+warning: function `forward_columns` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:177:4
+    |
+177 | fn forward_columns(input: &CubeTensor, rows: usize, cols: usize) -> Option<CubeTensor> {
+    |    ^^^^^^^^^^^^^^^
+
+warning: function `reshape_input` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:194:4
+    |
+194 | fn reshape_input(input: CubeTensor) -> CubeTensor {
+    |    ^^^^^^^^^^^^^
+
+warning: function `is_spatial_contiguous` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:220:4
+    |
+220 | fn is_spatial_contiguous(shape: &[usize], strides: &[usize]) -> bool {
+    |    ^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `from_handle` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:237:4
+    |
+237 | fn from_handle(
+    |    ^^^^^^^^^^^
+
+warning: function `check_pointwise` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:263:4
+    |
+263 | fn check_pointwise<const N: usize>(
+    |    ^^^^^^^^^^^^^^^
+
+warning: function `check_pointwise_strided` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:279:4
+    |
+279 | fn check_pointwise_strided<const N: usize>(
+    |    ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `strided_spatial_view` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:303:4
+    |
+303 | fn strided_spatial_view(input: CubeTensor, out_shape: &[usize], stride: &[usize]) -> CubeTensor {
+    |    ^^^^^^^^^^^^^^^^^^^^
+
+warning: function `reshape_weight` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:323:4
+    |
+323 | fn reshape_weight(weight: CubeTensor) -> CubeTensor {
+    |    ^^^^^^^^^^^^^^
+
+warning: function `dgrad_im2col` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:345:8
+    |
+345 | pub fn dgrad_im2col<const N: usize>(
+    |        ^^^^^^^^^^^^
+
+warning: function `dgrad_im2col_1x1` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:385:8
+    |
+385 | pub fn dgrad_im2col_1x1<const N: usize>(
+    |        ^^^^^^^^^^^^^^^^
+
+warning: function `wgrad_im2col_1x1` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:418:8
+    |
+418 | pub fn wgrad_im2col_1x1<const N: usize>(
+    |        ^^^^^^^^^^^^^^^^
+
+warning: constant `MIN_SPLIT_ROWS` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:448:7
+    |
+448 | const MIN_SPLIT_ROWS: usize = 2048;
+    |       ^^^^^^^^^^^^^^
+
+warning: constant `MAX_SPLIT` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:452:7
+    |
+452 | const MAX_SPLIT: usize = 64;
+    |       ^^^^^^^^^
+
+warning: function `split_count` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:474:4
+    |
+474 | fn split_count(k: usize) -> Option<usize> {
+    |    ^^^^^^^^^^^
+
+warning: function `wgrad_im2col_1x1_split` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:502:8
+    |
+502 | pub fn wgrad_im2col_1x1_split<const N: usize>(
+    |        ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: struct `TapBlock` is never constructed
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:577:8
+    |
+577 | struct TapBlock {
+    |        ^^^^^^^^
+
+warning: function `flatten_columns` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:585:4
+    |
+585 | fn flatten_columns(mut columns: CubeTensor) -> CubeTensor {
+    |    ^^^^^^^^^^^^^^^
+
+warning: function `im2col_matrix` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:604:4
+    |
+604 | fn im2col_matrix<const N: usize>(
+    |    ^^^^^^^^^^^^^
+
+warning: function `plan_taps` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:656:4
+    |
+656 | fn plan_taps<const N: usize>(
+    |    ^^^^^^^^^
+
+warning: function `im2col` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:758:4
+    |
+758 | fn im2col<const N: usize>(
+    |    ^^^^^^
+
+warning: function `col2im` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:800:4
+    |
+800 | fn col2im<const N: usize>(
+    |    ^^^^^^
+
+warning: function `wgrad_im2col` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:947:8
+    |
+947 | pub fn wgrad_im2col<const N: usize>(
+    |        ^^^^^^^^^^^^
+
+warning: function `split_dim` is never used
+  --> crates/burn-cubecl/src/kernel/utils.rs:31:8
+   |
+31 | pub fn split_dim(mut tensor: CubeTensor, dim: usize, shape: &[usize]) -> CubeTensor {
+   |        ^^^^^^^^^
+
+warning: `burn-cubecl` (lib) generated 36 warnings (run `cargo fix --lib -p burn-cubecl` to apply 2 suggestions)
+    Finished `release` profile [optimized] target(s) in 0.21s
+     Running unittests src/lib.rs (target/release/build/race-language-model/eff033d8c647f78d/out/race_language_model-eff033d8c647f78d)
+
+running 1 test
+test cache::cuda_tests::cuda_loader_rejects_an_oversized_rolling_summary_before_device_selection ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 150 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 150 filtered out; finished in 0.00s
+warning: unused workspace dependency `burn-tensor-testgen`
+   --> Cargo.toml:221:1
+    |
+221 | burn-tensor-testgen = { path = "crates/burn-tensor-testgen", version = "0.23.0-pre.2", default-features = false }
+    | ^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `burn-tensor-testgen`
+warning: unused workspace dependency `cfg-if`
+   --> Cargo.toml:146:1
+    |
+146 | cfg-if = "1.0.5"
+    | ^^^^^^
+    |
+help: consider removing the workspace dependency `cfg-if`
+warning: unused workspace dependency `dashmap`
+  --> Cargo.toml:44:1
+   |
+44 | dashmap = "6.2.1"
+   | ^^^^^^^
+   |
+help: consider removing the workspace dependency `dashmap`
+warning: unused workspace dependency `float-cmp`
+  --> Cargo.toml:53:1
+   |
+53 | float-cmp = "0.10.0"
+   | ^^^^^^^^^
+   |
+help: consider removing the workspace dependency `float-cmp`
+warning: unused workspace dependency `insta`
+  --> Cargo.toml:63:1
+   |
+63 | insta = "1.48.0"
+   | ^^^^^
+   |
+help: consider removing the workspace dependency `insta`
+warning: unused workspace dependency `js-sys`
+  --> Cargo.toml:66:1
+   |
+66 | js-sys = "0.3.106"
+   | ^^^^^^
+   |
+help: consider removing the workspace dependency `js-sys`
+warning: unused workspace dependency `libc`
+   --> Cargo.toml:172:1
+    |
+172 | libc = "0.2.189"
+    | ^^^^
+    |
+help: consider removing the workspace dependency `libc`
+warning: unused workspace dependency `lzma-rust2`
+  --> Cargo.toml:69:1
+   |
+69 | lzma-rust2 = "0.21.0"
+   | ^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `lzma-rust2`
+warning: unused workspace dependency `opentelemetry`
+  --> Cargo.toml:70:1
+   |
+70 | opentelemetry = "0.33.0"
+   | ^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `opentelemetry`
+warning: unused workspace dependency `opentelemetry-aws`
+  --> Cargo.toml:71:1
+   |
+71 | opentelemetry-aws = "0.21.0"
+   | ^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `opentelemetry-aws`
+warning: unused workspace dependency `opentelemetry-otlp`
+  --> Cargo.toml:72:1
+   |
+72 | opentelemetry-otlp = "0.33.0"
+   | ^^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `opentelemetry-otlp`
+warning: unused workspace dependency `opentelemetry_sdk`
+  --> Cargo.toml:73:1
+   |
+73 | opentelemetry_sdk = "0.33.0"
+   | ^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `opentelemetry_sdk`
+warning: unused workspace dependency `portable-atomic-util`
+   --> Cargo.toml:181:1
+    |
+181 | portable-atomic-util = { version = "0.2.8", features = ["alloc"] }
+    | ^^^^^^^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `portable-atomic-util`
+warning: unused workspace dependency `pretty_assertions`
+  --> Cargo.toml:80:1
+   |
+80 | pretty_assertions = "1.4.1"
+   | ^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `pretty_assertions`
+warning: unused workspace dependency `tracing-opentelemetry`
+   --> Cargo.toml:116:1
+    |
+116 | tracing-opentelemetry = "0.34.0"
+    | ^^^^^^^^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `tracing-opentelemetry`
+warning: workspace (manifest) generated 15 warnings
+warning: missing `[lints]` to inherit `[workspace.lints]`
+  --> crates/burn-store/safetensors-tests/Cargo.toml
+   = note: `cargo::missing_lints_inheritance` is set to `warn` by default
+help: to inherit `workspace.lints, add:
+   |
+12 ~ serde = { workspace = true }
+13 + [lints]
+14 + workspace = true
+   |
+help: to clarify your intent to not inherit, add:
+   |
+12 ~ serde = { workspace = true }
+13 + [lints]
+   |
+warning: `safetensors-tests` (manifest) generated 1 warning
+warning: missing `[lints]` to inherit `[workspace.lints]`
+  --> crates/burn-store/pytorch-tests/Cargo.toml
+   = note: `cargo::missing_lints_inheritance` is set to `warn` by default
+help: to inherit `workspace.lints, add:
+   |
+10 ~ serde = { workspace = true }
+11 + [lints]
+12 + workspace = true
+   |
+help: to clarify your intent to not inherit, add:
+   |
+10 ~ serde = { workspace = true }
+11 + [lints]
+   |
+warning: `pytorch-tests` (manifest) generated 1 warning
+warning: unused import: `backward_data::*`
+  --> crates/burn-cubecl/src/kernel/conv/mod.rs:16:16
+   |
+16 | pub(crate) use backward_data::*;
+   |                ^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `conv_transpose3d::*`
+  --> crates/burn-cubecl/src/kernel/conv/mod.rs:18:16
+   |
+18 | pub(crate) use conv_transpose3d::*;
+   |                ^^^^^^^^^^^^^^^^^^^
+
+warning: method `run_member` is never used
+   --> crates/burn-cubecl/src/ops/collective.rs:304:8
+    |
+237 | impl Exchange {
+    | ------------- method in this implementation
+...
+304 |     fn run_member(self, member: &GroupMember, elem: ElemType, buffers: MemberBuffers) {
+    |        ^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `dgrad_gemm_simple_async` is never used
+  --> crates/burn-cubecl/src/kernel/conv/backward_data/implicit_gemm/launch.rs:38:8
+   |
+38 | pub fn dgrad_gemm_simple_async<const N: usize>(
+   |        ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `dgrad_gemm_simple_tma` is never used
+  --> crates/burn-cubecl/src/kernel/conv/backward_data/implicit_gemm/launch.rs:61:8
+   |
+61 | pub fn dgrad_gemm_simple_tma<const N: usize>(
+   |        ^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `wgrad_gemm_simple_async` is never used
+  --> crates/burn-cubecl/src/kernel/conv/backward_weight/implicit_gemm/launch.rs:38:15
+   |
+38 | pub(crate) fn wgrad_gemm_simple_async<const N: usize>(
+   |               ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `wgrad_gemm_simple_tma` is never used
+  --> crates/burn-cubecl/src/kernel/conv/backward_weight/implicit_gemm/launch.rs:61:15
+   |
+61 | pub(crate) fn wgrad_gemm_simple_tma<const N: usize>(
+   |               ^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `skip_large_filter` is never used
+  --> crates/burn-cubecl/src/kernel/conv/forward/depthwise.rs:15:4
+   |
+15 | fn skip_large_filter(filter_shape: &[usize]) -> bool {
+   |    ^^^^^^^^^^^^^^^^^
+
+warning: function `conv_depthwise` is never used
+  --> crates/burn-cubecl/src/kernel/conv/forward/depthwise.rs:35:8
+   |
+35 | pub fn conv_depthwise<const N: usize>(
+   |        ^^^^^^^^^^^^^^
+
+warning: function `conv_gemm_simple_async` is never used
+  --> crates/burn-cubecl/src/kernel/conv/forward/implicit_gemm/launch.rs:43:8
+   |
+43 | pub fn conv_gemm_simple_async<const N: usize>(
+   |        ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `conv_gemm_simple_tma` is never used
+  --> crates/burn-cubecl/src/kernel/conv/forward/implicit_gemm/launch.rs:73:8
+   |
+73 | pub fn conv_gemm_simple_tma<const N: usize>(
+   |        ^^^^^^^^^^^^^^^^^^^^
+
+warning: function `conv_im2col_1x1` is never used
+  --> crates/burn-cubecl/src/kernel/conv/im2col.rs:70:8
+   |
+70 | pub fn conv_im2col_1x1<const N: usize>(
+   |        ^^^^^^^^^^^^^^^
+
+warning: function `conv_im2col` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:124:8
+    |
+124 | pub fn conv_im2col<const N: usize>(
+    |        ^^^^^^^^^^^
+
+warning: function `forward_columns` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:177:4
+    |
+177 | fn forward_columns(input: &CubeTensor, rows: usize, cols: usize) -> Option<CubeTensor> {
+    |    ^^^^^^^^^^^^^^^
+
+warning: function `reshape_input` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:194:4
+    |
+194 | fn reshape_input(input: CubeTensor) -> CubeTensor {
+    |    ^^^^^^^^^^^^^
+
+warning: function `is_spatial_contiguous` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:220:4
+    |
+220 | fn is_spatial_contiguous(shape: &[usize], strides: &[usize]) -> bool {
+    |    ^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `from_handle` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:237:4
+    |
+237 | fn from_handle(
+    |    ^^^^^^^^^^^
+
+warning: function `check_pointwise` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:263:4
+    |
+263 | fn check_pointwise<const N: usize>(
+    |    ^^^^^^^^^^^^^^^
+
+warning: function `check_pointwise_strided` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:279:4
+    |
+279 | fn check_pointwise_strided<const N: usize>(
+    |    ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `strided_spatial_view` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:303:4
+    |
+303 | fn strided_spatial_view(input: CubeTensor, out_shape: &[usize], stride: &[usize]) -> CubeTensor {
+    |    ^^^^^^^^^^^^^^^^^^^^
+
+warning: function `reshape_weight` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:323:4
+    |
+323 | fn reshape_weight(weight: CubeTensor) -> CubeTensor {
+    |    ^^^^^^^^^^^^^^
+
+warning: function `dgrad_im2col` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:345:8
+    |
+345 | pub fn dgrad_im2col<const N: usize>(
+    |        ^^^^^^^^^^^^
+
+warning: function `dgrad_im2col_1x1` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:385:8
+    |
+385 | pub fn dgrad_im2col_1x1<const N: usize>(
+    |        ^^^^^^^^^^^^^^^^
+
+warning: function `wgrad_im2col_1x1` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:418:8
+    |
+418 | pub fn wgrad_im2col_1x1<const N: usize>(
+    |        ^^^^^^^^^^^^^^^^
+
+warning: constant `MIN_SPLIT_ROWS` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:448:7
+    |
+448 | const MIN_SPLIT_ROWS: usize = 2048;
+    |       ^^^^^^^^^^^^^^
+
+warning: constant `MAX_SPLIT` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:452:7
+    |
+452 | const MAX_SPLIT: usize = 64;
+    |       ^^^^^^^^^
+
+warning: function `split_count` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:474:4
+    |
+474 | fn split_count(k: usize) -> Option<usize> {
+    |    ^^^^^^^^^^^
+
+warning: function `wgrad_im2col_1x1_split` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:502:8
+    |
+502 | pub fn wgrad_im2col_1x1_split<const N: usize>(
+    |        ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: struct `TapBlock` is never constructed
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:577:8
+    |
+577 | struct TapBlock {
+    |        ^^^^^^^^
+
+warning: function `flatten_columns` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:585:4
+    |
+585 | fn flatten_columns(mut columns: CubeTensor) -> CubeTensor {
+    |    ^^^^^^^^^^^^^^^
+
+warning: function `im2col_matrix` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:604:4
+    |
+604 | fn im2col_matrix<const N: usize>(
+    |    ^^^^^^^^^^^^^
+
+warning: function `plan_taps` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:656:4
+    |
+656 | fn plan_taps<const N: usize>(
+    |    ^^^^^^^^^
+
+warning: function `im2col` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:758:4
+    |
+758 | fn im2col<const N: usize>(
+    |    ^^^^^^
+
+warning: function `col2im` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:800:4
+    |
+800 | fn col2im<const N: usize>(
+    |    ^^^^^^
+
+warning: function `wgrad_im2col` is never used
+   --> crates/burn-cubecl/src/kernel/conv/im2col.rs:947:8
+    |
+947 | pub fn wgrad_im2col<const N: usize>(
+    |        ^^^^^^^^^^^^
+
+warning: function `split_dim` is never used
+  --> crates/burn-cubecl/src/kernel/utils.rs:31:8
+   |
+31 | pub fn split_dim(mut tensor: CubeTensor, dim: usize, shape: &[usize]) -> CubeTensor {
+   |        ^^^^^^^^^
+
+warning: `burn-cubecl` (lib) generated 36 warnings (run `cargo fix --lib -p burn-cubecl` to apply 2 suggestions)
+    Finished `release` profile [optimized] target(s) in 0.43s
+     Running unittests src/lib.rs (target/release/build/race-language-model/eff033d8c647f78d/out/race_language_model-eff033d8c647f78d)
+
+running 1 test
+test exact_cache::cuda_tests::cuda_exact_loader_rejects_wrong_artifact_and_bad_device_before_transfer ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 150 filtered out; finished in 0.01s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 150 filtered out; finished in 0.01s

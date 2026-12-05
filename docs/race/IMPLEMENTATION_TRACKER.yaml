@@ -2084,9 +2084,9 @@ phases:
             result: Passed
             scope: Independent review and closure gate.
   - id: J
-    title: CUDA source implementation
+    title: CUDA source implementation and host validation
     former_anchor: '#phase-j-cuda-source-implementation'
-    dependency_and_exit: Start from verified CubeCL CPU and native Flex kernels. Keep CUDA source review and later device validation separate.
+    dependency_and_exit: Start from verified CubeCL CPU and native Flex kernels. Record source review, host feature validation and real CUDA device qualification separately.
     sources:
       - tasks.md#phase-j
       - race_feasabilty.md#113-engine-compatibility-progression
@@ -2240,3 +2240,79 @@ phases:
           - {ref: evidence/RACEJ05/RACEJ05-Q1-bb351f23677c.yaml, command: Formatting and strict release Clippy, result: Passed, scope: CPU feature set.}
           - {ref: evidence/RACEJ05/RACEJ05-U1-9b81d02f24a4.yaml, command: No-default release check and 148 test executions, result: Passed, scope: CPU feature sets.}
           - {ref: evidence/RACEJ05/RACEJ05-I1-8599d8f3c140.yaml, command: Matched workload and legacy comparator integration, result: Passed, scope: CPU provenance, capacity, feature errors and immutable artifacts.}
+      - id: RACEJ06
+        requirement: CUDA feature build and host-side unit and integration validation
+        acceptance_evidence_required: Independently review the CUDA path, compile and lint its release targets, and run the driver-independent fixtures and CLI integration against the CUDA-enabled binary. Repair and recheck any failures in scope. Record GPU device validation separately.
+        status: Verified
+        sources:
+          - tasks.md#phase-j
+        refs:
+          - {file: WORK_LOG.yaml, id: RACEW050, rel: related}
+          - {file: DEFECTS.yaml, id: RACEDEF067, rel: defect}
+          - {file: DEFECTS.yaml, id: RACEDEF068, rel: defect}
+          - {file: DEFECTS.yaml, id: RACEDEF069, rel: defect}
+          - {file: DEFECTS.yaml, id: RACEDEF070, rel: defect}
+          - {file: DEFECTS.yaml, id: RACEDEF071, rel: defect}
+          - {file: DEFECTS.yaml, id: RACEDEF072, rel: defect}
+          - {file: DEFECTS.yaml, id: RACEDEF073, rel: related}
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH03, rel: depends_on}
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ01, rel: related}
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ02, rel: related}
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ03, rel: related}
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ04, rel: related}
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ05, rel: related}
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH04, rel: related}
+          - {file: DECISIONS.yaml, id: RACEDEC058, rel: related}
+          - {file: DECISIONS.yaml, id: RACEDEC059, rel: related}
+          - {file: DECISIONS.yaml, id: RACEDEC060, rel: related}
+        implementation:
+          - ref: evidence/RACEJ06/HOST_VALIDATION.yaml
+            summary: Independent CUDA-source review and scoped driver-independent release acceptance.
+          - ref: examples/race-language-model/src/race/cubecl_cuda/forward.rs
+            summary: Use scalar local summary loads for the carried CubeCL kernel.
+          - ref: examples/race-language-model/src/race/cubecl_cuda/tests.rs
+            summary: Compile the foreign-device test with its rank declared.
+          - ref: examples/race-language-model/src/exact_cache/cuda_tests.rs
+            summary: Keep the Exact CUDA fixture downcast in strict lint scope.
+          - ref: crates/burn-optim/src/optim/module/module_optimizer.rs
+            summary: Offer explicit device placement while retaining default restore behavior.
+          - ref: examples/race-language-model/src/checkpoint.rs
+            summary: Load AdamW moments on the verified decoder device.
+        verification:
+          - ref: evidence/RACEJ06/RACEJ06-Q1-76373bfe9e0f.yaml
+            command: Formatting and strict release CUDA-feature Clippy
+            result: Passed
+            scope: CUDA-feature host release compilation for all RACE targets and unchanged lockfile.
+          - ref: evidence/RACEJ06/RACEJ06-U1-87b2f1315fe8.yaml
+            command: CUDA-feature release test suite and five exact fixture selections
+            result: Passed
+            scope: 142 ordinary tests and five driver-independent CUDA admission tests. Nine hardware tests deferred.
+          - ref: evidence/RACEJ06/RACEJ06-I1-3ef4d1e1a71b.yaml
+            command: CUDA-enabled CLI and comparator release smoke
+            result: Passed
+            scope: Flex training, checkpoint export and resume, generation and matched comparator, checked no-device CUDA errors
+              and immutable artifacts.
+          - ref: evidence/RACEJ06/OPTIMIZER_COMPATIBILITY.yaml
+            command: Legacy optimizer restore round-trip on Flex
+            result: Passed
+            scope: Explicit Flex feature, existing API and next Adam update.
+          - ref: evidence/RACEJ06/HOST_VALIDATION.yaml
+            command: Independent source review and python3 -B docs/race/workflow.py gate RACEJ06
+            result: Passed
+            scope: Host acceptance only. CUDA kernel execution and H04 device measurements remain deferred.
+      - id: RACEJ07
+        requirement: Execute shared CubeCL carry specializations on CPU for the CUDA forward path
+        acceptance_evidence_required: Exercise the production forward launch with and without prior summaries on a real CubeCL CPU client. Verify inclusive readout, masked positions and carried state, including signed zero in an inactive stream. Record CUDA compiler and device execution separately.
+        status: Planned
+        sources:
+          - tasks.md#phase-j
+          - operator_contract.md#inputs-and-inclusive-prefix
+        refs:
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ06, rel: depends_on}
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEG04, rel: depends_on}
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ01, rel: related}
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH04, rel: related}
+          - {file: DEFECTS.yaml, id: RACEDEF059, rel: related}
+          - {file: DEFECTS.yaml, id: RACEDEF068, rel: related}
+        implementation: []
+        verification: []

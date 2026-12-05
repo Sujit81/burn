@@ -1364,9 +1364,10 @@ defects:
     diagnosis: The option's discriminant is known at expansion time and the CUDA kernel cannot use it as a runtime enum.
     fix_ref: examples/race-language-model/src/race/cubecl_cuda/forward.rs
     regression_test: Deferred CUDA forward tests cover calls with and without the carried summary pair.
-    resolution: Use the documented comptime attribute on both optional finalizers and the helper's optional read branch. CUDA feature compilation and device execution are pending.
+    resolution: Use the documented comptime attribute on both optional finalizers and the helper's optional read branch. J06 compiled the CUDA feature. J07 will exercise both specializations on CubeCL CPU. CUDA device execution remains pending.
     refs:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ01, rel: affects}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ07, rel: related}
       - {file: WORK_LOG.yaml, id: RACEW045, rel: related}
   - id: RACEDEF060
     summary: The draft U32 CUDA launch capped logical views without checking the backing handle length.
@@ -1406,7 +1407,7 @@ defects:
       - {file: WORK_LOG.yaml, id: RACEW045, rel: related}
   - id: RACEDEF062
     summary: A deferred CUDA fixture used dynamic chunks for a statically sized context row.
-    status: Fixed pending verification
+    status: Verified
     severity: Low
     owner: main
     reported_on: '2026-12-05'
@@ -1417,13 +1418,16 @@ defects:
     observed: Static review identified the same lint pattern addressed in the existing CPU fixtures.
     fix_ref: examples/race-language-model/src/race/cubecl_cuda/tests.rs
     regression_test: Strict Clippy on the CUDA feature's test target when compilation is authorized.
-    resolution: Use fixed-size array chunks with an explicit empty-remainder assertion.
+    resolution: Strict all-target CUDA-feature Clippy passed for the fixed-width fixture. CUDA execution of the fixture remains deferred.
+    verification:
+      - {ref: evidence/RACEJ06/RACEJ06-Q1-76373bfe9e0f.yaml, result: Passed}
     refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ06, rel: related}
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ01, rel: affects}
       - {file: WORK_LOG.yaml, id: RACEW045, rel: related}
   - id: RACEDEF063
     summary: The draft CUDA loader could start a transfer to an unavailable device index.
-    status: Fixed pending verification
+    status: Verified
     severity: High
     owner: main
     reported_on: '2026-12-05'
@@ -1435,13 +1439,17 @@ defects:
     diagnosis: The device value represents an index and does not enumerate the devices exposed by the driver.
     fix_ref: examples/race-language-model/src/cache.rs
     regression_test: cuda_loader_rejects_an_unavailable_index_for_a_valid_export
-    resolution: Check representability and supported defaults, then use fallible CubeCL device discovery before transfer. CUDA validation remains deferred.
+    resolution: Validate the index and use fallible discovery before transferring verified weights. The driverless regression passed for overflow and a representable unavailable index. Successful GPU placement remains deferred.
+    verification:
+      - {ref: evidence/RACEJ06/RACEJ06-U1-87b2f1315fe8.yaml, result: Passed}
+      - {ref: evidence/RACEJ06/RACEJ06-I1-3ef4d1e1a71b.yaml, result: Passed}
     refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ06, rel: related}
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ02, rel: affects}
       - {file: WORK_LOG.yaml, id: RACEW046, rel: related}
   - id: RACEDEF064
     summary: The draft CUDA cache could allocate an oversized rolling summary before readout admission.
-    status: Fixed pending verification
+    status: Verified
     severity: High
     owner: main
     reported_on: '2026-12-05'
@@ -1453,8 +1461,11 @@ defects:
     diagnosis: Platform summary size checks did not enforce the CUDA indexing bound when opening a session.
     fix_ref: examples/race-language-model/src/cache.rs
     regression_test: cuda_loader_rejects_an_oversized_rolling_summary_before_device_selection
-    resolution: Require a carried one-token step to pass the CUDA shape and workspace check before loading the decoder on CUDA. CUDA validation remains deferred.
+    resolution: The named host regression rejected the oversized rolling summary before device discovery or state allocation. CUDA session execution remains deferred.
+    verification:
+      - {ref: evidence/RACEJ06/RACEJ06-U1-87b2f1315fe8.yaml, result: Passed}
     refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ06, rel: related}
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ02, rel: affects}
       - {file: WORK_LOG.yaml, id: RACEW046, rel: related}
   - id: RACEDEF065
@@ -1500,3 +1511,154 @@ defects:
     refs:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ03, rel: affects}
       - {file: WORK_LOG.yaml, id: RACEW047, rel: related}
+  - id: RACEDEF067
+    summary: The initial CUDA quality command promoted dependency warnings to errors.
+    status: Verified
+    severity: Low
+    owner: main
+    reported_on: '2026-12-05'
+    affected_revision: 30b80adb9c8c36166b21127a9bbbce542099d8e9
+    steps_to_reproduce:
+      - Run the initial RACEJ06 release Clippy receipt with strict warnings and dependency linting enabled.
+    expected: The quality command compiles the dependencies and checks every race-language-model target with strict warnings.
+    observed: Clippy exited 101 with 41 lint errors in the transitive burn-cubecl library.
+    diagnosis: The invocation omitted the package lint boundary already used for RACEG04 and RACEDEF050.
+    regression_test: Rerun strict release Clippy with the same locked CUDA feature combination and Clippy's no-deps option.
+    fix_ref: docs/race/WORKFLOW.yaml
+    resolution: Use Clippy no-deps to scope strict warnings to the package while compiling its dependencies. The CUDA-enabled release check passed.
+    verification:
+      - {ref: evidence/RACEJ06/RACEJ06-Q1-04cd7cb6bf23.yaml, result: Failed}
+      - {ref: evidence/RACEJ06/RACEJ06-Q1-76373bfe9e0f.yaml, result: Passed}
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ06, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW050, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF050, rel: related}
+  - id: RACEDEF068
+    summary: The CUDA forward kernel fails CubeCL expansion when reading mutable summary buffers.
+    status: Verified
+    severity: High
+    owner: main
+    reported_on: '2026-12-05'
+    affected_revision: 30b80adb9c8c36166b21127a9bbbce542099d8e9
+    steps_to_reproduce:
+      - Run the scoped RACEJ06 release Clippy command with native-cubecl-cuda and all targets enabled.
+    expected: The forward kernel builds with the locked CubeCL version and reads the local prefix from its mutable output buffers.
+    observed: Rust reports E0277 in forward.rs for conversion from a mutable TensorExpand reference to an immutable TensorExpand reference.
+    diagnosis: CubeCL macro expansion passes the mutable tensor to the read-only helper through a conversion that the pinned frontend does not implement.
+    regression_test: Compile and lint the CUDA-enabled forward kernel and all package targets with the locked CubeCL dependency.
+    fix_ref: examples/race-language-model/src/race/cubecl_cuda/forward.rs
+    resolution: Read each mutable local summary cell before calling the carry helper. The CUDA target builds with the pinned CubeCL frontend. Actual kernel execution is tracked separately.
+    verification:
+      - {ref: evidence/RACEJ06/RACEJ06-Q1-1afcdf7dcf7c.yaml, result: Failed}
+      - {ref: evidence/RACEJ06/RACEJ06-Q1-76373bfe9e0f.yaml, result: Passed}
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ06, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW050, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF059, rel: related}
+  - id: RACEDEF069
+    summary: The CUDA test for foreign device metadata omits the rank of its one-dimensional tensor.
+    status: Verified
+    severity: Medium
+    owner: main
+    reported_on: '2026-12-05'
+    affected_revision: 30b80adb9c8c36166b21127a9bbbce542099d8e9
+    steps_to_reproduce:
+      - Compile the native-cubecl-cuda package test targets with the scoped RACEJ06 quality command.
+    expected: The CUDA metadata fixture compiles with the tensor rank resolved.
+    observed: Rust reports E0284 at tests.rs for the rank required by both Tensor::from_data and cuda_float.
+    diagnosis: The shape of the input array does not constrain the rank parameter of the dynamic Burn tensor passed to cuda_float.
+    regression_test: Compile every test target with native-cubecl-cuda enabled.
+    fix_ref: examples/race-language-model/src/race/cubecl_cuda/tests.rs
+    resolution: Declare the one-element fixture as Tensor<1>. Its CUDA target now compiles. Track GPU execution of the foreign metadata assertion in RACEDEF061.
+    verification:
+      - {ref: evidence/RACEJ06/RACEJ06-Q1-1afcdf7dcf7c.yaml, result: Failed}
+      - {ref: evidence/RACEJ06/RACEJ06-Q1-76373bfe9e0f.yaml, result: Passed}
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ06, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW050, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF061, rel: related}
+  - id: RACEDEF070
+    summary: Two CUDA-gated targets fail strict package lint after the source compiles.
+    status: Verified
+    severity: Low
+    owner: main
+    reported_on: '2026-12-05'
+    affected_revision: 30b80adb9c8c36166b21127a9bbbce542099d8e9
+    steps_to_reproduce:
+      - Fix the compile errors from RACEDEF068 and RACEDEF069 and run strict host Clippy over all native-cubecl-cuda package targets.
+    expected: The forward helper and Exact CUDA fixture pass the package lint policy.
+    observed: The coder self-check reported let_and_return in the carry branch and ok_expect in the Exact fixture's raw tensor downcast.
+    diagnosis: The carry helper binds an expression only to return it, while the fixture discards the downcast error before calling expect.
+    regression_test: Run the CUDA feature release quality gate including every package test target and check that both lints are resolved.
+    fix_ref: examples/race-language-model/src/exact_cache/cuda_tests.rs
+    resolution: Use the compile-time match as the carry helper tail and call expect directly on the Exact fixture downcast result. Strict CUDA all-target lint passed.
+    verification:
+      - {ref: evidence/RACEJ06/RACEJ06-Q1-76373bfe9e0f.yaml, result: Passed}
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ06, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW050, rel: related}
+  - id: RACEDEF071
+    summary: Loading a verified Flex checkpoint initializes CUDA when the CUDA feature is enabled.
+    status: Verified
+    severity: High
+    owner: main
+    reported_on: '2026-12-05'
+    affected_revision: 30b80adb9c8c36166b21127a9bbbce542099d8e9
+    steps_to_reproduce:
+      - Build race-language-model with Flex, autodiff and native-cubecl-cuda on a host without a CUDA driver.
+      - Run the checkpoint-resume or checkpoint-export unit regression with the framework default device unset.
+    expected: The checkpoint's Flex model and AdamW moments load on Flex for both resume and export.
+    observed: Both regressions panicked during CUDA device service initialization because libcuda was unavailable.
+    diagnosis: RACE verifies the decoder on Flex, but ModuleOptimizer::load_record materializes optimizer moments on Burn's default device, which prefers CUDA in this feature build.
+    regression_test: Rerun both checkpoint regressions in the complete CUDA-enabled release suite with BURN_DEVICE unset. Exercise checkpoint export and resume from the built CLI.
+    fix_ref: examples/race-language-model/src/checkpoint.rs
+    resolution: Pass the verified plain decoder device to the additive explicit optimizer loader. The legacy API keeps default placement. Both unit checkpoint tests and the CUDA-enabled Flex export and CLI resume smoke passed with BURN_DEVICE unset.
+    verification:
+      - {ref: evidence/RACEJ06/RACEJ06-U1-c008f66bcc09.yaml, result: Failed}
+      - {ref: evidence/RACEJ06/RACEJ06-U1-87b2f1315fe8.yaml, result: Passed}
+      - {ref: evidence/RACEJ06/RACEJ06-I1-3ef4d1e1a71b.yaml, result: Passed}
+    refs:
+      - {file: DECISIONS.yaml, id: RACEDEC060, rel: related}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ06, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW050, rel: related}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACED03, rel: related}
+  - id: RACEDEF072
+    summary: The initial standalone optimizer round-trip command omitted its execution backend.
+    status: Verified
+    severity: Low
+    owner: main
+    reported_on: '2026-12-05'
+    affected_revision: 30b80adb9c8c36166b21127a9bbbce542099d8e9
+    steps_to_reproduce:
+      - Run the original exact standalone burn-optim optimizer round-trip command without a backend feature.
+    expected: The supplemental command exercises the legacy optimizer record restore API on a Flex CPU device.
+    observed: The test panicked on Device::default before loading a record because the command compiled no execution backend.
+    diagnosis: The standalone optimizer package needs an explicit backend feature for this test.
+    fix_ref: evidence/RACEJ06/OPTIMIZER_COMPATIBILITY.yaml
+    regression_test: Run the same exact test with burn-core/flex and require one passing test.
+    resolution: With Flex enabled, the legacy loader passed its optimizer-state round trip and matched the next Adam update.
+    verification:
+      - {ref: evidence/RACEJ06/OPTIMIZER_LEGACY_INITIAL.log, result: Failed}
+      - {ref: evidence/RACEJ06/OPTIMIZER_LEGACY_FLEX.log, result: Passed}
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ06, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW050, rel: related}
+  - id: RACEDEF073
+    summary: The standalone burn-optim no-default build fails in the module optimizer.
+    status: Open
+    severity: Medium
+    owner: main
+    reported_on: '2026-12-05'
+    affected_revision: 30b80adb9c8c36166b21127a9bbbce542099d8e9
+    steps_to_reproduce:
+      - Run cargo +stable check --release --offline --locked --no-default-features -p burn-optim on the parent revision.
+    expected: The optimizer package builds with its no-std feature configuration.
+    observed: Parent and candidate both exited 101 with identical diagnostics for lr_scheduler, vec and String references.
+    diagnosis: ModuleOptimizer depends on a std-gated scheduler type and uses alloc items that its no-std prelude does not import.
+    regression_test: Verify the standalone no-default build and the existing std Flex optimizer state round-trip.
+    verification:
+      - {ref: evidence/RACEJ06/OPTIMIZER_NO_DEFAULT_BASELINE.log, result: Failed}
+      - {ref: evidence/RACEJ06/OPTIMIZER_NO_DEFAULT_CANDIDATE.log, result: Failed}
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ06, rel: related}
+      - {file: WORK_LOG.yaml, id: RACEW050, rel: related}

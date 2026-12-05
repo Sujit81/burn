@@ -5530,3 +5530,167 @@ cards:
             actor: main
             date: '2026-12-05'
             summary: CPU I1 passed. Device-qualified checks remain deferred.
+  - id: RACEW050
+    requirement_id: RACEJ06
+    owner: main
+    base_revision: 30b80adb9c8c36166b21127a9bbbce542099d8e9
+    brief:
+      goal: Review J01 to J05, compile CUDA-enabled release targets, then exercise driverless unit and CLI integration paths
+        and repair failures
+      context: dev/01_race at 30b80adb9. Brief refreshed from current sources.
+      inputs:
+        - AGENTS.md
+        - docs/race/WORKFLOW.yaml
+        - docs/race/DEFECTS.yaml
+        - docs/race/evidence/RACEH04/HARDWARE.yaml
+        - examples/race-language-model/Cargo.toml
+        - examples/race-language-model/src/race/cubecl_cuda.rs
+        - examples/race-language-model/src/cache.rs
+        - examples/race-language-model/src/checkpoint.rs
+        - crates/burn-optim/src/optim/module/module_optimizer.rs
+        - examples/race-language-model/src/exact_cache.rs
+        - examples/race-language-model/src/inference.rs
+        - examples/race-language-model/examples/race-cache-bench.rs
+      scope:
+        - crates/burn-optim/src/optim/module/module_optimizer.rs
+        - burn-book/src/changelog.md
+        - examples/race-language-model
+        - race/scripts
+        - docs/race
+      acceptance: Independent review, release CUDA package and all-target Clippy, host-safe admission and CPU unit coverage,
+        plus CUDA-enabled CLI integration and explicit Flex checkpoint restore on the current driverless host
+      constraints: Use release and recorded full CPU allocation. Select host-safe CUDA fixtures individually. Record actual
+        device limits. Repair, rerun and independently review policy-relevant failures before authorized publication.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEJ06
+        rel: related
+      - file: STATE.yaml
+        id: RACEST154
+        rel: related
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Captured existing CUDA implementation and the independently inspected host-safe admission scope for release
+              validation.
+          - stage: Q1
+            result: Failed
+            actor: runner
+            date: '2026-12-05'
+            summary: Formatting passed. Strict Clippy treated 41 transitive burn-cubecl warnings as errors and exited 101.
+            receipt: docs/race/evidence/RACEJ06/RACEJ06-Q1-04cd7cb6bf23.yaml
+            findings:
+              - RACEDEF067
+          - stage: Q1
+            result: Failed
+            actor: runner
+            date: '2026-12-05'
+            summary: Scoped Clippy removed the transitive lint blocker and exposed E0277 in the CUDA forward kernel and E0284 in
+              the CUDA fixture.
+            receipt: docs/race/evidence/RACEJ06/RACEJ06-Q1-1afcdf7dcf7c.yaml
+            findings:
+              - RACEDEF068
+              - RACEDEF069
+      - number: 2
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-05'
+            summary: Repaired CUDA macro expansion and declared the raw fixture tensor rank. Strict package self-check also passed
+              after resolving two new lint findings. Formal host checks will bind this candidate.
+            findings:
+              - RACEDEF068
+              - RACEDEF069
+              - RACEDEF070
+          - stage: Q1
+            result: Passed
+            actor: runner
+            date: '2026-12-05'
+            summary: Formatting, strict scoped release Clippy on all composed CUDA feature targets, whitespace and unchanged lockfile
+              passed. Upstream burn-cubecl warnings remained advisory.
+            receipt: docs/race/evidence/RACEJ06/RACEJ06-Q1-47cfc8db9963.yaml
+          - stage: U1
+            result: Failed
+            actor: runner
+            date: '2026-12-05'
+            summary: The CUDA-enabled suite ran 135 tests successfully and stopped with two Flex checkpoint regressions failing
+              in the default CUDA device service. Both use the production optimizer restore path.
+            receipt: docs/race/evidence/RACEJ06/RACEJ06-U1-c008f66bcc09.yaml
+            findings:
+              - RACEDEF071
+      - number: 3
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-05'
+            summary: Fixed Flex checkpoint optimizer placement through the additive device-aware loader. Retained existing callers
+              and record formats. CUDA-enabled scoped Clippy self-check passed.
+            findings:
+              - RACEDEF071
+          - stage: Q1
+            result: Passed
+            actor: runner
+            date: '2026-12-05'
+            summary: Both changed Rust packages passed formatting. Scoped strict CUDA release all-target Clippy, whitespace and
+              unchanged lockfile passed on the checkpoint repair candidate.
+            receipt: docs/race/evidence/RACEJ06/RACEJ06-Q1-76373bfe9e0f.yaml
+          - stage: U1
+            result: Passed
+            actor: runner
+            date: '2026-12-05'
+            summary: CUDA-enabled all-target release suite passed 142 test executions with BURN_DEVICE unset, including both checkpoint
+              regressions. Five individually selected driver-safe CUDA fixtures passed. Nine device fixtures remain deferred.
+            receipt: docs/race/evidence/RACEJ06/RACEJ06-U1-87b2f1315fe8.yaml
+          - stage: I1
+            result: Passed
+            actor: runner
+            date: '2026-12-05'
+            summary: The CUDA-enabled release CLI passed Flex generation, checkpoint export and resume, matched Flex comparison
+              and checked unavailable-device errors without stdout for both CUDA selectors. Verified pair artifacts remained unchanged.
+            receipt: docs/race/evidence/RACEJ06/RACEJ06-I1-3ef4d1e1a71b.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-05'
+            summary: "Independently reviewed J01\u2013J05, six exact repaired product and changelog paths, compatibility and all\
+              \ successful final host receipts and integration binary digests. No actionable host findings remain."
+            fingerprint: 7f05eae7daf35c557185ad9063cea36cb5a54c02188982afbdae35b7d761b35d
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further code repairs.
+          - stage: RV2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further code repairs.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further code repairs.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further code repairs.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed candidate required no further code repairs.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Closed the reviewed CUDA host scope after all formal release checks and the publication gate. Separate GPU
+              qualification and the reproduced pre-existing optimizer no-std build defect remain open.
+            fingerprint: 7f05eae7daf35c557185ad9063cea36cb5a54c02188982afbdae35b7d761b35d

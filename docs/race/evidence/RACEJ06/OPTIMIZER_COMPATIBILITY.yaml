@@ -1,0 +1,37 @@
+schema_version: 1
+requirement_id: RACEJ06
+revision: 30b80adb9c8c36166b21127a9bbbce542099d8e9
+candidate_fingerprint: 7f05eae7daf35c557185ad9063cea36cb5a54c02188982afbdae35b7d761b35d
+cpu_workers: 4
+review: Independent reviewer verified both logs and the unchanged candidate.
+legacy_optimizer_roundtrip:
+  test: optim::module::module_optimizer::tests::default_optimizer_state_survives_round_trip
+  initial:
+    command: env -u BURN_DEVICE cargo +stable test --release --locked -p burn-optim --lib optim::module::module_optimizer::tests::default_optimizer_state_survives_round_trip -- --exact --test-threads=4
+    log: OPTIMIZER_LEGACY_INITIAL.log
+    log_sha256: 07f2b4b20e2669608c2407d684749afc4864d6e0b7382cc34375761273f212c1
+    exit_code: 101
+    result: Failed
+    observation: No execution backend was selected and the test stopped before loading the record.
+  flex:
+    command: env -u BURN_DEVICE cargo +stable test --release --offline --locked -p burn-optim --features burn-core/flex --lib optim::module::module_optimizer::tests::default_optimizer_state_survives_round_trip -- --exact --test-threads=4
+    log: OPTIMIZER_LEGACY_FLEX.log
+    log_sha256: 20f0d05b51dc46d52699d81318dd9d330cd1f7de534e94d600b1a0ca2dfb5a01
+    exit_code: 0
+    result: Passed
+    observation: One exact legacy restore test passed and matched the next Adam update.
+no_default_build:
+  command: cargo +stable check --release --offline --locked --no-default-features -p burn-optim
+  result: Failed
+  classification: Existing no-std build defect, outside the std-enabled RACE CUDA route.
+  baseline:
+    revision: 30b80adb9c8c36166b21127a9bbbce542099d8e9
+    source: Read-only Git archive extracted outside the working checkout.
+    log: OPTIMIZER_NO_DEFAULT_BASELINE.log
+    log_sha256: 5b56d56e39c17a42857816339bf2be402ff621f8546b8bed0306cb137f41e396
+    exit_code: 101
+  candidate:
+    log: OPTIMIZER_NO_DEFAULT_CANDIDATE.log
+    log_sha256: df5a6386ff6abd2b9caa67bfa24a11bdacde425083e8e7f3e6eb963344fd9a8a
+    exit_code: 101
+  observation: Both checks reported identical compiler error headings for the missing scheduler module, alloc vec macro and String type. RACEDEF073 tracks the standalone build.

@@ -22,7 +22,7 @@ All 26 Phase A–E requirements are verified. The single-request Flex CLI trains
 | G. Streaming training kernels | Optimize Flex forward and backward, measure peak memory and throughput, and bring up CubeCL when justified. | RACEG01–RACEG04 | After the reference gradients and model path are stable. This can proceed independently of serving. Require numerical parity and measured memory improvement. |
 | H. Native inference and backend coverage | Port prefill and decode, validate execution capabilities, and measure the target device. | RACEH01–RACEH04 | After cache correctness and a qualifying native backend. Require cache and logit parity before making speed or capacity claims. |
 | I. Quality and release scope | Compare matched model quality, measure performance crossover, decide on features, and verify CPU follow-through. | RACEI01–RACEI05 | Begin quality evaluation after runnable training and reproducible artifacts. Cite serving and kernel results only for configurations that passed those gates. |
-| J. CUDA source implementation | Implement projected CUDA context, compact summaries, single-request generation and a matched Exact comparison workload. | RACEJ01–RACEJ05 | Source review and CPU regressions. CUDA compilation, device tests and measurements are deferred. |
+| J. CUDA implementation and host validation | Implement projected CUDA context, compact summaries, single-request generation and a matched Exact comparison workload. Qualify CUDA-enabled release binaries on the host. | RACEJ01–RACEJ07 | Separate source review, host build and regression evidence from CUDA device execution and measurements. |
 
 Phase summaries show delivery order. Use each requirement's dependencies in the tracker to choose work that is ready. Deliver one requirement at a time on `dev/01_race`. Agents may work on disjoint subtasks of that requirement in the same checkout.
 
@@ -127,11 +127,17 @@ At 2,048 training positions, native PaperRatio took 91.83 ms per median AdamW st
 
 ## Phase J
 
-**RACEW045** covers **RACEJ01**, the reviewed projected CUDA context and carried summaries. **RACEW046** covers **RACEJ02**, the reviewed loader and single-request cache source. CPU formatting, tests and CLI/service regressions passed. All five CUDA cache fixtures remain deferred, including the unavailable-index and oversized-summary regressions. [Operator source](evidence/RACEJ01/CUDA_SOURCE.yaml) · [Cache source](evidence/RACEJ02/CUDA_CACHE_SOURCE.yaml)
+**RACEW045** covers **RACEJ01**, the reviewed projected CUDA context and carried summaries. **RACEW046** covers **RACEJ02**, the reviewed loader and single-request cache source. CPU formatting, tests and CLI/service regressions passed. The initial card deferred its CUDA fixtures. J06 subsequently ran the three host-safe loader checks, including unavailable index and oversized summary rejection. [Operator source](evidence/RACEJ01/CUDA_SOURCE.yaml) · [Cache source](evidence/RACEJ02/CUDA_CACHE_SOURCE.yaml)
 
 **RACEW047** covers **RACEJ03**, the explicit single-request CUDA library and CLI selector. The selected verified loader feeds the shared generation loop, and the service uses Flex. A stable-output CUDA generation fixture is deferred. H04 still needs same-device RACE and Exact parity and a matched measurement workload. [Generation source](evidence/RACEJ03/CUDA_GENERATION_SOURCE.yaml) · [Hardware qualification](evidence/RACEH04/HARDWARE.yaml)
 
 **RACEW048** covers **RACEJ04**, the explicit Exact CUDA cache route and last-row vocabulary projection. The all-row Flex API passed its comparator regression. The same-device uncached Exact parity and rollback fixtures remain deferred. **RACEW049** covers **RACEJ05**, the matched source and CPU workload smoke. The test checked both legacy reports and rejected independently verified exports with mismatched provenance. H04 hardware qualification and measurements remain deferred. [Exact comparator source](evidence/RACEJ04/CUDA_EXACT_SOURCE.yaml) · [Matched benchmark evidence](evidence/RACEJ05/MATCHED_CACHE_SOURCE.yaml)
+
+**RACEW050** verified **RACEJ06** on the available host. CUDA-feature release compilation and independent review passed, followed by 142 ordinary tests and five selected driver-independent fixtures. The CUDA-enabled binaries passed Flex checkpoint resume, export, generation and matched comparison, and returned checked unavailable-device errors for both CUDA selectors. Nine fixtures, device parity and GPU measurements still require a qualified CUDA device. [CUDA host evidence](evidence/RACEJ06/HOST_VALIDATION.yaml)
+
+**RACEJ07** follows host qualification by executing both optional carry launch specializations
+on a real CubeCL CPU runtime for RACEDEF059. CUDA device execution stays with H04 and the CUDA
+fixtures. [Defect tracker](DEFECTS.yaml)
 
 ## Keep the plan and trackers aligned
 

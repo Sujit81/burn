@@ -238,14 +238,22 @@ impl ModuleOptimizer {
         }
     }
 
-    /// Load the optimizer state from an [`OptimizerRecord`].
+    /// Load the optimizer state from an [`OptimizerRecord`] on the default device.
     ///
-    /// State tensors are materialized on the default device; no device argument is needed because
-    /// each parameter's state is migrated to that parameter's (gradient's) device on the next
-    /// [`step`](ModuleOptimizer::step) — see the `to_device` call in the step path. The load device
-    /// is therefore irrelevant to correctness.
-    pub fn load_record(mut self, record: OptimizerRecord) -> Self {
-        let device = Device::default();
+    /// See [`Self::load_record_on_device`] to choose where state tensors are materialized.
+    pub fn load_record(self, record: OptimizerRecord) -> Self {
+        self.load_record_on_device(record, &Device::default())
+    }
+
+    /// Load the optimizer state from an [`OptimizerRecord`] on a specified device.
+    ///
+    /// State tensors are materialized on `device`. Each parameter's state moves to its
+    /// gradient's device when needed on the next [`step`](Self::step).
+    ///
+    /// # Panics
+    ///
+    /// Panics if a record tensor is missing its parameter ID.
+    pub fn load_record_on_device(mut self, record: OptimizerRecord, device: &Device) -> Self {
         let mut ranks: BTreeMap<u64, usize> = BTreeMap::new();
         let mut paths: BTreeMap<u64, String> = BTreeMap::new();
 
@@ -288,7 +296,7 @@ impl ModuleOptimizer {
                 self.optim_from_param(id.into(), path.map(|path| path.as_str()));
             // Skip parameters whose state can't be reconstructed (truncated/foreign record); they
             // are re-initialized lazily on the next step rather than aborting the load.
-            if let Some(state) = optim.state_unflatten(rank, &prefix, &mut source, &device) {
+            if let Some(state) = optim.state_unflatten(rank, &prefix, &mut source, device) {
                 states.insert(
                     ParamId::from(id),
                     OptimizationContext {

@@ -1,0 +1,74 @@
+schema_version: 1
+requirement_id: RACEJ06
+stage: I1
+argv:
+- env
+- -u
+- BURN_DEVICE
+- bash
+- -euo
+- pipefail
+- -c
+- "cargo +stable build --release --offline --locked --no-default-features -p race-language-model\
+  \ --features flex,native-cubecl-cuda,native-flex,autodiff,service --bin race-language-model\
+  \ --example cache-comparator-bench --target-dir target\nenv -u BURN_DEVICE python3\
+  \ -B -c 'import hashlib, json, os, runpy, subprocess, sys\nfrom pathlib import Path\n\
+  from tempfile import TemporaryDirectory\n\nbinary = Path(\"target/release/race-language-model\"\
+  ).resolve()\ncomparator = Path(\"target/release/examples/cache-comparator-bench\"\
+  ).resolve()\nhelpers = runpy.run_path(\"race/scripts/race-i02-cache-bench.py\")\n\
+  with TemporaryDirectory(dir=\"target\", prefix=\"race-j06-i1-\") as td:\n    root\
+  \ = Path(td).resolve()\n    inputs = helpers[\"fixture_inputs\"](binary, root, os.environ)\n\
+  \    pair = root / \"pair\"\n    fixture = helpers[\"prepare_pair\"](binary, os.environ,\
+  \ pair, inputs, 64)\n    exact, race = pair / \"exact\", pair / \"race\"\n    exact_hashes\
+  \ = helpers[\"bundle_digests\"](exact)\n    race_hashes = helpers[\"bundle_digests\"\
+  ](race)\n\n    generation_args = [\"generate\", \"--model\", str(race), \"--tokens\"\
+  , \"1,3\", \"--max-new-tokens\", \"1\"]\n    good = subprocess.run([binary, *generation_args],\
+  \ capture_output=True, text=True, timeout=30)\n    assert good.returncode == 0,\
+  \ good.stderr\n    report = json.loads(good.stdout)\n    expected_manifest = hashlib.sha256((race\
+  \ / \"manifest.json\").read_bytes()).hexdigest()\n    assert report[\"manifest_sha256\"\
+  ] == expected_manifest\n    assert report[\"prompt_token_count\"] == report[\"committed_position\"\
+  ] == 2\n    print(\"Flex generation verified manifest and prompt/committed position\
+  \ 2.\")\n\n    bad = subprocess.run([binary, *generation_args, \"--cuda-device\"\
+  , \"0\"], capture_output=True, text=True, timeout=30)\n    assert bad.returncode\
+  \ == 1 and bad.stdout == \"\" and \"CUDA device 0 is unavailable\" in bad.stderr,\
+  \ (bad.returncode, bad.stdout, bad.stderr)\n    print(\"CUDA generation reported\
+  \ unavailable device 0 before model fallback.\")\n\n    def invoke(*args):\n   \
+  \     return subprocess.run([comparator, *map(str, args)], capture_output=True,\
+  \ text=True, timeout=180, check=False)\n\n    matched = invoke(\"--matched\", \"\
+  flex\", exact, race, \"60\", \"1\")\n    assert matched.returncode == 0, matched.stderr\n\
+  \    matched_report = json.loads(matched.stdout)\n    assert matched_report[\"benchmark\"\
+  ] == \"matched_last_row\"\n    assert matched_report[\"device\"][\"backend\"] ==\
+  \ \"flex\" and matched_report[\"device\"][\"cuda_index\"] is None\n    workload\
+  \ = matched_report[\"workload\"]\n    assert workload[\"prompt_tokens\"] == 60 and\
+  \ workload[\"final_position\"] == 64\n    assert matched_report[\"routes\"][\"exact\"\
+  ][\"manifest_sha256\"] == exact_hashes[\"manifest.json\"]\n    assert matched_report[\"\
+  routes\"][\"race\"][\"manifest_sha256\"] == race_hashes[\"manifest.json\"]\n   \
+  \ print(\"Flex matched comparator verified prompt 60, final position 64, and both\
+  \ manifest digests.\")\n\n    cuda = invoke(\"--matched\", \"cuda:0\", exact, race,\
+  \ \"60\", \"1\")\n    assert cuda.returncode == 1 and cuda.stdout == \"\" and \"\
+  CudaDeviceUnavailable\" in cuda.stderr and \"NoSuchDevice\" in cuda.stderr, (cuda.returncode,\
+  \ cuda.stdout, cuda.stderr)\n    print(\"CUDA comparator returned typed unavailable-device\
+  \ error for device 0.\")\n\n    assert helpers[\"bundle_digests\"](exact) == exact_hashes\n\
+  \    assert helpers[\"bundle_digests\"](race) == race_hashes\n    print(\"Exact\
+  \ and RACE fixture digests unchanged after CLI and comparator calls.\")\n\nresume\
+  \ = subprocess.run([sys.executable, \"-B\", \"race/scripts/race-d02-resume-smoke.py\"\
+  ], capture_output=True, text=True, timeout=180, check=False)\nassert resume.returncode\
+  \ == 0, (resume.stdout, resume.stderr)\nprint(resume.stdout, end=\"\")\nprint(\"\
+  Checkpoint resume smoke passed.\");'\nsha256sum target/release/race-language-model\
+  \ target/release/examples/cache-comparator-bench"
+cwd: .
+started: '2026-12-05T02:32:54.710472+00:00'
+duration_seconds: 4.679
+candidate:
+  revision: 30b80adb9c8c36166b21127a9bbbce542099d8e9
+  fingerprint: 7f05eae7daf35c557185ad9063cea36cb5a54c02188982afbdae35b7d761b35d
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEJ06/RACEJ06-I1-3ef4d1e1a71b.log
+log_sha256: 022069b3797ef59c00095982e35df940aba35b41c2c2336a6db4d1ca6d61cbcd

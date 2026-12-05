@@ -1,0 +1,46 @@
+schema_version: 1
+requirement_id: RACEJ06
+source_base_revision: 30b80adb9c8c36166b21127a9bbbce542099d8e9
+reviewed_fingerprint: 7f05eae7daf35c557185ad9063cea36cb5a54c02188982afbdae35b7d761b35d
+status: Verified
+scope:
+  feature_set: [flex, native-cubecl-cuda, native-flex, autodiff, service]
+  profile: release
+  cpu_workers: 4
+  backend_override: BURN_DEVICE unset
+  device: Driverless CPU host with no visible NVIDIA device or libcuda.
+review:
+  actor: reviewer
+  result: Passed
+  findings: []
+  summary: Reviewed J01–J05 source and the repaired candidate. Checked both carry equations, fixture semantics, optimizer device placement, caller compatibility, receipt hashes and actual CLI binary hashes.
+verification:
+  quality:
+    receipt: RACEJ06-Q1-76373bfe9e0f.yaml
+    result: Passed
+    summary: Formatting for both changed Rust packages, strict all-target RACE Clippy, whitespace and lockfile checks.
+  unit:
+    receipt: RACEJ06-U1-87b2f1315fe8.yaml
+    result: Passed
+    ordinary_executions: 142
+    driver_independent_cuda_executions: 5
+    device_fixtures_deferred: 9
+    summary: Both former Flex checkpoint restore failures passed with CUDA compiled in and the backend override unset.
+  integration:
+    receipt: RACEJ06-I1-3ef4d1e1a71b.yaml
+    result: Passed
+    summary: CUDA-enabled release binary exports and resumes on Flex, generates on Flex and rejects unavailable CUDA device zero. Paired comparator emitted a Flex report with a 64-position final cursor and rejected unavailable CUDA device zero without emitting a report. Verified artifact digests were unchanged.
+    resume_optimizer_updates: 4
+    resume_supervised_targets: 332
+    binary_sha256: 50db59c1dfcccafeab2c8fec05f183351f85c392b139918c6eff5ed3cc078e1e
+    comparator_sha256: 1ebc5b6f174d52881a3db79fab355f9012af9176c4365de0f972a4acf4574e42
+deferred:
+  - GPUs and CUDA runtime kernel and numerical parity, rollback and device telemetry tests.
+  - H04 matched accelerator measurements for the RACE and Exact inference routes.
+refs:
+  - {file: ../../WORK_LOG.yaml, id: RACEW050, rel: related}
+  - {file: ../../DECISIONS.yaml, id: RACEDEC058, rel: related}
+  - {file: ../../DECISIONS.yaml, id: RACEDEC059, rel: related}
+  - {file: ../../DECISIONS.yaml, id: RACEDEC060, rel: related}
+  - {file: ../../IMPLEMENTATION_TRACKER.yaml, id: RACEJ07, rel: related}
+  - {file: ../../IMPLEMENTATION_TRACKER.yaml, id: RACEH04, rel: related}

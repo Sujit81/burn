@@ -996,3 +996,47 @@ decisions:
     refs:
       - {file: WORKFLOW.yaml, id: RACEWORKFLOW, rel: governs}
       - {file: STATE.yaml, id: RACEST153, rel: related}
+  - id: RACEDEC058
+    status: Accepted
+    level: Routine
+    title: Qualify CUDA-enabled release binaries on the available host
+    decision: Review the CUDA source and run release compilation, driver-independent unit tests and CLI integration on the current host. Report actual GPU qualification separately.
+    rationale: The user requested testing after the source-only phase. The current workspace exposes no CUDA device, driver library or runtime utilities, although host Cargo compilation and admission checks can proceed.
+    consequences: Capture separate compiled, host-tested and device-tested evidence. Select host-safe tests individually and retain the device fixtures and H04 measurement as deferred until runnable.
+    sources:
+      - tasks.md#phase-j
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ06, rel: governs}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH04, rel: related}
+      - {file: DECISIONS.yaml, id: RACEDEC047, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF054, rel: related}
+  - id: RACEDEC059
+    status: Accepted
+    level: Routine
+    title: Compile affected backend features and tests in release
+    decision: Run host-supported release compilation for all affected backend feature targets. Scope strict Clippy warnings to the RACE package with no-deps and keep device execution evidence separate.
+    rationale: The scoped CUDA quality check expanded the locked CubeCL macros and compiled backend-gated fixtures. This exposed two source compile errors after the dependency warning failure.
+    consequences: Specify backend features and all-target compilation in briefs even when device execution is deferred. Retain genuine dependency build failures and log the evidence for device tests separately.
+    sources:
+      - ../../AGENTS.md#race-workflow
+    refs:
+      - {file: WORKFLOW.yaml, id: RACEWORKFLOW, rel: governs}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ06, rel: governs}
+      - {file: WORK_LOG.yaml, id: RACEW050, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF067, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF068, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF069, rel: related}
+  - id: RACEDEC060
+    status: Accepted
+    level: Routine
+    title: Restore optimizer state on the verified checkpoint model device
+    decision: Add explicit device selection to ModuleOptimizer record restoration and select the verified plain decoder device from the RACE checkpoint loader. Preserve default placement for existing callers.
+    rationale: The combined CUDA release suite reproduced a real resume and export crash because AdamW moment reconstruction selected the framework's default CUDA device for a Flex checkpoint.
+    consequences: Existing record and checkpoint formats retain their semantics. The CUDA-enabled unit and CLI acceptance commands run with BURN_DEVICE unset so the regression exercises explicit placement even when Burn has a different default.
+    sources:
+      - ../../crates/burn-optim/src/optim/module/module_optimizer.rs
+      - ../../examples/race-language-model/src/checkpoint.rs
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ06, rel: governs}
+      - {file: WORK_LOG.yaml, id: RACEW050, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF071, rel: related}
