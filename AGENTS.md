@@ -35,6 +35,9 @@ The tracker, defect log, decision ledger, state trail and work log are the canon
 - Before dispatch, use the analysis handback to verify prerequisites and refresh the brief in
   `docs/race/WORK_LOG.yaml` with current source paths, constraints, acceptance checks, and the
   requested handoff. Keep independent review with a distinct reviewer.
+- Before assignment, after material changes, and at each conclusion, brief every participating
+  agent on the current revision, card and stage, changed paths, conclusions and evidence, linked
+  tracker updates, and the exact next action. Give each role the details relevant to its work.
 - After each step, update the affected plans, roadmap, and YAML records with verified results,
   status, evidence, defects or decisions, and the next action. Keep the tracker and state trail in
   sync, and refresh the next brief before dispatch. When device execution is deferred, continue

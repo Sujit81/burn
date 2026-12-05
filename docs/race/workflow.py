@@ -219,6 +219,12 @@ class Project:
             "design_locations": locations,
             "delegation_profiles": self.policy["delegation_profiles"],
             "step_analysis": self.policy["step_analysis"],
+            "team_handoff": {
+                "policy": self.policy["team_handoffs"],
+                "revision": git_text("rev-parse", "HEAD"),
+                "state": self.docs[STATE]["current"],
+                "recent_events": self.collections["events"][-3:],
+            },
             "blocking_decisions": self.pending(identifier),
             "work_card": self.cards.get(identifier),
             "related_work": result["referenced_by"],
@@ -390,6 +396,10 @@ class Project:
                 and all(isinstance(analysis.get(key), list) and analysis[key]
                         for key in ("inputs", "follow_up", "outputs")),
                 "Incomplete step_analysis dispatch and handoff policy")
+        handoff = self.policy.get("team_handoffs") or {}
+        require(handoff.get("timing") and handoff.get("role_details")
+                and isinstance(handoff.get("shared_update"), list) and handoff["shared_update"],
+                "Incomplete team handoff policy")
         relations = self.docs[TRACKER]["execution"]["relations"]
         for identifier, (_, row) in self.index.items():
             for edge in row.get("refs", []):

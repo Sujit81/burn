@@ -7,6 +7,7 @@ refs:
   - {file: WORK_LOG.yaml, id: RACEWORKLOG, rel: related}
   - {file: DECISIONS.yaml, id: RACEDEC048, rel: related}
   - {file: DECISIONS.yaml, id: RACEDEC052, rel: related}
+  - {file: DECISIONS.yaml, id: RACEDEC053, rel: related}
 sources:
   - tasks.md
   - race_feasabilty.md#12-delivery-sequence-evidence-and-gono-go-points
@@ -64,6 +65,13 @@ step_analysis:
     - Exact checks and acceptance criteria, evidence gaps, and proposed tracker, defect, decision and next-step updates.
   recording: Main records accepted conclusions, evidence and links in the current work card and affected trackers.
   independence: The named agent advises main. A distinct reviewer independently reviews the resulting candidate.
+team_handoffs:
+  timing: Brief each participating agent before assignment, after material changes, and when concluding a work step.
+  shared_update:
+    - Branch and current revision or dirty candidate fingerprint, requirement, work card, stage, and changed paths.
+    - Concluded or pending checks, review verdict, evidence links and current constraints.
+    - Changed requirement, decision, defect and state IDs, current owner and exact next action.
+  role_details: Add the scope, checks or findings relevant to the recipient's assignment.
 stages:
   - {id: IM, purpose: Implement and self-check in the selected scope}
   - {id: Q1, purpose: Run relevant formatting and lint checks}

@@ -930,3 +930,17 @@ decisions:
       - {file: DECISIONS.yaml, id: RACEDEC048, rel: related}
       - {file: WORKFLOW.yaml, id: RACEWORKFLOW, rel: governs}
       - {file: WORK_LOG.yaml, id: RACEW048, rel: related}
+  - id: RACEDEC053
+    status: Accepted
+    level: Routine
+    title: Keep participating agents current with tracker conclusions
+    decision: Send the current revision, changed scope, checks, conclusions and linked tracker updates to each participating agent before assignment, at material changes and at conclusion. Include current state and recent tracker events in the generated brief.
+    rationale: The user asked agents to have enough current context to act accurately on the next step and retain the prior result.
+    alternatives:
+      - Send only initial assignments and rely on agents to discover later tracker updates.
+    consequences: Main sends the shared update and selects role-specific details. Existing role pins and independent review remain in force.
+    sources:
+      - ../../AGENTS.md#race-workflow
+    refs:
+      - {file: WORKFLOW.yaml, id: RACEWORKFLOW, rel: governs}
+      - {file: WORK_LOG.yaml, id: RACEWORKLOG, rel: related}
