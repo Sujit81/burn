@@ -9305,3 +9305,153 @@ cards:
             summary: Verified fixed symmetric beta screen. Nominate double beta for separate trainable qualification after publication;
               this frozen step measured no trained NLL or serving.
             fingerprint: 399ab6e9182db49a8252c122b2d29281f4d37fa01e504df3004d4b04fd4ee9a4
+  - id: RACEW085
+    requirement_id: RACEI49
+    owner: main
+    base_revision: 9f4f1fdcf2ac4e9faa84fd0250f88702afa1ec91
+    brief:
+      goal: Qualify a distinct fresh-only Flex CPU profile with learned beta doubled in both sketch assignments and an explicit
+        scorer.
+      context: dev/01_race at 9f4f1fdcf. Brief refreshed from current sources.
+      inputs:
+        - experiments/RACEEXP04-temperature/DOUBLE_BETA_QUALIFICATION.md
+        - experiments/RACEEXP04-temperature/SYMMETRIC_BETA_REGISTRATION.md
+        - experiments/RACEEXP04-temperature/evidence/SYMMETRIC_BETA_RESULTS.yaml
+        - experiments/RACEEXP05-norm-information/evidence/QUALIFICATION.yaml
+        - ../../examples/race-language-model/src/model/tinystories_trial.rs
+        - ../../examples/race-language-model/src/training/step/tinystories_trial.rs
+        - ../../examples/race-language-model/src/artifact.rs
+        - ../../examples/race-language-model/src/evaluation.rs
+        - ../../race/scripts/race-exp04-double-beta-check.py
+      scope:
+        - Separate opt-in double-beta-v1 training/scorer, 2 times softplus theta on both assignments with same initial tensors
+          and 24-slot scan
+        - Distinct model-only artifact and same-profile scorer with fallback/resume rejection
+        - Numerical gradient and real matched B8 smoke
+      acceptance: Verify original init tensors, strict CPU AD and plain parity, checked workspace, exact opt-in profile
+        and gated CPU release before a measured paired training comparison.
+      constraints: CPU release Flex FP32, Rayon/OMP three, same experimental P3/L3 boundary. DEC077 preserve supplied and
+        old artifact/decode behavior. No full paired training until qualification is reviewed and pushed.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI49
+        rel: related
+      - file: STATE.yaml
+        id: RACEST267
+        rel: related
+      - file: DEFECTS.yaml
+        id: RACEDEF113
+        rel: related
+      - file: DEFECTS.yaml
+        id: RACEDEF114
+        rel: related
+      - file: DECISIONS.yaml
+        id: RACEDEC097
+        rel: related
+      - file: DECISIONS.yaml
+        id: RACEDEC098
+        rel: related
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-05'
+            summary: Implemented explicit double-beta-v1 training, plain scoring and model-only binding. Verified both-side math,
+              theta adjoint and bounded cross-path FP32 precision, with draft fixture repair recorded.
+            findings:
+              - RACEDEF113
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Format and strictly release-lint combined, double-only and feature-off configurations; build and bind both
+              scorers and the control trainer.
+            receipt: docs/race/evidence/RACEI49/RACEI49-Q1-28df6796be54.yaml
+          - stage: U1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Verify mixed release tests, including double-beta independent forward and adjoint tests and distinct model
+              pack bindings.
+            receipt: docs/race/evidence/RACEI49/RACEI49-U1-f5562395dd3d.yaml
+          - stage: I1
+            result: Failed
+            actor: main
+            date: '2026-12-05'
+            summary: Both candidate and control trained and scored, but the qualifier compared short and expanded decimal renderings
+              of identical FP32 beta telemetry. Correct the harness on exact FP32 bits before advancing.
+            receipt: docs/race/evidence/RACEI49/RACEI49-I1-b33f723239b3.yaml
+            findings:
+              - RACEDEF114
+      - number: 2
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Repair RACEDEF114 by comparing exact FP32 telemetry bits instead of decimal representations. Retain RACEDEF113
+              bounded cross-path precision and the unchanged candidate Rust source.
+            findings:
+              - RACEDEF113
+              - RACEDEF114
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Verify the exact revised qualification fingerprint in combined, double-only and feature-off CPU release builds.
+            receipt: docs/race/evidence/RACEI49/RACEI49-Q1-29f84cfda3d5.yaml
+          - stage: U1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Verify mixed release and narrow two-ULP cross-path regression before real CPU smoke.
+            receipt: docs/race/evidence/RACEI49/RACEI49-U1-ba21ef5d9436.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Rerun matched two-update B8, exact beta bits and feature-off replay with all nine negative cases.
+            receipt: docs/race/evidence/RACEI49/RACEI49-I1-6dfde0de60f3.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-05'
+            summary: Independent replay verified 23 exact named initial FP32 tensors, ordered work, candidate-only profile and beta
+              bytes, feature-off final tensors, 85082 masked score targets and nine rejections. Draft numerical and decimal comparison
+              defects are fixed.
+            fingerprint: 149393fb02ec039dbb7dd1b00598e5ff943f3591ca108e45eb7983c59e7c55a6
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: All defects were fixed on the current reverified second cycle before independent review.
+          - stage: RV2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: All defects were fixed on the current reverified second cycle before independent review.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: All defects were fixed on the current reverified second cycle before independent review.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: All defects were fixed on the current reverified second cycle before independent review.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: All defects were fixed on the current reverified second cycle before independent review.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Qualified the isolated doubled-beta training/scoring route after preserving the original I1 failure and rerunning
+              the corrected full cycle. No matched quality inference from two updates.
+            fingerprint: 149393fb02ec039dbb7dd1b00598e5ff943f3591ca108e45eb7983c59e7c55a6

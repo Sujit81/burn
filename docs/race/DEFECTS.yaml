@@ -2409,3 +2409,41 @@ defects:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI46, rel: affects}
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI47, rel: affects}
       - {file: WORK_LOG.yaml, id: RACEW083, rel: related}
+  - id: RACEDEF113
+    summary: The draft double-beta fixture required bit-identical plain and tracked first-visible context despite FP32 rounding.
+    status: Verified
+    severity: Low
+    owner: coder
+    reported_on: '2026-12-05'
+    affected_revision: 9f4f1fdcf2ac4e9faa84fd0250f88702afa1ec91
+    steps_to_reproduce:
+      - Run the author release double-beta fixture with the original exact cross-path first-visible assertion.
+      - Compare the tracked and plain FP32 result for the first valid value.
+    expected: The fixture verifies finite plain and tracked contexts within a narrow FP32 ULP bound and retains exact zeros for masked rows.
+    observed: The two paths returned -2.4999998 and -2.5, one ULP apart. The draft exact assertion rejected that result after the independent composed forward and adjoint comparison passed.
+    fix_ref: ../../examples/race-language-model/src/model/tinystories_trial/double_beta_tests.rs
+    verification:
+      - {result: Passed, ref: evidence/RACEI49/RACEI49-U1-ba21ef5d9436.yaml}
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI49, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW085, rel: related}
+      - {file: DECISIONS.yaml, id: RACEDEC085, rel: related}
+  - id: RACEDEF114
+    summary: The qualification harness compared JSON decimal renderings of matching FP32 beta parameters.
+    status: Verified
+    severity: Low
+    owner: main
+    reported_on: '2026-12-05'
+    affected_revision: 9f4f1fdcf2ac4e9faa84fd0250f88702afa1ec91
+    steps_to_reproduce:
+      - Run the original RACEI49 two-update smoke and read candidate layer beta in both the scorer and its model manifest.
+      - Compare the decoded JSON numbers directly as Python floats.
+    expected: The harness requires the same FP32 theta and effective beta bits for each layer and validates the exact profile fields separately.
+    observed: The manifest rendered theta as 0.5413086, while the scoreboard rendered the same FP32 value as 0.541308581829071 after conversion through JSON Value. Direct decimal comparison failed the I1 receipt after scoring both models.
+    fix_ref: ../../race/scripts/race-exp04-double-beta-check.py
+    verification:
+      - {result: Failed, ref: evidence/RACEI49/RACEI49-I1-b33f723239b3.yaml}
+      - {result: Passed, ref: evidence/RACEI49/RACEI49-I1-6dfde0de60f3.yaml}
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI49, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW085, rel: related}

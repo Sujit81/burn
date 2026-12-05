@@ -1,0 +1,40 @@
+schema_version: 1
+requirement_id: RACEI49
+stage: I1
+argv:
+- env
+- -u
+- BURN_DEVICE
+- RAYON_NUM_THREADS=3
+- OMP_NUM_THREADS=3
+- python3
+- -B
+- race/scripts/race-exp04-double-beta-check.py
+- --trainer
+- target/race-quality-experiments/exp04-double-release-tools/tinystories-trial
+- --scorer
+- target/race-quality-experiments/exp04-double-release-tools/race-double-beta-v1
+- --ordinary-scorer
+- target/race-quality-experiments/exp04-double-release-tools/race-quality-eval
+- --off-trainer
+- target/race-quality-experiments/exp04-double-release-tools/off-tinystories-trial
+- --key-norm-scorer
+- target/race-quality-experiments/exp04-double-release-tools/race-key-norm-gate
+- --output
+- target/race-quality-experiments/EXP04-double-qualification-1
+cwd: .
+started: '2026-12-05T17:18:43.604662+00:00'
+duration_seconds: 23.047
+candidate:
+  revision: 9f4f1fdcf2ac4e9faa84fd0250f88702afa1ec91
+  fingerprint: 109c025547a57348b14a13f32fbe185964e35c81a6dced5cb68b1eaead440dbb
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 1
+result: Failed
+log: docs/race/evidence/RACEI49/RACEI49-I1-b33f723239b3.log
+log_sha256: a95bfa5be4aa6f16ba2617b5a8e7a85c580001e782c2e3fcda1cafa63f81dfa0

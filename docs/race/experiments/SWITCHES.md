@@ -57,6 +57,13 @@ apply fixed half and double multipliers to beta in both query and key
 assignments while keeping the saved planes and 24-slot shape.
 [Symmetric beta spec](RACEEXP04-temperature/symmetric-beta-spec.json)
 
+For the trainable profile build with `double-beta-v1` and use
+`tinystories-trial --route experimental-double-beta-v1`. The multiplier
+is fixed at two on learned softplus beta for both assignments. The
+distinct `race-double-beta-v1` evaluator accepts the candidate model-only
+artifact. Resume remains outside this qualification.
+[Trainable qualification](RACEEXP04-temperature/DOUBLE_BETA_QUALIFICATION.md)
+
 ## Two levels of opt-in
 
 | Level | Proposed switch | Required behavior |

@@ -11,6 +11,8 @@ pub mod checkpoint;
 pub mod config;
 #[cfg(feature = "flex")]
 pub mod data;
+#[cfg(feature = "double-beta-v1")]
+pub mod double_beta;
 #[cfg(feature = "flex")]
 pub mod evaluation;
 #[cfg(feature = "flex")]

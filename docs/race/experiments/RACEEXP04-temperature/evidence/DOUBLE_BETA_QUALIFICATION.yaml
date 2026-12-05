@@ -1,0 +1,143 @@
+schema_version: 1
+requirement: RACEI49
+work_card: RACEW085
+decision: RACEDEC096
+scope: Two matched B8 CPU updates plus frozen-cohort scoring for correctness; no trained quality comparison.
+source_fingerprint: 149393fb02ec039dbb7dd1b00598e5ff943f3591ca108e45eb7983c59e7c55a6
+run_id: EXP04-double-qualification-2
+raw_summary: target/race-quality-experiments/EXP04-double-qualification-2/summary.json
+raw_summary_sha256: 2f3f55e02a2d9a76e713704b8c0be1be57a562d74a41005f0e26869ca6e4a3b1
+platform:
+  system: Linux 6.18.64 (x86_64)
+  cpu_model: AMD EPYC 9V45 96-Core Processor
+  cpu_quota: 400000 100000
+  memory_limit: '34359738368'
+features:
+- tinystories-trial
+- native-swiglu
+- race-quality-experiments
+- key-norm-gate-v1
+- double-beta-v1
+training_workers: 3
+seed:
+  id: seed-b
+  data: 31
+  weights: 43
+  planes: 101
+steps_per_arm: 2
+ordered_work_sha256: 2e4f3c3e3bf5a3760cd02a1311bccdd458e9fca82a77eae3a274fe30bcdde9a8
+arms:
+  control:
+    training_targets: 4094
+    initial_tensor_payload_sha256: 5d2bebf99e63f2dd15a68992aca8f391855c4a05c33ebe854b4f0d246faa899b
+    model_manifest_sha256: 3d0369fca8d4fbea2355d18fcd5eb0190333f233bdef3e428b7412ee5d4e0a70
+    masked_score:
+      accuracy: 0.0003526010201922851
+      batch_count: 20
+      correct_count: 30
+      mean_nll: 8.509730824013893
+      nll_sum: 724024.91796875
+      perplexity: 4962.827034654557
+      supervised_count: 85082
+    training_resources:
+      wall_seconds: 7.535891275998438
+      cpu_seconds: 7.908985
+      peak_rss_bytes: 1474588672
+      wait4_peak_rss_bytes: 1474342912
+      sampled_vm_hwm_peak_bytes: 1474588672
+    scoring_resources:
+      wall_seconds: 2.8458518690022174
+      cpu_seconds: 4.688285
+      peak_rss_bytes: 341975040
+      wait4_peak_rss_bytes: 341811200
+      sampled_vm_hwm_peak_bytes: 341975040
+  candidate:
+    training_targets: 4094
+    initial_tensor_payload_sha256: 5d2bebf99e63f2dd15a68992aca8f391855c4a05c33ebe854b4f0d246faa899b
+    model_manifest_sha256: 4b3e747c3fb1b5ec5979661bd7fb71f4d383f10e0d7b0afb9828e4b591dbcaf0
+    masked_score:
+      accuracy: 0.00024682071413459957
+      batch_count: 20
+      correct_count: 21
+      mean_nll: 8.510316380447685
+      nll_sum: 724074.73828125
+      perplexity: 4965.733900938567
+      supervised_count: 85082
+    training_resources:
+      wall_seconds: 4.790998680997291
+      cpu_seconds: 5.084001000000001
+      peak_rss_bytes: 1474629632
+      wait4_peak_rss_bytes: 1474273280
+      sampled_vm_hwm_peak_bytes: 1474629632
+    scoring_resources:
+      wall_seconds: 1.6596555370051647
+      cpu_seconds: 3.1848470000000004
+      peak_rss_bytes: 317673472
+      wait4_peak_rss_bytes: 317366272
+      sampled_vm_hwm_peak_bytes: 317673472
+    profile:
+      attention_profile: double-beta-v1
+      beta_multiplier: 2.0
+    initial_beta_layers:
+    - layer: 0
+      theta: 0.54132485
+      effective_beta: 2.0
+    - layer: 1
+      theta: 0.54132485
+      effective_beta: 2.0
+    final_beta_layers:
+    - effective_beta: 1.9999794960021973
+      layer: 0
+      theta: 0.541308581829071
+    - effective_beta: 1.9999983310699463
+      layer: 1
+      theta: 0.5413235425949097
+feature_off:
+  deterministic_updates_sha256: ce9c905c855f644020ab929fa0edd78c9b20e699a9b4f9b2c349ce3786ae38f7
+  prior_control_score_replay_delta_nll: 0.0
+expected_rejections:
+  candidate-refuses-resume:
+    receipt_sha256: 225537b240d2e06a1038f46ffdb52da6fa6e9e5b78497847299463725000c791
+    exit_code: 1
+    diagnostic: 'Error: "double-beta trial snapshots are model-only and cannot be resumed"'
+  candidate-scorer-rejects-control:
+    receipt_sha256: e280a10fb954788da63ea851ca92a7587ee746cf45b4765fdb12d34ce9bb29a1
+    exit_code: 1
+    diagnostic: 'Error: "expected a double-beta-v1 model manifest: unknown field `kind`, expected one of `schema_version`,
+      `attention_profile`, `beta_multiplier`, `beta_layers`, `model` at line 3 column 8"'
+  candidate-scorer-rejects-key-norm:
+    receipt_sha256: 621640b6d6536b3a894a2c62c72badf871ac73703b6cf4af022eb2a98ebf37e3
+    exit_code: 1
+    diagnostic: 'Error: "expected a double-beta-v1 model manifest: unknown field `calibration_sha256`, expected one of
+      `schema_version`, `attention_profile`, `beta_multiplier`, `beta_layers`, `model` at line 4 column 22"'
+  candidate-scorer-rejects-tampered-layer:
+    receipt_sha256: 8a53242264a44fa19b422f27645d9bcccc4750c686755b2d2eef3a39d5cff7e0
+    exit_code: 1
+    diagnostic: 'Error: "double-beta candidate layer metadata differs from the stored parameters"'
+  candidate-scorer-rejects-tampered-multiplier:
+    receipt_sha256: bb7378a9997a53abde6fbc99134e5bee6ab7a2cb8b641ef1ad6344ade322c37d
+    exit_code: 1
+    diagnostic: 'Error: "double-beta candidate profile or multiplier mismatch"'
+  feature-off-refuses-candidate-route:
+    receipt_sha256: 3956a08ecd47004a8320dbc88469aca5d8305292c5b3a67fb8fc80dcbaac8597
+    exit_code: 2
+    diagnostic: 'error: invalid value ''experimental-double-beta-v1'' for ''--route <ROUTE>'''
+  key-norm-scorer-rejects-candidate:
+    receipt_sha256: 44049a8b2c94da4b401913b9ddeb8ce1cd3ef73bf72b554f5035b1f31309964f
+    exit_code: 1
+    diagnostic: 'Error: "expected a key-norm-gate-v1 model manifest: unknown field `beta_multiplier`, expected one of
+      `schema_version`, `attention_profile`, `calibration_sha256`, `calibration`, `model` at line 4 column 19"'
+  ordinary-scorer-rejects-candidate:
+    receipt_sha256: fc80265c33d7c745cabad1a2fb1d39c824d5e75923da8032d580d272b136e412
+    exit_code: 1
+    diagnostic: 'Error: Error("unknown field `attention_profile`, expected one of `schema_version`, `kind`, `position_policy`,
+      `model`, `attention`, `config`, `tokenizer`, `model_record`, `initialization`", line: 3, column: 21)'
+  ordinary-scorer-rejects-candidate-role:
+    receipt_sha256: 8be12747aaeadbc8c95e49bf6137dda6b348dd8857028290ee0278ddb40f025c
+    exit_code: 1
+    diagnostic: 'Error: "burnpack role or metadata does not describe the model export version"'
+workflow_receipts:
+  Q1: ../../../evidence/RACEI49/RACEI49-Q1-29f84cfda3d5.yaml
+  U1: ../../../evidence/RACEI49/RACEI49-U1-ba21ef5d9436.yaml
+  I1: ../../../evidence/RACEI49/RACEI49-I1-6dfde0de60f3.yaml
+  superseded_i1: ../../../evidence/RACEI49/RACEI49-I1-b33f723239b3.yaml

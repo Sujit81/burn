@@ -1,0 +1,13 @@
+control 0 7.93s 1474441216
+candidate 0 5.36s 1474662400
+feature-off-control 0 4.68s 1474314240
+control-score 0 2.91s 341962752
+candidate-score 0 1.97s 317210624
+Traceback (most recent call last):
+  File "/workspace/burn/race/scripts/race-exp04-double-beta-check.py", line 240, in <module>
+    main()
+  File "/workspace/burn/race/scripts/race-exp04-double-beta-check.py", line 222, in main
+    require(candidate["score"]["double_beta"] == IDENTITY and
+  File "/workspace/burn/race/scripts/race-performance-evaluate.py", line 49, in require
+    raise ValueError(message)
+ValueError: Candidate scorer changed its beta profile

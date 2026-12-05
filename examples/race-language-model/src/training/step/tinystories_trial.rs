@@ -13,6 +13,8 @@ use super::{
     measured::{InitialParameters, initial_parameters, write_json_new},
     *,
 };
+#[cfg(feature = "double-beta-v1")]
+use crate::double_beta::{self, Identity as DoubleBetaIdentity};
 #[cfg(feature = "key-norm-gate-v1")]
 use crate::key_norm_gate::{Calibration, Identity as GateIdentity, save_candidate_model};
 use crate::{
@@ -169,6 +171,9 @@ pub struct TrialReport {
     #[cfg(feature = "key-norm-gate-v1")]
     #[serde(skip_serializing_if = "Option::is_none")]
     key_norm_gate: Option<GateIdentity>,
+    #[cfg(feature = "double-beta-v1")]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    double_beta: Option<DoubleBetaIdentity>,
     final_snapshot: SnapshotRef,
 }
 
@@ -214,9 +219,12 @@ struct Admissions {
     #[cfg(feature = "key-norm-gate-v1")]
     #[serde(skip_serializing_if = "is_zero")]
     key_norm_gate_v1_layers: usize,
+    #[cfg(feature = "double-beta-v1")]
+    #[serde(skip_serializing_if = "is_zero")]
+    double_beta_v1_layers: usize,
 }
 
-#[cfg(feature = "key-norm-gate-v1")]
+#[cfg(any(feature = "key-norm-gate-v1", feature = "double-beta-v1"))]
 fn is_zero(value: &usize) -> bool {
     *value == 0
 }
@@ -230,6 +238,8 @@ impl Admissions {
             TrialRoute::BurnNativePaperRatio => output.supplied_native_paper_ratio_layers = layers,
             #[cfg(feature = "key-norm-gate-v1")]
             TrialRoute::ExperimentalKeyNormGateV1 => output.key_norm_gate_v1_layers = layers,
+            #[cfg(feature = "double-beta-v1")]
+            TrialRoute::ExperimentalDoubleBetaV1 => output.double_beta_v1_layers = layers,
         }
         output.chunked_vocab_updates = usize::from(chunked);
         output.dense_vocab_small_updates = usize::from(!chunked);
@@ -237,6 +247,11 @@ impl Admissions {
     }
 
     fn add(&mut self, rhs: Self) -> Result<(), &'static str> {
+        #[cfg(feature = "double-beta-v1")]
+        {
+            self.double_beta_v1_layers =
+                add_count(self.double_beta_v1_layers, rhs.double_beta_v1_layers)?;
+        }
         #[cfg(feature = "key-norm-gate-v1")]
         {
             self.key_norm_gate_v1_layers =
@@ -321,6 +336,9 @@ struct Boundary {
     #[cfg(feature = "key-norm-gate-v1")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     key_norm_gate: Option<GateIdentity>,
+    #[cfg(feature = "double-beta-v1")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    double_beta: Option<DoubleBetaIdentity>,
 }
 
 #[derive(Serialize)]
@@ -368,6 +386,15 @@ pub fn run_tinystories_trial(
     options.route.check_config(config)?;
     config.validate()?;
     let epoch_options = options.epoch_options()?;
+    #[cfg(feature = "double-beta-v1")]
+    if options.route == TrialRoute::ExperimentalDoubleBetaV1 {
+        if options.resume_snapshot.is_some() {
+            return Err("double-beta trial snapshots are model-only and cannot be resumed".into());
+        }
+        if !options.optimizer.is_adamw() {
+            return Err("double-beta trial requires AdamW".into());
+        }
+    }
     #[cfg(feature = "key-norm-gate-v1")]
     let calibration = match (options.route, options.key_norm_calibration) {
         (TrialRoute::ExperimentalKeyNormGateV1, Some(path)) => {
@@ -553,6 +580,8 @@ fn run_trial(
             &output.join(INITIAL_MODEL),
             &model,
             &tokenizer,
+            #[cfg(feature = "double-beta-v1")]
+            options.route,
             #[cfg(feature = "key-norm-gate-v1")]
             calibration,
         )?;
@@ -687,6 +716,8 @@ fn run_trial(
         admissions: runner.admissions,
         #[cfg(feature = "key-norm-gate-v1")]
         key_norm_gate: runner.key_norm_gate,
+        #[cfg(feature = "double-beta-v1")]
+        double_beta: double_beta_identity(runner.route),
         snapshot_at,
         initial_export,
         final_snapshot,
@@ -898,6 +929,8 @@ impl TrialRunner<'_> {
         let restartable = self.optimizer_kind.is_adamw();
         #[cfg(feature = "key-norm-gate-v1")]
         let restartable = restartable && self.calibration.is_none();
+        #[cfg(feature = "double-beta-v1")]
+        let restartable = restartable && self.route != TrialRoute::ExperimentalDoubleBetaV1;
         let restart_manifest_sha256 = if restartable {
             let restart = save_restart(
                 &parent.join(RESTART),
@@ -916,6 +949,8 @@ impl TrialRunner<'_> {
             &parent.join(MODEL),
             &self.model,
             self.tokenizer,
+            #[cfg(feature = "double-beta-v1")]
+            self.route,
             #[cfg(feature = "key-norm-gate-v1")]
             self.calibration,
         )?;
@@ -935,6 +970,8 @@ impl TrialRunner<'_> {
             restart_manifest_sha256,
             #[cfg(feature = "key-norm-gate-v1")]
             key_norm_gate: self.key_norm_gate.clone(),
+            #[cfg(feature = "double-beta-v1")]
+            double_beta: double_beta_identity(self.route),
         };
         let path = parent.join(BOUNDARY);
         write_json_new(&path, &boundary)?;
@@ -952,13 +989,23 @@ fn publish_model(
     directory: &Path,
     model: &Decoder,
     tokenizer: &[u8],
+    #[cfg(feature = "double-beta-v1")] route: TrialRoute,
     #[cfg(feature = "key-norm-gate-v1")] calibration: Option<&Calibration>,
 ) -> Result<PathBuf, Box<dyn Error>> {
+    #[cfg(feature = "double-beta-v1")]
+    if route == TrialRoute::ExperimentalDoubleBetaV1 {
+        return double_beta::save_candidate_model(directory, model, tokenizer);
+    }
     #[cfg(feature = "key-norm-gate-v1")]
     if let Some(calibration) = calibration {
         return save_candidate_model(directory, model, tokenizer, calibration);
     }
     save_model_bundle(directory, model, tokenizer)
+}
+
+#[cfg(feature = "double-beta-v1")]
+fn double_beta_identity(route: TrialRoute) -> Option<DoubleBetaIdentity> {
+    (route == TrialRoute::ExperimentalDoubleBetaV1).then_some(double_beta::IDENTITY)
 }
 
 fn load_snapshot(
@@ -970,6 +1017,10 @@ fn load_snapshot(
     options: EpochOptions,
 ) -> Result<(RestoredCheckpoint, RestartCursor), Box<dyn Error>> {
     let boundary: Boundary = serde_json::from_slice(&fs::read(snapshot.join(BOUNDARY))?)?;
+    #[cfg(feature = "double-beta-v1")]
+    if boundary.double_beta.is_some() || boundary.route == TrialRoute::ExperimentalDoubleBetaV1 {
+        return Err("double-beta trial snapshots are model-only and cannot be resumed".into());
+    }
     #[cfg(feature = "key-norm-gate-v1")]
     if boundary.key_norm_gate.is_some() || boundary.route == TrialRoute::ExperimentalKeyNormGateV1 {
         return Err("key-norm trial snapshots are model-only and cannot be resumed".into());

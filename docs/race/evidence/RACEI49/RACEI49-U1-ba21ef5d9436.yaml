@@ -1,0 +1,39 @@
+schema_version: 1
+requirement_id: RACEI49
+stage: U1
+argv:
+- env
+- -u
+- BURN_DEVICE
+- RAYON_NUM_THREADS=3
+- OMP_NUM_THREADS=3
+- cargo
+- +stable
+- test
+- --release
+- --locked
+- --offline
+- --no-default-features
+- -p
+- race-language-model
+- --features
+- tinystories-trial,native-swiglu,race-quality-experiments,key-norm-gate-v1,double-beta-v1
+- --all-targets
+- --
+- --test-threads=3
+cwd: .
+started: '2026-12-05T17:20:35.314253+00:00'
+duration_seconds: 0.616
+candidate:
+  revision: 9f4f1fdcf2ac4e9faa84fd0250f88702afa1ec91
+  fingerprint: 149393fb02ec039dbb7dd1b00598e5ff943f3591ca108e45eb7983c59e7c55a6
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI49/RACEI49-U1-ba21ef5d9436.log
+log_sha256: 9fc6e32965bf27b3569ee93830f41d8f047e197b495fe397969fb645a5a0c499

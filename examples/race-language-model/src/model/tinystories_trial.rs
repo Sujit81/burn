@@ -11,9 +11,13 @@ use crate::paper_ratio_boundary_experiment::{
     Projected, SLOTS, training_context, training_workspace,
 };
 
-#[cfg(feature = "key-norm-gate-v1")]
+#[cfg(feature = "double-beta-v1")]
+use crate::double_beta::{LayerBeta, effective_beta};
+#[cfg(any(feature = "key-norm-gate-v1", feature = "double-beta-v1"))]
 use crate::paper_ratio_boundary_experiment::{evaluation_context, evaluation_workspace};
 
+#[cfg(all(test, feature = "double-beta-v1"))]
+mod double_beta_tests;
 #[cfg(test)]
 mod trained_parity;
 
@@ -27,6 +31,10 @@ pub enum TrialRoute {
     #[value(name = "experimental-key-norm-gate-v1")]
     #[serde(rename = "experimental-key-norm-gate-v1")]
     ExperimentalKeyNormGateV1,
+    #[cfg(feature = "double-beta-v1")]
+    #[value(name = "experimental-double-beta-v1")]
+    #[serde(rename = "experimental-double-beta-v1")]
+    ExperimentalDoubleBetaV1,
 }
 
 impl TrialRoute {
@@ -45,6 +53,8 @@ impl TrialRoute {
             Self::ExperimentalPaperRatio | Self::BurnNativePaperRatio => paper_ratio,
             #[cfg(feature = "key-norm-gate-v1")]
             Self::ExperimentalKeyNormGateV1 => paper_ratio,
+            #[cfg(feature = "double-beta-v1")]
+            Self::ExperimentalDoubleBetaV1 => paper_ratio,
         };
         if !compatible {
             return Err(ModelError::TrialAttention(format!(
@@ -128,6 +138,24 @@ impl Decoder {
                         },
                     ) => experimental(qkv, &planes.val(), &theta.val(), validity, dims, *budget)
                         .map_err(|error| layer_error(index, error)),
+                    #[cfg(feature = "double-beta-v1")]
+                    (
+                        TrialRoute::ExperimentalDoubleBetaV1,
+                        LayerAttention::PaperRatio {
+                            planes,
+                            theta: Some(theta),
+                            budget,
+                        },
+                    ) => experimental_context(
+                        qkv,
+                        &planes.val(),
+                        &theta.val(),
+                        validity,
+                        dims,
+                        *budget,
+                        ExperimentalMode::DoubleBeta { training: true },
+                    )
+                    .map_err(|error| layer_error(index, error)),
                     _ => Err(layer_error(
                         index,
                         "attention parameters do not match the selected route",
@@ -142,6 +170,53 @@ impl Decoder {
             self.vocabulary.weight.val(),
             layers,
         ))
+    }
+
+    #[cfg(feature = "double-beta-v1")]
+    pub(crate) fn double_beta_logits(
+        &self,
+        tokens: Tensor<2, Int>,
+        validity: &Tensor<2, Bool>,
+    ) -> Result<Tensor<3>, ModelError> {
+        if self.device().is_autodiff() {
+            return Err(ModelError::TrialAttention(
+                "double-beta evaluation requires plain Flex".into(),
+            ));
+        }
+        let hidden = self.campaign_encode(tokens, validity, |_, _| {
+            ExperimentalMode::DoubleBeta { training: false }
+        })?;
+        Ok(Visibility::new(Some(validity), false).zero_rows(self.project_logits(hidden)))
+    }
+
+    #[cfg(feature = "double-beta-v1")]
+    pub(crate) fn double_beta_layers(&self) -> Result<Vec<LayerBeta>, Box<dyn std::error::Error>> {
+        TrialRoute::ExperimentalDoubleBetaV1.check_config(self.run_config())?;
+        self.layers
+            .iter()
+            .enumerate()
+            .map(|(layer, value)| {
+                let LayerAttention::PaperRatio {
+                    theta: Some(theta), ..
+                } = &value.attention
+                else {
+                    return Err("double-beta metadata requires original learned theta".into());
+                };
+                let theta = theta.val().without_autodiff();
+                let effective_beta = effective_beta(theta.clone()).try_into_scalar::<f32>()?;
+                let theta = theta.try_into_scalar::<f32>()?;
+                if !theta.is_finite() || !effective_beta.is_finite() {
+                    return Err(
+                        "double-beta metadata requires finite theta and effective beta".into(),
+                    );
+                }
+                Ok(LayerBeta {
+                    layer,
+                    theta,
+                    effective_beta,
+                })
+            })
+            .collect()
     }
 
     #[cfg(feature = "key-norm-gate-v1")]
@@ -185,7 +260,7 @@ impl Decoder {
         validity: &Tensor<2, Bool>,
     ) -> Result<Vec<Tensor<4>>, ModelError> {
         let mut keys = Vec::with_capacity(self.layers.len());
-        self.key_norm_encode(tokens, validity, |_, key| {
+        self.campaign_encode(tokens, validity, |_, key| {
             keys.push(key.clone());
             ExperimentalMode::UnweightedEvaluation
         })?;
@@ -209,14 +284,14 @@ impl Decoder {
                 "invalid key-norm layer scales".into(),
             ));
         }
-        self.key_norm_encode(tokens, validity, |index, _| ExperimentalMode::KeyNorm {
+        self.campaign_encode(tokens, validity, |index, _| ExperimentalMode::KeyNorm {
             scale: scales[index],
             training,
         })
     }
 
-    #[cfg(feature = "key-norm-gate-v1")]
-    fn key_norm_encode(
+    #[cfg(any(feature = "key-norm-gate-v1", feature = "double-beta-v1"))]
+    fn campaign_encode(
         &self,
         tokens: Tensor<2, Int>,
         validity: &Tensor<2, Bool>,
@@ -237,7 +312,7 @@ impl Decoder {
                 else {
                     return Err(layer_error(
                         index,
-                        "key-norm gate requires learned PaperRatio",
+                        "experimental route requires learned PaperRatio",
                     ));
                 };
                 let mode = operator(index, &key);
@@ -289,6 +364,10 @@ enum ExperimentalMode {
         scale: f32,
         training: bool,
     },
+    #[cfg(feature = "double-beta-v1")]
+    DoubleBeta {
+        training: bool,
+    },
 }
 
 fn experimental_context(
@@ -320,6 +399,16 @@ fn experimental_context(
                 evaluation_workspace(dims)?
             },
         ),
+        #[cfg(feature = "double-beta-v1")]
+        ExperimentalMode::DoubleBeta { training } => (
+            // The additional effective-beta scalar is shared by Q and K.
+            size_of::<f32>(),
+            if training {
+                training_workspace(dims)?.total_bytes
+            } else {
+                evaluation_workspace(dims)?
+            },
+        ),
     };
     let pre_readout = assignment
         .checked_add(contiguous_values)
@@ -343,7 +432,7 @@ fn experimental_context(
             key.clone().mask_fill(blocked.clone(), 0.0),
             scale,
         )),
-        ExperimentalMode::Unweighted | ExperimentalMode::UnweightedEvaluation => None,
+        _ => None,
     };
     let rows = b * h * t;
     let planes = planes.clone().reshape([9, d]).transpose();
@@ -351,7 +440,12 @@ fn experimental_context(
         [4, 2, 1].map(|bit| if corner & bit == 0 { -1.0 } else { 1.0 })
     });
     let corners = Tensor::<2>::from_data(corners, &theta.device()).transpose();
-    let beta = softplus(theta.clone(), 1.0).reshape([1, 1]);
+    let beta = match mode {
+        #[cfg(feature = "double-beta-v1")]
+        ExperimentalMode::DoubleBeta { .. } => effective_beta(theta.clone()),
+        _ => softplus(theta.clone(), 1.0),
+    }
+    .reshape([1, 1]);
     let [query, key] = [query, key].map(|projected| {
         let projected = projected.mask_fill(blocked.clone(), 0.0);
         let magnitude = projected.clone().detach().abs().max_dim(3);
@@ -387,6 +481,10 @@ fn experimental_context(
         validity: Some(validity),
     };
     let remaining = budget - pre_readout;
+    #[cfg(feature = "double-beta-v1")]
+    if matches!(mode, ExperimentalMode::DoubleBeta { training: false }) {
+        return Ok(evaluation_context(projected, remaining)?);
+    }
     #[cfg(feature = "key-norm-gate-v1")]
     if matches!(
         mode,

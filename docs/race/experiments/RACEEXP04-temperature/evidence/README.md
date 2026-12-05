@@ -7,6 +7,11 @@ and the accepted progression ruling. [Registration](../SYMMETRIC_BETA_REGISTRATI
 [Results](SYMMETRIC_BETA_RESULTS.yaml) ·
 [Supervised invocation](../../../evidence/RACEI48/RACEI48-I1-c719e84a1862.yaml)
 
+**Trainable qualification.** The matched two-update CPU smoke verified
+explicit candidate scoring, the feature-off control and nine rejection
+paths. [Qualification evidence](DOUBLE_BETA_QUALIFICATION.yaml) ·
+[Supervised invocation](../../../evidence/RACEI49/RACEI49-I1-6dfde0de60f3.yaml)
+
 No campaign receipts have been recorded. The links below are historical sources.
 
 [race_experimental_perplexity_investigation](../../../race_experimental_perplexity_investigation.md)

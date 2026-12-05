@@ -46,3 +46,27 @@ trainable profile that applies the fixed `2.0` multiplier to learned
 `softplus(theta)` on both sides and keeps the original initial tensors.
 Then compare held-out NLL and perplexity at matched training work. The
 gain observed here is for frozen contexts from the registered stories.
+
+## 2026-12-05 · Trainable profile qualification
+
+`double-beta-v1` passed the CPU release qualification, including the
+independent Q/K/V/theta adjoint oracle and the narrow cross-path FP32
+fixture. The separately verified scorer used the same doubled learned
+beta, causal mask and pooled masked NLL. The same configuration uses the
+existing 24-slot state and matched initial tensors.
+
+All three real seed-B B8 runs committed the same two updates and 4,094
+training targets. Main and independent review checked the 23 named
+initial tensors against the archived EXP02 model. Candidate effective
+beta started at 2.0 in both layers with the original theta values.
+Both explicit scorers consumed the same 85,082 held-out targets. The
+feature-off control reproduced the original ordered training updates,
+and the unweighted cohort NLL replay agreed exactly. Nine expected
+rejections covered role, factor, layer metadata, feature availability,
+and resume. [Verified qualification](evidence/DOUBLE_BETA_QUALIFICATION.yaml)
+
+The first integration attempt compared two JSON renderings of the same
+FP32 values. The final run verifies the actual FP32 bits, along with
+the exact profile metadata. The two-update scores verify route and
+artifact correctness. The next comparison uses three fresh matched
+TinyStories pairs and the predeclared full validation checkpoint.

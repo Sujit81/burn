@@ -1526,3 +1526,32 @@ decisions:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI49, rel: governs}
       - {file: WORK_LOG.yaml, id: RACEW084, rel: related}
       - {file: DECISIONS.yaml, id: RACEDEC095, rel: related}
+  - id: RACEDEC097
+    status: Accepted
+    level: Routine
+    title: Bound the double-beta cross-path FP32 fixture at two ULPs
+    decision: Use a finite two-ULP comparison for the plain versus tracked double-beta fixture. Keep exact masked zeros and same-path causality checks, and keep the independent composed forward and adjoint oracle thresholds.
+    rationale: Author verification located a one-ULP cross-path first-visible difference. The check should cover FP32 backend rounding while preserving exact rejection of changes to masking and causality.
+    consequences: Verify the bound in the CPU release suite and record RACEDEF113 with its exact resource and review scope. No production arithmetic changes are required for this difference.
+    sources:
+      - ../../examples/race-language-model/src/model/tinystories_trial/double_beta_tests.rs
+      - experiments/RACEEXP04-temperature/DOUBLE_BETA_QUALIFICATION.md
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI49, rel: governs}
+      - {file: WORK_LOG.yaml, id: RACEW085, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF113, rel: related}
+  - id: RACEDEC098
+    status: Accepted
+    level: Routine
+    title: Use the qualified double-beta profile in a fresh matched quality comparison
+    decision: After publishing RACEI49, register three fresh double-beta and unweighted P3/L3 pairs with the existing EXP02 seeds, corpus and 1024-update primary validation boundary. Retain archived Exact scores as matched-work anchors after replay verification.
+    rationale: The frozen double-beta treatment met its registered context gate and the two-update correctness qualification proved independent scoring and artifact routing. A matched training comparison is needed to measure model-level loss and perplexity.
+    consequences: Compare exact initial theta and decoded tensors, ordered work and fixed scorer targets. Record learned theta and doubled effective beta at the registered checkpoints. Follow RACEDEC061 before measuring the fresh run.
+    sources:
+      - experiments/RACEEXP04-temperature/evidence/DOUBLE_BETA_QUALIFICATION.yaml
+      - experiments/RACEEXP02-matched-baselines/STUDY.yaml
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI49, rel: governs}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI50, rel: governs}
+      - {file: WORK_LOG.yaml, id: RACEW085, rel: related}
+      - {file: DECISIONS.yaml, id: RACEDEC096, rel: related}

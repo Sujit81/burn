@@ -40,6 +40,8 @@ enum ModelBinding<'a> {
     Native(Option<&'a str>),
     #[cfg(feature = "key-norm-gate-v1")]
     KeyNorm(&'a str),
+    #[cfg(feature = "double-beta-v1")]
+    DoubleBeta,
 }
 
 impl<'a> ModelBinding<'a> {
@@ -53,6 +55,11 @@ impl<'a> ModelBinding<'a> {
             Self::KeyNorm(digest) => (
                 "key_norm_gate_model_v1",
                 Some(("race.key_norm_calibration_sha256", digest)),
+            ),
+            #[cfg(feature = "double-beta-v1")]
+            Self::DoubleBeta => (
+                "double_beta_model_v1",
+                Some(("race.double_beta_multiplier", "2.0")),
             ),
         }
     }
@@ -324,6 +331,21 @@ pub(crate) fn encode_key_norm_model(
     )
 }
 
+#[cfg(feature = "double-beta-v1")]
+pub(crate) fn encode_double_beta_model(
+    model: &Decoder,
+    tokenizer_bytes: &[u8],
+) -> Result<EncodedModel, Box<dyn Error>> {
+    encode_bound_model(
+        model,
+        tokenizer_bytes,
+        export_config(model)?,
+        SCHEMA_VERSION,
+        None,
+        ModelBinding::DoubleBeta,
+    )
+}
+
 fn export_config(model: &Decoder) -> Result<&RunConfig, Box<dyn Error>> {
     if model.device() != Device::flex() {
         return Err("model export requires a Flex decoder".into());
@@ -428,6 +450,17 @@ pub(crate) fn load_key_norm_members(
     )
 }
 
+#[cfg(feature = "double-beta-v1")]
+pub(crate) fn load_double_beta_members(
+    directory: &Path,
+    manifest: &ModelManifest,
+) -> Result<(Decoder, Vec<u8>), Box<dyn Error>> {
+    if manifest.schema_version != SCHEMA_VERSION || manifest.initialization.is_some() {
+        return Err("invalid underlying double-beta model member manifest".into());
+    }
+    load_bound_model_members(directory, manifest, ModelBinding::DoubleBeta)
+}
+
 fn load_bound_model_members(
     directory: &Path,
     manifest: &ModelManifest,
@@ -510,6 +543,8 @@ fn decode_record(
             ModelBinding::KeyNorm(_) => {
                 "burnpack key-norm calibration digest differs from the bundle"
             }
+            #[cfg(feature = "double-beta-v1")]
+            ModelBinding::DoubleBeta => "burnpack double-beta multiplier differs from the bundle",
         }
         .into());
     }

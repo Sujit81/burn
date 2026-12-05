@@ -3290,15 +3290,61 @@ phases:
       - id: RACEI49
         requirement: Qualify the trainable EXP04 symmetric double-beta profile
         acceptance_evidence_required: Add an explicit isolated CPU profile that applies twice softplus of the original learned theta in both query and key assignments. Verify exact initial tensors, gradients, causal and plain versus tracked parity, bounded 24-slot state, legacy feature-off behavior, and a distinct candidate model-only artifact and same-profile scoring through a matched real-data smoke before any paired training study.
-        status: Planned
+        status: Verified
         sources:
           - experiments/RACEEXP04-temperature/ANALYSIS.md#progression-decision
           - experiments/RACEEXP04-temperature/evidence/SYMMETRIC_BETA_RESULTS.yaml
           - experiments/SWITCHES.md
         refs:
+          - {file: WORK_LOG.yaml, id: RACEW085, rel: related}
           - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI48, rel: depends_on}
           - {file: DECISIONS.yaml, id: RACEDEC096, rel: governs}
           - {file: DECISIONS.yaml, id: RACEDEC077, rel: related}
+          - {file: DEFECTS.yaml, id: RACEDEF113, rel: defect}
+          - {file: DEFECTS.yaml, id: RACEDEF114, rel: defect}
+          - {file: DECISIONS.yaml, id: RACEDEC098, rel: related}
+          - {file: DECISIONS.yaml, id: RACEDEC097, rel: related}
+        implementation:
+          - ref: ../../examples/race-language-model/src/model/tinystories_trial.rs
+            summary: Apply doubled effective beta before both existing soft assignments while preserving the 24-slot experimental
+              scan.
+          - ref: ../../examples/race-language-model/src/double_beta.rs
+            summary: Publish, verify and score the distinct fixed-factor model-only artifact.
+          - ref: ../../examples/race-language-model/examples/race-double-beta-v1.rs
+            summary: Explicit held-out candidate scorer.
+          - ref: ../../race/scripts/race-exp04-double-beta-check.py
+            summary: Exercise fixed B8 matched work, legacy behavior, correct scorer and profile rejection.
+          - ref: experiments/RACEEXP04-temperature/DOUBLE_BETA_QUALIFICATION.md
+            summary: Document exact qualification workload and progression scope.
+        verification:
+          - ref: evidence/RACEI49/RACEI49-Q1-29f84cfda3d5.yaml
+            command: Format, release lint and build combined, standalone and feature-off paths
+            result: Passed
+            scope: All admission routes compile and scorer binaries are pinned.
+          - ref: evidence/RACEI49/RACEI49-U1-ba21ef5d9436.yaml
+            command: Verify mixed release suite and independent double-beta and artifact checks
+            result: Passed
+            scope: 219 passing release tests with one optional archive fixture ignored.
+          - ref: evidence/RACEI49/RACEI49-I1-6dfde0de60f3.yaml
+            command: Verify fresh matched B8 smoke and explicit profile routing
+            result: Passed
+            scope: Two updates and 4094 trained targets per arm, 85082 scored targets, feature-off replay and nine rejections.
+          - ref: experiments/RACEEXP04-temperature/evidence/DOUBLE_BETA_QUALIFICATION.yaml
+            command: Verify all 23 initial named FP32 parameters, exact beta telemetry and correctness scope
+            result: Passed
+            scope: Candidate sealed model-only scorer, no resume, DEF113 and DEF114 verified.
+      - id: RACEI50
+        requirement: Compare trainable symmetric double beta at matched TinyStories work
+        acceptance_evidence_required: Register and run three fresh double-beta and unweighted P3/L3 seed pairs with exact shared initial tensors, order and update boundary, full held-out metrics and the archived matched Exact anchor. Verify profile score routing, report theta and effective beta by checkpoint, paired quality and contextual CPU resource evidence, and record progression.
+        status: Planned
+        sources:
+          - experiments/RACEEXP04-temperature/DOUBLE_BETA_QUALIFICATION.md
+          - experiments/RACEEXP04-temperature/evidence/DOUBLE_BETA_QUALIFICATION.yaml
+          - experiments/RACEEXP02-matched-baselines/STUDY.yaml
+        refs:
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI49, rel: depends_on}
+          - {file: DECISIONS.yaml, id: RACEDEC061, rel: related}
+          - {file: DECISIONS.yaml, id: RACEDEC098, rel: governs}
         implementation: []
         verification: []
   - id: J

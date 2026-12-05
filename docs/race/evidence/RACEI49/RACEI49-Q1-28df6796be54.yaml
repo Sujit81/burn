@@ -1,0 +1,46 @@
+schema_version: 1
+requirement_id: RACEI49
+stage: Q1
+argv:
+- env
+- -u
+- BURN_DEVICE
+- RAYON_NUM_THREADS=3
+- OMP_NUM_THREADS=3
+- bash
+- -ec
+- "cargo +stable fmt --check -p race-language-model\ncargo +stable clippy --release\
+  \ --locked --offline --no-default-features -p race-language-model --features tinystories-trial,native-swiglu,race-quality-experiments,key-norm-gate-v1,double-beta-v1\
+  \ --all-targets --no-deps -- -D warnings\ncargo +stable clippy --release --locked\
+  \ --offline --no-default-features -p race-language-model --features double-beta-v1,native-swiglu\
+  \ --all-targets --no-deps -- -D warnings\ncargo +stable clippy --release --locked\
+  \ --offline --no-default-features -p race-language-model --features tinystories-trial,native-swiglu\
+  \ --all-targets --no-deps -- -D warnings\nmkdir -p \"$1\"\ncargo +stable build --release\
+  \ --locked --offline --no-default-features -p race-language-model --features tinystories-trial,native-swiglu,race-quality-experiments,key-norm-gate-v1,double-beta-v1\
+  \ --example tinystories-trial --example race-double-beta-v1 --example race-quality-eval\
+  \ --example race-key-norm-gate\nfor binary in tinystories-trial race-double-beta-v1\
+  \ race-quality-eval race-key-norm-gate; do\n    install -m 700 \"target/release/examples/$binary\"\
+  \ \"$1/$binary\"\ndone\ncargo +stable build --release --locked --offline --no-default-features\
+  \ -p race-language-model --features tinystories-trial,native-swiglu --example tinystories-trial\n\
+  install -m 700 target/release/examples/tinystories-trial \"$1/off-tinystories-trial\"\
+  \nsha256sum \"$1/tinystories-trial\" \"$1/race-double-beta-v1\" \"$1/race-quality-eval\"\
+  \ \"$1/race-key-norm-gate\" \"$1/off-tinystories-trial\"\npython3 -B race/scripts/race-exp04-double-beta-check.py\
+  \ --help\ngit diff --check"
+- _
+- target/race-quality-experiments/exp04-double-release-tools
+cwd: .
+started: '2026-12-05T17:17:39.538378+00:00'
+duration_seconds: 30.638
+candidate:
+  revision: 9f4f1fdcf2ac4e9faa84fd0250f88702afa1ec91
+  fingerprint: 109c025547a57348b14a13f32fbe185964e35c81a6dced5cb68b1eaead440dbb
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI49/RACEI49-Q1-28df6796be54.log
+log_sha256: a1c4f9942666f08f666c9ec68be432369df507620bb87455284182824543900c

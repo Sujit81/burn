@@ -1,0 +1,15 @@
+control 0 7.54s 1474588672
+candidate 0 4.79s 1474629632
+feature-off-control 0 4.49s 1474568192
+control-score 0 2.85s 341975040
+candidate-score 0 1.66s 317673472
+ordinary-scorer-rejects-candidate 1 0.05s 23592960
+candidate-scorer-rejects-control 1 0.05s 23592960
+candidate-scorer-rejects-key-norm 1 0.05s 23592960
+key-norm-scorer-rejects-candidate 1 0.05s 23592960
+ordinary-scorer-rejects-candidate-role 1 0.05s 23592960
+candidate-scorer-rejects-tampered-multiplier 1 0.05s 23592960
+candidate-scorer-rejects-tampered-layer 1 0.05s 23592960
+feature-off-refuses-candidate-route 2 0.05s 23592960
+candidate-refuses-resume 1 0.05s 23592960
+/workspace/burn/target/race-quality-experiments/EXP04-double-qualification-2/summary.json 2f3f55e02a2d9a76e713704b8c0be1be57a562d74a41005f0e26869ca6e4a3b1

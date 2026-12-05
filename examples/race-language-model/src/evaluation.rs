@@ -76,6 +76,24 @@ pub(crate) fn evaluate_key_norm(
     )
 }
 
+#[cfg(feature = "double-beta-v1")]
+pub(crate) fn evaluate_double_beta(
+    model: &Decoder,
+    split: &PreparedSplit,
+    batcher: &TokenBatcher,
+    batch_size: usize,
+    length_aware: bool,
+) -> Result<EvaluationMetrics, Box<dyn Error>> {
+    evaluate_split_inner(
+        model,
+        split,
+        batcher,
+        batch_size,
+        length_aware,
+        |model, batch| model.double_beta_logits(batch.inputs.clone(), &batch.input_validity),
+    )
+}
+
 fn evaluate_split_inner(
     model: &Decoder,
     split: &PreparedSplit,

@@ -105,7 +105,7 @@ experiments:
     resource_correction: ../evidence/RACEI47/FROZEN_TELEMETRY.yaml
 - id: RACEEXP04
   title: Assignment sharpness and beta
-  status: symmetric-double-beta-nominated
+  status: trainable-double-beta-qualified
   plan: RACEEXP04-temperature/PLAN.md
   analysis: RACEEXP04-temperature/ANALYSIS.md
   evidence: RACEEXP04-temperature/evidence/README.md
@@ -122,6 +122,18 @@ experiments:
     selected_arm: double_beta
     wall_seconds: 0.25155224998889025
     evidence: RACEEXP04-temperature/evidence/SYMMETRIC_BETA_RESULTS.yaml
+  - run_id: EXP04-double-qualification-2
+    requirement: RACEI49
+    status: passed
+    kind: trainable_profile_qualification
+    profile: double-beta-v1
+    smoke_updates_per_arm: 2
+    smoke_training_targets_per_arm: 4094
+    smoke_validation_targets_per_arm: 85082
+    release_tests_passed: 219
+    expected_rejections_verified: 9
+    quality_result: null
+    evidence: RACEEXP04-temperature/evidence/DOUBLE_BETA_QUALIFICATION.yaml
 - id: RACEEXP05
   title: Norm information in the implicit kernel
   status: norm-screens-complete

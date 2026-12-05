@@ -187,7 +187,7 @@ pub fn training_workspace(dims: [usize; 4]) -> Result<TrainingWorkspace, Experim
     Geometry::checked(dims)?.training()
 }
 
-#[cfg(feature = "key-norm-gate-v1")]
+#[cfg(any(feature = "key-norm-gate-v1", feature = "double-beta-v1"))]
 pub(crate) fn evaluation_workspace(dims: [usize; 4]) -> Result<usize, ExperimentError> {
     let geometry = Geometry::checked(dims)?;
     float_bytes([geometry.values, geometry.states])
@@ -386,7 +386,7 @@ pub fn training_context(input: Projected<'_>, budget: usize) -> Result<Tensor<4>
     Ok(Tensor::from_primitive::<NativeAd>(output))
 }
 
-#[cfg(feature = "key-norm-gate-v1")]
+#[cfg(any(feature = "key-norm-gate-v1", feature = "double-beta-v1"))]
 pub(crate) fn evaluation_context(
     input: Projected<'_>,
     budget: usize,
