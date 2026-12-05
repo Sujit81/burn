@@ -1,0 +1,44 @@
+schema_version: 1
+requirement_id: RACEI54
+stage: Q1
+argv:
+- env
+- -u
+- BURN_DEVICE
+- CARGO_BUILD_JOBS=3
+- RAYON_NUM_THREADS=3
+- OMP_NUM_THREADS=3
+- bash
+- -ec
+- '
+
+  registration=docs/race/experiments/RACEEXP07-readout-conditioning/MASKED_BATCH_REGISTRATION.yaml
+
+  printf ''%s  %s\n'' 3bb3debbebdf0bca087e52b4fbe93ce3c30635461d5a17ba426fb4b857667487
+  "$registration" | sha256sum -c
+
+  cargo +stable fmt --check -p race-language-model
+
+  cargo +stable clippy --release --locked --offline --no-default-features -p race-language-model
+  --features tinystories-trial,native-swiglu,race-quality-experiments,key-norm-gate-v1,double-beta-v1
+  --all-targets --no-deps -- -D warnings
+
+  python3 -B race/scripts/race-exp07-readout-receipt.py
+
+  git diff --check'
+cwd: .
+started: '2026-12-05T18:57:18.491595+00:00'
+duration_seconds: 5.381
+candidate:
+  revision: ac25e250d42ab1e468a5f5b40cf8cdec765616dc
+  fingerprint: 502aa0537b728d39be80d342a54c167d1b7c2f3dc5b0ffeb02d4d7f60951290c
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI54/RACEI54-Q1-c8aec475269a.log
+log_sha256: 909e3365919be6cd90d260a02ff5ee034e6e117a592ca9e3f3710c93c4d7b2f9

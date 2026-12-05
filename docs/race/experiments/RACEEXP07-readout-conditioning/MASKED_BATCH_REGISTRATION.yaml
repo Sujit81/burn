@@ -1,0 +1,78 @@
+schema_version: 1
+experiment: RACEEXP07
+requirement: RACEI54
+work_card: RACEW090
+base_revision: ac25e250d42ab1e468a5f5b40cf8cdec765616dc
+source:
+  experiment: ../RACEEXP02-matched-baselines/STUDY.yaml
+  route: experimental-paper-ratio
+  trial_root: target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-a/experimental-paper-ratio
+  checkpoint_step: 256
+  checkpoint_boundary_sha256: c604f8ccd04d492f5d2f9c2f7e03b7dec58eed117bd0eabed7edb06a4b57915c
+  checkpoint_manifest_sha256: 5e8805fdaa1ad600d9c77b63b9f0c92e94a9548152188daf232ee7ae8684ebac
+  checkpoint_trace_prefix_bytes: 219937
+  checkpoint_trace_prefix_sha256: 23aab56314b74ae33d94b340c5cd81e634b58acfc49a2832c0bf14f0c0dcf24a
+  archive_step: 1024
+  archive_boundary_sha256: 379076703a8749c548d22756e95d30defa1c2471eae97e0e9c039712b01d7aa6
+  archive_trace_prefix_bytes: 878336
+  archive_trace_prefix_sha256: 54487562bff2f5e72a834085a7fac30519360c6aa06980e90aa512d8e2cf0d0f
+  replay_update: 257
+  replay_row_sha256_without_newline: 5d1a1a2a8170bc3bcc725d5c1f31e5f9eff01443df52b24b67f2f508c7e3ffed
+  corpus_manifest: target/race-performance/tinystories-data/manifest.json
+  corpus_manifest_sha256: ec743747b590a8a493ca7000409d7a085459b0b44f131f570abb2356fd419417
+  train_shard_sha256: 785a0eaee57dec4723b62c1f706ab9d7993db7c2ec30f7d6a77063d2fae74aec
+  train_shard_bytes: 992176859
+  tokenizer_sha256: 773799eedfe3bca48ad97c763dac99bf801a59c7d6d50868e81728697ef00d46
+real_batch:
+  shape: [8, 4, 412, 16]
+  decoder_layers: 2
+  scan_width: 16
+  blocks_per_lane: 26
+  slots: 24
+  supervised: 3111
+  padded: 185
+  start: 0
+  nll_sum: 13331.339
+  mean_nll: 4.2852263
+  windows:
+    - {id: 0-train-00-00321863, width: 372, token_sha256: 732438b0456fb2fcc9b9c223ecc9deb2cfb030c0d28c2b307af1db67b4cad2b6}
+    - {id: 0-train-01-00018826, width: 375, token_sha256: e5a9d9f3b8955807f07e8e3398e9426b3d4528c60208dffd6c9f084b825a5d0a}
+    - {id: 0-train-00-00405471, width: 376, token_sha256: 59894065f3f98d8d97c9b86427d302f27a739656f35f99203f676f1bd8b3304d}
+    - {id: 0-train-01-00364769, width: 378, token_sha256: ce77e2bd4f97e2691fe7e417db30c577daaa11f74d312306a8070952677cb427}
+    - {id: 0-train-01-00083953, width: 390, token_sha256: 3fa14bfd7b6918cc97c71281764ef8e10481db4ab2c2271767ae22997ca89819}
+    - {id: 0-train-01-00172961, width: 404, token_sha256: 5ac33c2cf863fbc4b6d11515d53b3460478ac2bd5cceb382b7049cf73fff51bb}
+    - {id: 0-train-00-00336340, width: 404, token_sha256: d56dc3d11a9aa3eeffdf662cf2f068874d0214eaaba46028ecf2506c70ed1791}
+    - {id: 0-train-01-00021193, width: 412, token_sha256: 8b078f62dc2ecb750a95718155ed4c9a8c7e9f656ecf0d329796493aff9a1899}
+  context_rows: First row, 15, 16, 31, 32, last valid, first padded when present, and final physical row, deduplicated per lane.
+  summary_rows: Prefix immediately before every 16-position block and final prefix.
+cancellation:
+  shape: [2, 1, 33, 2]
+  valid_lane_zero: [0, 15, 17, 31, 32]
+  valid_lane_one: []
+  uniform_slot_assignment: 0.125
+  first_value_channel: [1, 0.000000059604644775390625, -1, 0, 0]
+  second_value_channel: [1, 0, 1, 0, 0]
+  invalid_payload: NaN in projected queries, keys and values, with invalid visibility.
+  query_17_fp64_mass: 1.125
+  query_17_expected_context: [0.000000019868214925130207, 0.6666666666666666]
+  query_17_expected_fp32_cancellation_channel: 0.0
+execution:
+  features: [tinystories-trial, native-swiglu]
+  build: release locked offline
+  backend: Flex FP32 autodiff forward
+  cpu_workers: 3
+  synthetic_worker_parity: [1, 3]
+  steps_updated: 0
+  resource_ceiling: Use one archived batch and one tiny cancellation fixture. Keep scan and vocabulary work within existing admission limits.
+checks:
+  context_scaled_tolerance: 0.00006
+  mass_and_weighted_contribution_scaled_tolerance: 0.00006
+  fp64_independent_scaled_tolerance: 1.0e-12
+  chunked_dense_and_archived_nll_tolerance: 0.0002
+  nll_comparison_unit: Mean nats per valid target.
+  scaling: Use 1 + abs(reference) for context and mass. Use 1 + sum(abs(per-key weighted contributions)) for signed numerators and weighted-value state.
+  support: Valid keys and current position only. Require exact zeros on invalid query outputs and fully masked state.
+  contraction: Compare a direct token-pair FP64 expansion with independent slot FP64 normalization and actual FP32 boundaries and final state. Label any inferred FP32 numerator as reconstructed.
+gate:
+  passing: Close the scoped masked readout correctness question with no precision intervention nominated.
+  failing: Retain exact reproducible evidence and route a linked numerical defect through repair and review before any quality trial.

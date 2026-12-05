@@ -113,6 +113,8 @@ fn scan(
                 lane_mut(context, token, width),
                 state,
                 carry,
+                #[cfg(all(test, feature = "tinystories-trial"))]
+                None,
             );
         }
     }
@@ -127,7 +129,13 @@ fn scan(
     }
 }
 
-fn read(query: &[f32], output: &mut [f32], local: &[f32], carry: Option<&[f32]>) -> f32 {
+fn read(
+    query: &[f32],
+    output: &mut [f32],
+    local: &[f32],
+    carry: Option<&[f32]>,
+    #[cfg(all(test, feature = "tinystories-trial"))] numerator: Option<&mut [f32]>,
+) -> f32 {
     let slot_width = output.len() + 1;
     let total = |i: usize| carry.map_or(local[i], |previous| local[i] + previous[i]);
     let mut mass = 0.0;
@@ -138,6 +146,10 @@ fn read(query: &[f32], output: &mut [f32], local: &[f32], carry: Option<&[f32]>)
             *element += q * total(begin + i + 1);
         }
     }
+    #[cfg(all(test, feature = "tinystories-trial"))]
+    if let Some(numerator) = numerator {
+        numerator.copy_from_slice(output);
+    }
     if mass == 0.0 {
         output.fill(0.0);
     } else {
@@ -146,6 +158,53 @@ fn read(query: &[f32], output: &mut [f32], local: &[f32], carry: Option<&[f32]>)
         }
     }
     mass
+}
+
+#[cfg(all(test, feature = "tinystories-trial"))]
+pub(super) struct ReadSample {
+    pub state: Vec<f32>,
+    pub denominator: f32,
+    pub numerator: Vec<f32>,
+    pub context: Vec<f32>,
+}
+
+#[cfg(all(test, feature = "tinystories-trial"))]
+pub(super) fn replay_sample(
+    geometry: Geometry,
+    inputs: &Inputs<'_>,
+    tape: &[f32],
+    stream: usize,
+    row: usize,
+) -> ReadSample {
+    let input = inputs.stream(geometry, stream);
+    let block = row / BLOCK;
+    let block_index = stream * geometry.blocks + block;
+    let mut state = lane(tape, block_index, geometry.summary).to_vec();
+    let width = geometry.dims[3];
+    for token in block * BLOCK..=row {
+        if input.visible(token) {
+            input.update(&mut state, token, width);
+        }
+    }
+    let mut context = vec![0.0; width];
+    let mut numerator = vec![0.0; width];
+    let denominator = if input.visible(row) {
+        read(
+            lane(input.qkv[0], row, SLOTS),
+            &mut context,
+            &state,
+            None,
+            Some(&mut numerator),
+        )
+    } else {
+        0.0
+    };
+    ReadSample {
+        state,
+        denominator,
+        numerator,
+        context,
+    }
 }
 
 pub(super) fn backward(
@@ -223,7 +282,14 @@ fn replay_stream(
             let dv = lane_mut(dv, token, width);
             let prefix = lane(&replay, offset, geometry.summary);
             context.fill(0.0);
-            let denominator = read(query, &mut context, prefix, None);
+            let denominator = read(
+                query,
+                &mut context,
+                prefix,
+                None,
+                #[cfg(all(test, feature = "tinystories-trial"))]
+                None,
+            );
             let grad_context = dot(grad, &context);
             for slot in 0..SLOTS {
                 let saved = lane(prefix, slot, width + 1);

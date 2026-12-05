@@ -9,6 +9,8 @@ mod kernel;
 mod diagnostic;
 #[cfg(test)]
 mod fixtures;
+#[cfg(all(test, feature = "tinystories-trial"))]
+pub(crate) mod readout_audit;
 #[cfg(test)]
 mod tests;
 
@@ -365,6 +367,15 @@ pub fn training_context(input: Projected<'_>, budget: usize) -> Result<Tensor<4>
         ),
         None,
         true,
+    );
+    #[cfg(all(test, feature = "tinystories-trial"))]
+    readout_audit::observe(
+        geometry,
+        views(
+            [q.primitive(), k.primitive(), v.primitive()],
+            validity.as_ref(),
+        ),
+        &run,
     );
     let output = raw_output(run.context, geometry.dims);
     let output = match BoundaryBackward

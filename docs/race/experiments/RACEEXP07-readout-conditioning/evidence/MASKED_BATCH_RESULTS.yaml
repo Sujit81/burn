@@ -1,0 +1,210 @@
+schema_version: 1
+requirement: RACEI54
+test_log_sha256: 5ab33d9b81fc29d1c674e605eaa2aad00ba6b7620e25dd935005040fa9b23f69
+preflight:
+  registration_sha256: 3bb3debbebdf0bca087e52b4fbe93ce3c30635461d5a17ba426fb4b857667487
+  checkpoint_step: 256
+  archived_update: 257
+  archive_trace_prefix_sha256: 54487562bff2f5e72a834085a7fac30519360c6aa06980e90aa512d8e2cf0d0f
+  archived_row_sha256: 5d1a1a2a8170bc3bcc725d5c1f31e5f9eff01443df52b24b67f2f508c7e3ffed
+  verified_shard_sha256: 785a0eaee57dec4723b62c1f706ab9d7993db7c2ec30f7d6a77063d2fae74aec
+  shape:
+  - 8
+  - 4
+  - 412
+  - 16
+  lane_widths:
+  - 372
+  - 375
+  - 376
+  - 378
+  - 390
+  - 404
+  - 404
+  - 412
+  supervised: 3111
+  padded: 185
+  archived_mean_nll: 4.2852263
+denominator_and_numerator_method: actual FP32 read from the saved block tape and the
+  shared kernel, with bitwise context replay
+fixture:
+  archive_boundary_sha256: 379076703a8749c548d22756e95d30defa1c2471eae97e0e9c039712b01d7aa6
+  archive_step: 1024
+  archive_trace_prefix_bytes: 878336
+  archive_trace_prefix_sha256: 54487562bff2f5e72a834085a7fac30519360c6aa06980e90aa512d8e2cf0d0f
+  checkpoint_boundary_sha256: c604f8ccd04d492f5d2f9c2f7e03b7dec58eed117bd0eabed7edb06a4b57915c
+  checkpoint_manifest_sha256: 5e8805fdaa1ad600d9c77b63b9f0c92e94a9548152188daf232ee7ae8684ebac
+  checkpoint_step: 256
+  checkpoint_trace_prefix_bytes: 219937
+  checkpoint_trace_prefix_sha256: 23aab56314b74ae33d94b340c5cd81e634b58acfc49a2832c0bf14f0c0dcf24a
+  data_manifest_sha256: ec743747b590a8a493ca7000409d7a085459b0b44f131f570abb2356fd419417
+  padded: 185
+  replay_step: 257
+  shape:
+  - 8
+  - 4
+  - 412
+  - 16
+  supervised: 3111
+  tokenizer_sha256: 773799eedfe3bca48ad97c763dac99bf801a59c7d6d50868e81728697ef00d46
+  trace_row_sha256_without_newline: 5d1a1a2a8170bc3bcc725d5c1f31e5f9eff01443df52b24b67f2f508c7e3ffed
+  train_shard_bytes: 992176859
+  train_shard_sha256: 785a0eaee57dec4723b62c1f706ab9d7993db7c2ec30f7d6a77063d2fae74aec
+  windows:
+  - id: 0-train-00-00321863
+    token_sha256: 732438b0456fb2fcc9b9c223ecc9deb2cfb030c0d28c2b307af1db67b4cad2b6
+    width: 372
+  - id: 0-train-01-00018826
+    token_sha256: e5a9d9f3b8955807f07e8e3398e9426b3d4528c60208dffd6c9f084b825a5d0a
+    width: 375
+  - id: 0-train-00-00405471
+    token_sha256: 59894065f3f98d8d97c9b86427d302f27a739656f35f99203f676f1bd8b3304d
+    width: 376
+  - id: 0-train-01-00364769
+    token_sha256: ce77e2bd4f97e2691fe7e417db30c577daaa11f74d312306a8070952677cb427
+    width: 378
+  - id: 0-train-01-00083953
+    token_sha256: 3fa14bfd7b6918cc97c71281764ef8e10481db4ab2c2271767ae22997ca89819
+    width: 390
+  - id: 0-train-01-00172961
+    token_sha256: 5ac33c2cf863fbc4b6d11515d53b3460478ac2bd5cceb382b7049cf73fff51bb
+    width: 404
+  - id: 0-train-00-00336340
+    token_sha256: d56dc3d11a9aa3eeffdf662cf2f068874d0214eaaba46028ecf2506c70ed1791
+    width: 404
+  - id: 0-train-01-00021193
+    token_sha256: 8b078f62dc2ecb750a95718155ed4c9a8c7e9f656ecf0d329796493aff9a1899
+    width: 412
+layers:
+- all_masked_queries_zero: 740
+  bitwise_sampled_context_replay: true
+  block_width: 16
+  blocks_per_stream: 26
+  boundary_states: 832
+  context_scaled_error: 1.3868005545827948e-07
+  denominator_scaled_error: 2.323009248593704e-07
+  direct_vs_slot_context_scaled_error: 4.53277856723237e-16
+  direct_vs_slot_denominator_scaled_error: 1.577257669388594e-15
+  direct_vs_slot_numerator_scaled_error: 7.753855576226473e-16
+  exact_padded_tail_state: true
+  final_states: 32
+  minimum_valid_denominator: 0.08365218341350555
+  numerator_scaled_error: 1.877576203476752e-07
+  sampled_masked_queries: 56
+  sampled_queries: 248
+  sampled_valid_queries: 192
+  shape:
+  - 8
+  - 4
+  - 412
+  - 16
+  slots: 24
+  summary_final:
+    mass_scaled_error: 9.556815980399437e-07
+    weighted_scaled_error: 7.145312092729326e-07
+  summary_tape:
+    mass_scaled_error: 1.0661645184753745e-06
+    weighted_scaled_error: 7.626208526973848e-07
+- all_masked_queries_zero: 740
+  bitwise_sampled_context_replay: true
+  block_width: 16
+  blocks_per_stream: 26
+  boundary_states: 832
+  context_scaled_error: 1.8608372596685425e-07
+  denominator_scaled_error: 2.892154311508864e-07
+  direct_vs_slot_context_scaled_error: 6.45293483328547e-16
+  direct_vs_slot_denominator_scaled_error: 1.2656896393358069e-15
+  direct_vs_slot_numerator_scaled_error: 9.814800905060433e-16
+  exact_padded_tail_state: true
+  final_states: 32
+  minimum_valid_denominator: 0.0694834515452385
+  numerator_scaled_error: 2.556471497393615e-07
+  sampled_masked_queries: 56
+  sampled_queries: 248
+  sampled_valid_queries: 192
+  shape:
+  - 8
+  - 4
+  - 412
+  - 16
+  slots: 24
+  summary_final:
+    mass_scaled_error: 1.1223071727586753e-06
+    weighted_scaled_error: 9.094819607806366e-07
+  summary_tape:
+    mass_scaled_error: 1.1223071727586753e-06
+    weighted_scaled_error: 1.1781157879717052e-06
+loss:
+  archive_mean_nll: 4.2852263
+  archive_nll_sum: 13331.339
+  chunked_archive_mean_abs_delta: 4.506225614875348e-08
+  chunked_dense_mean_abs_delta: 4.76837158203125e-07
+  chunked_mean_nll: 4.285226345062256
+  chunked_nll_sum: 13331.3388671875
+  dense_archive_mean_abs_delta: 4.317749020543715e-07
+  dense_mean_nll: 4.285225868225098
+  dense_nll_sum: 13331.337890625
+  mean_nll_tolerance: 0.0002
+  ordinary_observed_chunked_bitwise: true
+  ordinary_observed_hidden_bitwise: true
+steps_updated: 0
+synthetic:
+  all_invalid_lane: 1
+  fp32_q17_context:
+  - 0.0
+  - 0.6666666865348816
+  fp32_q17_denominator: 1.125
+  fp32_q17_numerator:
+  - 0.0
+  - 0.75
+  fp64_q17_context:
+  - 1.9868214925130207e-08
+  - 0.6666666666666666
+  fp64_q17_denominator: 1.125
+  future_change_prefix_parity_bitwise: true
+  ignored_payload_parity_bitwise: true
+  layer:
+    all_masked_queries_zero: 61
+    bitwise_sampled_context_replay: true
+    block_width: 16
+    blocks_per_stream: 3
+    boundary_states: 6
+    context_scaled_error: 1.9868214530384253e-08
+    denominator_scaled_error: 0.0
+    direct_vs_slot_context_scaled_error: 0.0
+    direct_vs_slot_denominator_scaled_error: 0.0
+    direct_vs_slot_numerator_scaled_error: 0.0
+    exact_padded_tail_state: true
+    final_states: 2
+    minimum_valid_denominator: 0.375
+    numerator_scaled_error: 1.6255811947218743e-08
+    sampled_masked_queries: 6
+    sampled_queries: 10
+    sampled_valid_queries: 4
+    shape:
+    - 2
+    - 1
+    - 33
+    - 2
+    slots: 24
+    summary_final:
+      mass_scaled_error: 0.0
+      weighted_scaled_error: 5.960464442011926e-09
+    summary_tape:
+      mass_scaled_error: 0.0
+      weighted_scaled_error: 6.6227382645160735e-09
+  shape:
+  - 2
+  - 1
+  - 33
+  - 2
+  valid_lane_zero:
+  - 0
+  - 15
+  - 17
+  - 31
+  - 32
+  worker_pool_parity_bitwise: true
+  workers:
+  - 1
+  - 3

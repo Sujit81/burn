@@ -248,11 +248,24 @@ experiments:
     evidence: RACEEXP06-plane-geometry/evidence/TABLE_PHASE_RESULTS.yaml
 - id: RACEEXP07
   title: Readout stability and value information
-  status: conditional
+  status: masked-b8-audit-passed
   plan: RACEEXP07-readout-conditioning/PLAN.md
   analysis: RACEEXP07-readout-conditioning/ANALYSIS.md
   evidence: RACEEXP07-readout-conditioning/evidence/README.md
-  runs: []
+  runs:
+  - run_id: RACEEXP07-archived-masked-b8-readout
+    requirement: RACEI54
+    status: completed-no-precision-change-nominated
+    kind: no_update_readout_conditioning_audit
+    archived_update: 257
+    supervised: 3111
+    padded: 185
+    sampled_contexts: 496
+    maximum_context_scaled_error: 1.8608372596685425e-07
+    chunked_dense_mean_abs_delta: 4.76837158203125e-07
+    chunked_archive_mean_abs_delta: 4.506225614875348e-08
+    steps_updated: 0
+    evidence: RACEEXP07-readout-conditioning/evidence/MASKED_BATCH_RESULTS.yaml
 - id: RACEEXP08
   title: Packing, effective batch and context curriculum
   status: conditional

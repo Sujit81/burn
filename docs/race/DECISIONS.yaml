@@ -1630,3 +1630,18 @@ decisions:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI54, rel: governs}
       - {file: WORK_LOG.yaml, id: RACEW089, rel: related}
       - {file: DECISIONS.yaml, id: RACEDEC102, rel: related}
+  - id: RACEDEC104
+    status: Accepted
+    level: Routine
+    title: Close the bounded readout check and isolate trained trunk compatibility
+    decision: Retain the masked B8 forward audit and keep the tested readout arithmetic. Use frozen paired Exact and RACE checkpoints to test reciprocal readout substitutions at early, late and all layers before nominating a transfer experiment.
+    rationale: The actual experimental prefix states, sampled context, cancellation controls and archived NLL agree within the preregistered bounds. The final-layer substitutions on a trained RACE recipient worsened quality. A reciprocal trajectory comparison can test whether existing Exact-trained projections and decoder weights support the same bounded P3/L3 readout at useful loss.
+    consequences: Keep the readout conclusion scoped to the tested CPU forward. Register common matched source tensors, fixed data and readout combinations. A favorable all-P3/L3 result can nominate transfer-only qualification. Training and teacher distillation require separate evidence.
+    sources:
+      - experiments/RACEEXP07-readout-conditioning/evidence/MASKED_BATCH_RESULTS.yaml
+      - experiments/RACEEXP12-transfer-distillation/PLAN.md
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI54, rel: governs}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI55, rel: governs}
+      - {file: WORK_LOG.yaml, id: RACEW090, rel: related}
+      - {file: DECISIONS.yaml, id: RACEDEC103, rel: related}

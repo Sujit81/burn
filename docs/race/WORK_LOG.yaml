@@ -9921,3 +9921,109 @@ cards:
             summary: Verified a negative geometry treatment result at fixed capacity on fresh validation spans. Keep the demonstrated
               position sensitivity and move to a masked readout audit.
             fingerprint: 99097fb622a84f7775fe639d3964e647cf4df06ba2f43908da38a1ee2834cb5e
+  - id: RACEW090
+    requirement_id: RACEI54
+    owner: main
+    base_revision: ac25e250d42ab1e468a5f5b40cf8cdec765616dc
+    brief:
+      goal: Compare the actual experimental training prefix readout and vocabulary loss with independent FP64 and dense
+        references on one verified no-update archived batch.
+      context: dev/01_race at ac25e250d. Brief refreshed from current sources.
+      inputs:
+        - experiments/RACEEXP07-readout-conditioning/MASKED_BATCH_REGISTRATION.yaml
+        - experiments/RACEEXP07-readout-conditioning/PLAN.md
+        - experiments/RACEEXP02-matched-baselines/STUDY.yaml
+        - ../../examples/race-language-model/src/paper_ratio_boundary_experiment/kernel.rs
+        - ../../examples/race-language-model/src/model/tinystories_trial/trained_parity.rs
+        - ../../examples/race-language-model/src/training/step/tinystories_trial.rs
+      scope:
+        - Recreate archive step 257 batch order and mask from the verified seed A pre-update checkpoint and train shard
+        - Capture block-boundary and final slot state plus sampled real contexts from the actual experimental forward
+        - Add signed-cancellation and fully masked synthetic control and dense/chunked same-head loss comparison
+      acceptance: Exact fixture provenance and masks, per-slot FP64 mass/value and direct pairwise context agreements, release
+        worker consistency, clipped scope no-update evidence and independent review.
+      constraints: I53 reviewed and published at ac25e250d; DEC103. CPU release locked/offline 3 workers, diagnostic only;
+        no CUDA, optimizer step, precision redesign, or supplied PaperRatio semantic change.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI54
+        rel: related
+      - file: STATE.yaml
+        id: RACEST282
+        rel: related
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-06'
+            summary: Added test-only capture of the actual experimental boundary forward and a separate signed cancellation fixture.
+              Bind and replay the archived B8 model and data without an update.
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-06'
+            summary: Passed strict mixed CPU release formatting and Clippy and independently verified the exact pre-update model,
+              archive trace, official training shard, masks, and all eight ordered token hashes.
+            receipt: docs/race/evidence/RACEI54/RACEI54-Q1-c8aec475269a.yaml
+          - stage: U1
+            result: Passed
+            actor: main
+            date: '2026-12-06'
+            summary: CPU feature-off release build and mixed suite pass. Signed cancellation, poisoned mask and worker replay hold,
+              and three invalid report mutations are rejected.
+            receipt: docs/race/evidence/RACEI54/RACEI54-U1-ca007f6aa0cd.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-06'
+            summary: Replayed the exact archived masked B8 update without mutating weights. Verified saved block and final summaries,
+              sampled predivision readout and FP32 context, separate cancellation and worker controls, and dense/chunked/archived
+              next-token losses.
+            receipt: docs/race/evidence/RACEI54/RACEI54-I1-42cb73e1582f.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-06'
+            summary: Independently verified the actual archived input and test receipt, FP64 controls and counts, exact masked and
+              worker identities, and all three loss differences. Scope one archived CPU forward without an optimizer step.
+            fingerprint: 502aa0537b728d39be80d342a54c167d1b7c2f3dc5b0ffeb02d4d7f60951290c
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-06'
+            summary: Final independent review reported no actionable finding after the formal quality, unit and real integration
+              checks.
+          - stage: RV2
+            result: Skipped
+            actor: main
+            date: '2026-12-06'
+            summary: Final independent review reported no actionable finding after the formal quality, unit and real integration
+              checks.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-06'
+            summary: Final independent review reported no actionable finding after the formal quality, unit and real integration
+              checks.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-06'
+            summary: Final independent review reported no actionable finding after the formal quality, unit and real integration
+              checks.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-06'
+            summary: Final independent review reported no actionable finding after the formal quality, unit and real integration
+              checks.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-06'
+            summary: Verified the masked B8 no-update replay and signed cancellation controls. No precision intervention warranted
+              by this test. Next compare reciprocal frozen readouts across Exact and RACE trunks.
+            fingerprint: 502aa0537b728d39be80d342a54c167d1b7c2f3dc5b0ffeb02d4d7f60951290c

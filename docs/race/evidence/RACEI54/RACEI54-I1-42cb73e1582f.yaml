@@ -1,0 +1,43 @@
+schema_version: 1
+requirement_id: RACEI54
+stage: I1
+argv:
+- env
+- -u
+- BURN_DEVICE
+- CARGO_BUILD_JOBS=3
+- RAYON_NUM_THREADS=3
+- OMP_NUM_THREADS=3
+- bash
+- -ec
+- 'set -o pipefail
+
+
+  out=target/race-quality-experiments/exp07-masked-readout-archive
+
+  mkdir -p "$out"
+
+  cargo +stable test --release --locked --offline --no-default-features -p race-language-model
+  --features tinystories-trial,native-swiglu --lib training::step::tinystories_trial::readout_audit::archived_masked_batch_readout_and_loss
+  -- --exact --ignored --nocapture --test-threads=1 | tee "$out/test.log"
+
+  python3 -B race/scripts/race-exp07-readout-receipt.py --audit-log "$out/test.log"
+  --output "$out/summary.yaml"
+
+  sha256sum "$out/test.log" "$out/summary.yaml"'
+cwd: .
+started: '2026-12-05T18:58:17.830410+00:00'
+duration_seconds: 2.58
+candidate:
+  revision: ac25e250d42ab1e468a5f5b40cf8cdec765616dc
+  fingerprint: 502aa0537b728d39be80d342a54c167d1b7c2f3dc5b0ffeb02d4d7f60951290c
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI54/RACEI54-I1-42cb73e1582f.log
+log_sha256: b6400c68cd7ae41fe779a1fc7ef70a1bf6cb968a6f08f9b17f6df0e6d63745fd

@@ -1,6 +1,8 @@
 //! A wall-bounded training loop for the standalone TinyStories comparison.
 
 mod optimizer;
+#[cfg(test)]
+mod readout_audit;
 mod worker_wait;
 
 use std::{

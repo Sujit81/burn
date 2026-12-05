@@ -1,0 +1,83 @@
+schema_version: 1
+requirement_id: RACEI54
+stage: U1
+argv:
+- env
+- -u
+- BURN_DEVICE
+- CARGO_BUILD_JOBS=3
+- RAYON_NUM_THREADS=3
+- OMP_NUM_THREADS=3
+- bash
+- -ec
+- "\ncargo +stable check --release --locked --offline --no-default-features -p race-language-model\
+  \ --lib\ncargo +stable test --release --locked --offline --no-default-features -p\
+  \ race-language-model --features tinystories-trial,native-swiglu,race-quality-experiments,key-norm-gate-v1,double-beta-v1\
+  \ --all-targets -- --test-threads=3\npython3 -B - <<'PY'\n\nimport copy\nimport\
+  \ json\nfrom pathlib import Path\nimport runpy\nfrom tempfile import TemporaryDirectory\n\
+  import yaml\n\naudit = runpy.run_path(\"race/scripts/race-exp07-readout-receipt.py\"\
+  )\nplan = yaml.safe_load(audit[\"REGISTRATION\"].read_bytes())\nsource, batch =\
+  \ plan[\"source\"], plan[\"real_batch\"]\nproof = {\n    \"archived_mean_nll\":\
+  \ batch[\"mean_nll\"],\n    \"registration_sha256\": audit[\"digest\"](audit[\"\
+  REGISTRATION\"].read_bytes()),\n}\nfields = (\n    \"checkpoint_step\", \"archive_step\"\
+  , \"checkpoint_manifest_sha256\", \"checkpoint_boundary_sha256\",\n    \"checkpoint_trace_prefix_bytes\"\
+  , \"checkpoint_trace_prefix_sha256\", \"archive_boundary_sha256\",\n    \"archive_trace_prefix_bytes\"\
+  , \"archive_trace_prefix_sha256\", \"train_shard_sha256\", \"train_shard_bytes\"\
+  ,\n    \"tokenizer_sha256\",\n)\nfixture = {field: source[field] for field in fields}\n\
+  fixture.update({field: batch[field] for field in (\"shape\", \"supervised\", \"\
+  padded\", \"windows\")})\nfixture.update(replay_step=257, trace_row_sha256_without_newline=source[\"\
+  replay_row_sha256_without_newline\"], data_manifest_sha256=source[\"corpus_manifest_sha256\"\
+  ])\nlayer = {\n    \"shape\": batch[\"shape\"], \"slots\": 24, \"block_width\":\
+  \ 16, \"blocks_per_stream\": 26,\n    \"boundary_states\": 832, \"final_states\"\
+  : 32, \"sampled_queries\": 248, \"sampled_valid_queries\": 192,\n    \"sampled_masked_queries\"\
+  : 56, \"all_masked_queries_zero\": 740, \"exact_padded_tail_state\": True,\n   \
+  \ \"bitwise_sampled_context_replay\": True, \"minimum_valid_denominator\": 0.25,\n\
+  \    \"summary_tape\": {\"mass_scaled_error\": 1e-7, \"weighted_scaled_error\":\
+  \ 1e-7},\n    \"summary_final\": {\"mass_scaled_error\": 1e-7, \"weighted_scaled_error\"\
+  : 1e-7},\n    \"context_scaled_error\": 1e-7, \"denominator_scaled_error\": 1e-7,\
+  \ \"numerator_scaled_error\": 1e-7,\n    \"direct_vs_slot_denominator_scaled_error\"\
+  : 1e-15, \"direct_vs_slot_numerator_scaled_error\": 1e-15,\n    \"direct_vs_slot_context_scaled_error\"\
+  : 1e-15,\n}\nloss = {f\"{mode}_{metric}\": batch[stored] for mode in (\"chunked\"\
+  ,\"dense\",\"archive\") for metric, stored in ((\"nll_sum\",\"nll_sum\"),(\"mean_nll\"\
+  ,\"mean_nll\"))}\nloss.update(chunked_dense_mean_abs_delta=0, chunked_archive_mean_abs_delta=0,\
+  \ dense_archive_mean_abs_delta=0, ordinary_observed_chunked_bitwise=True, ordinary_observed_hidden_bitwise=True,\
+  \ mean_nll_tolerance=0.0002)\nsynthetic = {\n    \"shape\": [2,1,33,2], \"workers\"\
+  : [1,3], \"valid_lane_zero\": [0,15,17,31,32], \"all_invalid_lane\": 1,\n    \"\
+  fp32_q17_denominator\": 1.125, \"fp64_q17_denominator\": 1.125,\n    \"fp64_q17_context\"\
+  : plan[\"cancellation\"][\"query_17_expected_context\"],\n    \"fp32_q17_numerator\"\
+  : [0.0,0.75], \"fp32_q17_context\": [0.0,0.6666667],\n    \"worker_pool_parity_bitwise\"\
+  : True, \"ignored_payload_parity_bitwise\": True, \"future_change_prefix_parity_bitwise\"\
+  : True,\n    \"layer\": {\"all_masked_queries_zero\": 61, \"exact_padded_tail_state\"\
+  : True},\n}\nevent = {\"fixture\": fixture, \"layers\": [layer, layer], \"loss\"\
+  : loss, \"synthetic\": synthetic, \"steps_updated\": 0}\n\ndef write(log, evidence):\n\
+  \    log.write_text(\"test archived_masked_readout ... RACEI54_EVIDENCE \" + json.dumps(evidence)\
+  \ + \"\\n\"\n                   \"ok\\n\\ntest result: ok. 1 passed; 0 failed; 0\
+  \ ignored\\n\")\n\nwith TemporaryDirectory(dir=\"target\", prefix=\"RACEI54-evidence-fixture-\"\
+  ) as tmp:\n    log = Path(tmp) / \"synthetic.log\"\n    write(log, event)\n    assert\
+  \ audit[\"audit_summary\"](log, plan, proof)[\"fixture\"] == fixture\n    bad_cases\
+  \ = [\n        (\"loss\", \"archive_mean_nll\", 0, \"independently sealed archive\
+  \ loss\"),\n        (\"synthetic\", \"worker_pool_parity_bitwise\", False, \"synthetic\
+  \ worker\"),\n        (\"fixture\", \"padded\", 184, \"actual Rust observation\"\
+  ),\n    ]\n    for section, field, value, message in bad_cases:\n        bad = copy.deepcopy(event)\n\
+  \        bad[section][field] = value\n        write(log, bad)\n        try:\n  \
+  \          audit[\"audit_summary\"](log, plan, proof)\n        except ValueError\
+  \ as error:\n            assert message in str(error), error\n            print(\"\
+  Verified synthetic rejection:\", error)\n        else:\n            raise AssertionError(\"\
+  invalid synthetic audit receipt accepted\")\nprint(\"Exact archive log structure\
+  \ and separate fixture, worker-parity and loss rejections verified.\")\n\nPY"
+cwd: .
+started: '2026-12-05T18:57:37.777612+00:00'
+duration_seconds: 32.128
+candidate:
+  revision: ac25e250d42ab1e468a5f5b40cf8cdec765616dc
+  fingerprint: 502aa0537b728d39be80d342a54c167d1b7c2f3dc5b0ffeb02d4d7f60951290c
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI54/RACEI54-U1-ca007f6aa0cd.log
+log_sha256: 3a31548994c90d42925d08948febf91813a4a25466df4ba61a4cee03e1f662ca

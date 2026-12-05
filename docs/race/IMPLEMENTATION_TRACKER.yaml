@@ -3503,13 +3503,52 @@ phases:
       - id: RACEI54
         requirement: Audit runtime PaperRatio readout conditioning on a verified masked B8 training batch and a signed-value cancellation fixture
         acceptance_evidence_required: Reconstruct a sealed archived batch and start from its matching pre-update model. Compare the actual experimental boundary scan's causal mass, weighted-value summary and context with independent FP64 prefix formulas for valid, padded and cross-block rows. Verify cancellation behavior on a separate controlled fixture and use downstream NLL or numerical evidence under preregistered tolerances to decide whether a readout change warrants qualification.
-        status: Planned
+        status: Verified
         sources:
           - experiments/RACEEXP07-readout-conditioning/PLAN.md
           - experiments/RACEEXP06-plane-geometry/ANALYSIS.md#2026-12-06--fixed-table-phase-bank-outcome
         refs:
+          - {file: WORK_LOG.yaml, id: RACEW090, rel: related}
           - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI53, rel: depends_on}
           - {file: DECISIONS.yaml, id: RACEDEC103, rel: governs}
+        implementation:
+          - ref: experiments/RACEEXP07-readout-conditioning/MASKED_BATCH_REGISTRATION.yaml
+            summary: Bind exact archived step256 and step257 order, real masks, and synthetic FP64 tolerances.
+          - ref: ../../examples/race-language-model/src/paper_ratio_boundary_experiment/readout_audit.rs
+            summary: Compare actual block tape and final summaries, directly sampled predivision readout, and independent FP64
+              causal oracles.
+          - ref: ../../examples/race-language-model/src/training/step/tinystories_trial/readout_audit.rs
+            summary: Replay real training vocabulary and matched dense/chunked loss without backward or updates.
+          - ref: ../../race/scripts/race-exp07-readout-receipt.py
+            summary: Independently rehash actual fixture inputs and summarize the scoped audit evidence.
+        verification:
+          - ref: evidence/RACEI54/RACEI54-Q1-c8aec475269a.yaml
+            command: Verify preregistration and archive bindings, formatting and strict release Clippy
+            result: Passed
+            scope: Exact snapshot, trace, shard and eight token spans on CPU.
+          - ref: evidence/RACEI54/RACEI54-U1-ca007f6aa0cd.yaml
+            command: Compile feature-off, run mixed release and synthetic rejection cases
+            result: Passed
+            scope: 232 release tests passed; two pinned archive fixtures ignored in the default suite.
+          - ref: evidence/RACEI54/RACEI54-I1-42cb73e1582f.yaml
+            command: Replay archived step257 B8 with FP64 and same-head dense controls
+            result: Passed
+            scope: One explicitly selected archived replay, 3111 targets and no updates.
+          - ref: experiments/RACEEXP07-readout-conditioning/evidence/MASKED_BATCH_RESULTS.yaml
+            command: Verify exact archive and numerical conditioning evidence
+            result: Passed
+            scope: Rounded synthetic cancellation and all mask checks valid, actual context scaled 1.86e-7, archive NLL delta
+              4.51e-8.
+      - id: RACEI55
+        requirement: Measure reciprocal frozen attention substitution on the trained Exact and RACE decoder trunks
+        acceptance_evidence_required: Bind matched archived Exact and P3/L3 checkpoints and held-out target spans. Keep each recipient trunk frozen and compare ordinary, early-only, late-only and all-layer alternate readouts along the checkpoint trajectory. Verify same-initialization controls, full causal recomputation through changed layers, unchanged target rows, and the bounded all-P3/L3 quality gate before training qualification.
+        status: Planned
+        sources:
+          - experiments/RACEEXP12-transfer-distillation/PLAN.md
+          - experiments/RACEEXP07-readout-conditioning/ANALYSIS.md#2026-12-06--archived-masked-b8-and-cancellation-result
+        refs:
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI54, rel: depends_on}
+          - {file: DECISIONS.yaml, id: RACEDEC104, rel: governs}
         implementation: []
         verification: []
   - id: J
