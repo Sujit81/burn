@@ -6183,3 +6183,114 @@ cards:
             date: '2026-12-05'
             summary: Closed the independently verified blueprint before drafting the other deliverables.
             fingerprint: 109da6414fc2792b4865d4b30dead8a4b32a63624f64b8ef5fec662f4aba37e6
+  - id: RACEW055
+    requirement_id: RACEI07
+    owner: main
+    base_revision: eab7054322426289f96d07cc749dca7650576257
+    brief:
+      goal: Deliver a full one-hour measurement plan and a reproducible standalone HTML analysis of existing RACE and Burn
+        evidence.
+      context: dev/01_race at eab705432. Brief refreshed from current sources.
+      inputs:
+        - AGENTS.md
+        - docs/race/performance_reporting.md
+        - docs/race/evidence/RACEI02/FLEX_TRAINING.yaml
+        - docs/race/evidence/RACEI02/FLEX_CACHE.yaml
+        - docs/race/evidence/RACEI05/FLEX_SCAN.yaml
+        - docs/race/evidence/RACEF05/FLEX_SERVING.yaml
+        - docs/race/evidence/RACEI01/FLEX_QUALITY.yaml
+      scope:
+        - docs/race/performance_analysis_plan.md
+        - docs/race/performance_report.html
+        - race/scripts/race-performance-report.py
+        - docs/race
+      acceptance: Report the evidence, actual configuration and comparison limits per section, regenerate numeric charts/tables
+        deterministically, and specify minimum one-hour formal training runs.
+      constraints: Static archived evidence only. Confirm no new performance work under RACEDEC061. Keep Python helper in
+        race/scripts and documents under docs/race.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI07
+        rel: related
+      - file: STATE.yaml
+        id: RACEST168
+        rel: related
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Wrote the grand measurement plan and authored report, with the Python renderer deriving numeric tables and
+              charts from archived data.
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Python syntax, plan links, exact deliverable digests, workflow and whitespace checks passed.
+            receipt: docs/race/evidence/RACEI07/RACEI07-Q1-d75af0e65d8d.yaml
+          - stage: U1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Validated release archive schemas and recomputed timing, counts, throughput, memory and quality checks without
+              running workloads.
+            receipt: docs/race/evidence/RACEI07/RACEI07-U1-2528dcf8e126.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Reproduced standalone HTML with 16 captioned charts and 19 tables, validated relative and SVG links, preserved
+              authored prose and rejected malformed markers.
+            receipt: docs/race/evidence/RACEI07/RACEI07-I1-41b3a78de7a2.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-05'
+            summary: Confirmed candidate and artifact hashes, independent calculations across five archives, renderer reproducibility,
+              report HTML and links, the campaign scope and timing protocol.
+            fingerprint: 352465feddd59c7f902a62ef6674a286a3e96512399af3037efb54151840da37
+          - stage: FX
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Fixed the publisher whitespace finding by stripping trailing spacing from generated SVG lines, preserving line
+              breaks and path data. Regenerated the HTML.
+            findings:
+              - RACEDEF080
+          - stage: RV2
+            result: Passed
+            actor: reviewer
+            date: '2026-12-05'
+            summary: Reconstructed original HTML byte for byte, then verified unchanged tables, authored copy, SVG IDs and geometry,
+              with the only 1135 changed lines differing by trailing spacing.
+            fingerprint: ea88c65b463fad34e465615f2e2921e03a6e49d4a2c89aa0cfb118e4f0333f3c
+            findings:
+              - RACEDEF080
+          - stage: Q2
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Repeated the candidate-bound check after normalizing SVG whitespace.
+            receipt: docs/race/evidence/RACEI07/RACEI07-Q2-2e00f583bc3b.yaml
+          - stage: U2
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Repeated the candidate-bound check after normalizing SVG whitespace.
+            receipt: docs/race/evidence/RACEI07/RACEI07-U2-f8dee63fa5f5.yaml
+          - stage: I2
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Repeated the candidate-bound check after normalizing SVG whitespace.
+            receipt: docs/race/evidence/RACEI07/RACEI07-I2-8bae36735697.yaml
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Closed the original comparison and evidence review and the verified pre-push SVG whitespace repair. I08 harness
+              work is next.
+            fingerprint: ea88c65b463fad34e465615f2e2921e03a6e49d4a2c89aa0cfb118e4f0333f3c

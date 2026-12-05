@@ -1,0 +1,49 @@
+schema_version: 1
+requirement_id: RACEI07
+stage: I1
+argv:
+- bash
+- -euc
+- "python3 -B race/scripts/race-performance-report.py --check\npython3 -B - <<'PY'\n\
+  from collections import Counter\nfrom html.parser import HTMLParser\nfrom pathlib\
+  \ import Path\nimport re\nimport runpy\n\nreport = Path(\"docs/race/performance_report.html\"\
+  )\ntext = report.read_text()\n\nclass Report(HTMLParser):\n    def __init__(self):\n\
+  \        super().__init__()\n        self.ids = []\n        self.links = []\n  \
+  \      self.tags = Counter()\n    def handle_starttag(self, tag, attrs):\n     \
+  \   self.tags[tag] += 1\n        attrs = dict(attrs)\n        if \"id\" in attrs:\n\
+  \            self.ids.append(attrs[\"id\"])\n        if tag == \"a\" and \"href\"\
+  \ in attrs:\n            self.links.append(attrs[\"href\"])\n\nparser = Report()\n\
+  parser.feed(text)\nids = set(parser.ids)\nassert len(ids) == len(parser.ids)\nassert\
+  \ set(re.findall(r\"url\\(#([\\w-]+)\\)\", text)) <= ids\nfor href in parser.links:\n\
+  \    if \"://\" in href:\n        continue\n    path, sep, anchor = href.partition(\"\
+  #\")\n    if path:\n        assert (report.parent / path).is_file(), href\n    elif\
+  \ sep:\n        assert anchor in ids, href\nassert parser.tags[\"figure\"] == parser.tags[\"\
+  figcaption\"] == parser.tags[\"svg\"] >= 12\nassert parser.tags[\"table\"] == parser.tags[\"\
+  caption\"] >= 12\ncode = runpy.run_path(\"race/scripts/race-performance-report.py\"\
+  )\nreplace = code[\"replace_sections\"]\ngenerated = dict.fromkeys(code[\"SECTION_NAMES\"\
+  ], \"<p>Checked</p>\")\nrebuilt = replace(text, generated)\npattern = r\"(<!-- BEGIN\
+  \ GENERATED [a-z]+ -->).*?(<!-- END GENERATED [a-z]+ -->)\"\nassert re.sub(pattern,\
+  \ r\"\\1\\2\", rebuilt, flags=re.S) == re.sub(pattern, r\"\\1\\2\", text, flags=re.S)\n\
+  for broken in (text.replace(\"<!-- END GENERATED summary -->\", \"\", 1),\n    \
+  \           text.replace(\"<!-- BEGIN GENERATED summary -->\", \"<!-- BEGIN GENERATED\
+  \ training -->\", 1)):\n    try:\n        replace(broken, generated)\n    except\
+  \ ValueError:\n        pass\n    else:\n        raise AssertionError(\"Malformed\
+  \ generated marker accepted\")\nprint(f\"{parser.tags['svg']} captioned static charts;\
+  \ {parser.tags['table']} captioned data tables; {len(parser.links)} link targets;\
+  \ authored prose preserved.\")\nPY"
+cwd: .
+started: '2026-12-05T04:00:30.972258+00:00'
+duration_seconds: 1.47
+candidate:
+  revision: eab7054322426289f96d07cc749dca7650576257
+  fingerprint: 352465feddd59c7f902a62ef6674a286a3e96512399af3037efb54151840da37
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI07/RACEI07-I1-41b3a78de7a2.log
+log_sha256: dfa8597615ceef5c816432a71ad96af0d39195b9d642be9ade9db2041e3bee0d

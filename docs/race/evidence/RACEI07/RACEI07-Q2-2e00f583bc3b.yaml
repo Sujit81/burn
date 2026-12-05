@@ -1,0 +1,37 @@
+schema_version: 1
+requirement_id: RACEI07
+stage: Q2
+argv:
+- bash
+- -euc
+- "git diff --check\npython3 -B docs/race/workflow.py check\npython3 -B - <<'PY'\n\
+  from hashlib import sha256\nfrom pathlib import Path\nimport ast\nimport re\n\n\
+  docs = Path(\"docs/race\")\nplan = docs / \"performance_analysis_plan.md\"\nreport\
+  \ = docs / \"performance_report.html\"\nscript = Path(\"race/scripts/race-performance-report.py\"\
+  )\nast.parse(script.read_text())\ntargets = re.findall(r\"\\]\\(([^)]+)\\)\", plan.read_text())\n\
+  for target in targets:\n    file, _, anchor = target.partition(\"#\")\n    path\
+  \ = docs / file\n    assert path.is_file(), target\n    if anchor.startswith(\"\
+  L\"):\n        assert 0 < int(anchor[1:]) <= len(path.read_text().splitlines()),\
+  \ target\nfor path in (plan, report, script):\n    print(f\"{path} SHA-256 {sha256(path.read_bytes()).hexdigest()}\"\
+  )\nprint(f\"Python syntax and {len(targets)} plan links validated.\")\nPY\npython3\
+  \ -B - <<'PY2'\nfrom pathlib import Path\nfor filename in (\"docs/race/performance_analysis_plan.md\"\
+  , \"docs/race/performance_report.html\", \"race/scripts/race-performance-report.py\"\
+  ):\n    lines = Path(filename).read_text().splitlines()\n    assert all(line ==\
+  \ line.rstrip() for line in lines), filename\nprint(\"No trailing whitespace in\
+  \ the three new deliverables.\")\nPY2"
+cwd: .
+started: '2026-12-05T04:07:12.507908+00:00'
+duration_seconds: 1.721
+candidate:
+  revision: eab7054322426289f96d07cc749dca7650576257
+  fingerprint: ea88c65b463fad34e465615f2e2921e03a6e49d4a2c89aa0cfb118e4f0333f3c
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI07/RACEI07-Q2-2e00f583bc3b.log
+log_sha256: 6083b2215c7db364918313b1c01a2fdf79e750eb5aee8de8cda9ca76c39aa04f

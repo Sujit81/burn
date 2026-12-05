@@ -2114,15 +2114,62 @@ phases:
       - id: RACEI07
         requirement: Grand performance plan and reproducible historical evidence report
         acceptance_evidence_required: Deliver the reviewed training, quality, inference and serving measurement plan and a standalone charted report with evidence-derived values, configuration and authored interpretation. Validate reproducibility and comparisons without starting new benchmarks.
-        status: Planned
+        status: Verified
         sources:
           - performance_reporting.md
           - tasks.md#phase-i
         refs:
+          - {file: DEFECTS.yaml, id: RACEDEF080, rel: defect}
+          - {file: WORK_LOG.yaml, id: RACEW055, rel: related}
           - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI06, rel: depends_on}
           - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH04, rel: related}
           - {file: DECISIONS.yaml, id: RACEDEC061, rel: related}
           - {file: DECISIONS.yaml, id: RACEDEC064, rel: related}
+        implementation:
+          - ref: performance_analysis_plan.md
+            summary: Scope, controls, one-hour campaign and validation across training, quality, inference, serving and accelerator
+              qualification.
+          - ref: performance_report.html
+            summary: Offline evidence report with authored interpretation, generated charts and evidence-specific configurations.
+          - ref: ../../race/scripts/race-performance-report.py
+            summary: Validate prior archives and deterministically generate the numeric HTML sections.
+        verification:
+          - ref: evidence/RACEI07/RACEI07-Q2-2e00f583bc3b.yaml
+            command: Check syntax, plan links, final digests and whitespace
+            result: Passed
+            scope: Final reviewed artifact set.
+          - ref: evidence/RACEI07/RACEI07-U2-f8dee63fa5f5.yaml
+            command: Validate archived schemas and numeric values
+            result: Passed
+            scope: Evidence round trip and independently derived metrics.
+          - ref: evidence/RACEI07/RACEI07-I2-8bae36735697.yaml
+            command: Regenerate standalone HTML and validate chart and report references
+            result: Passed
+            scope: 16 captioned SVGs and 19 tables, authored prose unchanged.
+      - id: RACEI08
+        requirement: Implement the timed training and performance evaluation code
+        acceptance_evidence_required: Complete a release training and Python evaluation pipeline that measures successful prepared-data update groups, preserves compatible checkpoints, validates pair identity and produces a reproducible report. Exercise bounded functional coverage before enabling the one-hour runs.
+        status: Planned
+        sources:
+          - performance_analysis_plan.md#training-instrumentation-and-one-hour-accounting
+          - tasks.md#phase-i
+        refs:
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI07, rel: depends_on}
+          - {file: DECISIONS.yaml, id: RACEDEC061, rel: related}
+          - {file: DECISIONS.yaml, id: RACEDEC065, rel: related}
+        implementation: []
+        verification: []
+      - id: RACEI09
+        requirement: Evaluate the two one-hour Flex CPU training use cases
+        acceptance_evidence_required: After advance notice and harness verification, run both approved Flex training routes in each of T1 and T2 for at least 3,600 measured seconds, verify committed work and paired configurations, and report fixed-time throughput and equal-work quality separately.
+        status: Planned
+        sources:
+          - performance_analysis_plan.md#initial-cpu-campaign
+          - tasks.md#phase-i
+        refs:
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI08, rel: depends_on}
+          - {file: DECISIONS.yaml, id: RACEDEC061, rel: related}
+          - {file: DECISIONS.yaml, id: RACEDEC065, rel: related}
         implementation: []
         verification: []
   - id: J

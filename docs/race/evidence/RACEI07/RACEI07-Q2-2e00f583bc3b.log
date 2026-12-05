@@ -1,0 +1,11 @@
+status: Passed
+requirements: 57
+defects: 80
+decisions: 65
+events: 170
+cards: 55
+docs/race/performance_analysis_plan.md SHA-256 78808780c1b933b22254349bacd803b2d6399aa5105ef17047549da537bc0dc6
+docs/race/performance_report.html SHA-256 2173f56e0c6056b5329491115cf70d31ab37d34ac4a05fb247a373a858e7f1eb
+race/scripts/race-performance-report.py SHA-256 5fd0f88a664c5769e85a0610b53b6e0cfc94527cc2ef6b8affee910021a209c4
+Python syntax and 17 plan links validated.
+No trailing whitespace in the three new deliverables.

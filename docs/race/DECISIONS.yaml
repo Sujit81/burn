@@ -1094,3 +1094,17 @@ decisions:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI06, rel: governs}
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI07, rel: related}
       - {file: DECISIONS.yaml, id: RACEDEC061, rel: related}
+  - id: RACEDEC065
+    status: Accepted
+    level: Routine
+    title: Complete evaluation code before running the measured CPU campaign
+    decision: Finish the Python report renderer and the timed prepared-data training and evaluation code before launching measured work. Then evaluate the two documented Flex CPU cases with both Exact and composed RACE, at least one measured hour per route and case, after the performance notice.
+    rationale: The user authorized evaluation after the documents and requested complete report and evaluation code first.
+    consequences: Keep bounded harness smoke distinct from one-hour evidence. Require clean review and validation of the training clock, completed groups, common-work quality, generated report and host prerequisites before the measured campaign. Keep CUDA work separately qualified.
+    sources:
+      - performance_analysis_plan.md#initial-cpu-campaign
+      - performance_analysis_plan.md#delivery-execution-and-acceptance-order
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI08, rel: governs}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI09, rel: governs}
+      - {file: DECISIONS.yaml, id: RACEDEC061, rel: related}

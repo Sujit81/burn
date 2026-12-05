@@ -1,0 +1,10 @@
+status: Passed
+requirements: 57
+defects: 79
+decisions: 65
+events: 168
+cards: 55
+docs/race/performance_analysis_plan.md SHA-256 78808780c1b933b22254349bacd803b2d6399aa5105ef17047549da537bc0dc6
+docs/race/performance_report.html SHA-256 6fb94b75c737d65fb88f9c0c245ed13f49c25b1220bb46e98b31ce4e910930b2
+race/scripts/race-performance-report.py SHA-256 6bbcac8aeeb8441a49da919dd596faec38ba509f6b430aaec2aa8dba222204e8
+Python syntax and 17 plan links validated.
