@@ -15,6 +15,8 @@ use std::{fmt, ops::Range};
 
 #[cfg(feature = "native-rmsnorm")]
 mod native_rmsnorm;
+#[cfg(feature = "tiled-exact-attention")]
+mod tiled_exact_attention;
 
 #[cfg(all(feature = "native-flex", feature = "autodiff"))]
 use crate::race::{
@@ -1122,6 +1124,12 @@ impl LayerAttention {
     ) -> Result<Tensor<4>, ModelError> {
         let ProjectedQkv { query, key, value } = qkv;
         if let Self::Exact { scale } = self {
+            #[cfg(feature = "tiled-exact-attention")]
+            if let Some(context) =
+                tiled_exact_attention::try_context([&query, &key, &value], visibility.valid, *scale)
+            {
+                return Ok(context);
+            }
             let options = AttentionModuleOptions {
                 scale: Some(*scale),
                 is_causal: true,
@@ -1745,6 +1753,44 @@ mod tests {
                 assert!(!planes.val().is_require_grad());
                 let grad = fp32(theta.val().grad(&gradients).unwrap());
                 assert!(grad[0].is_finite() && grad[0] != 0.0);
+            }
+        }
+    }
+
+    #[cfg(feature = "tiled-exact-attention")]
+    #[test]
+    fn offset_decoder_matches_portable_exact_and_learned_race_logits() {
+        const TIME: usize = 131;
+        const START: usize = 7;
+        let plain = Device::flex();
+        let device = plain.clone().autodiff();
+        let ids: [i32; TIME] = std::array::from_fn(|i| (3 + i % 57) as i32);
+        let valid: [bool; TIME] = std::array::from_fn(|i| i >= 3 && i % 5 != 0 && i < TIME - 1);
+        for profile in [PROFILES[0], PROFILES[2]] {
+            let mut config = config(profile);
+            config.model.width = 8;
+            config.model.head_dim = 4;
+            config.model.rotary_dim = 4;
+            config.model.ffn_width = 13;
+            config.model.max_positions = TIME + START;
+            let model = Decoder::init(&config, &device, 123, 456).unwrap();
+            let forward = |model: &Decoder, device: &Device| {
+                let mask = Tensor::from_data([valid, [false; TIME]], device);
+                model
+                    .forward(Tensor::from_data([ids; 2], device), Some(&mask), START)
+                    .unwrap()
+            };
+            let native = forward(&model, &device);
+            let expected = forward(&model.clone().valid(), &plain);
+            assert_eq!(native.dims(), [2, TIME, 64]);
+            let actual = fp32(native);
+            assert_close(&actual, &fp32(expected));
+            let (rows, remainder) = actual.as_chunks::<64>();
+            assert!(remainder.is_empty());
+            for (row, &valid) in rows.iter().zip(valid.iter().chain(&[false; TIME])) {
+                if !valid {
+                    assert!(row.iter().all(|&value| value.to_bits() == 0));
+                }
             }
         }
     }

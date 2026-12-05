@@ -19,6 +19,7 @@ native-flex = ["flex", "burn/extension", "dep:rayon"]
 native-rmsnorm = ["flex", "burn/extension", "dep:rayon"]
 service = ["flex", "dep:axum", "dep:futures-util", "dep:tokio"]
 simd = ["flex", "burn/simd"]
+tiled-exact-attention = ["flex", "autodiff", "burn/extension"]
 
 [[bin]]
 name = "race-language-model"

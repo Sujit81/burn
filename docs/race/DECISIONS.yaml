@@ -1257,3 +1257,15 @@ decisions:
     refs:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI20, rel: governs}
       - {file: DEFECTS.yaml, id: RACEDEF096, rel: related}
+  - id: RACEDEC077
+    status: Accepted
+    level: Routine
+    title: Preserve the supplied PaperRatio code and dispatch
+    decision: Keep the existing PaperRatio implementation, its native and composed entry points, cache state and default dispatch unchanged. I29 may call them as references and may add an independently named opt-in experiment outside the supplied implementation.
+    rationale: The user wants the original PaperRatio code preserved while the separate RACE attention task remains tracked.
+    consequences: Require explicit source-scope verification and compare any experimental path against the original behavior. Keep the original route available for later comparison.
+    sources:
+      - cpu_optimization_plan.md#i29-native-paperratio-kernel-adaptation
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI29, rel: governs}
+      - {file: DECISIONS.yaml, id: RACEDEC074, rel: related}

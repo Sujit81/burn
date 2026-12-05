@@ -1,0 +1,47 @@
+schema_version: 1
+requirement_id: RACEI21
+stage: I1
+argv:
+- env
+- -u
+- BURN_DEVICE
+- RAYON_NUM_THREADS=3
+- OMP_NUM_THREADS=3
+- python3
+- -B
+- -c
+- "import json, math, subprocess\nfrom pathlib import Path\n\nroot=Path('target/race-performance/cpu-optimizations/i21')\n\
+  fixture=Path('target/race-performance/tinystories-batch-fit-rayon3/t256-b2')\nsummary={}\n\
+  for route in ('composed','exact'):\n    same_route=[]\n    for variant in ('portable','tiled'):\n\
+  \        binary=root/variant/'race-language-model'\n        args=[str(binary),'train-step','--data',str(fixture/'prepared/manifest.json'),\n\
+  \              '--config',str(fixture/f'{route}.config.json'),'--batch-size','2','--learning-rate','0.003',\n\
+  \              '--data-seed','29','--weight-seed','42','--plane-seed','99']\n  \
+  \      result=subprocess.run(args,check=True,capture_output=True,text=True)\n  \
+  \      row=json.loads(result.stdout)\n        assert row['window_width']==256 and\
+  \ row['optimizer_steps']==1 and row['supervised_count']==512\n        assert row['gradient_tensors']>0\
+  \ and math.isfinite(row['mean_nll'])\n        same_route.append(row)\n    portable,tiled=same_route\n\
+  \    for key in ('config','manifest_sha256','tokenizer_sha256','selected_windows',\n\
+  \                'optimizer_steps','input_count','supervised_count','gradient_tensors'):\n\
+  \        assert portable[key]==tiled[key],(route,key)\n    abs_error=abs(portable['mean_nll']-tiled['mean_nll'])\n\
+  \    assert abs_error<=2e-5,(route,abs_error)\n    summary[route]={'manifest_sha256':tiled['manifest_sha256'],'targets':tiled['supervised_count'],\n\
+  \                    'gradient_tensors':tiled['gradient_tensors'],'mean_nll_abs_delta':abs_error}\n\
+  \    print(route,'512 targets, one accepted update, NLL abs delta',format(abs_error,'.9g'))\n\
+  with (root/'one-update-parity.json').open('x') as out:\n    json.dump({'scope':'same-route\
+  \ synthetic training correctness, no throughput timing','runs':summary},out,indent=2)\n\
+  \    out.write('\\n')\n"
+cwd: .
+started: '2026-12-05T08:25:54.905921+00:00'
+duration_seconds: 0.316
+candidate:
+  revision: 613c6b31d38e9dae05add9aeefc18152a0334f50
+  fingerprint: 367e7b337f648db88a465418124c7e56ac7d66998b859940745ee6d3a444b226
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI21/RACEI21-I1-605da549e5a3.log
+log_sha256: 3072a3918403b10a64383d4fab33ab9d3f2bf7483a5cdca18e40af1a03e9e620

@@ -2117,3 +2117,73 @@ defects:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI20, rel: affects}
       - {file: WORK_LOG.yaml, id: RACEW062, rel: related}
       - {file: DECISIONS.yaml, id: RACEDEC076, rel: related}
+  - id: RACEDEF097
+    summary: The strided U8 key-mask fixture constructed default Native Boolean storage.
+    status: Verified
+    severity: Low
+    owner: coder
+    reported_on: '2026-12-05'
+    affected_revision: 613c6b31d38e9dae05add9aeefc18152a0334f50
+    steps_to_reproduce:
+      - Create the fixture mask using Tensor::from_data with a requested Bool(U8) dtype and the default Flex device.
+      - Inspect the tensor's actual Boolean storage before slicing.
+    expected: The native tiled kernel fixture reaches strided Bool(U8) storage and checks that dtype explicitly.
+    observed: The general conversion uses the device default Bool(Native), so the initial fixture could not verify U8 admission.
+    fix_ref: ../../examples/race-language-model/src/model/tiled_exact_attention.rs
+    verification:
+      - {result: Passed, ref: evidence/RACEI21/RACEI21-U1-a7c90bb3602d.yaml}
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI21, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW063, rel: related}
+  - id: RACEDEF098
+    summary: The initial tiled adjoint could change classification for a visible row with a zero exponential partition.
+    status: Verified
+    severity: Medium
+    owner: coder
+    reported_on: '2026-12-05'
+    affected_revision: 613c6b31d38e9dae05add9aeefc18152a0334f50
+    steps_to_reproduce:
+      - Use finite FP32 Q equal to 1e38, K equal to -4, V equal to 8, scale 0.5, an allowed key and unit upstream gradient.
+      - Compare native tiled and portable masked attention output and Q/K/V adjoints.
+    expected: Keep the supported score overflow tiled and preserve portable gradient classification and optimizer admission. Genuinely blocked rows retain zero context and adjoints.
+    observed: Independent source review identified a case where the portable clamp and division graph may produce NaN Q/K adjoints even though forward returns zero, while the simplified tiled adjoint returns zeros.
+    fix_ref: ../../examples/race-language-model/src/model/tiled_exact_attention.rs
+    verification:
+      - {result: Passed, ref: evidence/RACEI21/RACEI21-U1-a7c90bb3602d.yaml}
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI21, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW063, rel: related}
+  - id: RACEDEF099
+    summary: The tiled-attention oracle imported attention options through a private path.
+    status: Verified
+    severity: Low
+    owner: coder
+    reported_on: '2026-12-05'
+    affected_revision: 613c6b31d38e9dae05add9aeefc18152a0334f50
+    steps_to_reproduce:
+      - Run strict release Clippy on all targets with tiled-exact-attention enabled.
+    expected: The portable attention oracle imports options from the public tensor ops module.
+    observed: Rust reported E0603 at the private tensor module import used by the new fixture.
+    fix_ref: ../../examples/race-language-model/src/model/tiled_exact_attention.rs
+    verification:
+      - {result: Passed, ref: evidence/RACEI21/RACEI21-Q1-3d8200f0f309.yaml}
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI21, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW063, rel: related}
+  - id: RACEDEF100
+    summary: Constant-size slice iteration in tiled-attention tests failed strict release Clippy.
+    status: Verified
+    severity: Low
+    owner: coder
+    reported_on: '2026-12-05'
+    affected_revision: 613c6b31d38e9dae05add9aeefc18152a0334f50
+    steps_to_reproduce:
+      - Rerun strict release Clippy after correcting the attention oracle import.
+    expected: The fixed-shape fixtures pass the constant chunk-size lint without changing their slices or assertions.
+    observed: Five chunks_exact calls in the tiled and decoder fixtures were rejected.
+    fix_ref: ../../examples/race-language-model/src/model/tiled_exact_attention.rs
+    verification:
+      - {result: Passed, ref: evidence/RACEI21/RACEI21-Q1-3d8200f0f309.yaml}
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI21, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW063, rel: related}

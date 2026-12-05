@@ -2470,18 +2470,33 @@ phases:
         requirement: Mask-aware Exact attention
         acceptance_evidence_required: Verify masked tiling on the Exact route against the portable reference for causal and
           padded inputs, awkward layouts and gradient parity. Retain checked fallback and verify the tile storage bound. Defer route timing and memory measurement.
-        status: Planned
+        status: Verified
         sources:
           - cpu_optimization_plan.md#i21-mask-aware-exact-attention
         refs:
+          - {file: DEFECTS.yaml, id: RACEDEF097, rel: defect}
+          - {file: DEFECTS.yaml, id: RACEDEF098, rel: defect}
+          - {file: DEFECTS.yaml, id: RACEDEF099, rel: defect}
+          - {file: DEFECTS.yaml, id: RACEDEF100, rel: defect}
+          - {file: WORK_LOG.yaml, id: RACEW063, rel: related}
           - file: IMPLEMENTATION_TRACKER.yaml
             id: RACEI20
             rel: depends_on
           - file: DECISIONS.yaml
             id: RACEDEC073
             rel: governs
-        implementation: []
-        verification: []
+        implementation:
+          - ref: ../../examples/race-language-model/src/model/tiled_exact_attention.rs
+            summary: Opt-in FP32 causal Exact training with row tiles and recomputed Q/K/V backward. Handles key holes, blocked rows and supported overflow while preserving other routes.
+        verification:
+          - ref: evidence/RACEI21/RACEI21-U1-a7c90bb3602d.yaml
+            command: cargo +stable test --release --locked --offline --no-default-features -p race-language-model --features flex,autodiff,native-flex,tiled-exact-attention --lib
+            result: Passed
+            scope: 147 feature checks, 141 portable checks and five stacked-kernel checks. The targeted cases cover real U8, multiple tiles, nonzero positions and IEEE exceptional classification.
+          - ref: evidence/RACEI21/RACEI21-I1-605da549e5a3.yaml
+            command: Run matching B2 by T256 prepared synthetic training updates with both portable and tiled release executables.
+            result: Passed
+            scope: Exact and learned PaperRatio each matched their own portable control on identical windows, 512 targets, gradient count and mean NLL. No throughput timed.
       - id: RACEI22
         requirement: Compact prepared-window cache
         acceptance_evidence_required: Verify cache identity, malformed-input handling, identical document windows, warm and
@@ -2548,7 +2563,7 @@ phases:
         verification: []
       - id: RACEI26
         requirement: Fused SwiGLU kernel
-        acceptance_evidence_required: Verify FP32 forward and both gradients against decomposed SwiGLU, including short, ragged and strided cases. Compare release timing at one and three workers with unchanged GELU defaults.
+        acceptance_evidence_required: Verify FP32 forward and both gradients against decomposed SwiGLU, including short, ragged and strided cases. Verify deterministic correctness at one and three workers and preserve GELU defaults. Defer timing.
         status: Planned
         sources:
           - cpu_optimization_plan.md#i26-fused-swiglu-kernel
@@ -2559,13 +2574,14 @@ phases:
         verification: []
       - id: RACEI29
         requirement: Native PaperRatio kernel adaptation
-        acceptance_evidence_required: Verify learned P3/L3 native Flex parity against the composed RACE route for masked causal output, all input and beta gradients, and compact cache prefill, append, offsets and rollback. Record matched release wall, work and memory across worker counts and preserve checked fallback.
+        acceptance_evidence_required: Keep the existing PaperRatio source, default dispatch, entry points and cache state unchanged. Verify a separate opt-in learned P3/L3 experiment against the existing route for masked causal output, input/beta gradients and cache prefill, append, offsets and rollback. Defer route timing.
         status: Planned
         sources:
           - cpu_optimization_plan.md#i29-native-paperratio-kernel-adaptation
         refs:
           - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI26, rel: depends_on}
           - {file: DECISIONS.yaml, id: RACEDEC074, rel: governs}
+          - {file: DECISIONS.yaml, id: RACEDEC077, rel: governs}
         implementation: []
         verification: []
       - id: RACEI28

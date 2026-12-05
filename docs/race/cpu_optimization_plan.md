@@ -139,6 +139,19 @@ in the gradient tape. Test past two full tiles and a tail, including an empty
 causal prefix and internal holes. Existing inference caches and composed RACE
 keep their own attention paths.
 
+Check a visible row whose scores overflow to negative infinity and whose
+exponential partition is zero. Preserve the established gradient admission
+behavior in the tiled arithmetic. Separately test genuinely blocked rows and
+assert that the explicit U8 mask fixture uses U8 storage.
+
+The opt-in tiled build passed 147 release library tests, the portable build
+passed 141, and five focused checks passed with the prior kernels enabled.
+The enabled feature preserved each route's own mean NLL and gradient tensor
+count on one matched 512-target update. The coverage includes visible overflow
+and blocked masks. RACE's independent attention implementation remains I29.
+[Unit checks](evidence/RACEI21/RACEI21-U1-a7c90bb3602d.yaml) ·
+[One-update checks](evidence/RACEI21/RACEI21-I1-605da549e5a3.yaml)
+
 ## I22 Compact prepared-window cache
 
 Bind a compact token-and-offset cache to the verified manifest, tokenizer,
@@ -172,25 +185,27 @@ empty and full candidate limits. Training remains unaffected.
 
 Implement and test a scoped, opt-in fused SwiGLU operator against decomposed
 SwiGLU for FP32 output, both gradients, tail lengths and strided inputs. Check
-one- and three-worker results and benchmark matching SwiGLU workloads. Preserve
+one- and three-worker results and defer timing. Use Burn's `SwiGlu` activation
+as the portable oracle for separate matching decoder fixtures. Preserve FP32
+operation order for saturated values, signed zero and nonfinite inputs. Keep
 GELU and the existing feed-forward geometry in the held TinyStories comparison.
+[Portable SwiGLU](../../crates/burn-nn/src/activation/swiglu.rs)
 
 ## I29 Native PaperRatio kernel adaptation
 
-Evaluate the existing native Flex projected-context, masked causal scan and
-compact A/U cache paths for the learned P3/L3 PaperRatio route. Apply the
-reference's buffer and kernel-organization ideas where the RACE equations and
-state format permit. Keep the composed route as the correctness reference and
-checked fallback. Test Q/K/V and learned beta gradients, positive denominators,
-near-zero normalization, validity holes, nonzero absolute positions, and full
-forward, prefill, append and rollback parity. Compare one and three workers and
-measure the same B8 prefixes before enabling an alternate RACE route. Tiled
-softmax attention remains an Exact implementation.
+Use the existing native Flex projected-context, masked causal scan and compact
+A/U cache as read-only references for learned P3/L3 PaperRatio. Preserve their
+source, current composed and native entry points, state and default dispatch.
+Keep reference-inspired changes in a separate opt-in experiment and prove the
+source scope before verification. Test Q/K/V and learned beta gradients,
+positive denominators, near-zero normalization, validity holes, nonzero
+absolute positions, and full forward, prefill, append and rollback parity at
+one and three workers. Tiled softmax remains an Exact implementation.
 
-First connect the existing `forward_native_training` path to an explicit
-diagnostic. Record native readout selection with build, run, and restart
-provenance. If the backward scan is material, measure an independent candidate
-that saves exclusive 16-token context boundaries during forward. Its FP32
+First call the existing `forward_native_training` path from a separate
+diagnostic. Record the readout and preserve current training and restart fields.
+An isolated experimental kernel can test saving exclusive 16-token context
+boundaries during forward, with no change to the existing backward code. Its FP32
 boundary tape uses 12.75 MiB per layer at B8, H4, D16, 24 slots and T4096.
 Account for its lifetime in the workspace admission check and keep inference
 free of backward tape. Include lengths around the replay boundary, masked NaN

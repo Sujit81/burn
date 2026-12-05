@@ -7067,3 +7067,120 @@ cards:
             summary: Closed bounded chunked-loss correctness after reviewed in-kernel overflow handling, release test suites, same-feature
               checkpoint replay and matched synthetic updates. Route timing and full training remain held.
             fingerprint: 117f561e348d3cca1db6069cc5ad3dc3188cbcb5cb58d3cc681db7542ac50855
+  - id: RACEW063
+    requirement_id: RACEI21
+    owner: main
+    base_revision: 613c6b31d38e9dae05add9aeefc18152a0334f50
+    brief:
+      goal: Implement an opt-in tiled causal Exact attention training path with controlled scratch, correct padding masks
+        and portable compatibility.
+      context: dev/01_race at 613c6b31d. Brief refreshed from current sources.
+      inputs:
+        - docs/race/cpu_optimization_plan.md#i21-mask-aware-exact-attention
+        - examples/race-language-model/src/model.rs
+        - crates/burn-backend/src/backend/ops/modules/attention.rs
+        - crates/burn-autodiff/src/ops/module.rs
+      scope:
+        - examples/race-language-model/Cargo.toml
+        - examples/race-language-model/src/model.rs
+        - examples/race-language-model/src/model
+        - docs/race
+      acceptance: Verify multi-tile full output and Q/K/V gradients, masked holes and empty rows, nonzero positions and
+        cache compatibility. Keep the distinct PaperRatio path unchanged and bound the score and mask scratch by tiling.
+      constraints: Single existing coder owns source edits. Release CPU correctness only, no Burn/PaperRatio timing or full
+        score, expose experimental opt-in and preserve default.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI21
+        rel: related
+      - file: STATE.yaml
+        id: RACEST201
+        rel: related
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-05'
+            summary: Implemented opt-in masked tiled Exact training attention and recomputed backward without a score tape. Added
+              multi-tile, strided U8, empty-mask, nonzero-offset and overflow adjoint checks. Kept PaperRatio separate.
+          - stage: Q1
+            result: Failed
+            actor: main
+            date: '2026-12-05'
+            summary: Release Clippy found the new test using a private AttentionModuleOptions path. The coder will use the public
+              tensor ops path.
+            receipt: docs/race/evidence/RACEI21/RACEI21-Q1-f32387f0b3d0.yaml
+            findings:
+              - RACEDEF099
+          - stage: Q1
+            result: Failed
+            actor: main
+            date: '2026-12-05'
+            summary: With the import fixed, strict release Clippy flagged five constant-size chunks_exact calls in new tests. The
+              coder is replacing them with fixed-size array slice iteration.
+            receipt: docs/race/evidence/RACEI21/RACEI21-Q1-f72f357a246f.yaml
+            findings:
+              - RACEDEF100
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Both portable and tiled release artifacts passed strict Clippy and logged executable digests. Combined opt-in
+              kernels compiled with CUDA host source checks.
+            receipt: docs/race/evidence/RACEI21/RACEI21-Q1-3d8200f0f309.yaml
+          - stage: U1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Both library suites passed including multi-tile Exact Q/K/V parity, explicit U8 masks, exceptional adjoints
+              and composed PaperRatio compatibility. The stacked-kernel checks passed.
+            receipt: docs/race/evidence/RACEI21/RACEI21-U1-a7c90bb3602d.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Exact and learned PaperRatio ran matching synthetic updates with 512 targets per route and zero numerical NLL
+              delta from their respective portable controls. This was a correctness check, not route timing.
+            receipt: docs/race/evidence/RACEI21/RACEI21-I1-605da549e5a3.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-05'
+            summary: Reviewed exact typed tiled helper, masked causal boundaries, checked scratch and tape, U8 and IEEE adjoint
+              fixtures, unchanged PaperRatio and cache routes and test-only lint repairs.
+            fingerprint: 367e7b337f648db88a465418124c7e56ac7d66998b859940745ee6d3a444b226
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: All findings were corrected before successful release gates and exact source re-review. No further source changes.
+          - stage: RV2
+            result: Skipped
+            actor: reviewer
+            date: '2026-12-05'
+            summary: The final exact candidate was independently reviewed at RV.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Unchanged passing Q1 artifact identity.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Unchanged passing U1 numerical and integration fixtures.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Unchanged passing same-route update check. Performance qualification remains deferred.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Closed tiled Exact correctness after independent review, release tests, host CUDA check and same-route update
+              parity. Existing PaperRatio source and dispatch remain its own path. Full scored training and route timing are held.
+            fingerprint: 367e7b337f648db88a465418124c7e56ac7d66998b859940745ee6d3a444b226

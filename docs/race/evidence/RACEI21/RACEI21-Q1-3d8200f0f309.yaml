@@ -1,0 +1,37 @@
+schema_version: 1
+requirement_id: RACEI21
+stage: Q1
+argv:
+- env
+- RAYON_NUM_THREADS=3
+- OMP_NUM_THREADS=3
+- bash
+- -ec
+- "\nroot=target/race-performance/cpu-optimizations/i21\nmkdir -p \"$root/portable\"\
+  \ \"$root/tiled\"\nfor variant in portable tiled; do\n    features=flex,autodiff,native-flex\n\
+  \    if test \"$variant\" = tiled; then features=flex,autodiff,native-flex,tiled-exact-attention;\
+  \ fi\n    printf \"BUILD_VARIANT %s %s\\n\" \"$variant\" \"$features\"\n    cargo\
+  \ +stable clippy --release --locked --offline --no-default-features -p race-language-model\
+  \ --features \"$features\" --all-targets --no-deps -- -D warnings\n    cargo +stable\
+  \ build --release --locked --offline --no-default-features -p race-language-model\
+  \ --features \"$features\" --bin race-language-model\n    install -m 700 target/release/race-language-model\
+  \ \"$root/$variant/\"\n    sha256sum \"$root/$variant/race-language-model\"\ndone\n\
+  cargo +stable check --release --locked --offline --no-default-features -p race-language-model\
+  \ --features flex,autodiff,native-flex,direct-rope,native-rmsnorm,chunked-vocab-loss,tiled-exact-attention,native-cubecl-cuda\
+  \ --all-targets\ngit diff --check\n"
+cwd: .
+started: '2026-12-05T08:24:50.288777+00:00'
+duration_seconds: 24.629
+candidate:
+  revision: 613c6b31d38e9dae05add9aeefc18152a0334f50
+  fingerprint: 367e7b337f648db88a465418124c7e56ac7d66998b859940745ee6d3a444b226
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI21/RACEI21-Q1-3d8200f0f309.log
+log_sha256: a6f1c4e476bbefee0a732646192ae866087b4bc529e1362e75c6efec861eda58
