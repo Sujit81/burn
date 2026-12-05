@@ -38,6 +38,11 @@ The tracker, defect log, decision ledger, state trail and work log are the canon
 - Before assignment, after material changes, and at each conclusion, brief every participating
   agent on the current revision, card and stage, changed paths, conclusions and evidence, linked
   tracker updates, and the exact next action. Give each role the details relevant to its work.
+- Reuse **`workflow_docs`**, pinned to **`gpt-6-luna` xhigh**, to maintain the resume guide in
+  [dev_workflow.md](dev_workflow.md). Send it each workflow-related change with the revision,
+  changed paths, role or environment changes, and relevant tracker IDs. Coordinate guide edits
+  before freezing a reviewed candidate or after its publication. Read the live policy and tracker
+  when resuming from the guide.
 - After each step, update the affected plans, roadmap, and YAML records with verified results,
   status, evidence, defects or decisions, and the next action. Keep the tracker and state trail in
   sync, and refresh the next brief before dispatch. When device execution is deferred, continue

@@ -984,3 +984,15 @@ decisions:
     refs:
       - {file: WORKFLOW.yaml, id: RACEWORKFLOW, rel: governs}
       - {file: WORK_LOG.yaml, id: RACEW049, rel: related}
+  - id: RACEDEC057
+    status: Accepted
+    level: Routine
+    title: Maintain a persistent workflow resume guide
+    decision: Reuse the gpt-6-luna xhigh workflow_docs agent to maintain root dev_workflow.md and send it each work-related workflow change with current revision, changed paths, role or environment changes, and tracker IDs.
+    rationale: The user requested a detailed handoff artifact and a persistent agent that keeps it current for the next main session.
+    consequences: The guide records workflow, configuration, roles and scenarios from verified sources. Schedule guide edits around candidate freezes because the root file affects fingerprints. The live policy and trackers govern execution and main retains review and publication approval.
+    sources:
+      - ../../AGENTS.md#race-workflow
+    refs:
+      - {file: WORKFLOW.yaml, id: RACEWORKFLOW, rel: governs}
+      - {file: STATE.yaml, id: RACEST153, rel: related}

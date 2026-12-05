@@ -10,6 +10,7 @@ refs:
   - {file: DECISIONS.yaml, id: RACEDEC053, rel: related}
   - {file: DECISIONS.yaml, id: RACEDEC054, rel: related}
   - {file: DECISIONS.yaml, id: RACEDEC056, rel: related}
+  - {file: DECISIONS.yaml, id: RACEDEC057, rel: related}
 sources:
   - tasks.md
   - race_feasabilty.md#12-delivery-sequence-evidence-and-gono-go-points
@@ -45,6 +46,7 @@ roles:
   runner: Execute briefed commands and preserve complete logs and exit codes.
   publisher: Stage approved paths, commit with the supplied detailed message, push to the authorized branch, and report the exact remote revision.
   researcher: Check current code and authoritative online sources. Report citations, alternatives, and unresolved questions.
+  workflow_docs: Maintain the root resume guide from the verified workflow, tools, agent roster, and tracker evidence.
 delegation_profiles:
   step_analysis: {model: gpt-6.2-sol, reasoning_effort: xhigh}
   implementer: {model: gpt-6.2-sol, reasoning_effort: xhigh}
@@ -52,6 +54,7 @@ delegation_profiles:
   researcher: {model: gpt-6.2-sol, reasoning_effort: xhigh}
   runner: {model: gpt-6-luna, reasoning_effort: low}
   publisher: {model: gpt-6-luna, reasoning_effort: xhigh}
+  workflow_docs: {model: gpt-6-luna, reasoning_effort: xhigh}
 step_analysis:
   reuse: Keep one agent named step_analysis available for follow-ups across steps. Count it toward the four-subagent limit.
   timing: Brief before dispatch and send material changes or unresolved findings to the same agent. Main verifies cited evidence and decides from the handback.
@@ -75,6 +78,13 @@ team_handoffs:
     - Concluded or pending checks, review verdict, evidence links and current constraints.
     - Changed requirement, decision, defect and state IDs, current owner and exact next action.
   role_details: Add the scope, checks or findings relevant to the recipient's assignment.
+workflow_documentation:
+  artifact: dev_workflow.md
+  agent: workflow_docs
+  timing: Reuse the same agent on work-related workflow changes and update the affected guide sections.
+  handoff: Include the current revision, changed files, role or environment changes, and linked tracker IDs.
+  candidate: Schedule guide edits before freezing the candidate or after publication because the root guide affects the fingerprint.
+  authority: The guide summarizes the live policy and trackers, which govern execution.
 stages:
   - {id: IM, purpose: Implement and self-check in the selected scope}
   - {id: Q1, purpose: Run relevant formatting and lint checks}
