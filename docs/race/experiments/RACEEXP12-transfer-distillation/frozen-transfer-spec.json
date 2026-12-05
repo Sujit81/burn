@@ -1,0 +1,333 @@
+{
+  "schema_version": 1,
+  "experiment_id": "RACEEXP12",
+  "run_id": "RACEEXP12-frozen-reciprocal-seeds3-1",
+  "treatment": "frozen-reciprocal-readout-v1",
+  "budget": {
+    "batch_size": 1,
+    "rayon_workers": 3,
+    "omp_workers": 3,
+    "wall_seconds": 600,
+    "max_rss_bytes": 8589934592
+  },
+  "dataset": {
+    "manifest": "target/race-performance/tinystories-data/manifest.json",
+    "manifest_sha256": "ec743747b590a8a493ca7000409d7a085459b0b44f131f570abb2356fd419417",
+    "validation_shard_sha256": "24a9e2d65338fafae375fdc8db85b6630602570feeefc6d62a905f60ada76587",
+    "tokenizer_sha256": "773799eedfe3bca48ad97c763dac99bf801a59c7d6d50868e81728697ef00d46",
+    "stories": [
+      {
+        "document_id": "1-validation-00001189",
+        "band": 0,
+        "start": 0,
+        "width": 103,
+        "token_ids_sha256": "b2765e9f4a2365c2a54f1e7f5a41f6ccfae82fc51d6beecbff66b49ce5a1544e"
+      },
+      {
+        "document_id": "1-validation-00017307",
+        "band": 0,
+        "start": 0,
+        "width": 124,
+        "token_ids_sha256": "49fa5fbbf98c92b3daece789e5793d27c3f7bea0baf1a8b899419b6afa3261fd"
+      },
+      {
+        "document_id": "1-validation-00009611",
+        "band": 0,
+        "start": 0,
+        "width": 123,
+        "token_ids_sha256": "096868a5959a2f9537a9480e5c5afb2badf6b4e287ce7e91e6a28e77e986ed3b"
+      },
+      {
+        "document_id": "1-validation-00006633",
+        "band": 0,
+        "start": 0,
+        "width": 106,
+        "token_ids_sha256": "90827b1e78cdd444db02b9bcf6d71180371bfd5b4f44b1022580579b4d91db21"
+      },
+      {
+        "document_id": "1-validation-00005201",
+        "band": 1,
+        "start": 0,
+        "width": 167,
+        "token_ids_sha256": "618063fa6ac4da7f930729aaa712ac1de45bcfdc7cd66d53d2fdaf13259a778a"
+      },
+      {
+        "document_id": "1-validation-00014581",
+        "band": 1,
+        "start": 0,
+        "width": 183,
+        "token_ids_sha256": "d65a7b269dbfdecaafe3dc85b7629c574dc05dcfb6e28607f9591238fc618022"
+      },
+      {
+        "document_id": "1-validation-00002292",
+        "band": 1,
+        "start": 0,
+        "width": 223,
+        "token_ids_sha256": "0f3912b17aa5bcdf5354f20d1cc5183d20c437b9200a1f4a946e8045e9a3a364"
+      },
+      {
+        "document_id": "1-validation-00003427",
+        "band": 1,
+        "start": 0,
+        "width": 177,
+        "token_ids_sha256": "d1cb52536102457313e74512539ad6ac84f5cab378a062152762799a6356b655"
+      },
+      {
+        "document_id": "1-validation-00011919",
+        "band": 2,
+        "start": 0,
+        "width": 258,
+        "token_ids_sha256": "4e847fc17ff360d394a91baefc1beebce2bd78ca7075842ce2ae595477d694c5"
+      },
+      {
+        "document_id": "1-validation-00013744",
+        "band": 2,
+        "start": 0,
+        "width": 261,
+        "token_ids_sha256": "78233465cc6a8338710606a0670bf183a6916d4efe77ce503484a664fe391571"
+      },
+      {
+        "document_id": "1-validation-00006189",
+        "band": 2,
+        "start": 0,
+        "width": 398,
+        "token_ids_sha256": "97ae47a1817eceb1b28448b622f0d69ed764b209b11715f8e2817513f9ef7459"
+      },
+      {
+        "document_id": "1-validation-00003327",
+        "band": 2,
+        "start": 0,
+        "width": 309,
+        "token_ids_sha256": "4afd14fdc1f83e7e0eb37358c87078a6bfe5dccf800ce7414e159c10b32b6784"
+      },
+      {
+        "document_id": "1-validation-00016471",
+        "band": 3,
+        "start": 0,
+        "width": 531,
+        "token_ids_sha256": "b6f0ad999bacb7059c78edc6fc32363c146469e99192532875e7e737b2388afb"
+      },
+      {
+        "document_id": "1-validation-00004029",
+        "band": 3,
+        "start": 0,
+        "width": 513,
+        "token_ids_sha256": "c20ea03d4dd3ad95d383628d20c9d3d6e42f668f3355aeebd403a24d1b5155e7"
+      },
+      {
+        "document_id": "1-validation-00006281",
+        "band": 3,
+        "start": 0,
+        "width": 761,
+        "token_ids_sha256": "7ad43e274b93980cf682661954e61f0a608c0f4c57005e9d4d1a2b38408a777f"
+      },
+      {
+        "document_id": "1-validation-00006458",
+        "band": 3,
+        "start": 0,
+        "width": 517,
+        "token_ids_sha256": "0817e9ef1717c92cf850e71158a0cd1f05b818cf504a635403536992c83c5163"
+      }
+    ]
+  },
+  "pairs": [
+    {
+      "seed": "seed-a",
+      "step": 0,
+      "exact": {
+        "model_dir": "target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-a/burn-exact/initial-model",
+        "manifest_sha256": "d5e17586ecf7e188fc4f5661ca2ce2e0774b2ae678f37c64d6f3c3e22c81c66a",
+        "archive_seal": "target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-a/burn-exact/result.json",
+        "archive_seal_sha256": "dc09195442c24b2be95378076828151158cdc3dc30e745c8a66bdee96e1f6451"
+      },
+      "paper": {
+        "model_dir": "target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-a/experimental-paper-ratio/initial-model",
+        "manifest_sha256": "94ac04f5bd579eb83e65499ef1166f6ba267f064f38ff6316bd51f7b5f9370db",
+        "archive_seal": "target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-a/experimental-paper-ratio/result.json",
+        "archive_seal_sha256": "291c9f819c28dbd86f0708b8707fae81fafd0bce10670b79dc0a8b42e75655a2"
+      }
+    },
+    {
+      "seed": "seed-a",
+      "step": 100,
+      "exact": {
+        "model_dir": "target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-a/burn-exact/snapshots/step-0000000100/model",
+        "manifest_sha256": "e41f0597472635d684d46ac811484f0eb73a2c6cd2aa4a25d7c3dd782d4c65f9",
+        "archive_seal": "target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-a/burn-exact/snapshots/step-0000000100/boundary.json",
+        "archive_seal_sha256": "2367e8c2070f2bd649b5073757ac448d5b42bbfc3211aaef8b2c9905ecd4ef9f"
+      },
+      "paper": {
+        "model_dir": "target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-a/experimental-paper-ratio/snapshots/step-0000000100/model",
+        "manifest_sha256": "a829665a0fb208eec1767c14ce8f3a7175c3c3370cde56767e103cbcd5d2b2c7",
+        "archive_seal": "target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-a/experimental-paper-ratio/snapshots/step-0000000100/boundary.json",
+        "archive_seal_sha256": "177f1350bd50cba106cd791ecabe2ffdfe0abb8cc9e02ae6ed6b31194e4b883c"
+      }
+    },
+    {
+      "seed": "seed-a",
+      "step": 256,
+      "exact": {
+        "model_dir": "target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-a/burn-exact/snapshots/step-0000000256/model",
+        "manifest_sha256": "503ada3d9f12a9e01c41fb8575defc7603d0d2e801798af28fff1e33bdb77b6e",
+        "archive_seal": "target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-a/burn-exact/snapshots/step-0000000256/boundary.json",
+        "archive_seal_sha256": "f31b97c901f9976069fe088ffd2cfe0a3fcc6591b735aeaaae91a98a63781963"
+      },
+      "paper": {
+        "model_dir": "target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-a/experimental-paper-ratio/snapshots/step-0000000256/model",
+        "manifest_sha256": "5e8805fdaa1ad600d9c77b63b9f0c92e94a9548152188daf232ee7ae8684ebac",
+        "archive_seal": "target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-a/experimental-paper-ratio/snapshots/step-0000000256/boundary.json",
+        "archive_seal_sha256": "c604f8ccd04d492f5d2f9c2f7e03b7dec58eed117bd0eabed7edb06a4b57915c"
+      }
+    },
+    {
+      "seed": "seed-a",
+      "step": 1024,
+      "exact": {
+        "model_dir": "target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-a/burn-exact/snapshots/step-0000001024/model",
+        "manifest_sha256": "c74c8a292ca02e7ba8deeca50d4def06f321bc637426ddd5ae749b588ea37a18",
+        "archive_seal": "target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-a/burn-exact/snapshots/step-0000001024/boundary.json",
+        "archive_seal_sha256": "3fcdc72feb45b863b1b76106d27fc6fad255f7b8ec92da7f10e8981cbdbca50d"
+      },
+      "paper": {
+        "model_dir": "target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-a/experimental-paper-ratio/snapshots/step-0000001024/model",
+        "manifest_sha256": "15e355230ef1f76283e8866e5063f022596d2e93cda7ab7f1c592573c31d8137",
+        "archive_seal": "target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-a/experimental-paper-ratio/snapshots/step-0000001024/boundary.json",
+        "archive_seal_sha256": "379076703a8749c548d22756e95d30defa1c2471eae97e0e9c039712b01d7aa6"
+      }
+    },
+    {
+      "seed": "seed-b",
+      "step": 0,
+      "exact": {
+        "model_dir": "target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-b/burn-exact/initial-model",
+        "manifest_sha256": "71fe375549d7095a4286fff88c4893ce143336fec35af082e611edfe0e5aea01",
+        "archive_seal": "target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-b/burn-exact/result.json",
+        "archive_seal_sha256": "f6d4ed9b6aedcd7907a6f630597f687a2248f910a2c7c5ad56f4b1a619c1c6db"
+      },
+      "paper": {
+        "model_dir": "target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-b/experimental-paper-ratio/initial-model",
+        "manifest_sha256": "27996919a8c6b5d7a06368c85b3c5f0dd98c56ab7cfa81e4fc7de5eb090ae780",
+        "archive_seal": "target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-b/experimental-paper-ratio/result.json",
+        "archive_seal_sha256": "9177ed56a17bbc10c682ae7c26d82fed9f6e703dc818485ca11a01c53b158a28"
+      }
+    },
+    {
+      "seed": "seed-b",
+      "step": 100,
+      "exact": {
+        "model_dir": "target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-b/burn-exact/snapshots/step-0000000100/model",
+        "manifest_sha256": "3945fcba636e479699fd735aa600e082216bdb60c70bf28812e696845ef7995d",
+        "archive_seal": "target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-b/burn-exact/snapshots/step-0000000100/boundary.json",
+        "archive_seal_sha256": "a256e800833e8a0ffc32a209e50893f92fae8fbec5e4bff157d47ffdfd69b644"
+      },
+      "paper": {
+        "model_dir": "target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-b/experimental-paper-ratio/snapshots/step-0000000100/model",
+        "manifest_sha256": "a87f506b3f7676f951550415ba2169ebdbee7c2336a5691eb72ca2a0d2f1888c",
+        "archive_seal": "target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-b/experimental-paper-ratio/snapshots/step-0000000100/boundary.json",
+        "archive_seal_sha256": "75fd6ed71819174fa78daec7c981eabca7872d280cb9f7780e04654660b7c750"
+      }
+    },
+    {
+      "seed": "seed-b",
+      "step": 256,
+      "exact": {
+        "model_dir": "target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-b/burn-exact/snapshots/step-0000000256/model",
+        "manifest_sha256": "826abc19724f313bde25f971333d84d8993d48593d4d71886392ff6e32340ee5",
+        "archive_seal": "target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-b/burn-exact/snapshots/step-0000000256/boundary.json",
+        "archive_seal_sha256": "9177568b436446b104d8e3a48c97340b758b8c198f1a50e4e440610b1f5046e4"
+      },
+      "paper": {
+        "model_dir": "target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-b/experimental-paper-ratio/snapshots/step-0000000256/model",
+        "manifest_sha256": "cfaad97387b513634a1ec5f722b8533014193fcf79ea77f41874eeb43dcd4d11",
+        "archive_seal": "target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-b/experimental-paper-ratio/snapshots/step-0000000256/boundary.json",
+        "archive_seal_sha256": "b6c05b7b4f9854305e3be0ce9ee900a30e8ac304c58bb4050718733fede88449"
+      }
+    },
+    {
+      "seed": "seed-b",
+      "step": 1024,
+      "exact": {
+        "model_dir": "target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-b/burn-exact/snapshots/step-0000001024/model",
+        "manifest_sha256": "87d73f9c99abd8b4063d6e35cd216fab058722f2c1c52f44c11dbe98b601de3c",
+        "archive_seal": "target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-b/burn-exact/snapshots/step-0000001024/boundary.json",
+        "archive_seal_sha256": "21946c4be51d97bcbb79f2ed37e1760f9864de7a5817905ab560e5b2146d70fc"
+      },
+      "paper": {
+        "model_dir": "target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-b/experimental-paper-ratio/snapshots/step-0000001024/model",
+        "manifest_sha256": "c7b62475ddc35399dd085fab7a317348b01e38d5288a32985ccd7a77419e9826",
+        "archive_seal": "target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-b/experimental-paper-ratio/snapshots/step-0000001024/boundary.json",
+        "archive_seal_sha256": "b32b501b1cda5635cd4914c82dd1f09c8bf13dfb5c904d62ed8da998a61c5271"
+      }
+    },
+    {
+      "seed": "seed-c",
+      "step": 0,
+      "exact": {
+        "model_dir": "target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-c/burn-exact/initial-model",
+        "manifest_sha256": "ce97b995b5d23f221506f39d5f9d5e5f760a90b41cf3835e7a6be50b5c3e328f",
+        "archive_seal": "target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-c/burn-exact/result.json",
+        "archive_seal_sha256": "6d7d30ecf379023e3c36204584d89bfbd86504b19df2ef46b65d4e6bacbd2d1b"
+      },
+      "paper": {
+        "model_dir": "target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-c/experimental-paper-ratio/initial-model",
+        "manifest_sha256": "8f1baa2722c1c3358b940983f5896275cd6029b401c96676dbdc0a45b8e9274e",
+        "archive_seal": "target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-c/experimental-paper-ratio/result.json",
+        "archive_seal_sha256": "f375c1bd275a8c8b664112067dc44db6360cbef2bcee6964204be1a922ef2d2b"
+      }
+    },
+    {
+      "seed": "seed-c",
+      "step": 100,
+      "exact": {
+        "model_dir": "target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-c/burn-exact/snapshots/step-0000000100/model",
+        "manifest_sha256": "47e56971a9e98edf272bed14bbd4a7ee78125d3b4dafa9f92d50baf11fec3c1e",
+        "archive_seal": "target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-c/burn-exact/snapshots/step-0000000100/boundary.json",
+        "archive_seal_sha256": "df144f5ebff3ea47667bf6c7fd01749042761d8c253bb2ced0e13deb37c844bf"
+      },
+      "paper": {
+        "model_dir": "target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-c/experimental-paper-ratio/snapshots/step-0000000100/model",
+        "manifest_sha256": "cdd51f3d0cfc8b8c4512bf542e5ddb20b2e8f02b15dd601dfa7217a90d9a9468",
+        "archive_seal": "target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-c/experimental-paper-ratio/snapshots/step-0000000100/boundary.json",
+        "archive_seal_sha256": "3d2eff382b36de5ff8c9229e866949c657850e5210c280e3ce32eb87281f7443"
+      }
+    },
+    {
+      "seed": "seed-c",
+      "step": 256,
+      "exact": {
+        "model_dir": "target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-c/burn-exact/snapshots/step-0000000256/model",
+        "manifest_sha256": "342aab253eb7d0a79733fa97ff26d6acdfc2a80be9ecfab05914e300eb430042",
+        "archive_seal": "target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-c/burn-exact/snapshots/step-0000000256/boundary.json",
+        "archive_seal_sha256": "b5ce034822af0a1f83ee7fbf7243985d66a6538bf27e2a9746949d63cd288a95"
+      },
+      "paper": {
+        "model_dir": "target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-c/experimental-paper-ratio/snapshots/step-0000000256/model",
+        "manifest_sha256": "1aa87f7ef68acb6c5d88d26ff16437147cc57e5fcc6febae45ea15eb5f52539c",
+        "archive_seal": "target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-c/experimental-paper-ratio/snapshots/step-0000000256/boundary.json",
+        "archive_seal_sha256": "92d5363b2f7fab6787d6870ecbb47a74d01e8f19833244b207d7356ad4fe6b44"
+      }
+    },
+    {
+      "seed": "seed-c",
+      "step": 1024,
+      "exact": {
+        "model_dir": "target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-c/burn-exact/snapshots/step-0000001024/model",
+        "manifest_sha256": "249d9237dbc375a6e33a75e8722f0a6b96d9070a3e0c0338290621dfc14ec47e",
+        "archive_seal": "target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-c/burn-exact/snapshots/step-0000001024/boundary.json",
+        "archive_seal_sha256": "6bc17d76d447a1a20236b875fc608a1ed2d3fdc009460219a56075d8a4eef5c8"
+      },
+      "paper": {
+        "model_dir": "target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-c/experimental-paper-ratio/snapshots/step-0000001024/model",
+        "manifest_sha256": "2f79e7cb069f82bda5058228c9ab896fcc21a14b63375bdb9dad18e40911569d",
+        "archive_seal": "target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-c/experimental-paper-ratio/snapshots/step-0000001024/boundary.json",
+        "archive_seal_sha256": "4cb1457be4480b9d13d0774b5293acbd86855e11bb85b709d87c103ecd76ecd7"
+      }
+    }
+  ],
+  "schedules": [
+    "EE",
+    "EP",
+    "PE",
+    "PP"
+  ]
+}

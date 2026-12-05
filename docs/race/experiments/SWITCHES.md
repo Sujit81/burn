@@ -87,6 +87,10 @@ feature. [Executable spec](RACEEXP06-plane-geometry/rope-shift-spec.json) ·
 
 The `table-phase-bank-v1` treatment selects one static three-table plane rotation at the same 24 slot count. It measures quality at zero and shifted offsets on the registered fresh cohort, and checks full-bank co-rotation only as an algebraic control. [Executable spec](RACEEXP06-plane-geometry/table-phase-spec.json) · [Registration](RACEEXP06-plane-geometry/TABLE_PHASE_REGISTRATION.yaml)
 
+## EXP12 frozen reciprocal readouts
+
+The separate `race-frozen-transfer` example requires `race-quality-experiments` and the registered `frozen-reciprocal-readout-v1` specification. `preflight` verifies the archive pairs and held-out spans. `probe` scores the four complete decoder schedules on each frozen recipient. The paired sketch planes and temperatures are reused from the matching archived P3/L3 model. [Executable spec](RACEEXP12-transfer-distillation/frozen-transfer-spec.json) · [Registration](RACEEXP12-transfer-distillation/FROZEN_TRANSFER_REGISTRATION.yaml)
+
 ## Two levels of opt-in
 
 | Level | Proposed switch | Required behavior |

@@ -1,0 +1,58 @@
+schema_version: 1
+requirement: RACEI55
+work_card: RACEW091
+experiment: RACEEXP12
+base_revision: 6d2c4579be63345ef3aad2325a078ff5d202b201
+source:
+  checkpoint_plan: ../RACEEXP02-matched-baselines/STUDY.yaml
+  checkpoint_evidence: ../RACEEXP02-matched-baselines/ANALYSIS.md
+  previous_diagnostic: ../RACEEXP07-readout-conditioning/evidence/MASKED_BATCH_RESULTS.yaml
+  cohort_exclusions: ../RACEEXP06-plane-geometry/TABLE_PHASE_REGISTRATION.yaml
+  exclusion_spec_base: 6d2c4579be63345ef3aad2325a078ff5d202b201
+cohort:
+  salt: RACEI55/frozen-transfer/v1/
+  exclusion_count: 1288
+  excluded_ids_sha256: fd5addef22c936a977cb4ccf199c61baece8569213b1f823773620129bbe300c
+  exclusion_encoding: Sort full ASCII document IDs, one per line with a final newline.
+  width_bands: [[96, 127], [128, 255], [256, 511], [512, 1118]]
+  eligible_counts: [302, 7565, 1523, 260]
+  selection: Take four minimum salted full-ID SHA-256 ranks per inclusive width band, using start-zero validation stories with complete original spans. Exclude prior archived probe-spec and I30 cohort document IDs.
+  stories: 16
+  targets_per_cell: 4754
+  scope: Fresh for intervention. The aggregate validation split has been scored previously.
+execution:
+  spec: frozen-transfer-spec.json
+  spec_file_sha256: 7d02af3cc876e6bf6912015bf072a94b6b0849b305bfb95e428ae073c4c90935
+  treatment: frozen-reciprocal-readout-v1
+  feature: race-quality-experiments
+  backend: plain-flex-fp32
+  cargo_profile: release
+  batch: 1
+  workers: 3
+  wall_seconds_max: 600
+  rss_bytes_max: 8589934592
+  checkpoints: [0, 100, 256, 1024]
+  seeds: [seed-a, seed-b, seed-c]
+  distinct_model_artifacts: 24
+  recipients: [exact, paper]
+operator:
+  schedules: [EE, EP, PE, PP]
+  E: Existing ordinary Exact attention.
+  P: Existing ordinary learned P3/L3 attention with the archived same-seed and same-step planes and theta.
+  preserved: Recipient embedding, projections, output, residuals, FFN, layer order, final norm and vocabulary head. Use the complete recipient forward so an early-layer replacement recomputes the next layer.
+  temperature_scope: Same stored P bank and theta across recipient arms within each step and seed. Temperatures can change between steps.
+  primary_comparison: NLL(paper-trained recipient, PP) minus NLL(exact-trained recipient, PP) at step 1024.
+  descriptive: Report per-recipient layer schedule effects by checkpoint, the trunk/readout interaction, and top-1. Mixed schedules retain Exact computation.
+admission:
+  native_logits: Exact recipient EE and paper recipient PP match ordinary composed inference bitwise.
+  step_zero: Require bitwise logits across both recipient trunks separately for every fixed schedule at initialization.
+  geometry: Same two-layer archived configuration, plain same-device FP32, matched tokenizer, valid positions and finite scores.
+  causal: Run a discriminating suffix perturbation control and verify the early swap can change downstream output.
+gate:
+  minimum_pooled_pp_gain: 0.01
+  minimum_each_seed_pp_gain_exclusive: 0.0002
+  minimum_gaining_width_bands: 3
+  gaining_width_band_threshold_exclusive: 0.0002
+  maximum_other_band_pp_loss: 0.01
+  decision: With all technical controls satisfied, nominate transfer-only qualification only for a passing all-P3/L3 frozen gain. A miss closes immediate frozen substitution and can localize adaptation by checkpoint and layer.
+  limitations: No optimizer, teacher distillation, end-to-end training, or serving qualification in this diagnostic.

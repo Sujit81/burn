@@ -1645,3 +1645,19 @@ decisions:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI55, rel: governs}
       - {file: WORK_LOG.yaml, id: RACEW090, rel: related}
       - {file: DECISIONS.yaml, id: RACEDEC103, rel: related}
+  - id: RACEDEC105
+    status: Accepted
+    level: Routine
+    title: Close immediate frozen transfer and qualify an optimizer comparison
+    decision: Withhold transfer-only qualification from the frozen Exact-trunk experiment. Use the existing experimental P3/L3 AdamW and hidden-matrix Muon routes for four matched seed-A updates per arm to verify a future optimizer comparison.
+    rationale: The fixed P3/L3 readout on the Exact-trained recipient increased terminal loss by 0.45634 nats on every seed and width band. Crossed readout penalties grew with checkpoint maturity. A different optimizer is a separate hypothesis that can be qualified mechanically without extending frozen substitution or beginning a full training run.
+    consequences: Keep archived frozen results and separate any future trainable adaptation or distillation. Match initial tensors, TinyStories batch order, targets, base LR and warmup, and verify independent final export scoring for the short Muon qualification. Register and announce any larger performance measurement separately.
+    sources:
+      - experiments/RACEEXP12-transfer-distillation/evidence/FROZEN_TRANSFER_RESULTS.yaml
+      - experiments/RACEEXP09-optimizer-schedule/PLAN.md
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI55, rel: governs}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI56, rel: governs}
+      - {file: WORK_LOG.yaml, id: RACEW091, rel: related}
+      - {file: DECISIONS.yaml, id: RACEDEC104, rel: related}
+      - {file: DECISIONS.yaml, id: RACEDEC061, rel: related}

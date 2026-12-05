@@ -1,0 +1,97 @@
+schema_version: 1
+requirement_id: RACEI55
+stage: U1
+argv:
+- env
+- -u
+- BURN_DEVICE
+- CARGO_BUILD_JOBS=3
+- RAYON_NUM_THREADS=3
+- OMP_NUM_THREADS=3
+- bash
+- -ec
+- "\ncargo +stable check --release --locked --offline --no-default-features -p race-language-model\
+  \ --lib\ncargo +stable test --release --locked --offline --no-default-features -p\
+  \ race-language-model --features race-quality-experiments,tinystories-trial,native-swiglu,key-norm-gate-v1,double-beta-v1\
+  \ --all-targets -- --test-threads=3\npython3 -B - <<'PY'\n\n\n\n\nimport copy\n\
+  from hashlib import sha256\nimport json\nfrom pathlib import Path\nimport runpy\n\
+  from tempfile import TemporaryDirectory\nimport yaml\n\nreport = runpy.run_path(\"\
+  race/scripts/race-exp12-frozen-transfer-report.py\")\nplan = yaml.safe_load(report[\"\
+  PLAN\"].read_bytes())\nsettings = plan[\"execution\"]\npath = report[\"PLAN\"].with_name(settings[\"\
+  spec\"])\nspec = json.loads(path.read_bytes())\nverified = report['verify_inputs'](plan,\
+  \ spec)\nresolved = sha256(json.dumps(spec, separators=(\",\", \":\")).encode()).hexdigest()\n\
+  identity = {\"run_id\": spec[\"run_id\"], \"resolved_spec_sha256\": resolved}\n\
+  start = {\n    **identity, \"event\": \"probe_start\", \"resolved_spec\": spec,\
+  \ \"spec_file_sha256\": settings[\"spec_file_sha256\"],\n    \"transfer_protocol\"\
+  : {\"fit_or_training\": False, \"recipients\": [\"exact\",\"paper\"],\"schedules\"\
+  :spec[\"schedules\"],\"targets_per_cell\":4754},\n}\nrows = []\nfor i, pair in enumerate(spec[\"\
+  pairs\"]):\n    for j, story in enumerate(spec[\"dataset\"][\"stories\"]):\n   \
+  \     targets = story[\"width\"]\n        cells = {}\n        for name in (\"exact\"\
+  ,\"paper\"):\n            cells[name] = {}\n            for schedule in (\"EE\"\
+  ,\"EP\",\"PE\",\"PP\"):\n                value = 4.0 if pair[\"step\"] == 0 or name\
+  \ == \"exact\" else 4.05\n                cells[name][schedule] = {\"nll_sum\":\
+  \ value * targets, \"mean_nll\": value, \"correct\": targets//4}\n        rows.append({\n\
+  \            **identity, \"event\": \"capture\", \"pair_index\": i,\"seed\":pair[\"\
+  seed\"],\"step\":pair[\"step\"],\n            \"story_index\":j,\"story\":story,\"\
+  targets\": targets, \"exact_manifest_sha256\":pair[\"exact\"][\"manifest_sha256\"\
+  ],\n            \"paper_manifest_sha256\":pair[\"paper\"][\"manifest_sha256\"],\"\
+  native_logits_bitwise\":True,\n            \"step_zero_logits_bitwise\":True if\
+  \ pair[\"step\"]==0 else None,\"recipients\":cells,\n        })\ndone = {**identity,\"\
+  event\":\"probe_complete\",\"pairs\":12,\"stories\":16,\"captures\":192,\"total_scored_targets\"\
+  :456384,\"native_logits_checks\":384,\"step_zero_schedule_checks\":192,\"verified_pairs\"\
+  :verified}\ndef write(root, records):\n    data = \"\".join(json.dumps(event)+\"\
+  \\n\" for event in (start,*records,done)).encode()\n    (root/\"probe.jsonl\").write_bytes(data)\n\
+  \    runtime[\"stdout_sha256\"] = sha256(data).hexdigest()\n    (root/\"runtime.json\"\
+  ).write_text(json.dumps(runtime))\n\nwith TemporaryDirectory(dir=\"target\", prefix=\"\
+  RACEI55-report-fixture-\") as tmp:\n    root = Path(tmp)\n    binary = root/\"mock-probe\"\
+  \n    binary.write_bytes(b\"synthetic binary identity\")\n    (root/\"stderr.log\"\
+  ).write_bytes(b\"\")\n    runtime = {\n        \"run_id\":spec[\"run_id\"],\"spec_file_sha256\"\
+  :settings[\"spec_file_sha256\"],\"limits\":spec[\"budget\"],\n        \"workers\"\
+  :3,\"exit_code\":0,\"cutoff\":None,\"wall_seconds\":1,\"peak_rss_bytes\":1024,\n\
+  \        \"argv\":[str(binary),\"--spec\",str(path),\"probe\"],\"binary_sha256\"\
+  :sha256(binary.read_bytes()).hexdigest(),\n        \"stderr_sha256\":sha256(b\"\"\
+  ).hexdigest(), \"child_pid\":31,\n        \"cpu_user_seconds\":0.4, \"cpu_system_seconds\"\
+  :0.1, \"cpu_seconds\":0.5,\n        \"wait4_peak_rss_bytes\":1024, \"sampled_vm_hwm_peak_bytes\"\
+  :512,\n    }\n    write(root, rows)\n    out = report[\"inspect\"](root, plan, spec,\
+  \ verified)\n    assert out[\"gate\"][\"transfer_only_nominated\"] and abs(out[\"\
+  trajectory\"][1024][\"pp_recipient_gain\"]-0.05)<1e-13\n    assert out[\"trajectory\"\
+  ][0][\"pp_recipient_gain\"]==0\n    for field, new, message in (\n        (\"targets\"\
+  ,3,\"registered membership and targets\"),\n        (\"native_logits_bitwise\",False,\"\
+  exact native and initialization\"),\n        (\"paper_manifest_sha256\",\"0\"*64,\"\
+  recipient binds\"),\n    ):\n        wrong = copy.deepcopy(rows)\n        wrong[0][field]\
+  \ = new\n        write(root, wrong)\n        try:\n            report[\"inspect\"\
+  ](root, plan, spec, verified)\n        except ValueError as error:\n           \
+  \ assert message in str(error), error\n            print(\"Verified rejection:\"\
+  , error)\n        else:\n            raise AssertionError(\"invalid synthetic reciprocal\
+  \ result accepted\")\n    for field, value, message in (\n        (\"cpu_seconds\"\
+  , -1, \"selected-child CPU accounting\"),\n        (\"peak_rss_bytes\", 512, \"\
+  selected-child RSS accounting\"),\n    ):\n        original = runtime[field]\n \
+  \       runtime[field] = value\n        write(root, rows)\n        try:\n      \
+  \      report[\"inspect\"](root, plan, spec, verified)\n        except ValueError\
+  \ as error:\n            assert message in str(error), error\n            print(\"\
+  Verified rejection:\", error)\n        else:\n            raise AssertionError(\"\
+  invalid synthetic exact-child receipt accepted\")\n        runtime[field] = original\n\
+  \    negative = copy.deepcopy(rows)\n    for row in negative:\n        if row[\"\
+  step\"] == 1024 and row[\"seed\"] == \"seed-b\":\n            arm = row[\"recipients\"\
+  ][\"exact\"][\"PP\"]\n            arm[\"mean_nll\"] = 4.06\n            arm[\"nll_sum\"\
+  ] = 4.06 * row[\"targets\"]\n    write(root, negative)\n    gated = report[\"inspect\"\
+  ](root, plan, spec, verified)[\"gate\"]\n    assert not gated[\"seed_consistency\"\
+  ] and not gated[\"transfer_only_nominated\"]\nprint(\"Validated positive and mixed\
+  \ seed gates plus exact target, native schedule and recipient rejection.\")\n\n\
+  PY"
+cwd: .
+started: '2026-12-05T19:10:47.900163+00:00'
+duration_seconds: 34.121
+candidate:
+  revision: 6d2c4579be63345ef3aad2325a078ff5d202b201
+  fingerprint: ae460f2f1db139594f5a2e4a9fc3b1d8b1c01d22bcfcfccceaa9da8566be628f
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI55/RACEI55-U1-9afe5df57b5b.log
+log_sha256: 128ecd6a888b13687e3daf5e8fba90744a1a4fce36a373fdf3e98799fe7e5655

@@ -7,7 +7,9 @@ use burn::tensor::activation::softplus;
 use super::*;
 
 mod last_layer;
+mod transfer;
 pub use last_layer::{LastLayerCapture, LastLayerLogits, replay_last_layer};
+pub use transfer::{FrozenTransfer, TransferSchedule, TransferTrunk};
 
 /// One layer's post-RoPE Q/K and unrotated V, with its ordinary source context.
 pub struct ProjectedLayer {

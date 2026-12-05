@@ -10027,3 +10027,105 @@ cards:
             summary: Verified the masked B8 no-update replay and signed cancellation controls. No precision intervention warranted
               by this test. Next compare reciprocal frozen readouts across Exact and RACE trunks.
             fingerprint: 502aa0537b728d39be80d342a54c167d1b7c2f3dc5b0ffeb02d4d7f60951290c
+  - id: RACEW091
+    requirement_id: RACEI55
+    owner: main
+    base_revision: 6d2c4579be63345ef3aad2325a078ff5d202b201
+    brief:
+      goal: Measure whether a frozen Exact-trained recipient improves held-out quality under the same fully bounded P3/L3
+        readout.
+      context: dev/01_race at 6d2c4579b. Brief refreshed from current sources.
+      inputs:
+        - experiments/RACEEXP12-transfer-distillation/FROZEN_TRANSFER_REGISTRATION.yaml
+        - experiments/RACEEXP12-transfer-distillation/frozen-transfer-spec.json
+        - experiments/RACEEXP02-matched-baselines/STUDY.yaml
+        - ../../examples/race-language-model/src/model.rs
+        - ../../examples/race-language-model/src/model/quality_probe.rs
+      scope:
+        - Twelve matched seed-and-step pairs across step 0, 100, 256, 1024
+        - Two frozen recipients and four whole-layer schedules on 16 held-out stories with 4754 targets per cell
+        - Bitwise native and common-initialization controls plus position-causal downstream recomputation
+      acceptance: Bind exact recipient archives and tokens, enforce actual layer routing and native/token equality, report
+        paired trajectory and preregistered PP transfer gate with independent review.
+      constraints: I54 published at 6d2c4579, DEC104. CPU Flex FP32 release/locked with three workers; one active card,
+        no training or CUDA, no production or supplied PaperRatio changes.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI55
+        rel: related
+      - file: STATE.yaml
+        id: RACEST285
+        rel: related
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-06'
+            summary: Added isolated reciprocal readout selection over fixed archived recipient trunks and an opt-in streaming validation
+              example. Fixed the two draft test and receipt findings before formal checks.
+            findings:
+              - RACEDEF124
+              - RACEDEF125
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-06'
+            summary: Verified exact preregistration, independent cohort hashes, all 24 sealed archive members and Rust preflight
+              without scoring. Formatting, strict release Clippy, and release probe builds passed.
+            receipt: docs/race/evidence/RACEI55/RACEI55-Q1-490af1014a31.yaml
+          - stage: U1
+            result: Passed
+            actor: main
+            date: '2026-12-06'
+            summary: Feature-off compile and full mixed release suite passed, including a downstream projection witness and exact
+              native/suffix checks, plus five independent report rejection cases.
+            receipt: docs/race/evidence/RACEI55/RACEI55-U1-9afe5df57b5b.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-06'
+            summary: Sealed reciprocal readout grid scored all 456384 arm-target pairs on 192 registered model-pair stories. Every
+              native and step-zero schedule identity passed, with two legacy probes file-identical.
+            receipt: docs/race/evidence/RACEI55/RACEI55-I1-569af4edf8f0.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-06'
+            summary: Independently audited all 24 source model identities, 456384 target scores, initial and native logits, both
+              legacy replays, receipts, and terminal/matched group gates. A frozen Exact recipient did not help the all-P3/L3 readout.
+            fingerprint: ae460f2f1db139594f5a2e4a9fc3b1d8b1c01d22bcfcfccceaa9da8566be628f
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-06'
+            summary: All draft issues were resolved before formal quality, unit and integration passes and independent review.
+          - stage: RV2
+            result: Skipped
+            actor: main
+            date: '2026-12-06'
+            summary: All draft issues were resolved before formal quality, unit and integration passes and independent review.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-06'
+            summary: All draft issues were resolved before formal quality, unit and integration passes and independent review.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-06'
+            summary: All draft issues were resolved before formal quality, unit and integration passes and independent review.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-06'
+            summary: All draft issues were resolved before formal quality, unit and integration passes and independent review.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-06'
+            summary: Close the frozen reciprocal readout study with no transfer-only nomination. Next qualify the short existing
+              Muon and AdamW routes at identical work.
+            fingerprint: ae460f2f1db139594f5a2e4a9fc3b1d8b1c01d22bcfcfccceaa9da8566be628f

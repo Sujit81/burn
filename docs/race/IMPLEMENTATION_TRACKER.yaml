@@ -3542,13 +3542,54 @@ phases:
       - id: RACEI55
         requirement: Measure reciprocal frozen attention substitution on the trained Exact and RACE decoder trunks
         acceptance_evidence_required: Bind matched archived Exact and P3/L3 checkpoints and held-out target spans. Keep each recipient trunk frozen and compare ordinary, early-only, late-only and all-layer alternate readouts along the checkpoint trajectory. Verify same-initialization controls, full causal recomputation through changed layers, unchanged target rows, and the bounded all-P3/L3 quality gate before training qualification.
-        status: Planned
+        status: Verified
         sources:
           - experiments/RACEEXP12-transfer-distillation/PLAN.md
+          - experiments/RACEEXP12-transfer-distillation/FROZEN_TRANSFER_REGISTRATION.yaml
           - experiments/RACEEXP07-readout-conditioning/ANALYSIS.md#2026-12-06--archived-masked-b8-and-cancellation-result
         refs:
+          - {file: WORK_LOG.yaml, id: RACEW091, rel: related}
           - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI54, rel: depends_on}
           - {file: DECISIONS.yaml, id: RACEDEC104, rel: governs}
+          - {file: DEFECTS.yaml, id: RACEDEF124, rel: defect}
+          - {file: DEFECTS.yaml, id: RACEDEF125, rel: defect}
+        implementation:
+          - ref: experiments/RACEEXP12-transfer-distillation/FROZEN_TRANSFER_REGISTRATION.yaml
+            summary: Freeze matched checkpoints, cohort, full readout grid and transfer nomination gates.
+          - ref: ../../examples/race-language-model/src/model/quality_probe/transfer.rs
+            summary: Select actual archived attention per layer while preserving recipient decoding and vocabulary.
+          - ref: ../../examples/race-language-model/examples/race-frozen-transfer.rs
+            summary: Verify exact pairs and rerun all frozen reciprocal schedules on identical complete held-out targets.
+          - ref: ../../race/scripts/race-exp12-frozen-transfer-report.py
+            summary: Independently verify cohort, candidate and archive identities and reduce paired loss effects.
+        verification:
+          - ref: evidence/RACEI55/RACEI55-Q1-490af1014a31.yaml
+            command: Verify strict release quality and exact archive and cohort preregistration
+            result: Passed
+            scope: 24 model artifacts, sixteen stories, 4754 targets per cell.
+          - ref: evidence/RACEI55/RACEI55-U1-9afe5df57b5b.yaml
+            command: Check feature-off compilation, exact routing and replay tests and invalid report fixtures
+            result: Passed
+            scope: 238 release tests passed, two archived fixtures ignored and five synthetic report rejections.
+          - ref: evidence/RACEI55/RACEI55-I1-569af4edf8f0.yaml
+            command: Score reciprocal readouts on all same-work model pairs and preserve legacy probe bytes
+            result: Passed
+            scope: 456384 arm-target scores plus 384 native and 192 initialization checks, both specified prior probes matched
+              byte-for-byte.
+          - ref: experiments/RACEEXP12-transfer-distillation/evidence/FROZEN_TRANSFER_RESULTS.yaml
+            command: Independently verify terminal and checkpoint-level quality and progression
+            result: Passed
+            scope: All-P3 on Exact trunk raised NLL by 0.45634; no transfer-only nomination.
+      - id: RACEI56
+        requirement: Qualify a short matched AdamW and hidden-matrix Muon replay using the existing experimental optimizer routes
+        acceptance_evidence_required: Bind the original seed-A TinyStories configuration and establish exact shared initialization, ordered B8 token work, common LR schedule, route admission, partitioned optimizer parameters, and independent model-export scoring for four fresh updates per arm. Keep the measurement scoped to technical qualification before any larger training comparison.
+        status: Planned
+        sources:
+          - experiments/RACEEXP09-optimizer-schedule/PLAN.md
+          - experiments/RACEEXP12-transfer-distillation/ANALYSIS.md#2026-12-06--frozen-reciprocal-readout-result
+        refs:
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI55, rel: depends_on}
+          - {file: DECISIONS.yaml, id: RACEDEC105, rel: governs}
         implementation: []
         verification: []
   - id: J

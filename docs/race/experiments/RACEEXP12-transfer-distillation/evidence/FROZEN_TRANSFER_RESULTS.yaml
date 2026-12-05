@@ -1,0 +1,658 @@
+schema_version: 1
+requirement: RACEI55
+run_id: RACEEXP12-frozen-reciprocal-seeds3-1
+registration_sha256: c7fa0225a5ddacf2b7807dc1579c8856607bdeff878dea7b808e0af61cd00cc6
+resolved_spec_sha256: 75e8770b89e37a043ba5df325ec66bb6d5dd78596ffdf27c7d503269a8bd90ea
+runtime:
+  schema_version: 1
+  run_id: RACEEXP12-frozen-reciprocal-seeds3-1
+  argv:
+  - /workspace/burn/target/race-quality-experiments/exp12-frozen-transfer-tools/race-frozen-transfer
+  - --spec
+  - /workspace/burn/docs/race/experiments/RACEEXP12-transfer-distillation/frozen-transfer-spec.json
+  - probe
+  binary_sha256: 745c34f176d8c7acbba00d7e6b4be97294b422d549c2154c1936ac67c1c813f4
+  spec_file_sha256: 7d02af3cc876e6bf6912015bf072a94b6b0849b305bfb95e428ae073c4c90935
+  platform: Linux-6.18.64-x86_64-with-glibc2.41
+  limits:
+    batch_size: 1
+    rayon_workers: 3
+    omp_workers: 3
+    wall_seconds: 600
+    max_rss_bytes: 8589934592
+  workers: 3
+  child_pid: 489548
+  exit_code: 0
+  cutoff: null
+  wall_seconds: 17.735207770005218
+  cpu_seconds: 22.267514
+  cpu_user_seconds: 21.495838
+  cpu_system_seconds: 0.7716759999999999
+  peak_rss_bytes: 90697728
+  wait4_peak_rss_bytes: 90697728
+  sampled_vm_hwm_peak_bytes: 90697728
+  telemetry_method:
+    cpu: Linux wait4 for the selected child PID; user plus system CPU time
+    rss: max of Linux wait4 ru_maxrss and sampled /proc child VmHWM, converted from
+      KiB
+    wall: monotonic from child launch through reap
+    sample_interval_seconds: 0.05
+    cutoff: SIGKILL to the isolated process group when a deadline, RSS sample or signal
+      is detected
+  stdout: /workspace/burn/target/race-quality-experiments/exp12-frozen-transfer-runs/RACEEXP12-frozen-reciprocal-seeds3-1/probe.jsonl
+  stdout_sha256: 40be779796cdb70448275cdf567ed0885f4f7cd23c6ba2042e3e0bc0fa5c94df
+  stderr: /workspace/burn/target/race-quality-experiments/exp12-frozen-transfer-runs/RACEEXP12-frozen-reciprocal-seeds3-1/stderr.log
+  stderr_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+completion:
+  captures: 192
+  event: probe_complete
+  native_logits_checks: 384
+  pairs: 12
+  resolved_spec_sha256: 75e8770b89e37a043ba5df325ec66bb6d5dd78596ffdf27c7d503269a8bd90ea
+  run_id: RACEEXP12-frozen-reciprocal-seeds3-1
+  step_zero_schedule_checks: 192
+  stories: 16
+  total_scored_targets: 456384
+  verified_pairs:
+  - exact:
+      archive_seal_sha256: dc09195442c24b2be95378076828151158cdc3dc30e745c8a66bdee96e1f6451
+      manifest_sha256: d5e17586ecf7e188fc4f5661ca2ce2e0774b2ae678f37c64d6f3c3e22c81c66a
+      model_record_sha256: 880a646591f4f582883b321cf4e5e495a4987d36c8bf4b29e2ae11e27318d6f8
+    paper:
+      archive_seal_sha256: 291c9f819c28dbd86f0708b8707fae81fafd0bce10670b79dc0a8b42e75655a2
+      manifest_sha256: 94ac04f5bd579eb83e65499ef1166f6ba267f064f38ff6316bd51f7b5f9370db
+      model_record_sha256: 709a4db170f117208666eaaff3fe3c54c9f73abbe2a7d1081870384eff5d8a67
+    seed: seed-a
+    step: 0
+  - exact:
+      archive_seal_sha256: 2367e8c2070f2bd649b5073757ac448d5b42bbfc3211aaef8b2c9905ecd4ef9f
+      manifest_sha256: e41f0597472635d684d46ac811484f0eb73a2c6cd2aa4a25d7c3dd782d4c65f9
+      model_record_sha256: 15b56a2f883a9bf1dbf3f6b55063f77bc19653b56f23d11527e4d69e2229a01b
+    paper:
+      archive_seal_sha256: 177f1350bd50cba106cd791ecabe2ffdfe0abb8cc9e02ae6ed6b31194e4b883c
+      manifest_sha256: a829665a0fb208eec1767c14ce8f3a7175c3c3370cde56767e103cbcd5d2b2c7
+      model_record_sha256: f95c7668f53dd1e11478376860b5183be7ff9c9464568e518f65dc787a4a8476
+    seed: seed-a
+    step: 100
+  - exact:
+      archive_seal_sha256: f31b97c901f9976069fe088ffd2cfe0a3fcc6591b735aeaaae91a98a63781963
+      manifest_sha256: 503ada3d9f12a9e01c41fb8575defc7603d0d2e801798af28fff1e33bdb77b6e
+      model_record_sha256: 54d213f5936c97e0eee1e4912f1a83645770d520bc48d57605bce28f25a784cd
+    paper:
+      archive_seal_sha256: c604f8ccd04d492f5d2f9c2f7e03b7dec58eed117bd0eabed7edb06a4b57915c
+      manifest_sha256: 5e8805fdaa1ad600d9c77b63b9f0c92e94a9548152188daf232ee7ae8684ebac
+      model_record_sha256: d82f81657260466561231e0a82e4c271a468d16de0c7a2d1640651867f01e804
+    seed: seed-a
+    step: 256
+  - exact:
+      archive_seal_sha256: 3fcdc72feb45b863b1b76106d27fc6fad255f7b8ec92da7f10e8981cbdbca50d
+      manifest_sha256: c74c8a292ca02e7ba8deeca50d4def06f321bc637426ddd5ae749b588ea37a18
+      model_record_sha256: cc31c9fdee59a2b20acceb01604c23e21dad7c5b47a48354d164331b35b048de
+    paper:
+      archive_seal_sha256: 379076703a8749c548d22756e95d30defa1c2471eae97e0e9c039712b01d7aa6
+      manifest_sha256: 15e355230ef1f76283e8866e5063f022596d2e93cda7ab7f1c592573c31d8137
+      model_record_sha256: c01f116289528bb023b54b6145212850b8880d3bd4da5bb482ac776cf307398a
+    seed: seed-a
+    step: 1024
+  - exact:
+      archive_seal_sha256: f6d4ed9b6aedcd7907a6f630597f687a2248f910a2c7c5ad56f4b1a619c1c6db
+      manifest_sha256: 71fe375549d7095a4286fff88c4893ce143336fec35af082e611edfe0e5aea01
+      model_record_sha256: 996b89ca59464222c3f27f478fc801d7caf3845dbf54c997f199e1879b65952f
+    paper:
+      archive_seal_sha256: 9177ed56a17bbc10c682ae7c26d82fed9f6e703dc818485ca11a01c53b158a28
+      manifest_sha256: 27996919a8c6b5d7a06368c85b3c5f0dd98c56ab7cfa81e4fc7de5eb090ae780
+      model_record_sha256: cd82e787ef3f73d65a28c44c17077b7b1ce91964a6a98ad75ae2ed7f750e4cf1
+    seed: seed-b
+    step: 0
+  - exact:
+      archive_seal_sha256: a256e800833e8a0ffc32a209e50893f92fae8fbec5e4bff157d47ffdfd69b644
+      manifest_sha256: 3945fcba636e479699fd735aa600e082216bdb60c70bf28812e696845ef7995d
+      model_record_sha256: 5a3603bf46e9ffede60a5f844373b98f70383bdc818b05df91a8f94351536771
+    paper:
+      archive_seal_sha256: 75fd6ed71819174fa78daec7c981eabca7872d280cb9f7780e04654660b7c750
+      manifest_sha256: a87f506b3f7676f951550415ba2169ebdbee7c2336a5691eb72ca2a0d2f1888c
+      model_record_sha256: 75141096e65c9e314f44863e32df00a0dc60ceb604f7fe7417fe8113d86a2dda
+    seed: seed-b
+    step: 100
+  - exact:
+      archive_seal_sha256: 9177568b436446b104d8e3a48c97340b758b8c198f1a50e4e440610b1f5046e4
+      manifest_sha256: 826abc19724f313bde25f971333d84d8993d48593d4d71886392ff6e32340ee5
+      model_record_sha256: 726f600ad7b5094ee166ee6ca4b05b0bad27a4ecc5e45d9e61c24f9a92b3335c
+    paper:
+      archive_seal_sha256: b6c05b7b4f9854305e3be0ce9ee900a30e8ac304c58bb4050718733fede88449
+      manifest_sha256: cfaad97387b513634a1ec5f722b8533014193fcf79ea77f41874eeb43dcd4d11
+      model_record_sha256: b3e811e0404811ff764de91201cc7d90ad65d32b794f7d907088d7e23e55cecb
+    seed: seed-b
+    step: 256
+  - exact:
+      archive_seal_sha256: 21946c4be51d97bcbb79f2ed37e1760f9864de7a5817905ab560e5b2146d70fc
+      manifest_sha256: 87d73f9c99abd8b4063d6e35cd216fab058722f2c1c52f44c11dbe98b601de3c
+      model_record_sha256: 9300574db5d958980851a704cd9d828e767dc1864385b231a9c1d40912a2069c
+    paper:
+      archive_seal_sha256: b32b501b1cda5635cd4914c82dd1f09c8bf13dfb5c904d62ed8da998a61c5271
+      manifest_sha256: c7b62475ddc35399dd085fab7a317348b01e38d5288a32985ccd7a77419e9826
+      model_record_sha256: 2e6cccdd68e72485da0928226b81f9e39b7b82192191a9ae256019168e3a6f50
+    seed: seed-b
+    step: 1024
+  - exact:
+      archive_seal_sha256: 6d7d30ecf379023e3c36204584d89bfbd86504b19df2ef46b65d4e6bacbd2d1b
+      manifest_sha256: ce97b995b5d23f221506f39d5f9d5e5f760a90b41cf3835e7a6be50b5c3e328f
+      model_record_sha256: 0c071ca1342b4ad878c38758b0d33c23be25dd882bbf3d8249b2fa221e4f7d09
+    paper:
+      archive_seal_sha256: f375c1bd275a8c8b664112067dc44db6360cbef2bcee6964204be1a922ef2d2b
+      manifest_sha256: 8f1baa2722c1c3358b940983f5896275cd6029b401c96676dbdc0a45b8e9274e
+      model_record_sha256: da62275541aba433a7ddcdeb0543ad2a5e1be1f1f7e500c7d44f1759e292b954
+    seed: seed-c
+    step: 0
+  - exact:
+      archive_seal_sha256: df144f5ebff3ea47667bf6c7fd01749042761d8c253bb2ced0e13deb37c844bf
+      manifest_sha256: 47e56971a9e98edf272bed14bbd4a7ee78125d3b4dafa9f92d50baf11fec3c1e
+      model_record_sha256: dc28eca8660e5d7f40b80fea58d7480fb7a4ad1c77a3eceb0151d3c3f70b00e0
+    paper:
+      archive_seal_sha256: 3d2eff382b36de5ff8c9229e866949c657850e5210c280e3ce32eb87281f7443
+      manifest_sha256: cdd51f3d0cfc8b8c4512bf542e5ddb20b2e8f02b15dd601dfa7217a90d9a9468
+      model_record_sha256: 4cc6433266ee3e69b12362c5c98afbfb3e2bf77345bed11ab0e0aeb0f825ec92
+    seed: seed-c
+    step: 100
+  - exact:
+      archive_seal_sha256: b5ce034822af0a1f83ee7fbf7243985d66a6538bf27e2a9746949d63cd288a95
+      manifest_sha256: 342aab253eb7d0a79733fa97ff26d6acdfc2a80be9ecfab05914e300eb430042
+      model_record_sha256: e1cc3465614d73eb8aa93f3a7373edd59d18427ceca8b4c9a7e0a4a042345189
+    paper:
+      archive_seal_sha256: 92d5363b2f7fab6787d6870ecbb47a74d01e8f19833244b207d7356ad4fe6b44
+      manifest_sha256: 1aa87f7ef68acb6c5d88d26ff16437147cc57e5fcc6febae45ea15eb5f52539c
+      model_record_sha256: 83bb18adf55996209332a7b14d79d5090b7610c8c3007ed7b48ba0dc3aefa07f
+    seed: seed-c
+    step: 256
+  - exact:
+      archive_seal_sha256: 6bc17d76d447a1a20236b875fc608a1ed2d3fdc009460219a56075d8a4eef5c8
+      manifest_sha256: 249d9237dbc375a6e33a75e8722f0a6b96d9070a3e0c0338290621dfc14ec47e
+      model_record_sha256: 85ffe848bae67c0e305e64457f96fc2ee606809c21e6147527f526ddda4fb3a4
+    paper:
+      archive_seal_sha256: 4cb1457be4480b9d13d0774b5293acbd86855e11bb85b709d87c103ecd76ecd7
+      manifest_sha256: 2f79e7cb069f82bda5058228c9ab896fcc21a14b63375bdb9dad18e40911569d
+      model_record_sha256: 7b08cbf6d4b887c78c9a3ea3fed5ae13d0eb3ffe17d2fc75e24ad42797a4bd7c
+    seed: seed-c
+    step: 1024
+trajectory:
+  0:
+    targets_per_arm: 14262
+    recipients:
+      exact:
+        EE:
+          mean_nll: 8.500333348496097
+          top1_accuracy: 0.00014023278642546626
+        EP:
+          mean_nll: 8.500124861021902
+          top1_accuracy: 7.011639321273313e-05
+        PE:
+          mean_nll: 8.500483027931724
+          top1_accuracy: 7.011639321273313e-05
+        PP:
+          mean_nll: 8.500271163486456
+          top1_accuracy: 7.011639321273313e-05
+      paper:
+        EE:
+          mean_nll: 8.500333348496097
+          top1_accuracy: 0.00014023278642546626
+        EP:
+          mean_nll: 8.500124861021902
+          top1_accuracy: 7.011639321273313e-05
+        PE:
+          mean_nll: 8.500483027931724
+          top1_accuracy: 7.011639321273313e-05
+        PP:
+          mean_nll: 8.500271163486456
+          top1_accuracy: 7.011639321273313e-05
+    native_nll_gap: -6.218500964116913e-05
+    pp_recipient_gain: 0.0
+    trunk_readout_interaction: 0.0
+    layer_effects_vs_ee:
+      exact:
+        early_p_only: 0.00014967943562638197
+        late_p_only: -0.00020848747419499603
+        both_p: -6.218500964116913e-05
+        additional_joint_effect: -3.3769710725550794e-06
+      paper:
+        early_p_only: 0.00014967943562638197
+        late_p_only: -0.00020848747419499603
+        both_p: -6.218500964116913e-05
+        additional_joint_effect: -3.3769710725550794e-06
+  100:
+    targets_per_arm: 14262
+    recipients:
+      exact:
+        EE:
+          mean_nll: 5.392503970346353
+          top1_accuracy: 0.1534146683494601
+        EP:
+          mean_nll: 5.397190181609401
+          top1_accuracy: 0.15208245687841818
+        PE:
+          mean_nll: 5.404501704629752
+          top1_accuracy: 0.15285373720375825
+        PP:
+          mean_nll: 5.415170071644802
+          top1_accuracy: 0.1504697798345253
+      paper:
+        EE:
+          mean_nll: 5.403458265929453
+          top1_accuracy: 0.15243303884448184
+        EP:
+          mean_nll: 5.403472243781632
+          top1_accuracy: 0.15236292245126912
+        PE:
+          mean_nll: 5.401135172425123
+          top1_accuracy: 0.1532043191698219
+        PP:
+          mean_nll: 5.401132026999634
+          top1_accuracy: 0.15334455195624738
+    native_nll_gap: 0.008628056653281035
+    pp_recipient_gain: -0.01403804464516778
+    trunk_readout_interaction: 0.024992340228267906
+    layer_effects_vs_ee:
+      exact:
+        early_p_only: 0.011997734283398565
+        late_p_only: 0.004686211263047468
+        both_p: 0.022666101298448815
+        additional_joint_effect: 0.005982155752002782
+      paper:
+        early_p_only: -0.0023230935043301315
+        late_p_only: 1.3977852178825856e-05
+        both_p: -0.002326238929819091
+        additional_joint_effect: -1.712327766778543e-05
+  256:
+    targets_per_arm: 14262
+    recipients:
+      exact:
+        EE:
+          mean_nll: 4.3506456538036575
+          top1_accuracy: 0.24028887954003647
+        EP:
+          mean_nll: 4.46512617793156
+          top1_accuracy: 0.22023559108119478
+        PE:
+          mean_nll: 4.453040392037199
+          top1_accuracy: 0.2224091992707895
+        PP:
+          mean_nll: 4.573188819717301
+          top1_accuracy: 0.20277660917122423
+      paper:
+        EE:
+          mean_nll: 4.491059005743673
+          top1_accuracy: 0.20831580423503016
+        EP:
+          mean_nll: 4.467547305713691
+          top1_accuracy: 0.2132940681531342
+        PE:
+          mean_nll: 4.4689313380126645
+          top1_accuracy: 0.2105595288178376
+        PP:
+          mean_nll: 4.440627356001238
+          top1_accuracy: 0.21630907306128172
+    native_nll_gap: 0.08998170219758084
+    pp_recipient_gain: -0.1325614637160628
+    trunk_readout_interaction: 0.2729748156560783
+    layer_effects_vs_ee:
+      exact:
+        early_p_only: 0.10239473823354128
+        late_p_only: 0.11448052412790233
+        both_p: 0.22254316591364365
+        additional_joint_effect: 0.005667903552200038
+      paper:
+        early_p_only: -0.022127667731008493
+        late_p_only: -0.023511700029981597
+        both_p: -0.05043164974243464
+        additional_joint_effect: -0.004792281981444546
+  1024:
+    targets_per_arm: 14262
+    recipients:
+      exact:
+        EE:
+          mean_nll: 3.527041850857376
+          top1_accuracy: 0.31629504978263917
+        EP:
+          mean_nll: 4.071071489057836
+          top1_accuracy: 0.2440050483803113
+        PE:
+          mean_nll: 3.657662795710514
+          top1_accuracy: 0.3010797924554761
+        PP:
+          mean_nll: 4.225342664978508
+          top1_accuracy: 0.22605525171785162
+      paper:
+        EE:
+          mean_nll: 4.752252822385273
+          top1_accuracy: 0.1729070256625999
+        EP:
+          mean_nll: 4.135416973013323
+          top1_accuracy: 0.23012200252419016
+        PE:
+          mean_nll: 5.085515017399688
+          top1_accuracy: 0.14941803393633432
+        PP:
+          mean_nll: 3.7690058320061883
+          top1_accuracy: 0.2712803253400645
+    native_nll_gap: 0.24196398114881212
+    pp_recipient_gain: -0.45633683297231986
+    trunk_readout_interaction: 1.6815478045002168
+    layer_effects_vs_ee:
+      exact:
+        early_p_only: 0.1306209448531379
+        late_p_only: 0.5440296382004597
+        both_p: 0.698300814121132
+        additional_joint_effect: 0.02365023106753439
+      paper:
+        early_p_only: 0.3332621950144148
+        late_p_only: -0.6168358493719506
+        both_p: -0.9832469903790848
+        additional_joint_effect: -0.699673336021549
+terminal_by_seed:
+  seed-a:
+    targets_per_arm: 4754
+    recipients:
+      exact:
+        EE:
+          mean_nll: 3.5470689841908274
+          top1_accuracy: 0.3123685317627261
+        EP:
+          mean_nll: 4.108883454489867
+          top1_accuracy: 0.24232225494320572
+        PE:
+          mean_nll: 3.67093188431835
+          top1_accuracy: 0.30248212031973076
+        PP:
+          mean_nll: 4.229524966725658
+          top1_accuracy: 0.22107698779974758
+      paper:
+        EE:
+          mean_nll: 4.792075800506263
+          top1_accuracy: 0.17017248632730334
+        EP:
+          mean_nll: 4.165796059325549
+          top1_accuracy: 0.23517038283550695
+        PE:
+          mean_nll: 5.3229934819009275
+          top1_accuracy: 0.1453512831299958
+        PP:
+          mean_nll: 3.770298794730241
+          top1_accuracy: 0.27156079091291546
+    native_nll_gap: 0.2232298105394137
+    pp_recipient_gain: -0.45922617199541715
+    trunk_readout_interaction: 1.7042329883108525
+    layer_effects_vs_ee:
+      exact:
+        early_p_only: 0.12386290012752266
+        late_p_only: 0.5618144702990393
+        both_p: 0.6824559825348309
+        additional_joint_effect: -0.003221387891731098
+      paper:
+        early_p_only: 0.5309176813946648
+        late_p_only: -0.6262797411807135
+        both_p: -1.0217770057760216
+        additional_joint_effect: -0.9264149459899729
+  seed-b:
+    targets_per_arm: 4754
+    recipients:
+      exact:
+        EE:
+          mean_nll: 3.5172156900057794
+          top1_accuracy: 0.3180479596129575
+        EP:
+          mean_nll: 4.044410988136025
+          top1_accuracy: 0.2469499368952461
+        PE:
+          mean_nll: 3.6867323306496576
+          top1_accuracy: 0.2991165334455196
+        PP:
+          mean_nll: 4.226055538918453
+          top1_accuracy: 0.22696676482961717
+      paper:
+        EE:
+          mean_nll: 4.915508525533447
+          top1_accuracy: 0.15649978965082037
+        EP:
+          mean_nll: 4.065879921184665
+          top1_accuracy: 0.23411863693731594
+        PE:
+          mean_nll: 5.124073964956716
+          top1_accuracy: 0.14030290281867902
+        PP:
+          mean_nll: 3.771411399458843
+          top1_accuracy: 0.26903660075725705
+    native_nll_gap: 0.2541957094530636
+    pp_recipient_gain: -0.4546441394596097
+    trunk_readout_interaction: 1.8529369749872773
+    layer_effects_vs_ee:
+      exact:
+        early_p_only: 0.16951664064387817
+        late_p_only: 0.5271952981302452
+        both_p: 0.7088398489126733
+        additional_joint_effect: 0.012127910138549858
+      paper:
+        early_p_only: 0.20856543942326944
+        late_p_only: -0.8496286043487817
+        both_p: -1.144097126074604
+        additional_joint_effect: -0.5030339611490913
+  seed-c:
+    targets_per_arm: 4754
+    recipients:
+      exact:
+        EE:
+          mean_nll: 3.5168408783755227
+          top1_accuracy: 0.3184686579722339
+        EP:
+          mean_nll: 4.059920024547616
+          top1_accuracy: 0.24274295330248213
+        PE:
+          mean_nll: 3.6153241721635356
+          top1_accuracy: 0.30164072360117794
+        PP:
+          mean_nll: 4.220447489291413
+          top1_accuracy: 0.23012200252419016
+      paper:
+        EE:
+          mean_nll: 4.549174141116108
+          top1_accuracy: 0.19204880100967606
+        EP:
+          mean_nll: 4.174574938529755
+          top1_accuracy: 0.22107698779974758
+        PE:
+          mean_nll: 4.80947760534142
+          top1_accuracy: 0.16259991586032815
+        PP:
+          mean_nll: 3.7653073018294823
+          top1_accuracy: 0.27324358435002105
+    native_nll_gap: 0.24846642345395953
+    pp_recipient_gain: -0.4551401874619305
+    trunk_readout_interaction: 1.4874734502025158
+    layer_effects_vs_ee:
+      exact:
+        early_p_only: 0.0984832937880129
+        late_p_only: 0.5430791461720936
+        both_p: 0.70360661091589
+        additional_joint_effect: 0.06204417095578352
+      paper:
+        early_p_only: 0.2603034642253119
+        late_p_only: -0.37459920258635293
+        both_p: -0.7838668392866257
+        additional_joint_effect: -0.6695711009255847
+terminal_by_width_band:
+  0:
+    targets_per_arm: 1368
+    recipients:
+      exact:
+        EE:
+          mean_nll: 3.239421608282221
+          top1_accuracy: 0.3961988304093567
+        EP:
+          mean_nll: 3.764892733960092
+          top1_accuracy: 0.30701754385964913
+        PE:
+          mean_nll: 3.3130610280871187
+          top1_accuracy: 0.3757309941520468
+        PP:
+          mean_nll: 3.90279756800436
+          top1_accuracy: 0.27046783625730997
+      paper:
+        EE:
+          mean_nll: 4.095444799623278
+          top1_accuracy: 0.26973684210526316
+        EP:
+          mean_nll: 3.708478051670145
+          top1_accuracy: 0.3172514619883041
+        PE:
+          mean_nll: 4.2975851207083595
+          top1_accuracy: 0.26096491228070173
+        PP:
+          mean_nll: 3.467238459851406
+          top1_accuracy: 0.3369883040935672
+    native_nll_gap: 0.22781685156918474
+    pp_recipient_gain: -0.4355591081529542
+    trunk_readout_interaction: 1.2915822994940114
+    layer_effects_vs_ee:
+      exact:
+        early_p_only: 0.07363941980489752
+        late_p_only: 0.5254711256778708
+        both_p: 0.6633759597221389
+        additional_joint_effect: 0.0642654142393706
+      paper:
+        early_p_only: 0.20214032108508118
+        late_p_only: -0.38696674795313335
+        both_p: -0.6282063397718725
+        additional_joint_effect: -0.4433799129038203
+  1:
+    targets_per_arm: 2250
+    recipients:
+      exact:
+        EE:
+          mean_nll: 3.6048322889029807
+          top1_accuracy: 0.3088888888888889
+        EP:
+          mean_nll: 4.067949116527108
+          top1_accuracy: 0.24444444444444444
+        PE:
+          mean_nll: 3.707140408476503
+          top1_accuracy: 0.2942222222222222
+        PP:
+          mean_nll: 4.2030058882236885
+          top1_accuracy: 0.22533333333333333
+      paper:
+        EE:
+          mean_nll: 4.778157040821011
+          top1_accuracy: 0.18266666666666667
+        EP:
+          mean_nll: 4.095554257724678
+          top1_accuracy: 0.24
+        PE:
+          mean_nll: 5.021937483899652
+          top1_accuracy: 0.16577777777777777
+        PP:
+          mean_nll: 3.7764199830365532
+          top1_accuracy: 0.272
+    native_nll_gap: 0.17158769413357255
+    pp_recipient_gain: -0.42658590518713524
+    trunk_readout_interaction: 1.5999106571051653
+    layer_effects_vs_ee:
+      exact:
+        early_p_only: 0.10230811957352248
+        late_p_only: 0.46311682762412776
+        both_p: 0.5981735993207078
+        additional_joint_effect: 0.03274865212305755
+      paper:
+        early_p_only: 0.24378044307864144
+        late_p_only: -0.6826027830963328
+        both_p: -1.0017370577844575
+        additional_joint_effect: -0.5629147177667662
+  2:
+    targets_per_arm: 3678
+    recipients:
+      exact:
+        EE:
+          mean_nll: 3.630185067099131
+          top1_accuracy: 0.3107667210440457
+        EP:
+          mean_nll: 4.1861826938323246
+          top1_accuracy: 0.2509516041326808
+        PE:
+          mean_nll: 3.770338565774189
+          top1_accuracy: 0.29989124524197935
+        PP:
+          mean_nll: 4.345364942121296
+          top1_accuracy: 0.2351821642196846
+      paper:
+        EE:
+          mean_nll: 4.838106508435901
+          top1_accuracy: 0.17645459488852638
+        EP:
+          mean_nll: 4.274604136112459
+          top1_accuracy: 0.23355084284937466
+        PE:
+          mean_nll: 5.139535086599779
+          top1_accuracy: 0.1514410005437738
+        PP:
+          mean_nll: 3.891975771202186
+          top1_accuracy: 0.2765089722675367
+    native_nll_gap: 0.26179070410305494
+    pp_recipient_gain: -0.4533891709191096
+    trunk_readout_interaction: 1.6613106122558796
+    layer_effects_vs_ee:
+      exact:
+        early_p_only: 0.14015349867505789
+        late_p_only: 0.5559976267331934
+        both_p: 0.7151798750221645
+        additional_joint_effect: 0.01902874961391321
+      paper:
+        early_p_only: 0.30142857816387814
+        late_p_only: -0.563502372323442
+        both_p: -0.9461307372337151
+        additional_joint_effect: -0.6840569430741512
+  3:
+    targets_per_arm: 6966
+    recipients:
+      exact:
+        EE:
+          mean_nll: 3.5039403947711043
+          top1_accuracy: 0.3059144415733563
+        EP:
+          mean_nll: 4.071430211998875
+          top1_accuracy: 0.22782084409991388
+        PE:
+          mean_nll: 3.649863356590666
+          top1_accuracy: 0.28926213034740167
+        PP:
+          mean_nll: 4.232528640434696
+          top1_accuracy: 0.2127476313522825
+      paper:
+        EE:
+          mean_nll: 4.827541226973815
+          top1_accuracy: 0.14886592018374964
+        EP:
+          mean_nll: 4.158645966398091
+          top1_accuracy: 0.20801033591731266
+        PE:
+          mean_nll: 5.2322637590779655
+          top1_accuracy: 0.12115991960953201
+        PP:
+          mean_nll: 3.760945609342758
+          top1_accuracy: 0.2553832902670112
+    native_nll_gap: 0.2570052145716537
+    pp_recipient_gain: -0.4715830310919378
+    trunk_readout_interaction: 1.7951838632946484
+    layer_effects_vs_ee:
+      exact:
+        early_p_only: 0.14592296181956188
+        late_p_only: 0.5674898172277705
+        both_p: 0.7285882456635915
+        additional_joint_effect: 0.015175466616259126
+      paper:
+        early_p_only: 0.40472253210415055
+        late_p_only: -0.6688952605757237
+        both_p: -1.066595617631057
+        additional_joint_effect: -0.8024228891594838
+gate:
+  pooled_gain: false
+  seed_consistency: false
+  width_band_gain: false
+  width_band_loss: false
+  transfer_only_nominated: false

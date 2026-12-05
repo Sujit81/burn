@@ -1,0 +1,85 @@
+schema_version: 1
+requirement_id: RACEI55
+stage: Q1
+argv:
+- env
+- -u
+- BURN_DEVICE
+- CARGO_BUILD_JOBS=3
+- RAYON_NUM_THREADS=3
+- OMP_NUM_THREADS=3
+- bash
+- -ec
+- '
+
+  dir=docs/race/experiments/RACEEXP12-transfer-distillation
+
+  plan="$dir/FROZEN_TRANSFER_REGISTRATION.yaml"
+
+  spec="$dir/frozen-transfer-spec.json"
+
+  printf ''%s  %s\n'' c7fa0225a5ddacf2b7807dc1579c8856607bdeff878dea7b808e0af61cd00cc6
+  "$plan" 7d02af3cc876e6bf6912015bf072a94b6b0849b305bfb95e428ae073c4c90935 "$spec"
+  | sha256sum -c
+
+  cargo +stable fmt --check -p race-language-model
+
+  cargo +stable clippy --release --locked --offline --no-default-features -p race-language-model
+  --features race-quality-experiments --all-targets --no-deps -- -D warnings
+
+  cargo +stable build --release --locked --offline --no-default-features -p race-language-model
+  --features race-quality-experiments --example race-frozen-transfer --example race-quality-experiment
+
+  mkdir -p "$1"
+
+  install -m 700 target/release/examples/race-frozen-transfer "$1/race-frozen-transfer"
+
+  install -m 700 target/release/examples/race-quality-experiment "$1/race-quality-experiment"
+
+  "$1/race-frozen-transfer" --spec "$spec" preflight > "$1/preflight.json"
+
+  python3 -B - "$1/preflight.json" <<''PY''
+
+  import json
+
+  import sys
+
+  p = json.load(open(sys.argv[1]))
+
+  assert p["admission"] == "models-and-validation-verified" and p["probe_executed"]
+  is False
+
+  assert (p["pairs"], p["models"], p["stories"], p["targets_per_cell"]) == (12, 24,
+  16, 4754)
+
+  assert p["resolved_spec_sha256"] == "75e8770b89e37a043ba5df325ec66bb6d5dd78596ffdf27c7d503269a8bd90ea"
+
+  assert len(p["verified_pairs"]) == 12
+
+  print("Rust preflight verified all matched pairs and the exact validation subset.")
+
+  PY
+
+  python3 -B race/scripts/race-exp12-frozen-transfer-report.py
+
+  sha256sum "$1/race-frozen-transfer" "$1/race-quality-experiment"
+
+  git diff --check'
+- _
+- target/race-quality-experiments/exp12-frozen-transfer-tools
+cwd: .
+started: '2026-12-05T19:10:24.559902+00:00'
+duration_seconds: 13.741
+candidate:
+  revision: 6d2c4579be63345ef3aad2325a078ff5d202b201
+  fingerprint: ae460f2f1db139594f5a2e4a9fc3b1d8b1c01d22bcfcfccceaa9da8566be628f
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI55/RACEI55-Q1-490af1014a31.log
+log_sha256: 7e449d9d0da4a2c996904bb5c4cbab146c01edbdef0b68f2441499aa3fc1f558

@@ -53,6 +53,11 @@ path = "examples/race-quality-eval.rs"
 required-features = ["flex"]
 
 [[example]]
+name = "race-frozen-transfer"
+path = "examples/race-frozen-transfer.rs"
+required-features = ["race-quality-experiments"]
+
+[[example]]
 name = "race-quality-experiment"
 path = "examples/race-quality-experiment.rs"
 required-features = ["race-quality-experiments"]

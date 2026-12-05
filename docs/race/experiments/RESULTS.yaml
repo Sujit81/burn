@@ -327,11 +327,25 @@ experiments:
     resource_correction: ../evidence/RACEI47/FROZEN_TELEMETRY.yaml
 - id: RACEEXP12
   title: Exact initialization and teacher supervision
-  status: conditional
+  status: frozen-reciprocal-transfer-gate-missed
   plan: RACEEXP12-transfer-distillation/PLAN.md
   analysis: RACEEXP12-transfer-distillation/ANALYSIS.md
   evidence: RACEEXP12-transfer-distillation/evidence/README.md
-  runs: []
+  runs:
+  - run_id: RACEEXP12-frozen-reciprocal-seeds3-1
+    requirement: RACEI55
+    status: completed-gate-missed
+    kind: frozen_reciprocal_trunk_readout_trajectory
+    profile: frozen-reciprocal-readout-v1
+    source_models: 24
+    registered_stories: 16
+    targets_per_cell: 4754
+    scored_arm_targets: 456384
+    checkpoint_steps: [0, 100, 256, 1024]
+    terminal_native_nll_gap: 0.24196398114881212
+    terminal_exact_trunk_pp_nll_gain: -0.45633683297231986
+    transfer_only_nominated: false
+    evidence: RACEEXP12-transfer-distillation/evidence/FROZEN_TRANSFER_RESULTS.yaml
 - id: RACEEXP13
   title: Locked confirmation and serving qualification
   status: conditional

@@ -2614,3 +2614,37 @@ defects:
     refs:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI53, rel: affects}
       - {file: WORK_LOG.yaml, id: RACEW089, rel: related}
+  - id: RACEDEF124
+    summary: The draft frozen-transfer report did not reconcile the exact child resource components.
+    status: Verified
+    severity: Low
+    owner: main
+    reported_on: '2026-12-06'
+    affected_revision: 6d2c4579be63345ef3aad2325a078ff5d202b201
+    steps_to_reproduce:
+      - Keep the recorded probe event stream and replace the runtime CPU total with a negative value or falsify the peak relative to the measured components.
+    expected: Require the selected PID, CPU user and system totals, and the sampled and reaped RSS peaks to agree in the supervised receipt.
+    observed: The draft report bounded wall and total RSS but did not reconcile those resource components.
+    fix_ref: ../../race/scripts/race-exp12-frozen-transfer-report.py
+    verification:
+      - {result: Passed, ref: evidence/RACEI55/RACEI55-U1-9afe5df57b5b.yaml}
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI55, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW091, rel: related}
+  - id: RACEDEF125
+    summary: The draft reciprocal-readout fixture gave the Exact decoder a RACE-only reference budget.
+    status: Verified
+    severity: Low
+    owner: coder
+    reported_on: '2026-12-06'
+    affected_revision: 6d2c4579be63345ef3aad2325a078ff5d202b201
+    steps_to_reproduce:
+      - Initialize the synthetic Exact recipient using the unadjusted execution defaults in the original draft route fixture.
+    expected: The Exact synthetic model uses its valid route and no RACE-only reference budget.
+    observed: Exact model admission rejected the inherited sketch setting before either synthetic model test reached the readout checks.
+    fix_ref: ../../examples/race-language-model/src/model/quality_probe/transfer.rs
+    verification:
+      - {result: Passed, ref: evidence/RACEI55/RACEI55-U1-9afe5df57b5b.yaml}
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI55, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW091, rel: related}
