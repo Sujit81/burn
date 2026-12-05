@@ -27,11 +27,11 @@ current:
   status: Active
   refs:
     - file: STATE.yaml
-      id: RACEST147
+      id: RACEST150
       rel: head
     - file: IMPLEMENTATION_TRACKER.yaml
-      id: RACEJ03
-      rel: related
+      id: RACEJ05
+      rel: next
 trail:
   - id: RACEST001
     date: '2026-12-04'
@@ -2128,3 +2128,42 @@ trail:
       - {file: DECISIONS.yaml, id: RACEDEC050, rel: related}
       - {file: DEFECTS.yaml, id: RACEDEF065, rel: related}
       - {file: DEFECTS.yaml, id: RACEDEF066, rel: related}
+  - id: RACEST148
+    date: '2026-12-05'
+    status: Active
+    summary: Opened RACEW048 for Exact CUDA cache comparator source on the sequential branch.
+    changes:
+      - requirement_id: RACEJ04
+        status: In progress
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW048
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEJ04
+        rel: records
+  - id: RACEST149
+    date: '2026-12-05'
+    status: Active
+    summary: Implemented RACEJ04 and recorded its artifacts.
+    changes:
+      - requirement_id: RACEJ04
+        status: Implemented
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW048
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEJ04
+        rel: records
+  - id: RACEST150
+    date: '2026-12-05'
+    status: Active
+    summary: Reviewed Exact CUDA cache placement and last-row projection. CPU release checks passed. RACEJ05 is next for the matched benchmark source while CUDA runtime checks remain deferred.
+    changes: []
+    refs:
+      - {file: WORK_LOG.yaml, id: RACEW048, rel: records}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ04, rel: related}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ05, rel: related}
+      - {file: DECISIONS.yaml, id: RACEDEC051, rel: related}
+      - {file: DECISIONS.yaml, id: RACEDEC052, rel: related}

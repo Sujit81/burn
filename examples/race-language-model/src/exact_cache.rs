@@ -1,4 +1,4 @@
-//! Fixed-capacity cached Exact attention on plain Flex.
+//! Fixed-capacity cached Exact attention for verified model exports.
 
 use std::{collections::TryReserveError, error::Error, fmt, ops::Range, path::Path};
 
@@ -8,11 +8,13 @@ use burn::tensor::{
     ops::{AttentionModuleOptions, CausalAlignment},
 };
 
+#[cfg(feature = "native-cubecl-cuda")]
+use crate::cache::place_cuda_decoder;
 use crate::{
     artifact::load_model_bundle,
     cache::CacheModelIdentity,
     config::{AttentionConfig, ModelConfig, RunConfig},
-    model::{Decoder, ModelError},
+    model::{Decoder, ExactCacheDevice, ExactCacheLogits, ModelError},
 };
 
 /// Failure to load, allocate, or append to the fixed-capacity Exact cache.
@@ -126,10 +128,11 @@ impl CacheLayout {
     }
 }
 
-/// A native Exact export verified on plain FP32 Flex.
+/// A native Exact export verified on plain FP32 Flex and placed on its selected device.
 #[derive(Debug)]
 pub struct VerifiedExactModel {
     decoder: Decoder,
+    execution: ExactCacheDevice,
     identity: CacheModelIdentity,
     pad: u32,
     layout: CacheLayout,
@@ -155,6 +158,7 @@ impl VerifiedExactModel {
         let layout = CacheLayout::checked(bundle.decoder.model_config())?;
         Ok(Self {
             decoder: bundle.decoder,
+            execution: ExactCacheDevice::Flex,
             identity: CacheModelIdentity {
                 manifest_sha256: bundle.manifest_sha256,
                 config_sha256: bundle.manifest.config.sha256,
@@ -163,6 +167,18 @@ impl VerifiedExactModel {
             pad: bundle.manifest.tokenizer.special_ids.pad,
             layout,
         })
+    }
+
+    /// Verify an Exact export on Flex, then load it for cached execution on CUDA.
+    ///
+    /// The verified model configuration, tokenizer and file identities are retained.
+    /// CUDA compilation, device execution and parity are pending validation.
+    #[cfg(feature = "native-cubecl-cuda")]
+    pub fn load_cuda(directory: &Path, index: usize) -> Result<Self, Box<dyn Error>> {
+        let mut model = Self::load(directory)?;
+        model.decoder = place_cuda_decoder(model.decoder, index)?;
+        model.execution = ExactCacheDevice::Cuda;
+        Ok(model)
     }
 
     /// Verified manifest, configuration and tokenizer digests.
@@ -175,6 +191,11 @@ impl VerifiedExactModel {
         self.decoder.run_config()
     }
 
+    /// Device shared by the decoder and its K/V buffers.
+    pub fn device(&self) -> Device {
+        self.decoder.device()
+    }
+
     /// Persistent FP32 K/V payload for one request, excluding staging and workspace.
     pub fn logical_cache_bytes(&self) -> usize {
         self.layout.logical_bytes
@@ -183,7 +204,7 @@ impl VerifiedExactModel {
     /// Allocate independent zeroed K/V buffers for one unpadded, batch-one request.
     pub fn open_session(&self) -> Result<ExactCacheSession<'_>, ExactCacheError> {
         let count = self.decoder.model_config().layers;
-        let device = self.decoder.device();
+        let device = self.device();
         let mut layers = Vec::new();
         layers
             .try_reserve_exact(count)
@@ -227,6 +248,24 @@ impl ExactCacheSession<'_> {
     /// Each row predicts the following token and sees its own update and earlier tokens.
     /// A rejected append keeps the previous cursor and K/V. All rows use the vocabulary head.
     pub fn append(&mut self, tokens: &[u32]) -> Result<Tensor<3>, ExactCacheError> {
+        self.append_rows(tokens, ExactCacheLogits::AllRows)
+    }
+
+    /// Append supplied token IDs and return FP32 next-token logits `[1,V]` from the last row.
+    ///
+    /// All new tokens update K/V. Only the last hidden row passes through the final norm and
+    /// vocabulary head. A rejected append keeps the previous cursor and K/V.
+    pub fn append_last(&mut self, tokens: &[u32]) -> Result<Tensor<2>, ExactCacheError> {
+        Ok(self
+            .append_rows(tokens, ExactCacheLogits::LastRow)?
+            .squeeze_dim(1))
+    }
+
+    fn append_rows(
+        &mut self,
+        tokens: &[u32],
+        projection: ExactCacheLogits,
+    ) -> Result<Tensor<3>, ExactCacheError> {
         if tokens.is_empty() {
             return Err(ExactCacheError::EmptyChunk);
         }
@@ -255,7 +294,7 @@ impl ExactCacheSession<'_> {
         }
 
         let length = i64::try_from(end).map_err(|_| ExactCacheError::SizeOverflow)?;
-        let device = self.model.decoder.device();
+        let device = self.model.device();
         let cache =
             AttentionCache::new(Tensor::<1, Int>::from_data([length], (&device, DType::I64)));
         let ids: Vec<i64> = tokens.iter().copied().map(i64::from).collect();
@@ -271,20 +310,31 @@ impl ExactCacheSession<'_> {
         let logits = self
             .model
             .decoder
-            .infer_exact_chunk(input, start, |index, [query, key, value], scale| {
-                let old = &self.layers[index];
-                // Keep the committed buffers live until validation. Flex can copy the full
-                // backing storage when writing these shared tensors.
-                let updated = LayerKv {
-                    key: old.key.clone().slice_assign(destination.clone(), key),
-                    value: old.value.clone().slice_assign(destination.clone(), value),
-                };
-                let context = cached_context(query, &updated, &cache, scale);
-                staged.push(updated);
-                context
-            })
+            .infer_exact_chunk(
+                input,
+                start,
+                self.model.execution,
+                projection,
+                |index, [query, key, value], scale| {
+                    let old = &self.layers[index];
+                    // Keep committed buffers live through validation. On CubeCL the pool,
+                    // committed tensor and staged clone force copy-on-write. Flex also
+                    // copies shared backing storage, so a write can copy the full capacity.
+                    let updated = LayerKv {
+                        key: old.key.clone().slice_assign(destination.clone(), key),
+                        value: old.value.clone().slice_assign(destination.clone(), value),
+                    };
+                    let context = cached_context(query, &updated, &cache, scale);
+                    staged.push(updated);
+                    context
+                },
+            )
             .map_err(|error| ExactCacheError::Model(Box::new(error)))?;
-        self.check_staged(&logits, &staged, start..end, &device)?;
+        let logits_rows = match projection {
+            ExactCacheLogits::AllRows => tokens.len(),
+            ExactCacheLogits::LastRow => 1,
+        };
+        self.check_staged(&logits, logits_rows, &staged, start..end, &device)?;
         self.layers = staged;
         self.position = end;
         Ok(logits)
@@ -293,12 +343,13 @@ impl ExactCacheSession<'_> {
     fn check_staged(
         &self,
         logits: &Tensor<3>,
+        logits_rows: usize,
         staged: &[LayerKv],
         written: Range<usize>,
         device: &Device,
     ) -> Result<(), ExactCacheError> {
         let vocab_size = self.model.decoder.model_config().vocab_size;
-        if !valid_output(logits, device, [1, written.len(), vocab_size]) {
+        if !valid_output(logits, device, [1, logits_rows, vocab_size]) {
             return Err(ExactCacheError::InvalidLogits);
         }
         let expected = self.layers.len();
@@ -356,7 +407,7 @@ fn cached_context(
     cache: &AttentionCache,
     scale: f64,
 ) -> Tensor<4> {
-    // Flex composes this over capacity and masks positions beyond the device-side length.
+    // The composed fallback scores over capacity and masks keys beyond the device-side length.
     attention(
         query,
         staged.key.clone(),
@@ -372,6 +423,9 @@ fn cached_context(
         },
     )
 }
+
+#[cfg(all(test, feature = "native-cubecl-cuda"))]
+mod cuda_tests;
 
 #[cfg(test)]
 mod tests {
@@ -389,13 +443,13 @@ mod tests {
     use super::*;
     use crate::{artifact::save_model_bundle, config::PaperBeta};
 
-    const TOKENIZER: &[u8] = include_bytes!("../fixtures/tokenizer.json");
-    const TOKENS: [u32; 8] = [1, 14, 29, 8, 41, 5, 2, 16];
+    pub(super) const TOKENIZER: &[u8] = include_bytes!("../fixtures/tokenizer.json");
+    pub(super) const TOKENS: [u32; 8] = [1, 14, 29, 8, 41, 5, 2, 16];
 
-    struct Scratch(PathBuf);
+    pub(super) struct Scratch(pub(super) PathBuf);
 
     impl Scratch {
-        fn create() -> Self {
+        pub(super) fn create() -> Self {
             static NEXT: AtomicUsize = AtomicUsize::new(0);
             loop {
                 let index = NEXT.fetch_add(1, Ordering::Relaxed);
@@ -416,7 +470,7 @@ mod tests {
         }
     }
 
-    fn fixture(attention: AttentionConfig) -> Decoder {
+    pub(super) fn fixture(attention: AttentionConfig) -> Decoder {
         let mut config = RunConfig {
             attention,
             ..RunConfig::default()
@@ -435,12 +489,12 @@ mod tests {
         Decoder::init(&config, &Device::flex(), 46, 91).unwrap()
     }
 
-    fn fp32<const RANK: usize>(tensor: Tensor<RANK>) -> Vec<f32> {
+    pub(super) fn fp32<const RANK: usize>(tensor: Tensor<RANK>) -> Vec<f32> {
         assert_eq!(tensor.dtype(), DType::F32);
         tensor.into_data().try_to_vec::<f32>().unwrap()
     }
 
-    fn input(tokens: &[u32], device: &Device) -> Tensor<2, Int> {
+    pub(super) fn input(tokens: &[u32], device: &Device) -> Tensor<2, Int> {
         let ids: Vec<i64> = tokens.iter().copied().map(i64::from).collect();
         Tensor::from_data(
             TensorData::new(ids, [1, tokens.len()]),
@@ -521,22 +575,28 @@ mod tests {
         let mut full_kv = Vec::new();
         let trace = model
             .decoder
-            .infer_exact_chunk(full_input, 0, |_, [query, key, value], scale| {
-                full_kv.extend([fp32(key.clone()), fp32(value.clone())]);
-                attention(
-                    query,
-                    key,
-                    value,
-                    None,
-                    None,
-                    None,
-                    AttentionModuleOptions {
-                        scale: Some(scale),
-                        is_causal: true,
-                        ..Default::default()
-                    },
-                )
-            })
+            .infer_exact_chunk(
+                full_input,
+                0,
+                ExactCacheDevice::Flex,
+                ExactCacheLogits::AllRows,
+                |_, [query, key, value], scale| {
+                    full_kv.extend([fp32(key.clone()), fp32(value.clone())]);
+                    attention(
+                        query,
+                        key,
+                        value,
+                        None,
+                        None,
+                        None,
+                        AttentionModuleOptions {
+                            scale: Some(scale),
+                            is_causal: true,
+                            ..Default::default()
+                        },
+                    )
+                },
+            )
             .unwrap();
         assert_close(&fp32(trace), &ordinary);
 
@@ -624,21 +684,70 @@ mod tests {
     }
 
     #[test]
-    fn exact_cache_rejects_nonexact_export_and_keeps_committed_prefix_on_failure() {
-        struct PoisonToken;
-        impl ModuleMapper for PoisonToken {
-            fn map_float<const D: usize>(&mut self, param: Param<Tensor<D>>) -> Param<Tensor<D>> {
-                if param.lazy_shape().as_slice() == [64, 4] {
-                    return param.map(|embedding| {
-                        let poison =
-                            Tensor::full([1, 4], f32::NAN, (&embedding.device(), DType::F32));
-                        embedding.slice_assign([63..64, 0..4], poison)
-                    });
-                }
-                param
-            }
+    fn exact_last_row_projection_matches_all_rows_and_preserves_continuation() {
+        let scratch = Scratch::create();
+        let path = scratch.0.join("exact");
+        save_model_bundle(&path, &fixture(AttentionConfig::Exact {}), TOKENIZER).unwrap();
+        let model = VerifiedExactModel::load(&path).unwrap();
+        assert_eq!(model.device(), Device::flex());
+        let mut all = model.open_session().unwrap();
+        let mut last = model.open_session().unwrap();
+        let vocab = model.run_config().model.vocab_size;
+        for end in [2, 5, 6] {
+            let tokens = &TOKENS[last.position()..end];
+            let all_rows = fp32(all.append(tokens).unwrap());
+            let next = last.append_last(tokens).unwrap();
+            assert_eq!(next.dims(), [1, vocab]);
+            assert_close(&fp32(next), &all_rows[(tokens.len() - 1) * vocab..]);
+            assert_eq!(last.position(), end);
+            assert_eq!(payload_bits(&last), payload_bits(&all));
         }
+        let remaining = &TOKENS[last.position()..];
+        assert_close(
+            &fp32(last.append(remaining).unwrap()),
+            &fp32(all.append(remaining).unwrap()),
+        );
+        assert_eq!(last.position(), TOKENS.len());
+        assert_eq!(payload_bits(&last), payload_bits(&all));
+    }
 
+    #[test]
+    fn exact_last_row_admission_checks_all_written_keys_and_values() {
+        let scratch = Scratch::create();
+        let path = scratch.0.join("exact");
+        save_model_bundle(&path, &fixture(AttentionConfig::Exact {}), TOKENIZER).unwrap();
+        let model = VerifiedExactModel::load(&path).unwrap();
+        let mut session = model.open_session().unwrap();
+        session.append_last(&TOKENS[..2]).unwrap();
+        let device = model.device();
+        let mut staged = model.open_session().unwrap().layers;
+        staged[1].value = Tensor::zeros([1, 2, 8, 2], (&device, DType::F32)).slice_assign(
+            [0..1, 0..2, 2..3, 0..2],
+            Tensor::full([1, 2, 1, 2], f32::NAN, (&device, DType::F32)),
+        );
+        let finite_last_logits = Tensor::zeros([1, 1, 64], (&device, DType::F32));
+        assert!(matches!(
+            session.check_staged(&finite_last_logits, 1, &staged, 2..5, &device),
+            Err(ExactCacheError::NonfiniteOutput)
+        ));
+    }
+
+    pub(super) struct PoisonToken;
+
+    impl ModuleMapper for PoisonToken {
+        fn map_float<const D: usize>(&mut self, param: Param<Tensor<D>>) -> Param<Tensor<D>> {
+            if param.lazy_shape().as_slice() == [64, 4] {
+                return param.map(|embedding| {
+                    let poison = Tensor::full([1, 4], f32::NAN, (&embedding.device(), DType::F32));
+                    embedding.slice_assign([63..64, 0..4], poison)
+                });
+            }
+            param
+        }
+    }
+
+    #[test]
+    fn exact_cache_rejects_nonexact_export_and_keeps_committed_prefix_on_failure() {
         let scratch = Scratch::create();
         let race = scratch.0.join("race");
         let paper = fixture(AttentionConfig::RacePaperRatio {

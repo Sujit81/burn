@@ -23,6 +23,26 @@ use crate::{
 #[cfg(all(test, feature = "native-cubecl-cuda"))]
 mod cuda_tests;
 
+/// Place a decoder whose artifact, attention profile and cache geometry have been verified.
+#[cfg(feature = "native-cubecl-cuda")]
+pub(crate) fn place_cuda_decoder(
+    decoder: Decoder,
+    index: usize,
+) -> Result<Decoder, Box<dyn Error>> {
+    // Check metadata, including the representable index, before CubeCL discovery.
+    let requested = Device::cuda(index);
+    check_cuda_model_device(&requested, decoder.model_config())?;
+    let device = Device::new(
+        CubeDevice::cuda(index)
+            .map_err(|reason| CacheError::CudaDeviceUnavailable { index, reason })?,
+    );
+    let decoder = decoder.to_device(&device);
+    if decoder.device() != device {
+        return Err(ModelError::DeviceMismatch("model").into());
+    }
+    Ok(decoder)
+}
+
 /// Exact file identities from the verified model export.
 #[derive(Debug, PartialEq, Eq)]
 pub struct CacheModelIdentity {
@@ -282,17 +302,7 @@ impl VerifiedRaceModel {
         bundle
             .decoder
             .check_race_batch_size([1, 1], CacheReadout::Cuda)?;
-        // Check device metadata, including its representable index, before CubeCL discovery.
-        let requested = Device::cuda(index);
-        check_cuda_model_device(&requested, bundle.decoder.model_config())?;
-        let device = Device::new(
-            CubeDevice::cuda(index)
-                .map_err(|reason| CacheError::CudaDeviceUnavailable { index, reason })?,
-        );
-        bundle.decoder = bundle.decoder.to_device(&device);
-        if bundle.decoder.device() != device {
-            return Err(ModelError::DeviceMismatch("model").into());
-        }
+        bundle.decoder = place_cuda_decoder(bundle.decoder, index)?;
         Ok(Self::from_bundle(bundle, layout, CacheReadout::Cuda))
     }
 

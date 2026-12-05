@@ -5317,3 +5317,111 @@ cards:
             actor: main
             date: '2026-12-05'
             summary: The corrected I1 smoke suite passed on the reviewed source. CUDA checks are deferred.
+  - id: RACEW048
+    requirement_id: RACEJ04
+    owner: main
+    base_revision: 7c4bedb7c27763bbbf7c28f323a5ab38c76deff9
+    brief:
+      goal: Add checked explicit CUDA loading for Exact artifacts and match RACE last-row projection for future same-device
+        measurements.
+      context: dev/01_race at 7c4bedb7c. Brief refreshed from current sources.
+      inputs:
+        - examples/race-language-model/src/exact_cache.rs
+        - examples/race-language-model/src/model.rs
+        - examples/race-language-model/src/cache.rs
+        - examples/race-language-model/src/artifact.rs
+        - crates/burn-cubecl/src/kernel/attention/base.rs
+        - crates/burn-backend/src/backend/ops/modules/attention.rs
+        - docs/race/evidence/RACEJ02/CUDA_CACHE_SOURCE.yaml
+        - docs/race/evidence/RACEF01/RACEF01-I1-aa0b73a4feb3.yaml
+      scope:
+        - examples/race-language-model/src/exact_cache.rs
+        - examples/race-language-model/src/exact_cache/
+        - examples/race-language-model/src/model.rs
+        - examples/race-language-model/src/cache.rs
+        - docs/race/evidence/RACEJ04/
+      acceptance: Shared verified CUDA device placement before transfer, identical checked K/V transaction, preservation
+        of all-row CPU append and last-row vocabulary projection before final norm/head. Deferred same-device uncached Exact
+        parity and rollback, CPU result checks.
+      constraints: CUDA source only. Do not compile CUDA features, discover live devices, execute GPU commands or benchmark
+        GPU. Run release locked offline CPU tests using all four effective workers. Leave timing harness, service, training
+        and backend kernel changes outside this card.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+      analysis:
+        agent: step_analysis
+        revision: 7c4bedb7c27763bbbf7c28f323a5ab38c76deff9
+        accepted:
+          - Extend the verified Exact cache and reuse its fixed-capacity layout and staged finite validation.
+          - Slice hidden before final norm and vocabulary for last-row Exact comparisons. Validate every new K/V row.
+          - Compare against same-device uncached Exact in a deferred fixture and keep hardware timing separate.
+          - The pinned CubeCL pool owns a handle alongside committed and staged cache tensors, so slice assignment preserves the original buffer and may copy full capacity.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEJ04
+        rel: related
+      - file: STATE.yaml
+        id: RACEST148
+        rel: related
+      - {file: DECISIONS.yaml, id: RACEDEC051, rel: related}
+      - {file: DECISIONS.yaml, id: RACEDEC052, rel: related}
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-05'
+            summary: Added verified Exact CUDA placement and shared checked all-row and last-row append, with CPU fixtures and deferred
+              GPU parity and rollback fixtures.
+          - stage: Q1
+            result: Passed
+            actor: runner
+            date: '2026-12-05'
+            summary: Formatting, strict release CPU Clippy, whitespace and lockfile checks passed.
+            receipt: docs/race/evidence/RACEJ04/RACEJ04-Q1-878ca7587e41.yaml
+          - stage: U1
+            result: Passed
+            actor: runner
+            date: '2026-12-05'
+            summary: No-default check, five plain Flex Exact cache tests and 141 CPU all-target tests passed, including last-row
+              continuation and rollback.
+            receipt: docs/race/evidence/RACEJ04/RACEJ04-U1-2b32f8661d08.yaml
+          - stage: I1
+            result: Passed
+            actor: runner
+            date: '2026-12-05'
+            summary: Three CPU legacy comparator routes preserved matched export provenance, 60-token prefill, four advances and
+              typed capacity rejection.
+            receipt: docs/race/evidence/RACEJ04/RACEJ04-I1-bb23223e1b5e.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-05'
+            summary: Independent review approved explicit placement, both Exact projection contracts, the staged K/V transaction
+              and deferred CUDA fixtures. Exact candidate CPU receipts verified.
+            fingerprint: cf7baadc26a54853efb673b456e3c936a2acf4b9d9cffc9bdb58e962d22dbaf5
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Review found no changes required on the source candidate.
+          - stage: RV2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: No post-review source changes.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Q1 passed on the reviewed candidate.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: CPU U1 passed on the reviewed candidate. CUDA checks remain deferred.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: CPU I1 passed on the reviewed candidate. Hardware verification remains deferred.

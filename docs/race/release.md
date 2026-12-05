@@ -123,6 +123,8 @@ The RACE config requires one KV head per query head. Supported artifacts keep th
 
 CUDA source covers the projected operator, an explicit single-request library cache loader and `generate --cuda-device <INDEX>` with `flex,native-cubecl-cuda`. The loader accepts verified RACE bundles. Generation uses the verified tokenizer, one-shot prefill and host sampling through the shared generation loop. CUDA feature compilation, device parity and performance remain deferred. [Operator source](evidence/RACEJ01/CUDA_SOURCE.yaml) · [Cache source](evidence/RACEJ02/CUDA_CACHE_SOURCE.yaml) · [Generation source](evidence/RACEJ03/CUDA_GENERATION_SOURCE.yaml)
 
+The Exact comparison cache has an explicit CUDA loader and a last-row append that projects one vocabulary row. The existing all-row Flex comparator still supports its scoring and benchmark workloads. Same-device CUDA parity and rollback remain deferred. [Exact comparator source](evidence/RACEJ04/CUDA_EXACT_SOURCE.yaml)
+
 ## Measurements and remaining work
 
 - At 2,048 Flex CPU training positions, the sampled median AdamW step was 91.83 ms for native PaperRatio and 1,080.89 ms for masked Exact. Native used 70.13 MiB peak process RSS, compared with 939.16 MiB for Exact. [Training measurements and logical budgets](evidence/RACEI02/FLEX_TRAINING.yaml)

@@ -45,6 +45,21 @@ pub(crate) enum CacheReadout {
     Cuda,
 }
 
+/// Device admitted by a verified Exact cache handle.
+#[derive(Clone, Copy, Debug)]
+pub(crate) enum ExactCacheDevice {
+    Flex,
+    #[cfg(feature = "native-cubecl-cuda")]
+    Cuda,
+}
+
+/// Rows that need the final normalization and vocabulary projection.
+#[derive(Clone, Copy)]
+pub(crate) enum ExactCacheLogits {
+    AllRows,
+    LastRow,
+}
+
 /// Failure to initialize the decoder or admit a full-sequence forward.
 #[derive(Debug)]
 pub enum ModelError {
@@ -377,16 +392,26 @@ impl Decoder {
         Ok(self.project_logits(last_hidden).squeeze_dim(1))
     }
 
-    /// Return all rows of a verified Exact cache chunk after the caller supplies attention.
+    /// Return the selected logits of a verified Exact cache chunk after the caller supplies attention.
     /// The cache session supplies admitted batch-one tokens and owns its staged K/V writes.
     pub(crate) fn infer_exact_chunk(
         &self,
         tokens: Tensor<2, Int>,
         start: usize,
+        execution: ExactCacheDevice,
+        projection: ExactCacheLogits,
         mut context: impl FnMut(usize, [Tensor<4>; 3], f64) -> Tensor<4>,
     ) -> Result<Tensor<3>, ModelError> {
         let model = &self.config.model;
-        let qkv = self.check_forward(&tokens, None, start)?;
+        let qkv = match execution {
+            ExactCacheDevice::Flex => self.check_forward(&tokens, None, start)?,
+            #[cfg(feature = "native-cubecl-cuda")]
+            ExactCacheDevice::Cuda => {
+                let device = self.device();
+                check_cuda_model_device(&device, model)?;
+                self.check_forward_inputs(&tokens, None, start, &device)?
+            }
+        };
         self.layers[0]
             .attention
             .check_size(qkv, CacheReadout::Composed, false, false)?;
@@ -406,7 +431,11 @@ impl Decoder {
                 Ok(context(index, [query, key, value], scale))
             },
         )?;
-        Ok(self.project_logits(hidden))
+        let projected = match projection {
+            ExactCacheLogits::AllRows => hidden,
+            ExactCacheLogits::LastRow => hidden.slice([0..batch, length - 1..length]),
+        };
+        Ok(self.project_logits(projected))
     }
 
     #[cfg(test)]

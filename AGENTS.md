@@ -29,21 +29,23 @@ The tracker, defect log, decision ledger, state trail and work log are the canon
   [worktree dispatch](docs/race/worktrees.md) only if the user re-enables worktrees.
 - Reuse one read-only **`step_analysis`** agent pinned to **`gpt-6.2-sol` xhigh**. Give it the current
   request, revision, requirement, source and evidence pointers, and constraints before each step.
-  Send changed evidence back to the same agent. Main owns orchestration, user replies, and
-  decisions and verifies cited evidence. This agent advises main and counts toward the four-subagent limit.
+  Send changed evidence back to the same agent. It owns detailed design analysis, test planning,
+  defect triage, and draft tracker conclusions. Main owns orchestration, user replies, decisions,
+  and evidence checks. This agent counts toward the four-subagent limit.
 - Before dispatch, use the analysis handback to verify prerequisites and refresh the brief in
   `docs/race/WORK_LOG.yaml` with current source paths, constraints, acceptance checks, and the
   requested handoff. Keep independent review with a distinct reviewer.
 - After each step, update the affected plans, roadmap, and YAML records with verified results,
   status, evidence, defects or decisions, and the next action. Keep the tracker and state trail in
-  sync, and refresh the next brief before dispatch.
+  sync, and refresh the next brief before dispatch. When device execution is deferred, continue
+  the remaining source work and CPU checks within the approved scope.
 - Follow **IM → Q1/U1/I1 → RV → FX/RV2/Q2/U2/I2 when needed → CL**.
   Record a reason for an inapplicable stage. The main session can implement and run checks.
   For an independent review use a distinct reviewer when authorized and available.
   Delegation pins use `gpt-6.2-sol` (xhigh) for coding, review, and research, and `gpt-6-luna` (low) for routine runs, tests, and training.
   For handoff, record the candidate revision, changed files, checks, defects, deviations,
-  decisions needed and exact next commands. Main verifies evidence, inspects findings at source,
-  checks the root cause and weighs alternatives before making a recommendation.
+  decisions needed and exact next commands. Main checks the cited evidence and decides from the
+  agent's handback. Send unresolved findings back to `step_analysis` for deeper investigation.
 - Capture quality, unit and integration checks with
   `python3 -B docs/race/workflow.py run <ID> <stage> -- <command> [args...]`.
   Use `--release` for RACE Cargo builds, checks, Clippy, and tests. Keep Codex workflow helpers in

@@ -1,0 +1,72 @@
+schema_version: 1
+requirement_id: RACEJ04
+stage: I1
+argv:
+- bash
+- -euo
+- pipefail
+- -c
+- 'cargo build --release --offline --locked -p race-language-model --no-default-features
+  --features native-flex,autodiff --bin race-language-model --example cache-comparator-bench
+  --target-dir target
+
+  smoke_dir=$(mktemp -d target/race-j04-i1.XXXXXX)
+
+  report="$smoke_dir/flex-cache-smoke.yaml"
+
+  python3 -B race/scripts/race-i02-cache-bench.py target/release/race-language-model
+  target/release/examples/cache-comparator-bench --capacities 64 --repetitions 1 --output
+  "$report"
+
+  python3 -B - "$report" << "PY"
+
+  import sys
+
+  from pathlib import Path
+
+  import yaml
+
+  report = yaml.safe_load(Path(sys.argv[1]).read_text())
+
+  assert report["execution"]["worker_count"] == 4
+
+  case, = report["cases"]
+
+  assert (case["context_capacity"], case["prompt_tokens"]) == (64, 60)
+
+  assert set(case["routes"]) == {"exact", "composed-race", "native-race"}
+
+  exact = case["routes"]["exact"]["source"]
+
+  assert exact["prefill_logit_rows"] == "all_appended_rows"
+
+  assert exact["logical_cache_bytes"] == 65536
+
+  assert (exact["decode_steps"], exact["final_position"]) == (4, 64)
+
+  cutoff = exact["measurement"]["context_cutoff"]
+
+  assert cutoff["typed_error"] == "ExactCacheError::PositionLimit"
+
+  assert (cutoff["proposed_end"], cutoff["kept_position"]) == (65, 64)
+
+  print("Flex comparator smoke passed: three routes, 60-token prompt, four appends,
+  typed capacity rejection.")
+
+  PY'
+cwd: .
+started: '2026-12-05T00:21:06.565905+00:00'
+duration_seconds: 9.164
+candidate:
+  revision: 7c4bedb7c27763bbbf7c28f323a5ab38c76deff9
+  fingerprint: cf7baadc26a54853efb673b456e3c936a2acf4b9d9cffc9bdb58e962d22dbaf5
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEJ04/RACEJ04-I1-bb23223e1b5e.log
+log_sha256: 2d8c0f9a917e28fe1c8f17dc46f9f7e9fa5f6cf23c6fba0edf0647339dd037ac

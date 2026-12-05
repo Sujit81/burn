@@ -1835,6 +1835,8 @@ phases:
           - {file: DECISIONS.yaml, id: RACEDEC045, rel: related}
           - {file: DECISIONS.yaml, id: RACEDEC047, rel: related}
           - {file: DEFECTS.yaml, id: RACEDEF054, rel: defect}
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ04, rel: related}
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ05, rel: related}
           - file: IMPLEMENTATION_TRACKER.yaml
             id: RACEF01
             rel: depends_on
@@ -2183,3 +2185,48 @@ phases:
           - {ref: evidence/RACEJ03/RACEJ03-Q1-361558b48f7c.yaml, command: Formatting and strict release Clippy, result: Passed, scope: CPU feature set.}
           - {ref: evidence/RACEJ03/RACEJ03-U1-2bed74a8500a.yaml, command: No-default release check and 141 test executions, result: Passed, scope: CPU feature sets.}
           - {ref: evidence/RACEJ03/RACEJ03-I1-b49e649c3721.yaml, command: Release CLI generation dispatch and service integration, result: Passed, scope: CPU and explicit option rejection.}
+      - id: RACEJ04
+        requirement: Exact CUDA cache comparison source
+        acceptance_evidence_required: Load a verified Exact bundle onto an explicit CUDA device and use the existing checked fixed-capacity K/V transaction. Provide last-row vocabulary projection for a matched generation comparison while preserving all-row append. Add deferred same-device full-prefix parity and rejection fixtures. CUDA qualification remains pending.
+        status: Implemented
+        sources:
+          - tasks.md#phase-j
+          - race_feasabilty.md#113-engine-compatibility-progression
+        refs:
+          - {file: WORK_LOG.yaml, id: RACEW048, rel: related}
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEF01, rel: depends_on}
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH03, rel: depends_on}
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ02, rel: related}
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ03, rel: related}
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH04, rel: related}
+          - {file: DECISIONS.yaml, id: RACEDEC047, rel: related}
+          - {file: DECISIONS.yaml, id: RACEDEC051, rel: related}
+        implementation:
+          - ref: examples/race-language-model/src/exact_cache.rs
+            summary: Verified Exact CUDA load and both logit projections over the same checked K/V transaction.
+          - ref: examples/race-language-model/src/model.rs
+            summary: Exact cache device check and last hidden row selected before vocabulary projection.
+          - ref: examples/race-language-model/src/cache.rs
+            summary: Shared checked CUDA decoder placement for RACE and Exact.
+          - ref: examples/race-language-model/src/exact_cache/cuda_tests.rs
+            summary: Deferred same-device parity, rollback and loader rejection fixtures.
+        verification:
+          - {ref: evidence/RACEJ04/CUDA_EXACT_SOURCE.yaml, command: Independent static review and source gate, result: Passed, scope: CUDA qualification remains deferred.}
+          - {ref: evidence/RACEJ04/RACEJ04-Q1-878ca7587e41.yaml, command: Formatting and strict release Clippy, result: Passed, scope: CPU feature set.}
+          - {ref: evidence/RACEJ04/RACEJ04-U1-2b32f8661d08.yaml, command: No-default release check and 146 test executions, result: Passed, scope: CPU feature sets.}
+          - {ref: evidence/RACEJ04/RACEJ04-I1-bb23223e1b5e.yaml, command: Legacy comparator integration, result: Passed, scope: CPU all-row Exact and both RACE routes.}
+      - id: RACEJ05
+        requirement: Matched last-row Exact and RACE cache benchmark source
+        acceptance_evidence_required: Prepare explicit same-device comparison source with matched last-row prefill, one-token appends and linked artifacts. Retain historical CPU benchmark entry points. Verify the matched CPU workload and provenance, and record evidence needed to identify the actual CUDA strategy and memory scope. Leave GPU measurement and parity deferred.
+        status: Planned
+        sources:
+          - tasks.md#phase-j
+          - race_feasabilty.md#113-engine-compatibility-progression
+        refs:
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEF01, rel: depends_on}
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI02, rel: depends_on}
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ04, rel: related}
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH04, rel: related}
+          - {file: DECISIONS.yaml, id: RACEDEC051, rel: related}
+        implementation: []
+        verification: []

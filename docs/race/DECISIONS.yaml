@@ -899,3 +899,34 @@ decisions:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ03, rel: governs}
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ02, rel: related}
       - {file: WORK_LOG.yaml, id: RACEW047, rel: related}
+  - id: RACEDEC051
+    status: Accepted
+    level: Routine
+    title: Preserve transactional Exact cache and match vocabulary projection work
+    decision: Reuse Burn's fixed-capacity cached Exact attention on explicit CUDA. Add a last-row API that projects one vocabulary row after processing the full chunk and retains the existing all-row API for scoring and parity tests.
+    rationale: RACE generation projects only the last prompt row. An Exact API that slices after the vocabulary head would still time projection of every row. Both routes need explicit device parity before a performance comparison.
+    alternatives:
+      - Compare last-row RACE and all-row Exact timings with a projection-work caveat.
+      - Implement a new Exact kernel before enabling the comparator.
+    consequences: Use a common single-request comparison shape while recording the actual Burn Exact strategy for the compiled features. Keep device runs and timings deferred.
+    sources:
+      - tasks.md#phase-j
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ04, rel: governs}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH04, rel: related}
+      - {file: WORK_LOG.yaml, id: RACEW048, rel: related}
+  - id: RACEDEC052
+    status: Accepted
+    level: Routine
+    title: Delegate detailed analysis and retain main-session decisions
+    decision: Assign detailed design analysis, test command planning, defect triage and draft tracker conclusions to the persistent step_analysis agent. Main uses the handback for decisions, orchestration, evidence checks and user communication.
+    rationale: The user observed that main was still duplicating detailed analysis after delegation. Clear ownership lets the same agent retain the deep context across steps.
+    alternatives:
+      - Have main routinely repeat the agent's analysis before dispatch or decision.
+    consequences: Follow up on unresolved questions with the same agent. Retain separate independent review of candidate code and evidence.
+    sources:
+      - ../../AGENTS.md#race-workflow
+    refs:
+      - {file: DECISIONS.yaml, id: RACEDEC048, rel: related}
+      - {file: WORKFLOW.yaml, id: RACEWORKFLOW, rel: governs}
+      - {file: WORK_LOG.yaml, id: RACEW048, rel: related}

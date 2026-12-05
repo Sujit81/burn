@@ -1,0 +1,38 @@
+schema_version: 1
+requirement_id: RACEJ04
+source_base_revision: 7c4bedb7c27763bbbf7c28f323a5ab38c76deff9
+reviewed_fingerprint: cf7baadc26a54853efb673b456e3c936a2acf4b9d9cffc9bdb58e962d22dbaf5
+status: Implemented
+features: [flex, native-cubecl-cuda]
+scope:
+  placement: Verify the Exact artifact and layout on Flex before sharing the checked plain unfused CUDA decoder placement with RACE.
+  projection: Preserve all-row Exact append and select the final hidden row before final normalization and vocabulary projection in append_last.
+  transaction: Use post-write length and bottom-right causal alignment. Check all newly written K/V cells and returned logits before committing position and storage.
+  allocation: Concurrent committed and staged handles use the pinned CubeCL copy-on-write contract. Staging can copy the full K/V capacity.
+  strategy: The baseline CUDA features select decomposed Exact attention over the fixed K/V capacity.
+source_sha256:
+  examples/race-language-model/src/cache.rs: 2113cbcb96ebd0a7bcdeae71f2858461217dc632c43ae238238b23a2afa625e9
+  examples/race-language-model/src/model.rs: 6cadf4eb99b9f22eabeb881ee0bb505a39f7da5d2445e64ea92beeccefa91d24
+  examples/race-language-model/src/exact_cache.rs: 54e09dde0917c3b791315090fd6d91aa1c8fef3708485f0f11a3cd3eecd3a2cc
+  examples/race-language-model/src/exact_cache/cuda_tests.rs: 806f69144baa633c6fd4e179feb2ebe60235a5167dad81d8bc8e2e64bd821aea
+verification:
+  static_review: Passed
+  source_gate: Passed
+  formatting_strict_release_clippy_and_lockfile: RACEJ04-Q1-878ca7587e41.yaml
+  no_default_release_check_and_cpu_tests: RACEJ04-U1-2b32f8661d08.yaml
+  cpu_tests_executed: 146
+  cpu_legacy_comparator_smoke: RACEJ04-I1-bb23223e1b5e.yaml
+  legacy_cpu_case: {capacity: 64, prompt_tokens: 60, decode_steps: 4, exact_logical_cache_bytes: 65536, accepted_position: 64, rejected_end: 65}
+  cuda_feature_compilation: Deferred
+  cuda_device_execution_and_parity: Deferred
+  deferred_fixtures:
+    - cuda_exact_all_and_last_rows_match_uncached_at_irregular_boundaries
+    - cuda_exact_last_row_rejects_poison_without_mutating_the_full_backing
+    - cuda_exact_loader_rejects_wrong_artifact_and_bad_device_before_transfer
+  pending_scope: CUDA compiler, device rollback, parity, driver and allocator qualification and measurements.
+refs:
+  - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ04, rel: records}
+  - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ05, rel: related}
+  - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH04, rel: related}
+  - {file: WORK_LOG.yaml, id: RACEW048, rel: records}
+  - {file: DECISIONS.yaml, id: RACEDEC051, rel: related}
