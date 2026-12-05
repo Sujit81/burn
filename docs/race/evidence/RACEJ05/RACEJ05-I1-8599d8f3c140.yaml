@@ -1,0 +1,92 @@
+schema_version: 1
+requirement_id: RACEJ05
+stage: I1
+argv:
+- bash
+- -euo
+- pipefail
+- -c
+- "cargo build --release --offline --locked --no-default-features -p race-language-model\
+  \ --features native-flex,autodiff --bin race-language-model --example cache-comparator-bench\
+  \ --target-dir target\nsmoke=$(mktemp -d target/race-j05-i1.XXXXXX)\npython3 -B\
+  \ - \"$smoke\" << \"PY\"\nimport json\nimport os\nfrom pathlib import Path\nimport\
+  \ runpy\nimport subprocess\nimport sys\n\nroot = Path(sys.argv[1]).resolve()\ntraining\
+  \ = Path(\"target/release/race-language-model\").resolve()\ncomparator = Path(\"\
+  target/release/examples/cache-comparator-bench\").resolve()\nhelpers = runpy.run_path(\"\
+  race/scripts/race-i02-cache-bench.py\")\ninputs = helpers[\"fixture_inputs\"](training,\
+  \ root, os.environ)\npair = root / \"pair\"\nfixture = helpers[\"prepare_pair\"\
+  ](training, os.environ, pair, inputs, 64)\n\ndef invoke(*args):\n    return subprocess.run([comparator,\
+  \ *map(str, args)], capture_output=True, text=True, timeout=180, check=False)\n\n\
+  def read_report(*args):\n    result = invoke(*args)\n    assert result.returncode\
+  \ == 0, result.stderr\n    return json.loads(result.stdout)\n\nexact, race = pair\
+  \ / \"exact\", pair / \"race\"\nreport = read_report(\"--matched\", \"flex\", exact,\
+  \ race, \"60\", \"2\")\nassert report[\"schema_version\"] == 1 and report[\"benchmark\"\
+  ] == \"matched_last_row\"\nassert report[\"device\"][\"backend\"] == \"flex\" and\
+  \ report[\"device\"][\"cuda_index\"] is None\nworkload = report[\"workload\"]\n\
+  assert (workload[\"prompt_tokens\"], workload[\"decode_steps\"], workload[\"final_position\"\
+  ], workload[\"measured_repetitions\"]) == (60, 4, 64, 2)\ntokenizer = json.loads((exact\
+  \ / \"tokenizer.json\").read_bytes())\nids, digest = helpers[\"expected_sequence\"\
+  ](tokenizer, 60)\nassert workload[\"token_ids\"] == ids and workload[\"input_ids_sha256\"\
+  ] == digest\nfor route, strategy in ((\"exact\", \"composed_cached_attention\"),\
+  \ (\"race\", \"composed_race_reference\")):\n    result = report[\"routes\"][route]\n\
+  \    expected = fixture[\"artifacts\"][route]\n    assert result[\"prefill_logit_rows\"\
+  ] == \"last_prompt_row\"\n    assert result[\"logical_cache_bytes\"] == expected[\"\
+  logical_cache_bytes\"]\n    assert result[\"strategy\"] == {\"configured\": strategy,\
+  \ \"actual\": strategy}\n    for field, filename in ((\"manifest_sha256\", \"manifest.json\"\
+  ), (\"model_sha256\", \"model.bpk\"), (\"config_sha256\", \"config.json\"), (\"\
+  tokenizer_sha256\", \"tokenizer.json\")):\n        assert result[field] == expected[\"\
+  digests\"][filename]\n    assert helpers[\"bundle_digests\"](pair / route) == expected[\"\
+  digests\"]\nassert report[\"memory\"][\"cuda_pair_allocator_usage\"] == {\"after_load\"\
+  : None, \"after_trials\": None}\n\nisolated = read_report(\"--isolated\", \"exact\"\
+  , exact, \"60\", \"1\")\nassert isolated[\"schema_version\"] == 1 and isolated[\"\
+  route\"] == \"exact\"\nassert isolated[\"prefill_logit_rows\"] == \"all_appended_rows\"\
+  \ and isolated[\"final_position\"] == 64\nlegacy = read_report(exact, race)\nassert\
+  \ legacy[\"schema_version\"] == 1 and legacy[\"backend\"] == \"flex\"\nassert legacy[\"\
+  exact\"][\"prefill_logit_rows\"] == \"all_appended_rows\"\nassert legacy[\"race\"\
+  ][\"prefill_logit_rows\"] == \"last_prompt_row\"\n\nmissing = root / \"missing\"\
+  \nresult = invoke(\"--matched\", \"cuda:0\", missing, missing, \"60\", \"1\")\n\
+  assert result.returncode != 0 and not result.stdout.strip() and \"native-cubecl-cuda\"\
+  \ in result.stderr, result.stderr\nresult = invoke(\"--matched\", \"flex\", exact,\
+  \ race, \"61\", \"1\")\nassert result.returncode != 0 and not result.stdout.strip()\n\
+  \n# Use a different valid Exact artifact with the same format, geometry and tokenizer.\n\
+  data, _ = inputs\nother_checkpoint = root / \"wrong-provenance-checkpoint\"\nother_exact\
+  \ = root / \"wrong-provenance-exact\"\nassert not other_checkpoint.exists() and\
+  \ not other_exact.exists()\nhelpers[\"run\"](training, os.environ, \"train-epochs\"\
+  , \"--data\", data, \"--config\", pair / \"exact.json\", \"--epochs\", \"1\", \"\
+  --save\", other_checkpoint, \"--batch-size\", \"8\", \"--accumulation-steps\", \"\
+  4\", \"--data-seed\", \"29\", \"--weight-seed\", \"43\")\nhelpers[\"run\"](training,\
+  \ os.environ, \"export-model\", \"--checkpoint\", other_checkpoint, \"--output\"\
+  , other_exact)\ngood_manifest = json.loads((exact / \"manifest.json\").read_bytes())\n\
+  other_manifest = json.loads((other_exact / \"manifest.json\").read_bytes())\nfor\
+  \ key in (\"model\", \"position_policy\", \"tokenizer\", \"attention\"):\n    assert\
+  \ other_manifest[key] == good_manifest[key], key\ngood_hashes = fixture[\"artifacts\"\
+  ][\"exact\"][\"digests\"]\nother_hashes = helpers[\"bundle_digests\"](other_exact)\n\
+  for member in (\"manifest.json\", \"model.bpk\"):\n    assert other_hashes[member]\
+  \ != good_hashes[member], member\nother = read_report(\"--isolated\", \"exact\"\
+  , other_exact, \"60\", \"1\")\nassert other[\"manifest_sha256\"] == other_hashes[\"\
+  manifest.json\"]\nassert other[\"model_sha256\"] == other_hashes[\"model.bpk\"]\
+  \ and other[\"final_position\"] == 64\nresult = invoke(\"--matched\", \"flex\",\
+  \ other_exact, race, \"60\", \"1\")\nassert result.returncode == 1 and not result.stdout.strip(),\
+  \ (result.returncode, result.stderr)\nassert \"RACE export must record an Exact\
+  \ transfer from the supplied Exact export\" in result.stderr, result.stderr\nassert\
+  \ helpers[\"bundle_digests\"](exact) == good_hashes\nassert helpers[\"bundle_digests\"\
+  ](race) == fixture[\"artifacts\"][\"race\"][\"digests\"]\nassert helpers[\"bundle_digests\"\
+  ](other_exact) == other_hashes\nprint(\"Matched Flex identity, workload, capacity,\
+  \ valid but mismatched provenance, legacy reports and CPU-build CUDA rejection passed.\"\
+  )\nPY"
+cwd: .
+started: '2026-12-05T00:36:29.965145+00:00'
+duration_seconds: 2.628
+candidate:
+  revision: 0f75f92ce49c3185649cbaa190830bc548ee7063
+  fingerprint: 2d344d2fd3c1ecc33d41b388b349e9b1d60397ab689c003eb5e9edbfe813fea3
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEJ05/RACEJ05-I1-8599d8f3c140.log
+log_sha256: f7ad4777e33c26d8317899f99cfa4176ce8e7d6076beff5e06f3ea5dce1152ed

@@ -125,6 +125,8 @@ CUDA source covers the projected operator, an explicit single-request library ca
 
 The Exact comparison cache has an explicit CUDA loader and a last-row append that projects one vocabulary row. The existing all-row Flex comparator still supports its scoring and benchmark workloads. Same-device CUDA parity and rollback remain deferred. [Exact comparator source](evidence/RACEJ04/CUDA_EXACT_SOURCE.yaml)
 
+The cache comparator accepts `--matched flex <exact-export> <race-export> <prompt-tokens> <repetitions>` for the paired last-row CPU workload. The CUDA selector uses `cuda:<INDEX>` with the CUDA feature. Reports include bundle digests, common token IDs, per-route logical cache bytes and pair-scoped memory readings. CUDA compilation, parity and performance remain deferred. [Matched comparator evidence](evidence/RACEJ05/MATCHED_CACHE_SOURCE.yaml)
+
 ## Measurements and remaining work
 
 - At 2,048 Flex CPU training positions, the sampled median AdamW step was 91.83 ms for native PaperRatio and 1,080.89 ms for masked Exact. Native used 70.13 MiB peak process RSS, compared with 939.16 MiB for Exact. [Training measurements and logical budgets](evidence/RACEI02/FLEX_TRAINING.yaml)

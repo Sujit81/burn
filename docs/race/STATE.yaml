@@ -27,11 +27,11 @@ current:
   status: Active
   refs:
     - file: STATE.yaml
-      id: RACEST150
+      id: RACEST153
       rel: head
     - file: IMPLEMENTATION_TRACKER.yaml
       id: RACEJ05
-      rel: next
+      rel: related
 trail:
   - id: RACEST001
     date: '2026-12-04'
@@ -2167,3 +2167,43 @@ trail:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ05, rel: related}
       - {file: DECISIONS.yaml, id: RACEDEC051, rel: related}
       - {file: DECISIONS.yaml, id: RACEDEC052, rel: related}
+  - id: RACEST151
+    date: '2026-12-05'
+    status: Active
+    summary: Opened RACEW049 for Matched last-row Exact and RACE benchmark source on the sequential branch.
+    changes:
+      - requirement_id: RACEJ05
+        status: In progress
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW049
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEJ05
+        rel: records
+  - id: RACEST152
+    date: '2026-12-05'
+    status: Active
+    summary: Implemented RACEJ05 and recorded its artifacts.
+    changes:
+      - requirement_id: RACEJ05
+        status: Implemented
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW049
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEJ05
+        rel: records
+  - id: RACEST153
+    date: '2026-12-05'
+    status: Active
+    summary: Matched Exact and RACE source passed CPU release checks and independent review. Phase J source is implemented. H04 and CUDA runtime verification remain deferred.
+    changes: []
+    refs:
+      - {file: WORK_LOG.yaml, id: RACEW049, rel: records}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ05, rel: related}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH04, rel: related}
+      - {file: DECISIONS.yaml, id: RACEDEC054, rel: related}
+      - {file: DECISIONS.yaml, id: RACEDEC055, rel: related}
+      - {file: DECISIONS.yaml, id: RACEDEC056, rel: related}

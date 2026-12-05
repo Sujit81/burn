@@ -8,6 +8,8 @@ refs:
   - {file: DECISIONS.yaml, id: RACEDEC048, rel: related}
   - {file: DECISIONS.yaml, id: RACEDEC052, rel: related}
   - {file: DECISIONS.yaml, id: RACEDEC053, rel: related}
+  - {file: DECISIONS.yaml, id: RACEDEC054, rel: related}
+  - {file: DECISIONS.yaml, id: RACEDEC056, rel: related}
 sources:
   - tasks.md
   - race_feasabilty.md#12-delivery-sequence-evidence-and-gono-go-points
@@ -34,14 +36,14 @@ authority:
   routine: Main session decides within approved scope and links material decisions to affected records.
   uncertainty: Dispatch research to inspect current code and authoritative online sources, then decide from verified evidence.
   pending: Pause affected work while a blocking decision is unresolved. Continue independent work.
-  external: Commit and push only within the user's authorization. Use explicit paths and the intended branch.
+  external: Main authorizes the scoped publisher from verified evidence and independently confirms the intended remote branch and exact result.
 roles:
-  main: Orchestrate work, verify findings, make decisions, answer the user, and own tracking and delivery.
+  main: Orchestrate work, verify findings, make decisions, answer the user, and own tracking and publication approval.
   step_analysis: Own detailed design analysis, exact test plans, defect triage and draft tracker conclusions as a read-only advisor.
   implementer: Change only briefed scope, report checks and deviations, and hand back exact next actions.
   reviewer: Independently inspect the candidate and acceptance criteria, cite findings and triage with main.
   runner: Execute briefed commands and preserve complete logs and exit codes.
-  publisher: Use current verified evidence and authorized paths and branch.
+  publisher: Stage approved paths, commit with the supplied detailed message, push to the authorized branch, and report the exact remote revision.
   researcher: Check current code and authoritative online sources. Report citations, alternatives, and unresolved questions.
 delegation_profiles:
   step_analysis: {model: gpt-6.2-sol, reasoning_effort: xhigh}
@@ -49,6 +51,7 @@ delegation_profiles:
   reviewer: {model: gpt-6.2-sol, reasoning_effort: xhigh}
   researcher: {model: gpt-6.2-sol, reasoning_effort: xhigh}
   runner: {model: gpt-6-luna, reasoning_effort: low}
+  publisher: {model: gpt-6-luna, reasoning_effort: xhigh}
 step_analysis:
   reuse: Keep one agent named step_analysis available for follow-ups across steps. Count it toward the four-subagent limit.
   timing: Brief before dispatch and send material changes or unresolved findings to the same agent. Main verifies cited evidence and decides from the handback.
@@ -90,6 +93,8 @@ runtime:
   receipt_directory: target/race-workflow
   writer: Explicit workflow CLI for run receipts. Edit canonical YAML records together and validate before delivery.
   retention: Keep bulk logs local. Archive reviewed, cited receipts and their matching logs under docs/race/evidence/<ID>/ before pushing a completed step.
+  commit_message: Main sends the publisher the exact descriptive subject and detailed body covering motivation, changes, checks and results, deferred work and relevant tracker IDs.
+  repair_before_publication: Main coordinates fixes for actionable defects found in the current cycle, reruns affected checks and obtains independent re-review before authorizing publication.
   python: Python 3.11 or newer with PyYAML
   cpu_workers: Use the full effective CPU allocation for parallel runs. Record Cargo, Rayon, and OpenMP worker limits in receipts.
   cargo_profile: Use release for Cargo builds, checks, Clippy, and tests.

@@ -5425,3 +5425,108 @@ cards:
             actor: main
             date: '2026-12-05'
             summary: CPU I1 passed on the reviewed candidate. Hardware verification remains deferred.
+  - id: RACEW049
+    requirement_id: RACEJ05
+    owner: main
+    base_revision: 0f75f92ce49c3185649cbaa190830bc548ee7063
+    brief:
+      goal: Provide an explicit paired Exact and RACE workload with equal last-row projection and timing boundaries, plus
+        a CPU regression.
+      context: dev/01_race at 0f75f92ce. J04 closed its source checkpoint with 146 CPU executions and independent review. RACEST150 records the conclusion. CUDA verification and H04 remain deferred.
+      inputs:
+        - examples/race-language-model/examples/race-cache-bench.rs
+        - examples/race-language-model/src/exact_cache.rs
+        - examples/race-language-model/src/cache.rs
+        - race/scripts/race-i02-cache-bench.py
+        - docs/race/evidence/RACEJ04/CUDA_EXACT_SOURCE.yaml
+        - docs/race/evidence/RACEH04/HARDWARE.yaml
+      scope:
+        - examples/race-language-model/examples/race-cache-bench.rs
+        - docs/race/evidence/RACEJ05/
+      acceptance: Add an explicit matched mode for same-device verified paired exports, common forced tokens and timing,
+        last-row logits on both, clear logical/device/host memory boundaries and unchanged legacy CPU contracts. Verify
+        the matched CPU workload and explicit unsupported-build errors.
+      constraints: CUDA feature compilation, driver/device access, execution, parity and GPU timing remain deferred. Cargo
+        checks and runs are CPU release offline locked using all four workers.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+      analysis:
+        agent: step_analysis
+        revision: 6ab247c60fdf9afbfdb439ba388070b650a11092
+        accepted:
+          - Preserve legacy report contracts and add an explicit same-device matched mode with verified linked artifacts.
+          - Compare last-row projection and identical forced appends with equal warmups and timing boundaries.
+          - Distinguish logical per-route cache bytes, pair host high-water and pair-wide device allocator snapshots.
+          - Settle session allocation before prefill and measure through the finite-checked return on both routes.
+          - Reject mismatched provenance using separate valid exports that agree on topology and tokenizer.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEJ05
+        rel: related
+      - file: STATE.yaml
+        id: RACEST151
+        rel: related
+      - {file: DECISIONS.yaml, id: RACEDEC053, rel: related}
+      - {file: DECISIONS.yaml, id: RACEDEC054, rel: related}
+      - {file: DECISIONS.yaml, id: RACEDEC055, rel: related}
+      - {file: DECISIONS.yaml, id: RACEDEC056, rel: related}
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-05'
+            summary: Implemented explicit matched-device benchmark source, paired provenance, symmetric checked timing and pair-scoped
+              memory reporting. Direct source formatting passed.
+          - stage: Q1
+            result: Passed
+            actor: runner
+            date: '2026-12-05'
+            summary: CPU release Clippy, formatting, whitespace and lockfile checks passed.
+            receipt: docs/race/evidence/RACEJ05/RACEJ05-Q1-bb351f23677c.yaml
+          - stage: U1
+            result: Passed
+            actor: runner
+            date: '2026-12-05'
+            summary: No-default release check and 148 CPU test executions passed, including parser and percentile checks in both
+              feature sets.
+            receipt: docs/race/evidence/RACEJ05/RACEJ05-U1-9b81d02f24a4.yaml
+          - stage: I1
+            result: Passed
+            actor: runner
+            date: '2026-12-05'
+            summary: Matched Flex paired workload, valid but mismatched provenance rejection, capacity, historical reports and CPU-build
+              feature rejection all passed.
+            receipt: docs/race/evidence/RACEJ05/RACEJ05-I1-8599d8f3c140.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-05'
+            summary: Independent review approved the exact matched source, verified official receipts and recomputed Flex timing
+              summaries against a replay. No actionable current-cycle defect.
+            fingerprint: 2d344d2fd3c1ecc33d41b388b349e9b1d60397ab689c003eb5e9edbfe813fea3
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Independent review found no current-cycle defect requiring a source or test repair.
+          - stage: RV2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: No changes to the reviewed source or verification commands.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Q1 passed on the reviewed candidate.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: CPU U1 passed. CUDA compilation and execution remain deferred.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: CPU I1 passed. Device-qualified checks remain deferred.

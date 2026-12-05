@@ -1,0 +1,29 @@
+schema_version: 1
+requirement_id: RACEJ05
+stage: U1
+argv:
+- bash
+- -euo
+- pipefail
+- -c
+- cargo check --release --offline --locked --no-default-features -p race-language-model;
+  cargo test --release --offline --locked --no-default-features -p race-language-model
+  --features flex --example cache-comparator-bench -- --test-threads=4; cargo test
+  --release --offline --locked --no-default-features -p race-language-model --features
+  native-flex,autodiff,service --all-targets -- --test-threads=4
+cwd: .
+started: '2026-12-05T00:33:31.579633+00:00'
+duration_seconds: 8.769
+candidate:
+  revision: 0f75f92ce49c3185649cbaa190830bc548ee7063
+  fingerprint: 2d344d2fd3c1ecc33d41b388b349e9b1d60397ab689c003eb5e9edbfe813fea3
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEJ05/RACEJ05-U1-9b81d02f24a4.log
+log_sha256: bdb1b5199c8bd25d6cc529e522f6b303b5e7736fb16807a3b3f28912e23b1eef

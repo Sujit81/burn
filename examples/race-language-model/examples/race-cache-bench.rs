@@ -1,15 +1,18 @@
-//! Compare checked batch-one cached Exact and RACE inference on prepared Flex exports.
+//! Compare checked batch-one cached Exact and RACE inference on verified exports.
 
 use std::{
     env,
     error::Error,
-    ffi::OsStr,
+    ffi::{OsStr, OsString},
     fs, iter,
     path::Path,
     time::{Duration, Instant},
 };
 
-use burn::serde::Serialize;
+use burn::{
+    serde::Serialize,
+    tensor::{DType, Device, FloatDType, Tensor},
+};
 use race_language_model::{
     artifact::{ModelInitialization, ModelManifest},
     cache::{
@@ -28,11 +31,35 @@ const DECODE_STEPS: usize = 4;
 const WARMUP_REPETITIONS: usize = 4;
 const MEASURED_REPETITIONS: usize = 32;
 const ISOLATED_WARMUPS: usize = 2;
+const MATCHED_WARMUPS: usize = 2;
 type TrialTimings = (Duration, [Duration; DECODE_STEPS]);
+const USAGE: &str = concat!(
+    "usage: cache-comparator-bench <exact-export> <race-export>\n",
+    "   or: cache-comparator-bench --isolated <exact|composed-race|native-race> ",
+    "<export> <prompt-tokens> <measured-repetitions>\n",
+    "   or: cache-comparator-bench --matched <flex|cuda:INDEX> ",
+    "<exact-export> <race-export> <prompt-tokens> <measured-repetitions>"
+);
 
 fn main() -> Result<(), Box<dyn Error>> {
     let arguments: Vec<_> = env::args_os().skip(1).collect();
-    match arguments.as_slice() {
+    run(&arguments)
+}
+
+fn run(arguments: &[OsString]) -> Result<(), Box<dyn Error>> {
+    match arguments {
+        [flag, matched @ ..] if flag == "--matched" => {
+            let [selector, exact, race, prompt, repetitions] = matched else {
+                return Err(USAGE.into());
+            };
+            matched_pair(
+                MatchedDevice::parse(selector)?,
+                Path::new(exact),
+                Path::new(race),
+                parse_count(prompt)?,
+                parse_count(repetitions)?,
+            )
+        }
         [flag, route, directory, prompt_tokens, repetitions] if flag == "--isolated" => isolated(
             IsolatedRoute::parse(route)?,
             Path::new(directory),
@@ -42,12 +69,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         [exact_directory, race_directory] if exact_directory != "--isolated" => {
             compare_pair(Path::new(exact_directory), Path::new(race_directory))
         }
-        _ => Err(concat!(
-            "usage: cache-comparator-bench <exact-export> <race-export>\n",
-            "   or: cache-comparator-bench --isolated <exact|composed-race|native-race> ",
-            "<export> <prompt-tokens> <measured-repetitions>"
-        )
-        .into()),
+        _ => Err(USAGE.into()),
     }
 }
 
@@ -82,6 +104,14 @@ impl ForcedSequence {
             .take(tokens)
             .collect()
     }
+}
+
+fn input_ids_sha256(prompt: &[u32], decode: &[u32]) -> String {
+    let mut digest = Sha256::new();
+    for id in prompt.iter().chain(decode) {
+        digest.update(id.to_le_bytes());
+    }
+    format!("{:x}", digest.finalize())
 }
 
 fn compare_pair(exact_directory: &Path, race_directory: &Path) -> Result<(), Box<dyn Error>> {
@@ -185,6 +215,232 @@ fn check_pair(
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum MatchedDevice {
+    Flex,
+    Cuda(usize),
+}
+
+impl MatchedDevice {
+    fn parse(value: &OsStr) -> Result<Self, Box<dyn Error>> {
+        if value == "flex" {
+            return Ok(Self::Flex);
+        }
+        let index = value
+            .to_str()
+            .and_then(|value| value.strip_prefix("cuda:"))
+            .filter(|index| !index.is_empty() && index.bytes().all(|byte| byte.is_ascii_digit()))
+            .and_then(|index| index.parse().ok())
+            .ok_or("matched device must be flex or cuda:INDEX with a nonnegative decimal index")?;
+        Ok(Self::Cuda(index))
+    }
+
+    fn load_pair(
+        self,
+        exact: &Path,
+        race: &Path,
+    ) -> Result<(VerifiedExactModel, VerifiedRaceModel), Box<dyn Error>> {
+        match self {
+            Self::Flex => Ok((
+                VerifiedExactModel::load(exact)?,
+                VerifiedRaceModel::load(race)?,
+            )),
+            Self::Cuda(index) => {
+                #[cfg(feature = "native-cubecl-cuda")]
+                {
+                    Ok((
+                        VerifiedExactModel::load_cuda(exact, index)?,
+                        VerifiedRaceModel::load_cuda(race, index)?,
+                    ))
+                }
+                #[cfg(not(feature = "native-cubecl-cuda"))]
+                {
+                    let _ = index;
+                    Err("matched CUDA benchmark requires the native-cubecl-cuda feature".into())
+                }
+            }
+        }
+    }
+
+    fn strategies(self) -> (Value, Value) {
+        match self {
+            Self::Flex => (
+                json!({"configured": "composed_cached_attention", "actual": "composed_cached_attention"}),
+                json!({"configured": "composed_race_reference", "actual": "composed_race_reference"}),
+            ),
+            Self::Cuda(_) => {
+                #[cfg(feature = "native-cubecl-cuda")]
+                {
+                    use burn_cubecl::kernel::attention::AttentionStrategy;
+
+                    let exact =
+                        if matches!(AttentionStrategy::default(), AttentionStrategy::Fallback) {
+                            json!({"configured": "fallback", "actual": "fallback"})
+                        } else {
+                            json!({"configured": "autotune_with_fallback", "actual": null})
+                        };
+                    (
+                        exact,
+                        json!({"configured": "native_cubecl_cuda", "actual": "native_cubecl_cuda"}),
+                    )
+                }
+                #[cfg(not(feature = "native-cubecl-cuda"))]
+                unreachable!("CUDA cannot load without the feature")
+            }
+        }
+    }
+}
+
+fn matched_pair(
+    selector: MatchedDevice,
+    exact_directory: &Path,
+    race_directory: &Path,
+    prompt_tokens: usize,
+    repetitions: usize,
+) -> Result<(), Box<dyn Error>> {
+    if prompt_tokens == 0 || !(1..=64).contains(&repetitions) {
+        return Err(
+            "matched prompt must be nonempty and measured repetitions must be in 1..=64".into(),
+        );
+    }
+    let final_position = prompt_tokens
+        .checked_add(DECODE_STEPS)
+        .ok_or("matched context size overflows")?;
+    let (exact, race) = selector.load_pair(exact_directory, race_directory)?;
+    let device = exact.device();
+    if device != race.device()
+        || device.is_autodiff()
+        || device.settings().float_dtype != FloatDType::F32
+    {
+        return Err("matched models must share the same plain FP32 device".into());
+    }
+    let exact_manifest = verified_manifest(exact_directory, exact.identity())?;
+    let race_manifest = verified_manifest(race_directory, race.identity())?;
+    check_pair(&exact_manifest, &race_manifest, exact.identity())?;
+    let model = &exact.run_config().model;
+    if final_position > model.max_positions {
+        return Err("forced decode steps must fit after the matched prompt".into());
+    }
+
+    let sequence = ForcedSequence::new(&exact_manifest)?;
+    let prompt = sequence.prompt(prompt_tokens);
+    let decode = &sequence.decode;
+    device.sync()?;
+    let loaded_rss = peak_rss_bytes()?;
+    let loaded_allocator = cuda_allocator_usage(&device);
+    let mut exact_trials = Vec::with_capacity(repetitions);
+    let mut race_trials = Vec::with_capacity(repetitions);
+    for repetition in 0..MATCHED_WARMUPS + repetitions {
+        let run_exact = || matched_exact_trial(&exact, &device, &prompt, decode);
+        let run_race = || matched_race_trial(&race, &device, &prompt, decode);
+        let (exact_timing, race_timing) = if repetition.is_multiple_of(2) {
+            (run_exact()?, run_race()?)
+        } else {
+            let race_timing = run_race()?;
+            (run_exact()?, race_timing)
+        };
+        if repetition >= MATCHED_WARMUPS {
+            exact_trials.push(exact_timing);
+            race_trials.push(race_timing);
+        }
+    }
+    device.sync()?;
+    let final_rss = peak_rss_bytes()?;
+    let final_allocator = cuda_allocator_usage(&device);
+    let (exact_strategy, race_strategy) = selector.strategies();
+    let (backend, cuda_index) = match selector {
+        MatchedDevice::Flex => ("flex", None),
+        MatchedDevice::Cuda(index) => ("cuda", Some(index)),
+    };
+    let report = json!({
+        "schema_version": 1,
+        "benchmark": "matched_last_row",
+        "dtype": "f32",
+        "device": {"backend": backend, "cuda_index": cuda_index, "description": device_description(&device)},
+        "model": model,
+        "workload": {
+            "prompt_tokens": prompt_tokens, "decode_steps": DECODE_STEPS, "final_position": final_position,
+            "input_ids_sha256": input_ids_sha256(&prompt, decode),
+            "token_ids": {"bos": sequence.bos, "prompt_cycle": sequence.cycle, "forced_decode": decode},
+            "warmup_repetitions": MATCHED_WARMUPS, "measured_repetitions": repetitions,
+        },
+        "latency_unit": "microseconds",
+        "percentile_method": "nearest_rank",
+        "timing_boundary": "Each fresh session is allocated and synchronized before timing. Each timer measures the checked call through returned logits and committed state, including its finite-flag read. Output metadata and cursor checks follow timing. The workload forces token IDs and keeps logits on the device. Exact and RACE alternate first within each pair.",
+        "routes": {
+            "exact": {
+                "manifest_sha256": exact.identity().manifest_sha256, "config_sha256": exact.identity().config_sha256,
+                "model_sha256": exact_manifest.model_record.sha256, "tokenizer_sha256": exact.identity().tokenizer_sha256,
+                "attention": exact_manifest.attention, "logical_cache_bytes": exact.logical_cache_bytes(),
+                "prefill_logit_rows": "last_prompt_row", "strategy": exact_strategy,
+                "timing": matched_measurement(exact_trials, prompt_tokens)?,
+            },
+            "race": {
+                "manifest_sha256": race.identity().manifest_sha256, "config_sha256": race.identity().config_sha256,
+                "model_sha256": race_manifest.model_record.sha256, "tokenizer_sha256": race.identity().tokenizer_sha256,
+                "attention": race_manifest.attention, "initialization": race_manifest.initialization,
+                "logical_cache_bytes": race.layout().logical_bytes, "prefill_logit_rows": "last_prompt_row",
+                "strategy": race_strategy, "timing": matched_measurement(race_trials, prompt_tokens)?,
+            },
+        },
+        "memory": {
+            "host_pair_vm_hwm_bytes": {"after_load": loaded_rss, "after_trials": final_rss},
+            "cuda_pair_allocator_usage": {"after_load": loaded_allocator, "after_trials": final_allocator},
+            "scope": "Host VmHWM is the Linux process high-water mark for both models, including startup and completed trials at each boundary. CUDA values, when available, are pair-wide snapshots of CubeCL device allocator usage across streams. Logical cache bytes describe retained request state.",
+        },
+    });
+    println!("{}", serde_json::to_string(&report)?);
+    Ok(())
+}
+
+fn matched_measurement(
+    times: Vec<TrialTimings>,
+    prompt_tokens: usize,
+) -> Result<Value, Box<dyn Error>> {
+    let mut samples = Samples::default();
+    let mut raw = Vec::with_capacity(times.len());
+    for trial in times {
+        samples.record(trial);
+        raw.push(raw_trial(trial)?);
+    }
+    let prefill_tokens = prompt_tokens
+        .checked_mul(raw.len())
+        .ok_or("matched prefill token count overflows")?;
+    let decode_tokens = DECODE_STEPS * raw.len();
+    let prefill_time: Duration = samples.prefill.iter().sum();
+    let decode_time: Duration = samples.decode_one.iter().sum();
+    let summary = samples.summarize();
+    Ok(json!({
+        "samples": raw,
+        "prefill": {"latency_us": summary.prefill, "tokens": prefill_tokens,
+                    "tokens_per_second": prefill_tokens as f64 / prefill_time.as_secs_f64()},
+        "decode_one": {"latency_us": summary.decode_one, "tokens": decode_tokens,
+                       "tokens_per_second": decode_tokens as f64 / decode_time.as_secs_f64()},
+    }))
+}
+
+fn device_description(device: &Device) -> String {
+    #[cfg(feature = "native-cubecl-cuda")]
+    if let burn::backend::DispatchDevice::Cube(cuda @ burn_cubecl::CubeDevice::Cuda(_)) =
+        device.as_dispatch()
+    {
+        return cuda.client().properties().identity.name.clone();
+    }
+    format!("{device:?}")
+}
+
+fn cuda_allocator_usage(device: &Device) -> Option<Value> {
+    #[cfg(feature = "native-cubecl-cuda")]
+    if let burn::backend::DispatchDevice::Cube(cuda @ burn_cubecl::CubeDevice::Cuda(_)) =
+        device.as_dispatch()
+    {
+        let report = cuda.client().memory_report(cubecl::MemoryScope::Device);
+        return (!report.streams.is_empty()).then(|| json!(report.usage()));
+    }
+    let _ = device;
+    None
+}
+
 #[derive(Clone, Copy)]
 enum IsolatedRoute {
     Exact,
@@ -265,10 +521,6 @@ fn isolated(
     let sequence = ForcedSequence::new(&manifest)?;
     let prompt = sequence.prompt(prompt_tokens);
     let decode = &sequence.decode;
-    let mut input_digest = Sha256::new();
-    for id in prompt.iter().chain(decode) {
-        input_digest.update(id.to_le_bytes());
-    }
     let next = sequence.cycle[0];
     let probe_cutoff = final_position == limit;
     let measurement = match &cache {
@@ -303,7 +555,7 @@ fn isolated(
         "prompt_tokens": prompt_tokens,
         "decode_steps": DECODE_STEPS,
         "final_position": final_position,
-        "input_ids_sha256": format!("{:x}", input_digest.finalize()),
+        "input_ids_sha256": input_ids_sha256(&prompt, decode),
         "token_ids": {"bos": sequence.bos, "prompt_cycle": sequence.cycle, "forced_decode": decode},
         "warmup_repetitions": ISOLATED_WARMUPS,
         "measured_repetitions": repetitions,
@@ -575,6 +827,70 @@ fn race_trial(
     Ok(((prefill, decode_one), session))
 }
 
+fn matched_exact_trial(
+    model: &VerifiedExactModel,
+    device: &Device,
+    prompt: &[u32],
+    forced_ids: &[u32; DECODE_STEPS],
+) -> Result<TrialTimings, Box<dyn Error>> {
+    let mut session = model.open_session()?;
+    let vocab = model.run_config().model.vocab_size;
+    device.sync()?;
+    let prefill = time_matched_call(device, vocab, || session.append_last(prompt))?;
+    check_position(session.position(), prompt.len())?;
+    let mut decode_one = [Duration::ZERO; DECODE_STEPS];
+    for (index, (&token, duration)) in forced_ids.iter().zip(&mut decode_one).enumerate() {
+        *duration = time_matched_call(device, vocab, || session.append_last(&[token]))?;
+        check_position(session.position(), prompt.len() + index + 1)?;
+    }
+    Ok((prefill, decode_one))
+}
+
+fn matched_race_trial(
+    model: &VerifiedRaceModel,
+    device: &Device,
+    prompt: &[u32],
+    forced_ids: &[u32; DECODE_STEPS],
+) -> Result<TrialTimings, Box<dyn Error>> {
+    let mut session = model.open_session(SessionId(0))?;
+    let vocab = model.run_config().model.vocab_size;
+    let stamp = session.stamp();
+    device.sync()?;
+    let prefill = time_matched_call(device, vocab, || {
+        model.prefill(&mut session, &stamp, prompt, BosPolicy::AsProvided)
+    })?;
+    check_position(session.position(), prompt.len())?;
+    let mut decode_one = [Duration::ZERO; DECODE_STEPS];
+    for (index, (&token, duration)) in forced_ids.iter().zip(&mut decode_one).enumerate() {
+        let stamp = session.stamp();
+        *duration = time_matched_call(device, vocab, || {
+            model.decode_one(&mut session, &stamp, token)
+        })?;
+        check_position(session.position(), prompt.len() + index + 1)?;
+    }
+    Ok((prefill, decode_one))
+}
+
+fn time_matched_call<E: Error + 'static>(
+    device: &Device,
+    vocab: usize,
+    append: impl FnOnce() -> Result<Tensor<2>, E>,
+) -> Result<Duration, Box<dyn Error>> {
+    let started = Instant::now();
+    // The checked calls read the finite flag after writing new state and logits.
+    let logits = append()?;
+    let elapsed = started.elapsed();
+    if logits.rank() != 2
+        || logits.dims() != [1, vocab]
+        || logits.dtype() != DType::F32
+        || logits.device() != *device
+        || logits.device().is_autodiff()
+    {
+        return Err("matched cache call must return one FP32 vocabulary row on its device".into());
+    }
+    Ok(elapsed)
+}
+
 fn time_call<T, E>(append: impl FnOnce() -> Result<T, E>) -> Result<Duration, E> {
     let started = Instant::now();
     // The checked APIs finish their finite-value read before returning the logits.
@@ -602,5 +918,80 @@ mod tests {
         assert_eq!(latencies.samples, 32);
         assert!((latencies.p50 - 16.0).abs() < 1e-9);
         assert!((latencies.p95 - 31.0).abs() < 1e-9);
+    }
+
+    fn argument_error(arguments: &[&str]) -> String {
+        let arguments: Vec<_> = arguments.iter().copied().map(OsString::from).collect();
+        run(&arguments).unwrap_err().to_string()
+    }
+
+    #[test]
+    fn matched_parser_accepts_explicit_devices_and_rejects_malformed_selectors() {
+        assert_eq!(
+            MatchedDevice::parse(OsStr::new("flex")).unwrap(),
+            MatchedDevice::Flex
+        );
+        assert_eq!(
+            MatchedDevice::parse(OsStr::new("cuda:2")).unwrap(),
+            MatchedDevice::Cuda(2)
+        );
+        for device in [
+            "cpu", "cuda", "cuda:", "cuda:-1", "cuda: 1", "cuda:+1", "cuda:1:2",
+        ] {
+            assert!(
+                MatchedDevice::parse(OsStr::new(device)).is_err(),
+                "{device}"
+            );
+        }
+        assert_eq!(argument_error(&["--matched", "flex"]), USAGE);
+        let overflow = usize::MAX.to_string();
+        let args = |prompt, repetitions| {
+            [
+                "--matched",
+                "flex",
+                "missing-exact",
+                "missing-race",
+                prompt,
+                repetitions,
+            ]
+        };
+        let counts = "matched prompt must be nonempty and measured repetitions must be in 1..=64";
+        assert_eq!(argument_error(&args("0", "1")), counts);
+        assert_eq!(argument_error(&args("4", "0")), counts);
+        assert_eq!(argument_error(&args("4", "65")), counts);
+        assert_eq!(
+            argument_error(&args(&overflow, "1")),
+            "matched context size overflows"
+        );
+    }
+
+    #[cfg(not(feature = "native-cubecl-cuda"))]
+    #[test]
+    fn matched_cuda_requires_its_feature_before_opening_artifacts() {
+        assert_eq!(
+            argument_error(&[
+                "--matched",
+                "cuda:0",
+                "missing-exact",
+                "missing-race",
+                "4",
+                "1"
+            ]),
+            "matched CUDA benchmark requires the native-cubecl-cuda feature"
+        );
+    }
+
+    #[test]
+    fn matched_trial_accounting_counts_prefill_tokens_and_each_decode_separately() {
+        let times = (
+            Duration::from_micros(2),
+            [Duration::from_micros(1); DECODE_STEPS],
+        );
+        let report = matched_measurement(vec![times, times], 6).unwrap();
+        assert_eq!(report["samples"].as_array().unwrap().len(), 2);
+        assert_eq!(report["prefill"]["latency_us"]["samples"], 2);
+        assert_eq!(report["prefill"]["tokens"], 12);
+        assert_eq!(report["decode_one"]["latency_us"]["samples"], 8);
+        assert_eq!(report["decode_one"]["tokens"], 8);
     }
 }

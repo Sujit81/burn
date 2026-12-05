@@ -1,0 +1,42 @@
+schema_version: 1
+requirement_id: RACEJ05
+source_base_revision: 0f75f92ce49c3185649cbaa190830bc548ee7063
+reviewed_fingerprint: 2d344d2fd3c1ecc33d41b388b349e9b1d60397ab689c003eb5e9edbfe813fea3
+status: Implemented
+scope:
+  workload: Select one explicit Flex or CUDA device for paired verified Exact and RACE exports. Both prefill and decode project one row and use identical forced tokens.
+  timing: Alternate route order, give both routes equal fresh-session warmups and samples, settle allocation before prefill, and time checked returns.
+  identity: Reuse exact transfer provenance and tokenizer, topology, and position-policy admission. Report both artifact identities and the common input hash.
+  memory: Record per-route logical payload bytes. Host VmHWM and device allocator snapshots describe the pair in one process.
+  strategy: Report configured Exact strategy. An autotune build leaves the actual device-selected strategy unobserved.
+  compatibility: The positional pair and isolated CPU report contracts remain available.
+source_sha256:
+  examples/race-language-model/examples/race-cache-bench.rs: 4f0ca7b16796e9c0b6dcdc1417eecfbc6c407cce8cef27fe24a865f755860aa0
+verification:
+  static_review: Passed
+  source_gate: Passed
+  current_cycle_repairs: Independent review found the current cycle clear for publication.
+  formatting_strict_release_clippy_and_lockfile: RACEJ05-Q1-bb351f23677c.yaml
+  no_default_release_check_and_cpu_tests: RACEJ05-U1-9b81d02f24a4.yaml
+  cpu_tests_executed: 148
+  matched_flex_integration: RACEJ05-I1-8599d8f3c140.yaml
+  cpu_smoke:
+    capacity: 64
+    prompt_tokens: 60
+    decode_steps: 4
+    warmups_per_route: 2
+    measured_trials_per_route: 2
+    final_position: 64
+    input_ids_sha256: 22e36a55c3a9bdbfe55169da229a8400aced11b9e80a4dfb984c363905da753b
+    logical_cache_bytes: {exact: 65536, race: 13056}
+    verified_rejections: [context overflow, CUDA without the feature, valid but unrelated Exact provenance]
+    replay: Independent reviewer recomputed percentile summaries and throughput from the raw samples and checked intact artifact digests.
+    purpose: Exercise routing, workload identity, timing accounting and rejection contracts.
+  cuda_feature_compilation: Deferred
+  cuda_device_execution_parity_telemetry_and_performance: Deferred
+refs:
+  - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ05, rel: records}
+  - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH04, rel: related}
+  - {file: WORK_LOG.yaml, id: RACEW049, rel: records}
+  - {file: DECISIONS.yaml, id: RACEDEC055, rel: related}
+  - {file: DECISIONS.yaml, id: RACEDEC056, rel: related}

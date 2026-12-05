@@ -944,3 +944,43 @@ decisions:
     refs:
       - {file: WORKFLOW.yaml, id: RACEWORKFLOW, rel: governs}
       - {file: WORK_LOG.yaml, id: RACEWORKLOG, rel: related}
+  - id: RACEDEC054
+    status: Accepted
+    level: Routine
+    title: Delegate verified publication with detailed commit bodies
+    decision: Main authorizes the dedicated gpt-6-luna xhigh publisher using the exact reviewed candidate, paths, remote, branch, gate evidence and complete commit message. The publisher stages, commits and pushes within that scope.
+    rationale: The user authorized offloading commit and push to the latest Luna with xhigh effort and requested detailed structured messages that preserve checkpoint context.
+    consequences: The publisher reports the commit and remote revision. Main independently verifies them. Commit bodies cover the reason, changes, actual checks and results, outstanding deferrals, and linked tracker IDs.
+    sources:
+      - ../../AGENTS.md#race-workflow
+    refs:
+      - {file: WORKFLOW.yaml, id: RACEWORKFLOW, rel: governs}
+      - {file: WORK_LOG.yaml, id: RACEW049, rel: related}
+  - id: RACEDEC055
+    status: Accepted
+    level: Routine
+    title: Match last-row timing and report memory at its measured scope
+    decision: Compare both checked last-row routes on one explicit device with paired artifacts, identical forced tokens and symmetric timing. Settle each new session before prefill. End a timed call at its checked return and report device allocator snapshots at pair scope.
+    rationale: Both append paths synchronize their finite-state checks before committing. A prefill timer should exclude asynchronous allocation and zeroing. Device allocator snapshots and host high-water describe the benchmark process and cannot attribute timing-route peak memory.
+    alternatives:
+      - Measure allocation and prefill together on both routes.
+      - Collect peak memory in separate route-isolated benchmark processes.
+    consequences: Preserve the legacy comparison contracts. Identify the configured Exact strategy and scope all process memory readings to the pair.
+    sources:
+      - tasks.md#phase-j
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ05, rel: governs}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH04, rel: related}
+      - {file: WORK_LOG.yaml, id: RACEW049, rel: related}
+  - id: RACEDEC056
+    status: Accepted
+    level: Routine
+    title: Resolve current-cycle defects before publication
+    decision: Main coordinates source or test repairs for actionable findings in the current development cycle, repeats affected checks and obtains independent review of the repaired candidate before authorizing commit or push.
+    rationale: The user asked to finish each development cycle with its own fixes and apply the rule to orchestration and publication.
+    consequences: The publication brief cites the repaired candidate and its evidence. Keep deferred validation for already repaired device findings explicit in the tracker.
+    sources:
+      - ../../AGENTS.md#race-workflow
+    refs:
+      - {file: WORKFLOW.yaml, id: RACEWORKFLOW, rel: governs}
+      - {file: WORK_LOG.yaml, id: RACEW049, rel: related}

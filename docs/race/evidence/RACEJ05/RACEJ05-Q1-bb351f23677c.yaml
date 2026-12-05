@@ -1,0 +1,27 @@
+schema_version: 1
+requirement_id: RACEJ05
+stage: Q1
+argv:
+- bash
+- -euo
+- pipefail
+- -c
+- cargo fmt --check -p race-language-model; cargo clippy --release --offline --locked
+  --no-default-features -p race-language-model --features native-flex,autodiff,service
+  --all-targets -- -D warnings; git diff --check; git diff --exit-code HEAD -- Cargo.lock
+cwd: .
+started: '2026-12-05T00:33:03.030421+00:00'
+duration_seconds: 1.217
+candidate:
+  revision: 0f75f92ce49c3185649cbaa190830bc548ee7063
+  fingerprint: 2d344d2fd3c1ecc33d41b388b349e9b1d60397ab689c003eb5e9edbfe813fea3
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEJ05/RACEJ05-Q1-bb351f23677c.log
+log_sha256: 994e003b903203d4f61dd46e7e36e0f6cd6ebd6cd7cca92531bb6a7a56cc01f9

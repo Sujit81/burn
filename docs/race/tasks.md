@@ -131,7 +131,7 @@ At 2,048 training positions, native PaperRatio took 91.83 ms per median AdamW st
 
 **RACEW047** covers **RACEJ03**, the explicit single-request CUDA library and CLI selector. The selected verified loader feeds the shared generation loop, and the service uses Flex. A stable-output CUDA generation fixture is deferred. H04 still needs same-device RACE and Exact parity and a matched measurement workload. [Generation source](evidence/RACEJ03/CUDA_GENERATION_SOURCE.yaml) · [Hardware qualification](evidence/RACEH04/HARDWARE.yaml)
 
-**RACEW048** covers **RACEJ04**, the explicit Exact CUDA cache route and last-row vocabulary projection. The all-row Flex API passed its comparator regression. The same-device uncached Exact parity and rollback fixtures remain deferred. **RACEJ05** prepares the matched benchmark source and checks the workload on CPU. [Exact comparator source](evidence/RACEJ04/CUDA_EXACT_SOURCE.yaml)
+**RACEW048** covers **RACEJ04**, the explicit Exact CUDA cache route and last-row vocabulary projection. The all-row Flex API passed its comparator regression. The same-device uncached Exact parity and rollback fixtures remain deferred. **RACEW049** covers **RACEJ05**, the matched source and CPU workload smoke. The test checked both legacy reports and rejected independently verified exports with mismatched provenance. H04 hardware qualification and measurements remain deferred. [Exact comparator source](evidence/RACEJ04/CUDA_EXACT_SOURCE.yaml) · [Matched benchmark evidence](evidence/RACEJ05/MATCHED_CACHE_SOURCE.yaml)
 
 ## Keep the plan and trackers aligned
 

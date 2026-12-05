@@ -2218,15 +2218,25 @@ phases:
       - id: RACEJ05
         requirement: Matched last-row Exact and RACE cache benchmark source
         acceptance_evidence_required: Prepare explicit same-device comparison source with matched last-row prefill, one-token appends and linked artifacts. Retain historical CPU benchmark entry points. Verify the matched CPU workload and provenance, and record evidence needed to identify the actual CUDA strategy and memory scope. Leave GPU measurement and parity deferred.
-        status: Planned
+        status: Implemented
         sources:
           - tasks.md#phase-j
           - race_feasabilty.md#113-engine-compatibility-progression
         refs:
+          - {file: WORK_LOG.yaml, id: RACEW049, rel: related}
           - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEF01, rel: depends_on}
           - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI02, rel: depends_on}
           - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ04, rel: related}
           - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH04, rel: related}
           - {file: DECISIONS.yaml, id: RACEDEC051, rel: related}
-        implementation: []
-        verification: []
+          - {file: DECISIONS.yaml, id: RACEDEC055, rel: related}
+          - {file: DECISIONS.yaml, id: RACEDEC056, rel: related}
+        implementation:
+          - ref: examples/race-language-model/examples/race-cache-bench.rs
+            summary: Explicit matched-device timing, same-input last-row decoding, verified artifact pair and scoped telemetry
+              with legacy reports preserved.
+        verification:
+          - {ref: evidence/RACEJ05/MATCHED_CACHE_SOURCE.yaml, command: Independent static review and source gate, result: Passed, scope: CUDA qualification remains deferred.}
+          - {ref: evidence/RACEJ05/RACEJ05-Q1-bb351f23677c.yaml, command: Formatting and strict release Clippy, result: Passed, scope: CPU feature set.}
+          - {ref: evidence/RACEJ05/RACEJ05-U1-9b81d02f24a4.yaml, command: No-default release check and 148 test executions, result: Passed, scope: CPU feature sets.}
+          - {ref: evidence/RACEJ05/RACEJ05-I1-8599d8f3c140.yaml, command: Matched workload and legacy comparator integration, result: Passed, scope: CPU provenance, capacity, feature errors and immutable artifacts.}

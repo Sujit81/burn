@@ -55,8 +55,9 @@ The tracker, defect log, decision ledger, state trail and work log are the canon
   `.codex/scripts/` and executable RACE checks in `race/scripts/`. Run them from the repo checkout
   and include the release profile in briefs for agents that run Cargo.
   Use relevant Burn feature/backend commands from the brief. File a linked defect for a failed
-  check and triage it before advancing. Fix issues that change correctness, evaluation integrity
-  or agreed performance. Document justified deferrals. Rerun affected checks after edits.
+  check and triage it before advancing. Main routes every actionable defect found in the current
+  cycle through a fix, affected checks, and independent re-review in that cycle before authorizing
+  commit or push. Record any remaining verification that needs a deferred device or workload.
 - Main makes decisions within the approved scope. Record material choices and rationale in
   `DECISIONS.yaml` and link affected defects, requirements, work cards, and state updates as applicable.
   If unsure, dispatch research to inspect the current code and authoritative online sources, then
@@ -66,7 +67,12 @@ The tracker, defect log, decision ledger, state trail and work log are the canon
 - Before closing implementation, review the scoped diff and run
   `python3 -B docs/race/workflow.py check` and `python3 -B docs/race/workflow.py gate <ID>`.
   Report actual checks, unavailable checks, outstanding defects and next work.
-  Commit and push each completed, validated RACE work step to the authorized branch before starting the next. Stage explicit paths and avoid destructive Git operations.
+  Main briefs a dedicated **`publisher`** pinned to the latest **`gpt-6-luna` xhigh** for each
+  validated commit and authorized push. Include the remote and branch, exact reviewed revision and
+  fingerprint, paths to stage, gate receipts and tracker changes, and the complete commit subject
+  and body. Cover the reason, implementation, checks, results and deferrals. The publisher stages
+  explicit paths, reports the commit and remote revision, and avoids destructive Git operations.
+  Main independently verifies the push before starting the next step.
   These explicit checks are the workflow entry points. They work without lifecycle hooks or skill loading.
 
 ### Agent briefing
@@ -81,7 +87,7 @@ Use `workflow.py brief <ID>` as input for a full brief, and select only the fiel
 | Reviewer | Full brief with requirement and acceptance criteria, candidate revision and scoped diff, test receipts, known defects and intended review focus. Ask for findings with severity, file/line, impact and evidence. | Same requirement and relevant plan sections, candidate diff, and relevant decision, defect and work-log entries. For re-review, include the original findings and fix diff. |
 | Researcher | Short brief with the question, scope, target revision or runtime, sources to consult, and requested findings, alternatives, caveats and citations. | Selected plan or source excerpts and the relevant decision or defect ID when it informs the question. |
 | Runner | Command-only brief with requirement ID, stage, exact command, working directory, candidate revision, backend/features, timeout, success criteria and expected receipt/log. For established training runs, include config, dataset/checkpoint IDs, seed, device, resource budget and output path. | The command and referenced config or fixture paths, plus an exact defect reproducer for a rerun. |
-| Publisher | Short brief with authorized action, branch and remote, expected revision, exact paths to stage, commit message and current closure evidence. | Gate result and scoped file list. |
+| `publisher` | Authorized remote/branch, expected source and reviewed fingerprint, explicit paths, exact commit subject and detailed body, and expected verification after the push. | Current gate receipts, tracker conclusion, decision and defect links, and scoped staged diff. |
 
 Use `STATE.yaml` to select work and pass only the relevant status or blocker. For a follow-up, send
 the new stage, revision, changed scope, findings or defect IDs, and next command that changed.
