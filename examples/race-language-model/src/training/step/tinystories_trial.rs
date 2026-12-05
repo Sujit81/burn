@@ -31,6 +31,7 @@ const SNAPSHOTS: &str = "snapshots";
 const BOUNDARY: &str = "boundary.json";
 const MODEL: &str = "model";
 const RESTART: &str = "restart";
+const INITIAL_MODEL: &str = "initial-model";
 
 const OPTIONS: EpochOptions = EpochOptions {
     step: PreparedStepOptions {
@@ -49,10 +50,73 @@ pub struct TrialOptions<'a> {
     pub seconds: NonZeroU64,
     pub max_updates: Option<NonZeroUsize>,
     pub snapshot_every: NonZeroUsize,
+    pub snapshot_at: &'a [NonZeroUsize],
+    pub export_initial: bool,
+    pub data_seed: Option<u64>,
+    pub weight_seed: Option<u64>,
+    pub plane_seed: Option<u64>,
     pub final_save_seconds: NonZeroU64,
     pub resume_snapshot: Option<&'a Path>,
     pub worker_wait: WorkerWait,
     pub optimizer: TrialOptimizer,
+}
+
+impl TrialOptions<'_> {
+    fn epoch_options(&self) -> Result<EpochOptions, &'static str> {
+        let mut options = OPTIONS;
+        match (self.data_seed, self.weight_seed, self.plane_seed) {
+            (None, None, None) => {}
+            (Some(data_seed), Some(weight_seed), Some(plane_seed)) => {
+                options.step.data_seed = data_seed;
+                options.step.weight_seed = weight_seed;
+                options.step.plane_seed = plane_seed;
+            }
+            _ => return Err("provide data, weight, and plane seeds together"),
+        }
+        Ok(options)
+    }
+}
+
+#[cfg(test)]
+mod option_tests {
+    use super::*;
+
+    #[test]
+    fn explicit_seeds_resolve_as_one_tuple_without_changing_training_policy() {
+        let mut trial = TrialOptions {
+            route: TrialRoute::ExperimentalPaperRatio,
+            seconds: NonZeroU64::new(1).unwrap(),
+            max_updates: None,
+            snapshot_every: BUCKET,
+            snapshot_at: &[],
+            export_initial: false,
+            data_seed: None,
+            weight_seed: None,
+            plane_seed: None,
+            final_save_seconds: NonZeroU64::new(1).unwrap(),
+            resume_snapshot: None,
+            worker_wait: WorkerWait::default(),
+            optimizer: TrialOptimizer::Adamw,
+        };
+        assert_eq!(trial.epoch_options().unwrap(), OPTIONS);
+        trial.data_seed = Some(0);
+        assert!(trial.epoch_options().is_err());
+        trial.weight_seed = Some(43);
+        trial.plane_seed = Some(101);
+        let options = trial.epoch_options().unwrap();
+        assert_eq!(
+            (
+                options.step.data_seed,
+                options.step.weight_seed,
+                options.step.plane_seed
+            ),
+            (0, 43, 101)
+        );
+        assert_eq!(options.step.batch_size, OPTIONS.step.batch_size);
+        assert_eq!(options.step.learning_rate, OPTIONS.step.learning_rate);
+        assert_eq!(options.warmup_updates, OPTIONS.warmup_updates);
+        assert_eq!(options.accumulation_steps, OPTIONS.accumulation_steps);
+    }
 }
 
 #[derive(Serialize)]
@@ -91,6 +155,10 @@ pub struct TrialReport {
     training_timings: TrainingTimings,
     prefetch: PrefetchTimings,
     admissions: Admissions,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    snapshot_at: Vec<NonZeroUsize>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    initial_export: Option<InitialExport>,
     final_snapshot: SnapshotRef,
 }
 
@@ -237,6 +305,14 @@ struct SnapshotRef {
     boundary_sha256: String,
 }
 
+#[derive(Serialize)]
+#[serde(crate = "burn::serde")]
+struct InitialExport {
+    step: usize,
+    model_directory: &'static str,
+    model_manifest_sha256: String,
+}
+
 fn nanos(elapsed: Duration) -> Result<u64, &'static str> {
     elapsed
         .as_nanos()
@@ -263,6 +339,10 @@ pub fn run_tinystories_trial(
 ) -> Result<TrialReport, Box<dyn Error>> {
     options.route.check_config(config)?;
     config.validate()?;
+    let epoch_options = options.epoch_options()?;
+    if options.export_initial && options.resume_snapshot.is_some() {
+        return Err("an initial export requires a fresh trial".into());
+    }
     if options.optimizer == TrialOptimizer::Muon {
         if options.route != TrialRoute::ExperimentalPaperRatio {
             return Err("Muon is available only on the experimental PaperRatio trial route".into());
@@ -287,6 +367,13 @@ pub fn run_tinystories_trial(
     if max_updates > i32::MAX as usize {
         return Err("trial exceeds the AdamW update range".into());
     }
+    if options
+        .snapshot_at
+        .iter()
+        .any(|step| step.get() > max_updates)
+    {
+        return Err("an explicit snapshot step exceeds the trial update limit".into());
+    }
     fs::create_dir(output)?;
     let result = worker_wait::on_pool(|| {
         sync_directory(output.parent().unwrap_or_else(|| Path::new(".")))
@@ -296,6 +383,7 @@ pub fn run_tinystories_trial(
             data,
             output,
             options,
+            epoch_options,
             Limits {
                 started,
                 deadline,
@@ -343,10 +431,11 @@ fn run_trial(
     data: &Path,
     output: &Path,
     options: TrialOptions<'_>,
+    epoch_options: EpochOptions,
     limits: Limits,
 ) -> Result<TrialReport, Box<dyn Error>> {
     let (train, batcher, tokenizer) = load_training(config, data)?;
-    let initial_model = init_decoder(config, OPTIONS.step)?;
+    let initial_model = init_decoder(config, epoch_options.step)?;
     let initial_parameters = initial_parameters(&initial_model)?;
     let optimizer::Configured {
         instance,
@@ -360,8 +449,14 @@ fn run_trial(
         ..EpochExecutionOptions::default()
     };
     let (model, optimizer, mut progress, cursor) = if let Some(snapshot) = options.resume_snapshot {
-        let (restored, cursor) =
-            load_snapshot(snapshot, config, &train, &tokenizer, options.route)?;
+        let (restored, cursor) = load_snapshot(
+            snapshot,
+            config,
+            &train,
+            &tokenizer,
+            options.route,
+            epoch_options,
+        )?;
         (
             restored.model,
             restored.optimizer,
@@ -372,7 +467,7 @@ fn run_trial(
         (
             initial_model,
             instance,
-            expected_progress(&train, OPTIONS, 0)?,
+            expected_progress(&train, epoch_options, 0)?,
             None,
         )
     };
@@ -386,6 +481,29 @@ fn run_trial(
         .checked_sub(initial_step)
         .filter(|&n| n > 0)
         .ok_or("trial update limit must exceed the restored step")?;
+    let mut snapshot_at = options.snapshot_at.to_vec();
+    snapshot_at.sort_unstable();
+    snapshot_at.dedup();
+    if snapshot_at
+        .first()
+        .is_some_and(|step| step.get() <= initial_step)
+    {
+        return Err("explicit snapshot steps must exceed the restored step".into());
+    }
+    let initial_export = if options.export_initial {
+        if Instant::now() >= limits.deadline {
+            return Err("trial reached its deadline during setup before any update".into());
+        }
+        let manifest = save_model_bundle(&output.join(INITIAL_MODEL), &model, &tokenizer)?;
+        sync_directory(output)?;
+        Some(InitialExport {
+            step: 0,
+            model_directory: INITIAL_MODEL,
+            model_manifest_sha256: sha256(&fs::read(manifest)?),
+        })
+    } else {
+        None
+    };
     let batches = OrderedBatches {
         order,
         train: &train,
@@ -416,6 +534,7 @@ fn run_trial(
         route: options.route,
         optimizer_kind: options.optimizer,
         snapshot_every: options.snapshot_every,
+        snapshot_at: &snapshot_at,
         admissions: Admissions::default(),
         timings: TrainingTimings::default(),
         last_snapshot: None,
@@ -468,7 +587,7 @@ fn run_trial(
         schema_version: SCHEMA,
         route: options.route,
         config: config.clone(),
-        options: OPTIONS,
+        options: epoch_options,
         length_aware: true,
         length_bucket_size: BUCKET.get(),
         prefetch_batches: PREFETCH,
@@ -501,6 +620,8 @@ fn run_trial(
         training_timings: runner.timings,
         prefetch,
         admissions: runner.admissions,
+        snapshot_at,
+        initial_export,
         final_snapshot,
     })
 }
@@ -544,6 +665,7 @@ struct TrialRunner<'a> {
     route: TrialRoute,
     optimizer_kind: TrialOptimizer,
     snapshot_every: NonZeroUsize,
+    snapshot_at: &'a [NonZeroUsize],
     admissions: Admissions,
     timings: TrainingTimings,
     last_snapshot: Option<SnapshotRef>,
@@ -581,7 +703,13 @@ impl TrialRunner<'_> {
             }
             self.update(batch, wait_ns)?;
             let step = self.progress.optimizer_steps;
-            if step == 1 || step.is_multiple_of(self.snapshot_every.get()) {
+            if step == 1
+                || step.is_multiple_of(self.snapshot_every.get())
+                || self
+                    .snapshot_at
+                    .iter()
+                    .any(|snapshot| snapshot.get() == step)
+            {
                 let started = Instant::now();
                 if started < deadline && step < max_updates {
                     self.last_snapshot = Some(self.publish()?);
@@ -604,7 +732,8 @@ impl TrialRunner<'_> {
             .cursor
             .ok_or("trial update has no verified order cursor")?;
         let step = add_count(self.progress.optimizer_steps, 1)?;
-        let learning_rate = warmup_lr(OPTIONS.step.learning_rate, step, OPTIONS.warmup_updates);
+        let options = self.progress.options;
+        let learning_rate = warmup_lr(options.step.learning_rate, step, options.warmup_updates);
         let tokens = batch.tokens;
         let [rows, time] = tokens.inputs.dims();
         let scheduled_positions = rows
@@ -737,6 +866,7 @@ fn load_snapshot(
     train: &PreparedSplit,
     tokenizer: &[u8],
     route: TrialRoute,
+    options: EpochOptions,
 ) -> Result<(RestoredCheckpoint, RestartCursor), Box<dyn Error>> {
     let boundary: Boundary = serde_json::from_slice(&fs::read(snapshot.join(BOUNDARY))?)?;
     if !boundary.optimizer.is_adamw() {
@@ -784,11 +914,13 @@ fn load_snapshot(
         );
     }
     let (restored, cursor) = load_training_checkpoint(&restart, true)?;
+    if restored.progress.options != options {
+        return Err("snapshot training options or seeds differ from the requested trial".into());
+    }
     if restored.model.run_config() != config
         || restored.tokenizer_bytes != tokenizer
         || restored.progress.manifest_sha256 != train.manifest_sha256
         || restored.progress.tokenizer_sha256 != train.tokenizer_sha256
-        || restored.progress.options != OPTIONS
         || restored.progress.optimizer_steps != boundary.step
     {
         return Err("snapshot does not match config, data, settings and committed update".into());

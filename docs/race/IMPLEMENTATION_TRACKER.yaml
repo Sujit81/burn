@@ -2982,13 +2982,43 @@ phases:
       - id: RACEI41
         requirement: Reproduce contemporary Exact and P3/L3 baselines for RACEEXP02
         acceptance_evidence_required: Lock the training and scoring budgets, pair initial shared weights and ordered targets, verify update/export/scoring admission, and compare held-out NLL and perplexity at predeclared matched work. Record uncertainty, time, memory, evidence and next candidate decision.
-        status: Planned
+        status: Verified
         sources:
           - experiments/RACEEXP02-matched-baselines/PLAN.md
           - experiments/RACEEXP01-frozen-operators/ANALYSIS.md#decision
         refs:
+          - {file: WORK_LOG.yaml, id: RACEW077, rel: related}
           - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI40, rel: depends_on}
           - {file: DECISIONS.yaml, id: RACEDEC061, rel: related}
+        implementation:
+          - ref: ../../examples/race-language-model/examples/tinystories-trial.rs
+            summary: Explicit study settings on standalone trainer.
+          - ref: experiments/RACEEXP02-matched-baselines/STUDY.yaml
+            summary: Predeclared cohorts, work boundaries and budgets.
+        verification:
+          - ref: evidence/RACEI41/RACEI41-Q1-f6a5c7200924.yaml
+            command: Format, lint and build standalone trainer and portable scorer in release.
+            result: Passed
+            scope: Scoped source.
+          - ref: evidence/RACEI41/RACEI41-U1-d9bf7b946206.yaml
+            command: Run mixed release tests and real-corpus resume preflight.
+            result: Passed
+            scope: 196 passed, bitwise same-arm resume model and optimizer confirmed.
+          - ref: evidence/RACEI41/RACEI41-I1-0c9565add8b8.yaml
+            command: Execute 3 matched seed pairs and verification-bound validation scoring.
+            result: Passed
+            scope: Six full validation and 24 trajectory scores, all caps met.
+      - id: RACEI42
+        requirement: Screen the EXP05 bounded key-norm treatment on frozen captures
+        acceptance_evidence_required: Bind the EXP01 inputs and fixed development norm calibration, explicitly gate the treatment, and compare raw reference context errors against unchanged soft PaperRatio on the same rows. Record support, paired effects and a decision about training.
+        status: Planned
+        sources:
+          - experiments/RACEEXP05-norm-information/PLAN.md
+          - experiments/RACEEXP02-matched-baselines/ANALYSIS.md#decision
+        refs:
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI41, rel: depends_on}
+          - {file: DECISIONS.yaml, id: RACEDEC061, rel: related}
+          - {file: DECISIONS.yaml, id: RACEDEC077, rel: related}
         implementation: []
         verification: []
   - id: J

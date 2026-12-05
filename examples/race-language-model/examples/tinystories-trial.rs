@@ -34,6 +34,22 @@ struct Args {
     /// Publish a snapshot at step 1, this cadence, and the final committed step.
     #[arg(long, default_value = "256")]
     snapshot_every: NonZeroUsize,
+    /// Also publish at these absolute updates after the start or restore point.
+    /// Repeat or separate by commas.
+    #[arg(long, value_delimiter = ',')]
+    snapshot_at: Vec<NonZeroUsize>,
+    /// Export the fresh step-zero model for scoring, without optimizer state.
+    #[arg(long, conflicts_with = "resume_snapshot")]
+    export_initial: bool,
+    /// Data-order seed. Pass all three seed flags together to override legacy defaults.
+    #[arg(long)]
+    data_seed: Option<u64>,
+    /// Shared model weight seed.
+    #[arg(long)]
+    weight_seed: Option<u64>,
+    /// Frozen sketch plane seed.
+    #[arg(long)]
+    plane_seed: Option<u64>,
     /// Extra cooperative time allowed for final snapshot publication.
     #[arg(long, default_value = "60")]
     final_save_seconds: NonZeroU64,
@@ -61,6 +77,11 @@ fn main() -> Result<(), Box<dyn Error>> {
             seconds: args.seconds,
             max_updates: args.max_updates,
             snapshot_every: args.snapshot_every,
+            snapshot_at: &args.snapshot_at,
+            export_initial: args.export_initial,
+            data_seed: args.data_seed,
+            weight_seed: args.weight_seed,
+            plane_seed: args.plane_seed,
             final_save_seconds: args.final_save_seconds,
             resume_snapshot: args.resume_snapshot.as_deref(),
             worker_wait: args.worker_wait,

@@ -1,0 +1,76 @@
+start seed-a-experimental-paper-ratio-train
+finish seed-a-experimental-paper-ratio-train 76.96s RSS 1519.7 MiB exit 0
+start seed-a-burn-exact-train
+finish seed-a-burn-exact-train 91.11s RSS 1467.1 MiB exit 0
+start seed-a-experimental-paper-ratio-trajectory-0
+finish seed-a-experimental-paper-ratio-trajectory-0 4.14s RSS 325.5 MiB exit 0
+start seed-a-experimental-paper-ratio-trajectory-100
+finish seed-a-experimental-paper-ratio-trajectory-100 4.15s RSS 325.5 MiB exit 0
+start seed-a-experimental-paper-ratio-trajectory-256
+finish seed-a-experimental-paper-ratio-trajectory-256 4.23s RSS 325.1 MiB exit 0
+start seed-a-experimental-paper-ratio-trajectory-1024
+finish seed-a-experimental-paper-ratio-trajectory-1024 4.32s RSS 325.3 MiB exit 0
+start seed-a-experimental-paper-ratio-full-1024
+finish seed-a-experimental-paper-ratio-full-1024 92.95s RSS 400.8 MiB exit 0
+start seed-a-burn-exact-trajectory-0
+finish seed-a-burn-exact-trajectory-0 3.52s RSS 320.1 MiB exit 0
+start seed-a-burn-exact-trajectory-100
+finish seed-a-burn-exact-trajectory-100 3.63s RSS 320.0 MiB exit 0
+start seed-a-burn-exact-trajectory-256
+finish seed-a-burn-exact-trajectory-256 3.62s RSS 320.1 MiB exit 0
+start seed-a-burn-exact-trajectory-1024
+finish seed-a-burn-exact-trajectory-1024 4.14s RSS 320.0 MiB exit 0
+start seed-a-burn-exact-full-1024
+finish seed-a-burn-exact-full-1024 91.87s RSS 404.0 MiB exit 0
+paired seed-a training_targets 1892094 NLL delta 0.2289724439322267
+start seed-b-burn-exact-train
+finish seed-b-burn-exact-train 91.12s RSS 1479.2 MiB exit 0
+start seed-b-experimental-paper-ratio-train
+finish seed-b-experimental-paper-ratio-train 73.95s RSS 1502.4 MiB exit 0
+start seed-b-experimental-paper-ratio-trajectory-0
+finish seed-b-experimental-paper-ratio-trajectory-0 4.36s RSS 324.4 MiB exit 0
+start seed-b-experimental-paper-ratio-trajectory-100
+finish seed-b-experimental-paper-ratio-trajectory-100 4.04s RSS 325.6 MiB exit 0
+start seed-b-experimental-paper-ratio-trajectory-256
+finish seed-b-experimental-paper-ratio-trajectory-256 3.93s RSS 325.5 MiB exit 0
+start seed-b-experimental-paper-ratio-trajectory-1024
+finish seed-b-experimental-paper-ratio-trajectory-1024 4.23s RSS 325.5 MiB exit 0
+start seed-b-experimental-paper-ratio-full-1024
+finish seed-b-experimental-paper-ratio-full-1024 91.62s RSS 400.7 MiB exit 0
+start seed-b-burn-exact-trajectory-0
+finish seed-b-burn-exact-trajectory-0 3.62s RSS 320.0 MiB exit 0
+start seed-b-burn-exact-trajectory-100
+finish seed-b-burn-exact-trajectory-100 3.84s RSS 319.8 MiB exit 0
+start seed-b-burn-exact-trajectory-256
+finish seed-b-burn-exact-trajectory-256 3.86s RSS 319.7 MiB exit 0
+start seed-b-burn-exact-trajectory-1024
+finish seed-b-burn-exact-trajectory-1024 3.51s RSS 319.9 MiB exit 0
+start seed-b-burn-exact-full-1024
+finish seed-b-burn-exact-full-1024 91.36s RSS 403.9 MiB exit 0
+paired seed-b training_targets 1892914 NLL delta 0.22269099667913883
+start seed-c-experimental-paper-ratio-train
+finish seed-c-experimental-paper-ratio-train 79.69s RSS 1500.2 MiB exit 0
+start seed-c-burn-exact-train
+finish seed-c-burn-exact-train 90.71s RSS 1486.4 MiB exit 0
+start seed-c-experimental-paper-ratio-trajectory-0
+finish seed-c-experimental-paper-ratio-trajectory-0 4.02s RSS 325.6 MiB exit 0
+start seed-c-experimental-paper-ratio-trajectory-100
+finish seed-c-experimental-paper-ratio-trajectory-100 4.44s RSS 325.1 MiB exit 0
+start seed-c-experimental-paper-ratio-trajectory-256
+finish seed-c-experimental-paper-ratio-trajectory-256 3.93s RSS 324.8 MiB exit 0
+start seed-c-experimental-paper-ratio-trajectory-1024
+finish seed-c-experimental-paper-ratio-trajectory-1024 4.14s RSS 325.2 MiB exit 0
+start seed-c-experimental-paper-ratio-full-1024
+finish seed-c-experimental-paper-ratio-full-1024 92.84s RSS 400.3 MiB exit 0
+start seed-c-burn-exact-trajectory-0
+finish seed-c-burn-exact-trajectory-0 3.45s RSS 319.4 MiB exit 0
+start seed-c-burn-exact-trajectory-100
+finish seed-c-burn-exact-trajectory-100 3.41s RSS 319.6 MiB exit 0
+start seed-c-burn-exact-trajectory-256
+finish seed-c-burn-exact-trajectory-256 3.95s RSS 320.0 MiB exit 0
+start seed-c-burn-exact-trajectory-1024
+finish seed-c-burn-exact-trajectory-1024 3.92s RSS 319.1 MiB exit 0
+start seed-c-burn-exact-full-1024
+finish seed-c-burn-exact-full-1024 88.09s RSS 404.0 MiB exit 0
+paired seed-c training_targets 1895152 NLL delta 0.2240199659489175
+verified campaign target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/summary.json sha256 2fd52aee5261b65db123e87cd94da44e946dba47f5826a1b4e73a7363acf8df1

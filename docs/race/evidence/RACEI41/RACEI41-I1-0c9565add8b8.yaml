@@ -1,0 +1,236 @@
+schema_version: 1
+requirement_id: RACEI41
+stage: I1
+argv:
+- env
+- -u
+- BURN_DEVICE
+- RAYON_NUM_THREADS=3
+- OMP_NUM_THREADS=3
+- python3
+- -B
+- -c
+- "from hashlib import file_digest, sha256\nfrom math import exp, isclose, isfinite\n\
+  from pathlib import Path\nfrom resource import RUSAGE_CHILDREN, getrusage\nimport\
+  \ json\nimport os\nimport platform\nimport re\nimport signal\nimport statistics\n\
+  import subprocess\nimport sys\nimport time\n\nimport yaml\n\nmode, plan_path, trainer,\
+  \ evaluator, out_path = sys.argv[1:]\nassert mode in (\"preflight\", \"campaign\"\
+  )\nstudy_path = Path(plan_path)\nstudy = yaml.safe_load(study_path.read_text())\n\
+  output = Path(out_path)\noutput.mkdir(parents=True, exist_ok=False)\nstarted = time.monotonic()\n\
+  deadline = started + (360 if mode == \"preflight\" else study[\"supervisor\"][\"\
+  full_campaign_max_wall_seconds\"])\nrss_limit = study[\"supervisor\"][\"per_child_max_rss_bytes\"\
+  ]\nenv = os.environ.copy()\nenv.pop(\"BURN_DEVICE\", None)\nenv.update(RAYON_NUM_THREADS=\"\
+  3\", OMP_NUM_THREADS=\"3\")\n\ndef digest(path):\n    with Path(path).open(\"rb\"\
+  ) as stream:\n        return file_digest(stream, \"sha256\").hexdigest()\n\ndef\
+  \ read(path):\n    return json.loads(Path(path).read_text())\n\ndef write(path,\
+  \ data):\n    with Path(path).open(\"x\") as stream:\n        json.dump(data, stream,\
+  \ indent=2, allow_nan=False)\n        stream.write(\"\\n\")\n\ndef verify(condition,\
+  \ why):\n    if not condition:\n        raise RuntimeError(why)\n\ntrain_data =\
+  \ study[\"train_and_primary_validation\"]\ncohort_data = study[\"trajectory_validation\"\
+  ]\ntokenizer = study[\"tokenizer_sha256\"]\nfor data in (train_data, cohort_data):\n\
+  \    verify(digest(data[\"manifest\"]) == data[\"sha256\"], \"Pinned dataset manifest\
+  \ changed\")\n    manifest = read(data[\"manifest\"])\n    verify(manifest[\"tokenizer\"\
+  ][\"artifact\"][\"sha256\"] == tokenizer, \"Tokenizer changed\")\n    validation\
+  \ = next(split for split in manifest[\"splits\"] if split[\"name\"] == \"validation\"\
+  )\n    verify(validation[\"target_tokens\"] == data[\"validation_targets\"], \"\
+  Validation target count changed\")\nhistorical = yaml.safe_load((study_path.parent\
+  \ / study[\"historical_control\"][\"evidence\"]).read_text())\nmodels = {}\nfor\
+  \ route in study[\"routes\"]:\n    config = historical[\"routes\"][route][\"config\"\
+  ]\n    config_path = output / (route + \".json\")\n    write(config_path, config)\n\
+  \    models[route] = config_path\n\n# Keep subprocess receipts and stdout/stderr\
+  \ even when the child stops early.\ndef child(label, argv, ceiling):\n    work =\
+  \ output / \"receipts\" / label\n    work.mkdir(parents=True, exist_ok=False)\n\
+  \    out, err = work / \"stdout.log\", work / \"stderr.log\"\n    clock = time.monotonic()\n\
+  \    cap = min(clock + ceiling, deadline)\n    verify(clock < cap, \"Global campaign\
+  \ deadline reached\")\n    prior_cpu = getrusage(RUSAGE_CHILDREN)\n    reason =\
+  \ None\n    peak = 0\n    print(\"start\", label, flush=True)\n    with out.open(\"\
+  xb\") as stdout, err.open(\"xb\") as stderr:\n        with subprocess.Popen(list(map(str,\
+  \ argv)), env=env, stdout=stdout, stderr=stderr, start_new_session=True) as process:\n\
+  \            try:\n                while process.poll() is None:\n             \
+  \       try:\n                        status = Path(f\"/proc/{process.pid}/status\"\
+  ).read_text()\n                    except FileNotFoundError:\n                 \
+  \       status = \"\"\n                    match = re.search(r\"^VmHWM:\\s+(\\d+)\
+  \ kB$\", status, re.M)\n                    if match:\n                        peak\
+  \ = max(peak, int(match[1]) * 1024)\n                    if peak >= rss_limit:\n\
+  \                        reason = \"rss_limit\"\n                        break\n\
+  \                    if time.monotonic() >= cap:\n                        reason\
+  \ = \"wall_limit\"\n                        break\n                    time.sleep(0.1)\n\
+  \            finally:\n                if process.poll() is None:\n            \
+  \        try:\n                        os.killpg(process.pid, signal.SIGTERM)\n\
+  \                    except ProcessLookupError:\n                        pass\n\
+  \                    try:\n                        process.wait(timeout=2)\n   \
+  \                 except subprocess.TimeoutExpired:\n                        os.killpg(process.pid,\
+  \ signal.SIGKILL)\n            code = process.wait()\n    usage = getrusage(RUSAGE_CHILDREN)\n\
+  \    if reason is None and usage.ru_maxrss * 1024 >= rss_limit:\n        reason\
+  \ = \"rss_limit\"\n    if reason is None and time.monotonic() > cap:\n        reason\
+  \ = \"wall_limit\"\n    info = {\"label\":label,\"argv\":list(map(str,argv)),\"\
+  exit_code\":code,\"stop\":reason,\n            \"wall_seconds\":time.monotonic()-clock,\"\
+  peak_observed_rss_bytes\":peak,\n            \"cpu_seconds\":usage.ru_utime+usage.ru_stime-prior_cpu.ru_utime-prior_cpu.ru_stime,\n\
+  \            \"stdout\":str(out),\"stdout_sha256\":digest(out),\"stderr\":str(err),\"\
+  stderr_sha256\":digest(err)}\n    write(work / \"receipt.json\", info)\n    print(\"\
+  finish\", label, f\"{info['wall_seconds']:.2f}s\", f\"RSS {peak/1048576:.1f} MiB\"\
+  , f\"exit {code}\", flush=True)\n    if reason or code:\n        print(err.read_text()[-4000:],\
+  \ file=sys.stderr)\n        raise RuntimeError(f\"{label} failed or stopped: {reason},\
+  \ exit={code}\")\n    return info\n\nopts = study[\"training\"]\nroute_counter =\
+  \ {\"experimental-paper-ratio\":\"experimental_paper_ratio_layers\",\"burn-exact\"\
+  :\"tiled_exact_layers\"}\ndef train(label, route, seed, out, stop, resume=None,\
+  \ export=False):\n    out.parent.mkdir(parents=True, exist_ok=True)\n    argv =\
+  \ [trainer,\"--route\",route,\"--config\",models[route],\"--data\",train_data[\"\
+  manifest\"],\n            \"--output\",out,\"--seconds\",opts[\"wall_seconds\"],\"\
+  --final-save-seconds\",opts[\"final_save_seconds\"],\n            \"--max-updates\"\
+  ,stop,\"--snapshot-every\",opts[\"max_updates\"],\n            \"--worker-wait\"\
+  ,opts[\"worker_wait\"],\"--optimizer\",opts[\"optimizer\"],\n            \"--data-seed\"\
+  ,seed[\"data\"],\"--weight-seed\",seed[\"weights\"],\"--plane-seed\",seed[\"planes\"\
+  ]]\n    if stop > 2:\n        argv += [\"--snapshot-at\",\"100,256\"]\n    if export:\n\
+  \        argv += [\"--export-initial\"]\n    if resume is not None:\n        argv\
+  \ += [\"--resume-snapshot\",resume]\n    run = child(label, argv, opts[\"supervisor_wall_seconds\"\
+  ])\n    data = read(out/\"result.json\")\n    previous = 0 if resume is None else\
+  \ 1\n    verify(data[\"initial_step\"] == previous and data[\"progress\"][\"optimizer_steps\"\
+  ] == stop and\n           data[\"stop_reason\"] == \"max_updates\", f\"Incomplete\
+  \ or incorrect work in {label}\")\n    verify(data[\"route\"] == route and data[\"\
+  rayon_workers\"] == opts[\"workers\"] and\n           data[\"worker_wait\"] == opts[\"\
+  worker_wait\"], f\"Route or CPU settings differ for {label}\")\n    verify(data[\"\
+  manifest_sha256\"] == train_data[\"sha256\"] and data[\"tokenizer_sha256\"] == tokenizer,\n\
+  \           f\"Training manifest or tokenizer changed for {label}\")\n    settings\
+  \ = data[\"options\"]\n    step = settings[\"step\"]\n    verify(step == {\"batch_size\"\
+  :opts[\"batch\"],\"learning_rate\":opts[\"base_learning_rate\"],\n             \
+  \       \"data_seed\":seed[\"data\"],\"weight_seed\":seed[\"weights\"],\"plane_seed\"\
+  :seed[\"planes\"]} and\n           settings[\"accumulation_steps\"] == 1 and settings[\"\
+  warmup_updates\"] == opts[\"warmup_updates\"],\n           f\"Resolved options differ\
+  \ for {label}\")\n    raw = (out/\"steps.jsonl\").read_bytes()\n    rows = [json.loads(line)\
+  \ for line in raw.splitlines()]\n    verify([row[\"step\"] for row in rows] == list(range(previous+1,stop+1)),\
+  \ \"Wrong committed trace extent\")\n    for row in rows:\n        verify(len(row[\"\
+  selected_windows\"]) == opts[\"batch\"] and row[\"supervised_count\"] > 0,\n   \
+  \            \"Invalid training batch trace\")\n        verify(isfinite(row[\"nll_sum\"\
+  ]) and isfinite(row[\"mean_nll\"]) and row[\"gradient_tensors\"] > 0,\n        \
+  \       \"Nonfinite training trace or absent gradients\")\n        expected_lr =\
+  \ opts[\"base_learning_rate\"] * min(1, row[\"step\"]/opts[\"warmup_updates\"])\n\
+  \        verify(isclose(row[\"applied_learning_rate\"],expected_lr,abs_tol=1e-10),\
+  \ \"Unexpected learning rate\")\n        admissions = row[\"admissions\"]\n    \
+  \    verify(admissions[route_counter[route]] == 2 and\n               sum(value\
+  \ for key,value in admissions.items() if key.endswith(\"_layers\")) == 2 and\n \
+  \              admissions[\"chunked_vocab_updates\"] == 1, \"Expected strict kernel\
+  \ or chunked head not admitted\")\n    return {\"result\":data,\"rows\":rows,\"\
+  trace\":raw,\"runtime\":run}\n\ndef snapshot(out, run, step):\n    if step == 0:\n\
+  \        model = out/\"initial-model\"\n        assert model.is_dir() and \"initial_export\"\
+  \ in run[\"result\"]\n        identity = run[\"result\"][\"initial_export\"][\"\
+  model_manifest_sha256\"]\n        verify(digest(model/\"manifest.json\") == identity,\"\
+  Initial-artifact digest mismatch\")\n        return model, {\"step\":0,\"supervised_targets\"\
+  :0,\"model_manifest_sha256\":identity}\n    directory = out/\"snapshots\"/f\"step-{step:010d}\"\
+  \n    path = directory/\"boundary.json\"\n    bound = read(path)\n    model = directory/\"\
+  model\"\n    assert bound[\"step\"] == step and bound[\"route\"] == run[\"result\"\
+  ][\"route\"]\n    assert bound[\"initial_step\"] == run[\"result\"][\"initial_step\"\
+  ]\n    raw_prefix = run[\"trace\"][:bound[\"trace_bytes\"]]\n    verify(sha256(raw_prefix).hexdigest()\
+  \ == bound[\"trace_sha256\"], \"Snapshot trace digest mismatch\")\n    verify(len(raw_prefix.splitlines())\
+  \ == step - bound[\"initial_step\"], \"Snapshot trace extent mismatch\")\n    verify(digest(model/\"\
+  manifest.json\") == bound[\"model_manifest_sha256\"], \"Snapshot model digest mismatch\"\
+  )\n    verify(digest(directory/\"restart\"/\"manifest.json\") == bound[\"restart_manifest_sha256\"\
+  ], \"Snapshot restart digest mismatch\")\n    return model, {\"step\":step,\"supervised_targets\"\
+  :sum(row[\"supervised_count\"] for row in run[\"rows\"] if row[\"step\"]<=step),\n\
+  \                   \"boundary_sha256\":digest(path),\"trace_sha256\":bound[\"trace_sha256\"\
+  ],\n                   \"model_manifest_sha256\":bound[\"model_manifest_sha256\"\
+  ],\"restart_manifest_sha256\":bound[\"restart_manifest_sha256\"]}\n\ndef score(label,\
+  \ model, identity, data, wall):\n    config = study[\"scoring\"]\n    rec = child(label,[evaluator,\"\
+  --model\",model,\"--data\",data[\"manifest\"],\"--split\",config[\"split\"],\n \
+  \                     \"--batch-size\",config[\"batch\"],\"--length-aware\"],wall)\n\
+  \    full = read(rec[\"stdout\"])\n    verify(full[\"model_manifest_sha256\"] ==\
+  \ identity[\"model_manifest_sha256\"] and\n           full[\"dataset_manifest_sha256\"\
+  ] == data[\"sha256\"] and full[\"tokenizer_sha256\"] == tokenizer,\n           \"\
+  Scoring artifact provenance mismatch\")\n    row = full[\"validation\"]\n    count\
+  \ = row[\"supervised_count\"]\n    verify(count == data[\"validation_targets\"]\
+  \ and 0 <= row[\"correct_count\"] <= count and\n           isfinite(row[\"nll_sum\"\
+  ]) and isclose(row[\"mean_nll\"],row[\"nll_sum\"]/count,abs_tol=1e-10) and\n   \
+  \        isclose(row[\"perplexity\"],exp(row[\"mean_nll\"]),rel_tol=1e-12) and\n\
+  \           isclose(row[\"accuracy\"],row[\"correct_count\"]/count,abs_tol=1e-10),\
+  \ \"Score arithmetic or target count mismatch\")\n    return {\"metrics\":row,\"\
+  model_manifest_sha256\":identity[\"model_manifest_sha256\"],\n            \"dataset_manifest_sha256\"\
+  :data[\"sha256\"],\"runtime\":rec}\n\nTRACE_KEYS = (\"step\",\"epoch\",\"epoch_completed\"\
+  ,\"selected_windows\",\"input_count\",\"scheduled_positions\",\"padded_positions\"\
+  ,\"supervised_count\",\"applied_learning_rate\")\ndef match_pair(a,b):\n    verify(a[\"\
+  result\"][\"initial_shared_weights_sha256\"] == b[\"result\"][\"initial_shared_weights_sha256\"\
+  ],\n           \"Initial shared weights differ\")\n    left = [[row[key] for key\
+  \ in TRACE_KEYS] for row in a[\"rows\"]]\n    right = [[row[key] for key in TRACE_KEYS]\
+  \ for row in b[\"rows\"]]\n    verify(left == right, \"Paired ordered windows, counts\
+  \ or LR differ\")\n    return sha256(json.dumps(left,sort_keys=True,separators=(\"\
+  ,\",\":\")).encode()).hexdigest()\n\nidentity = {\"study_sha256\":digest(study_path),\"\
+  trainer_sha256\":digest(trainer),\"evaluator_sha256\":digest(evaluator),\n     \
+  \       \"platform\":platform.platform(),\"command\":sys.argv[1:]}\nwrite(output/\"\
+  identity.json\",identity)\nroutes = study[\"routes\"]\nif mode == \"preflight\"\
+  :\n    seed = study[\"seed_tuples\"][1]\n    first = {}\n    for route in routes:\n\
+  \        one = output/route/\"step1\"\n        two = output/route/\"step2\"\n  \
+  \      first[route] = train(route + \"-preflight-1\",route,seed,one,1,export=True)\n\
+  \        snapshot(one,first[route],0)\n        snapshot(one,first[route],1)\n  \
+  \      resumed = train(route + \"-preflight-2\",route,seed,two,2,resume=one/\"snapshots/step-0000000001\"\
+  )\n        model, verified = snapshot(two,resumed,2)\n        direct = output/route/\"\
+  direct-step2\"\n        uninterrupted = train(route + \"-preflight-direct-2\",route,seed,direct,2)\n\
+  \        direct_model, direct_boundary = snapshot(direct,uninterrupted,2)\n    \
+  \    # Parameter IDs can differ across separate fresh processes. Work and scores\
+  \ are the\n        # cross-process comparison; restarts in each run have already\
+  \ been hash-verified.\n        for key in TRACE_KEYS + (\"nll_sum\",\"mean_nll\"\
+  ,\"gradient_tensors\",\"admissions\"):\n            verify(first[route][\"rows\"\
+  ][0][key] == uninterrupted[\"rows\"][0][key] and\n                   resumed[\"\
+  rows\"][0][key] == uninterrupted[\"rows\"][1][key], \"Resume trajectory diverged\"\
+  )\n        resumed_score = score(route + \"-preflight-score\",model,verified,cohort_data,study[\"\
+  scoring\"][\"trajectory_wall_seconds\"])\n        direct_score = score(route + \"\
+  -preflight-direct-score\",direct_model,direct_boundary,cohort_data,study[\"scoring\"\
+  ][\"trajectory_wall_seconds\"])\n        verify(resumed_score[\"metrics\"] == direct_score[\"\
+  metrics\"], \"Resume scorer output diverged\")\n    result = {\"mode\":\"preflight\"\
+  ,\"source\":identity,\"matched_first_update_sha256\":match_pair(*(first[route] for\
+  \ route in routes)),\n              \"verified\":True}\nelse:\n    pairs = []\n\
+  \    for seed in study[\"seed_tuples\"]:\n        sid = seed[\"id\"]\n        arms\
+  \ = {}\n        runs = {}\n        models_by_arm = {}\n        # Complete and match\
+  \ both training arms before scoring that pair.\n        for route in study[\"launch_order\"\
+  ][sid]:\n            out = output/sid/route\n            run = train(f\"{sid}-{route}-train\"\
+  ,route,seed,out,opts[\"max_updates\"],export=True)\n            runs[route] = run\n\
+  \            models_by_arm[route] = {step:snapshot(out,run,step) for step in opts[\"\
+  checkpoints\"]}\n        comparable = match_pair(*(runs[route] for route in routes))\n\
+  \        for route in routes:\n            run = runs[route]\n            snapshots\
+  \ = models_by_arm[route]\n            trace = run[\"rows\"]\n            max_width\
+  \ = max(row[\"scheduled_positions\"] // opts[\"batch\"] for row in trace)\n    \
+  \        trajectory = []\n            for step in study[\"scoring\"][\"trajectory_checkpoints\"\
+  ]:\n                model, bound = snapshots[step]\n                result = score(f\"\
+  {sid}-{route}-trajectory-{step}\",model,bound,cohort_data,study[\"scoring\"][\"\
+  trajectory_wall_seconds\"])\n                trajectory.append({\"boundary\":bound,\"\
+  score\":result})\n            step = study[\"scoring\"][\"primary_full_checkpoint\"\
+  ]\n            model,bound = snapshots[step]\n            primary = score(f\"{sid}-{route}-full-{step}\"\
+  ,model,bound,train_data,study[\"scoring\"][\"full_wall_seconds\"])\n           \
+  \ arms[route] = {\"primary\":primary,\"trajectory\":trajectory,\"training_runtime\"\
+  :run[\"runtime\"],\n                           \"initial_shared_weights_sha256\"\
+  :run[\"result\"][\"initial_shared_weights_sha256\"],\n                         \
+  \  \"full_trace_sha256\":sha256(run[\"trace\"]).hexdigest(),\"max_actual_width\"\
+  :max_width,\n                           \"step\":step,\"training_targets\":bound[\"\
+  supervised_targets\"]}\n        effect = arms[routes[0]][\"primary\"][\"metrics\"\
+  ][\"mean_nll\"]-arms[routes[1]][\"primary\"][\"metrics\"][\"mean_nll\"]\n      \
+  \  record = {\"seed\":seed,\"ordered_work_sha256\":comparable,\"arms\":arms,\"race_minus_exact_nll\"\
+  :effect}\n        write(output/sid/\"pair-summary.json\", record)\n        print(\"\
+  paired\",sid,\"training_targets\",arms[routes[0]][\"training_targets\"],\"NLL delta\"\
+  ,effect,flush=True)\n        pairs.append(record)\n    effects = [pair[\"race_minus_exact_nll\"\
+  ] for pair in pairs]\n    result = {\"mode\":\"campaign\",\"source\":identity,\"\
+  pairs\":pairs,\"effect_mean\":statistics.mean(effects),\n              \"effect_stdev\"\
+  :statistics.stdev(effects),\"effect_range\":[min(effects),max(effects)],\n     \
+  \         \"primary_checkpoint\":study[\"scoring\"][\"primary_full_checkpoint\"\
+  ],\n              \"campaign_wall_seconds\":time.monotonic()-started,\n        \
+  \      \"child_peak_rss_bytes\":getrusage(RUSAGE_CHILDREN).ru_maxrss * 1024}\nwrite(output/\"\
+  summary.json\", result)\nprint(\"verified\",mode,output/\"summary.json\",\"sha256\"\
+  ,digest(output/\"summary.json\"),flush=True)\n"
+- campaign
+- docs/race/experiments/RACEEXP02-matched-baselines/STUDY.yaml
+- target/race-quality-experiments/exp02-release-tools/tinystories-trial
+- target/race-quality-experiments/exp02-release-tools/race-quality-eval
+- target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1
+cwd: .
+started: '2026-12-05T14:33:43.065047+00:00'
+duration_seconds: 1147.283
+candidate:
+  revision: db4795a269838ec6b91dbab7b3952d8e23433e9f
+  fingerprint: e02cb28805b1f4b0eb8b8137b8a83f6ca306e43175d6b502db81f20d32a5d3a8
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI41/RACEI41-I1-0c9565add8b8.log
+log_sha256: 7e0893a9cebb54430f12ab5e6f51544ab494bb53fe2e83741e5981a341d267b2

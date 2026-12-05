@@ -61,11 +61,24 @@ experiments:
     evidence: RACEEXP01-frozen-operators/evidence/RUN_RESULTS.yaml
 - id: RACEEXP02
   title: Contemporary Exact and PaperRatio controls
-  status: planned
+  status: verified
   plan: RACEEXP02-matched-baselines/PLAN.md
   analysis: RACEEXP02-matched-baselines/ANALYSIS.md
   evidence: RACEEXP02-matched-baselines/evidence/README.md
-  runs: []
+  runs:
+  - run_id: RACEEXP02-paired-baselines-seeds3-1
+    requirement: RACEI41
+    status: passed
+    kind: matched_work_baselines
+    seed_pairs: 3
+    updates_per_arm: 1024
+    validation_targets_per_arm: 2443888
+    paired_race_minus_exact_nll_mean: 0.225227802186761
+    paired_gap_sample_sd: 0.0033103317328354435
+    race_to_exact_perplexity_ratio_geomean: 1.252608030541526
+    wall_seconds: 1147.1766350260004
+    child_peak_rss_bytes: 1593004032
+    evidence: RACEEXP02-matched-baselines/evidence/RUN_RESULTS.yaml
 - id: RACEEXP03
   title: Table count and bits per table
   status: conditional

@@ -1,0 +1,39 @@
+schema_version: 1
+requirement_id: RACEI41
+stage: Q1
+argv:
+- env
+- -u
+- BURN_DEVICE
+- RAYON_NUM_THREADS=3
+- OMP_NUM_THREADS=3
+- bash
+- -ec
+- "\n  cargo +stable fmt --check -p race-language-model\n  cargo +stable clippy --release\
+  \ --locked --offline --no-default-features -p race-language-model --features tinystories-trial,native-swiglu\
+  \ --all-targets --no-deps -- -D warnings\n  mkdir -p \"$1\"\n  cargo +stable build\
+  \ --release --locked --offline --no-default-features -p race-language-model --features\
+  \ tinystories-trial,native-swiglu --example tinystories-trial\n  install -m 700\
+  \ target/release/examples/tinystories-trial \"$1/tinystories-trial\"\n  cargo +stable\
+  \ build --release --locked --offline --no-default-features -p race-language-model\
+  \ --features flex,autodiff --example race-quality-eval\n  install -m 700 target/release/examples/race-quality-eval\
+  \ \"$1/race-quality-eval\"\n  sha256sum \"$1/tinystories-trial\" \"$1/race-quality-eval\"\
+  \n  git diff --check\n"
+- _
+- target/race-quality-experiments/exp02-release-tools
+cwd: .
+started: '2026-12-05T14:32:08.207778+00:00'
+duration_seconds: 8.509
+candidate:
+  revision: db4795a269838ec6b91dbab7b3952d8e23433e9f
+  fingerprint: e02cb28805b1f4b0eb8b8137b8a83f6ca306e43175d6b502db81f20d32a5d3a8
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI41/RACEI41-Q1-f6a5c7200924.log
+log_sha256: 4e0779c478f00fe77782a40664a8cdd25cc7883d4fae520be9ca4f8225323f59

@@ -1,0 +1,536 @@
+schema_version: 1
+run_id: RACEEXP02-paired-baselines-seeds3-1
+experiment: RACEEXP02
+scope: Full validation at 1024 is primary. Fixed 160-story subset checkpoints are descriptive and overlap the primary
+  split.
+study:
+  study_sha256: 2c1ec60a47b6c0c474d124f0edb64c421d25651f7ee750de77d4b22a96f041e9
+  trainer_sha256: f6c9c65dd2d62ddce1df571b2674c87edf5410cb47057c99418ccbf83d880247
+  evaluator_sha256: 8a03746ee9b6dbd20b9cf98cda3c428a018be9084538485cf6e22d389081051d
+  platform: Linux-6.18.64-x86_64-with-glibc2.41
+  command:
+  - campaign
+  - docs/race/experiments/RACEEXP02-matched-baselines/STUDY.yaml
+  - target/race-quality-experiments/exp02-release-tools/tinystories-trial
+  - target/race-quality-experiments/exp02-release-tools/race-quality-eval
+  - target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1
+raw_summary: target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/summary.json
+raw_summary_sha256: 2fd52aee5261b65db123e87cd94da44e946dba47f5826a1b4e73a7363acf8df1
+supervised_valid_targets_per_primary: 2443888
+campaign_wall_seconds: 1147.1766350260004
+child_peak_rss_bytes: 1593004032
+effect_mean_nats: 0.225227802186761
+effect_sample_stdev_nats: 0.0033103317328354435
+effect_range_nats:
+- 0.22269099667913883
+- 0.2289724439322267
+exp_of_mean_nll_gap: 1.252608030541526
+pairs:
+- seed:
+    id: seed-a
+    data: 29
+    weights: 42
+    planes: 99
+  matched_ordered_work_sha256: 18b04d7ebd56aa9f7b036a27445f7770bdbc8c8a930bed0642719f6fb4ed6bf7
+  initial_shared_weights_sha256: 1469dfe0263152fc6dfd5dba599dc8ff8159ea9664d3efaea4c4b6fcc8039bb9
+  updates: 1024
+  matched_training_targets: 1892094
+  max_actual_width: 1089
+  primary:
+    experimental-paper-ratio:
+      metrics:
+        accuracy: 0.2907547318044035
+        batch_count: 1375
+        correct_count: 710572
+        mean_nll: 3.6784881270923053
+        nll_sum: 8989812.99194336
+        perplexity: 39.58649905172495
+        supervised_count: 2443888
+      model_manifest_sha256: 15e355230ef1f76283e8866e5063f022596d2e93cda7ab7f1c592573c31d8137
+      score_stdout_sha256: 3b02ec2719074f2c0fbafcf2a20575f72a05acfcbeecf672e00f8e94f8576b06
+      score_wall_seconds: 92.94592550200468
+      training_wall_seconds: 76.96480678100488
+      training_cpu_seconds: 212.470215
+      training_peak_observed_rss_bytes: 1593516032
+      training_trace_sha256: 54487562bff2f5e72a834085a7fac30519360c6aa06980e90aa512d8e2cf0d0f
+      trajectory:
+      - boundary:
+          step: 0
+          supervised_targets: 0
+          model_manifest_sha256: 94ac04f5bd579eb83e65499ef1166f6ba267f064f38ff6316bd51f7b5f9370db
+        score:
+          accuracy: 0.0006229284690063703
+          batch_count: 20
+          correct_count: 53
+          mean_nll: 8.513961026201194
+          nll_sum: 724384.83203125
+          perplexity: 4983.865263039049
+          supervised_count: 85082
+        score_stdout_sha256: 41df4e72458e41475c42a95abd6502ca9afd022168b61997a41101e91b006800
+      - boundary:
+          step: 100
+          supervised_targets: 186676
+          boundary_sha256: 177f1350bd50cba106cd791ecabe2ffdfe0abb8cc9e02ae6ed6b31194e4b883c
+          trace_sha256: 4f212fc1ed7c082a0e9e04f8dd35f64e3c84408482d2e443d7b5d6479c9bc971
+          model_manifest_sha256: a829665a0fb208eec1767c14ce8f3a7175c3c3370cde56767e103cbcd5d2b2c7
+          restart_manifest_sha256: 1cfdbcc4bc13d6e7c14d42dfe7a134e4fef79322c66b4a32de9a807e7dd3f2df
+        score:
+          accuracy: 0.15865870571918855
+          batch_count: 20
+          correct_count: 13499
+          mean_nll: 5.2935714314573
+          nll_sum: 450387.64453125
+          perplexity: 199.0530618128327
+          supervised_count: 85082
+        score_stdout_sha256: 1d52947b174fc90b527ab650db926786e597f4c3383534b3d4074015f6663d1c
+      - boundary:
+          step: 256
+          supervised_targets: 468692
+          boundary_sha256: c604f8ccd04d492f5d2f9c2f7e03b7dec58eed117bd0eabed7edb06a4b57915c
+          trace_sha256: 23aab56314b74ae33d94b340c5cd81e634b58acfc49a2832c0bf14f0c0dcf24a
+          model_manifest_sha256: 5e8805fdaa1ad600d9c77b63b9f0c92e94a9548152188daf232ee7ae8684ebac
+          restart_manifest_sha256: 46c0008ce68cd56d1033b85640c929aa34366223c9299a1e841b041283eb4d3b
+        score:
+          accuracy: 0.22031687078347947
+          batch_count: 20
+          correct_count: 18745
+          mean_nll: 4.375395080719923
+          nll_sum: 372267.3642578125
+          perplexity: 79.47123090191242
+          supervised_count: 85082
+        score_stdout_sha256: c6f3dc3b3320257fb6dccf116c0a0b26318ceb356a5b6e80251a85adde2c6eb9
+      - boundary:
+          step: 1024
+          supervised_targets: 1892094
+          boundary_sha256: 379076703a8749c548d22756e95d30defa1c2471eae97e0e9c039712b01d7aa6
+          trace_sha256: 54487562bff2f5e72a834085a7fac30519360c6aa06980e90aa512d8e2cf0d0f
+          model_manifest_sha256: 15e355230ef1f76283e8866e5063f022596d2e93cda7ab7f1c592573c31d8137
+          restart_manifest_sha256: bc69e1d29c303cea67ac2c14b926dcd1318d628453b6cfe21ad0f9edcf14b0a5
+        score:
+          accuracy: 0.25681107637338096
+          batch_count: 20
+          correct_count: 21850
+          mean_nll: 3.7308075316312497
+          nll_sum: 317424.56640625
+          perplexity: 41.712778955518864
+          supervised_count: 85082
+        score_stdout_sha256: 4062a014bd15d24c94efa448541eb7c6ee32e9efb594f326d48361aa936d7e8a
+    burn-exact:
+      metrics:
+        accuracy: 0.33548877853649595
+        batch_count: 1375
+        correct_count: 819897
+        mean_nll: 3.4495156831600786
+        nll_sum: 8430229.983886719
+        perplexity: 31.48513983210246
+        supervised_count: 2443888
+      model_manifest_sha256: c74c8a292ca02e7ba8deeca50d4def06f321bc637426ddd5ae749b588ea37a18
+      score_stdout_sha256: c6011daa766726f51d446726426382fffbad785e971c52a92d49c5dfffa646c3
+      score_wall_seconds: 91.8652401290019
+      training_wall_seconds: 91.10983686399413
+      training_cpu_seconds: 255.47886499999998
+      training_peak_observed_rss_bytes: 1538416640
+      training_trace_sha256: 63e4ac48f3dd980f9c226ea573b5e57ac41bfac36d42f08deb39edf2cb8d8a2a
+      trajectory:
+      - boundary:
+          step: 0
+          supervised_targets: 0
+          model_manifest_sha256: d5e17586ecf7e188fc4f5661ca2ce2e0774b2ae678f37c64d6f3c3e22c81c66a
+        score:
+          accuracy: 0.0006229284690063703
+          batch_count: 20
+          correct_count: 53
+          mean_nll: 8.513780937984826
+          nll_sum: 724369.509765625
+          perplexity: 4982.967808446135
+          supervised_count: 85082
+        score_stdout_sha256: 8d9b5d6354fcd262847f5b3505079336e89ef8e77a6dce40aec7de7dae5a27a1
+      - boundary:
+          step: 100
+          supervised_targets: 186676
+          boundary_sha256: 2367e8c2070f2bd649b5073757ac448d5b42bbfc3211aaef8b2c9905ecd4ef9f
+          trace_sha256: ae6fedcb4e719f0d3a843b91fcf0c8feecd461831068e5bb647691dd05072bd3
+          model_manifest_sha256: e41f0597472635d684d46ac811484f0eb73a2c6cd2aa4a25d7c3dd782d4c65f9
+          restart_manifest_sha256: cd2c0903ee81f1a975eea8838ceac75d4773079be6cbb8c287797550f30d43e1
+        score:
+          accuracy: 0.15842363837239368
+          batch_count: 20
+          correct_count: 13479
+          mean_nll: 5.285796533050469
+          nll_sum: 449726.140625
+          perplexity: 197.5114452016994
+          supervised_count: 85082
+        score_stdout_sha256: 1004530a03952e0b26c02fd0b3d726c6d2e06d311549a874bc8fb9e320c0c858
+      - boundary:
+          step: 256
+          supervised_targets: 468692
+          boundary_sha256: f31b97c901f9976069fe088ffd2cfe0a3fcc6591b735aeaaae91a98a63781963
+          trace_sha256: 3e7d1051c499521fedb97fbe42c380f4f64d407cc8d871bbceb44a03ab70d092
+          model_manifest_sha256: 503ada3d9f12a9e01c41fb8575defc7603d0d2e801798af28fff1e33bdb77b6e
+          restart_manifest_sha256: af6f9565bc64c411c33a52a6b387fe096ffe03e6f39372afe23108e03fcef37e
+        score:
+          accuracy: 0.24122611128088198
+          batch_count: 20
+          correct_count: 20524
+          mean_nll: 4.2899401344989245
+          nll_sum: 364996.6865234375
+          perplexity: 72.96210045618322
+          supervised_count: 85082
+        score_stdout_sha256: 7e9d4a639a215e6408818663b9cedb0eeb579a1654e65742cb01c21a533c199b
+      - boundary:
+          step: 1024
+          supervised_targets: 1892094
+          boundary_sha256: 3fcdc72feb45b863b1b76106d27fc6fad255f7b8ec92da7f10e8981cbdbca50d
+          trace_sha256: 63e4ac48f3dd980f9c226ea573b5e57ac41bfac36d42f08deb39edf2cb8d8a2a
+          model_manifest_sha256: c74c8a292ca02e7ba8deeca50d4def06f321bc637426ddd5ae749b588ea37a18
+          restart_manifest_sha256: ebd1ec491a5dcc1ead9e8d9371f471310c110795ea34f41ea831ee765e5aa357
+        score:
+          accuracy: 0.32045556051808843
+          batch_count: 20
+          correct_count: 27265
+          mean_nll: 3.4287442004478033
+          nll_sum: 291724.4140625
+          perplexity: 30.83789221208511
+          supervised_count: 85082
+        score_stdout_sha256: 12aa361752b661735ca320b42925d027763f5a04a02b3e6691110ae42351438c
+  race_minus_exact_nll: 0.2289724439322267
+  race_to_exact_perplexity_ratio: 1.2573073920847666
+- seed:
+    id: seed-b
+    data: 31
+    weights: 43
+    planes: 101
+  matched_ordered_work_sha256: a67cb08a7799fb046ab15ef8858b811005ffc9c342e63c9a52701089f3ddbc7f
+  initial_shared_weights_sha256: 85a3b01314c404a5e51d175f2f10535479d70b2fef03b9638b1443a00ef4a8cc
+  updates: 1024
+  matched_training_targets: 1892914
+  max_actual_width: 1119
+  primary:
+    experimental-paper-ratio:
+      metrics:
+        accuracy: 0.29635318803480354
+        batch_count: 1375
+        correct_count: 724254
+        mean_nll: 3.6652963264847793
+        nll_sum: 8957573.708740234
+        perplexity: 39.067711245554676
+        supervised_count: 2443888
+      model_manifest_sha256: c7b62475ddc35399dd085fab7a317348b01e38d5288a32985ccd7a77419e9826
+      score_stdout_sha256: d0cf016d68e598bee9fb401714a0169d2e2545109471783826fcf5becee948fc
+      score_wall_seconds: 91.62140914099291
+      training_wall_seconds: 73.95484860199213
+      training_cpu_seconds: 207.73587099999992
+      training_peak_observed_rss_bytes: 1575370752
+      training_trace_sha256: fefa0c6e8f26277c618927c1b88fc2e158398bd55901015ad8daf0ef73b93271
+      trajectory:
+      - boundary:
+          step: 0
+          supervised_targets: 0
+          model_manifest_sha256: 27996919a8c6b5d7a06368c85b3c5f0dd98c56ab7cfa81e4fc7de5eb090ae780
+        score:
+          accuracy: 0.00037610775487177076
+          batch_count: 20
+          correct_count: 32
+          mean_nll: 8.514283532173375
+          nll_sum: 724412.271484375
+          perplexity: 4985.472848564954
+          supervised_count: 85082
+        score_stdout_sha256: 84c2aed2eb9d7d9d01f1f43fdd9d242d0b3f584c40bebc080805d5d6c552d1d8
+      - boundary:
+          step: 100
+          supervised_targets: 187199
+          boundary_sha256: 75fd6ed71819174fa78daec7c981eabca7872d280cb9f7780e04654660b7c750
+          trace_sha256: e31c39d5169f70c83d689f717216c41c3ed742f5dcee599b0a83e0a16cbf35da
+          model_manifest_sha256: a87f506b3f7676f951550415ba2169ebdbee7c2336a5691eb72ca2a0d2f1888c
+          restart_manifest_sha256: 9c28858998f81913fd3b59ef2e12f02b4c9f9065b66299ca4b77d9643616123c
+        score:
+          accuracy: 0.16139724030934863
+          batch_count: 20
+          correct_count: 13732
+          mean_nll: 5.330110653362344
+          nll_sum: 453496.474609375
+          perplexity: 206.46081847614124
+          supervised_count: 85082
+        score_stdout_sha256: b033ab14746efe9de4edc4766149e158f4c45a6341ac0aee9b5217040b535183
+      - boundary:
+          step: 256
+          supervised_targets: 473470
+          boundary_sha256: b6c05b7b4f9854305e3be0ce9ee900a30e8ac304c58bb4050718733fede88449
+          trace_sha256: 13146b72541fb583160b4ba84bb1870eb1957f6843bb713a54d4b638359aacdc
+          model_manifest_sha256: cfaad97387b513634a1ec5f722b8533014193fcf79ea77f41874eeb43dcd4d11
+          restart_manifest_sha256: c2edb88f4ee5f9c4119e51c28408d85d76e138f5967eca3e0a4761c5b3810393
+        score:
+          accuracy: 0.2177193766013963
+          batch_count: 20
+          correct_count: 18524
+          mean_nll: 4.356964607029836
+          nll_sum: 370699.2626953125
+          perplexity: 78.0199534182763
+          supervised_count: 85082
+        score_stdout_sha256: 77b3555dd988384628850088ab3ab047b1c3a6005b99b5f9e4ee822f9e2117bf
+      - boundary:
+          step: 1024
+          supervised_targets: 1892914
+          boundary_sha256: b32b501b1cda5635cd4914c82dd1f09c8bf13dfb5c904d62ed8da998a61c5271
+          trace_sha256: fefa0c6e8f26277c618927c1b88fc2e158398bd55901015ad8daf0ef73b93271
+          model_manifest_sha256: c7b62475ddc35399dd085fab7a317348b01e38d5288a32985ccd7a77419e9826
+          restart_manifest_sha256: 0bf69a4f223c0da3c305b40c0a622c77df4f980fa9584645260ee96f24976799
+        score:
+          accuracy: 0.26782398157072
+          batch_count: 20
+          correct_count: 22787
+          mean_nll: 3.7210729773005746
+          nll_sum: 316596.3310546875
+          perplexity: 41.30869362875097
+          supervised_count: 85082
+        score_stdout_sha256: 220a6d4ec5a615ea145006c6fde571eafd2957892a5c144753750ccff294967f
+    burn-exact:
+      metrics:
+        accuracy: 0.3374851875372358
+        batch_count: 1375
+        correct_count: 824776
+        mean_nll: 3.4426053298056405
+        nll_sum: 8413341.854248047
+        perplexity: 31.268316416487174
+        supervised_count: 2443888
+      model_manifest_sha256: 87d73f9c99abd8b4063d6e35cd216fab058722f2c1c52f44c11dbe98b601de3c
+      score_stdout_sha256: e88460615cb7097234e2f9d633c5efed5e54221da310f733d404743593718be1
+      score_wall_seconds: 91.35628734200145
+      training_wall_seconds: 91.12311348500953
+      training_cpu_seconds: 256.8451800000001
+      training_peak_observed_rss_bytes: 1551024128
+      training_trace_sha256: 80e7b7e4b38feba09ca51fa349f4c7d2291597ce9dcd59b481fa10b5e2112fd4
+      trajectory:
+      - boundary:
+          step: 0
+          supervised_targets: 0
+          model_manifest_sha256: 71fe375549d7095a4286fff88c4893ce143336fec35af082e611edfe0e5aea01
+        score:
+          accuracy: 0.0002938341834935709
+          batch_count: 20
+          correct_count: 25
+          mean_nll: 8.514073601422744
+          nll_sum: 724394.41015625
+          perplexity: 4984.426354357109
+          supervised_count: 85082
+        score_stdout_sha256: dd0d6aa3af669c2a870c80da918c6e4748f7a67c961db600ccc4448b2fca8a3f
+      - boundary:
+          step: 100
+          supervised_targets: 187199
+          boundary_sha256: a256e800833e8a0ffc32a209e50893f92fae8fbec5e4bff157d47ffdfd69b644
+          trace_sha256: 1d48eb9d7999d164c3a9b88be57fd545c739f03c58bb288c0088c20e94da0469
+          model_manifest_sha256: 3945fcba636e479699fd735aa600e082216bdb60c70bf28812e696845ef7995d
+          restart_manifest_sha256: a32db63eb7e65faa7db3f664d22fd4b8f199549b7edcb558af9feceb4cb8cd77
+        score:
+          accuracy: 0.15812980418890013
+          batch_count: 20
+          correct_count: 13454
+          mean_nll: 5.33280116442814
+          nll_sum: 453725.388671875
+          perplexity: 207.01705153296132
+          supervised_count: 85082
+        score_stdout_sha256: 0b6df3ca889ab541eb0576345b9ba98878285208fd7fca9ea067ca1f103d7b00
+      - boundary:
+          step: 256
+          supervised_targets: 473470
+          boundary_sha256: 9177568b436446b104d8e3a48c97340b758b8c198f1a50e4e440610b1f5046e4
+          trace_sha256: 7d7ed28fbc633da69993b0b5e53581711e232ae5cb459b0d411becd94de2b5f6
+          model_manifest_sha256: 826abc19724f313bde25f971333d84d8993d48593d4d71886392ff6e32340ee5
+          restart_manifest_sha256: a9962a1f17c3f4d8dd3e3dda21a0f6b102333f3d3bf876dcabc2ae1c88a11a68
+        score:
+          accuracy: 0.24810183117463153
+          batch_count: 20
+          correct_count: 21109
+          mean_nll: 4.262084757204814
+          nll_sum: 362626.6953125
+          perplexity: 70.95775906206515
+          supervised_count: 85082
+        score_stdout_sha256: 7ab5102c2689f29c8749dddc58bef8a8dd1fa5d513008b02e020f005d8000100
+      - boundary:
+          step: 1024
+          supervised_targets: 1892914
+          boundary_sha256: 21946c4be51d97bcbb79f2ed37e1760f9864de7a5817905ab560e5b2146d70fc
+          trace_sha256: 80e7b7e4b38feba09ca51fa349f4c7d2291597ce9dcd59b481fa10b5e2112fd4
+          model_manifest_sha256: 87d73f9c99abd8b4063d6e35cd216fab058722f2c1c52f44c11dbe98b601de3c
+          restart_manifest_sha256: f93af8eebfb4ba5f3354f132cd6b637529fb824d270b02aad6282b291e49cdd1
+        score:
+          accuracy: 0.32399332408735104
+          batch_count: 20
+          correct_count: 27566
+          mean_nll: 3.429741974102924
+          nll_sum: 291809.306640625
+          perplexity: 30.8686768039872
+          supervised_count: 85082
+        score_stdout_sha256: bf13cc94c00c0ecc9a4d773004144c7ee9788b88e212d23dad57f46b1195f87c
+  race_minus_exact_nll: 0.22269099667913883
+  race_to_exact_perplexity_ratio: 1.2494344346904152
+- seed:
+    id: seed-c
+    data: 37
+    weights: 47
+    planes: 103
+  matched_ordered_work_sha256: cc5131aff554c4ae31f7fb8a74b4a7389e171efb8974e168002be65b60e810d0
+  initial_shared_weights_sha256: 225fe7dd48f952fdf765542c2bddb8fd499b93e87f3cb3b817b9ccf3c72c671f
+  updates: 1024
+  matched_training_targets: 1895152
+  max_actual_width: 1123
+  primary:
+    experimental-paper-ratio:
+      metrics:
+        accuracy: 0.2945200434717139
+        batch_count: 1375
+        correct_count: 719774
+        mean_nll: 3.6757876704734294
+        nll_sum: 8983213.378417969
+        perplexity: 39.47974164009907
+        supervised_count: 2443888
+      model_manifest_sha256: 2f79e7cb069f82bda5058228c9ab896fcc21a14b63375bdb9dad18e40911569d
+      score_stdout_sha256: 47f993b1f21277ea28f36c313d43619781ec01d905a2df6a7336441e13069bbe
+      score_wall_seconds: 92.83754702100123
+      training_wall_seconds: 79.69133695200435
+      training_cpu_seconds: 218.95961900000023
+      training_peak_observed_rss_bytes: 1573085184
+      training_trace_sha256: 02996e89e438bd7ca3488cdaa7b787d4c3aa1b7da4cab6ee017102305dc34421
+      trajectory:
+      - boundary:
+          step: 0
+          supervised_targets: 0
+          model_manifest_sha256: 8f1baa2722c1c3358b940983f5896275cd6029b401c96676dbdc0a45b8e9274e
+        score:
+          accuracy: 0.0001292870407371712
+          batch_count: 20
+          correct_count: 11
+          mean_nll: 8.489286644979256
+          nll_sum: 722285.486328125
+          perplexity: 4862.396221025522
+          supervised_count: 85082
+        score_stdout_sha256: 7d7d76858bf8ce781063d64e6cc3e3b6bd1f3309d6cd53e7a2572d482c720e8a
+      - boundary:
+          step: 100
+          supervised_targets: 183650
+          boundary_sha256: 3d2eff382b36de5ff8c9229e866949c657850e5210c280e3ce32eb87281f7443
+          trace_sha256: 1c8d71e767a48ca248b62871175459538c384ff97da4ed4d201677e956e8c34e
+          model_manifest_sha256: cdd51f3d0cfc8b8c4512bf542e5ddb20b2e8f02b15dd601dfa7217a90d9a9468
+          restart_manifest_sha256: dea1573b677d08cba8cde7982c1a32bacd686cdb795dc8f5902b1864b490cc9e
+        score:
+          accuracy: 0.15777720316870783
+          batch_count: 20
+          correct_count: 13424
+          mean_nll: 5.369789837854952
+          nll_sum: 456872.458984375
+          perplexity: 214.81771640788025
+          supervised_count: 85082
+        score_stdout_sha256: 5b8df0585592f9bc7349471f25f3ccda964b150d82dd8790f0749913a6710621
+      - boundary:
+          step: 256
+          supervised_targets: 471439
+          boundary_sha256: 92d5363b2f7fab6787d6870ecbb47a74d01e8f19833244b207d7356ad4fe6b44
+          trace_sha256: 943e8bf2b3763668566bcbb5d2e19b93d372a928b716637a15e2aec729cbe3b9
+          model_manifest_sha256: 1aa87f7ef68acb6c5d88d26ff16437147cc57e5fcc6febae45ea15eb5f52539c
+          restart_manifest_sha256: c44d1bf9c0b7bd230ea032cb80e6763a8cf0f7b9f0ec7494493d2c7b8135185b
+        score:
+          accuracy: 0.21750781598928093
+          batch_count: 20
+          correct_count: 18506
+          mean_nll: 4.3873273540525615
+          nll_sum: 373282.5859375
+          perplexity: 80.4251834438011
+          supervised_count: 85082
+        score_stdout_sha256: 3a30b40d2d09f7eb19143de054a0f20bb0ab9baa0f3fac9e021fb2e0ee56a681
+      - boundary:
+          step: 1024
+          supervised_targets: 1895152
+          boundary_sha256: 4cb1457be4480b9d13d0774b5293acbd86855e11bb85b709d87c103ecd76ecd7
+          trace_sha256: 02996e89e438bd7ca3488cdaa7b787d4c3aa1b7da4cab6ee017102305dc34421
+          model_manifest_sha256: 2f79e7cb069f82bda5058228c9ab896fcc21a14b63375bdb9dad18e40911569d
+          restart_manifest_sha256: 56b9e59c112febb2f28c36e02342a9398e49f1016545fa51dfd5e2e3f2feaad6
+        score:
+          accuracy: 0.2766272537081874
+          batch_count: 20
+          correct_count: 23536
+          mean_nll: 3.7176709169169153
+          nll_sum: 316306.876953125
+          perplexity: 41.16839774151139
+          supervised_count: 85082
+        score_stdout_sha256: ecf9de24d0be9a99d7d8c448f70af28643cdd3133eb2eeb55db77d3e8a0f2422
+    burn-exact:
+      metrics:
+        accuracy: 0.3360661372370583
+        batch_count: 1375
+        correct_count: 821308
+        mean_nll: 3.451767704524512
+        nll_sum: 8435733.671875
+        perplexity: 31.556124939655234
+        supervised_count: 2443888
+      model_manifest_sha256: 249d9237dbc375a6e33a75e8722f0a6b96d9070a3e0c0338290621dfc14ec47e
+      score_stdout_sha256: f1510ac3a97d37c8e2b8b0d90872ec7ce7802d7b78b5a1b41d7f76c51d556c95
+      score_wall_seconds: 88.08818948699627
+      training_wall_seconds: 90.71488615000271
+      training_cpu_seconds: 255.31149599999992
+      training_peak_observed_rss_bytes: 1558597632
+      training_trace_sha256: 2e9361e87f9cc4238ef86a4104031c828396ee562a85070256cdb836314391ad
+      trajectory:
+      - boundary:
+          step: 0
+          supervised_targets: 0
+          model_manifest_sha256: ce97b995b5d23f221506f39d5f9d5e5f760a90b41cf3835e7a6be50b5c3e328f
+        score:
+          accuracy: 0.0001292870407371712
+          batch_count: 20
+          correct_count: 11
+          mean_nll: 8.489542992348557
+          nll_sum: 722307.296875
+          perplexity: 4863.642843282625
+          supervised_count: 85082
+        score_stdout_sha256: 8ae022f268cf468f4dcae7075a680fef8cc1626b3e2f8116f36c455a0b157df6
+      - boundary:
+          step: 100
+          supervised_targets: 183650
+          boundary_sha256: df144f5ebff3ea47667bf6c7fd01749042761d8c253bb2ced0e13deb37c844bf
+          trace_sha256: 07cfb0f3ffe07d0cadc1c5a1ebbce2f908012f8c43b1d1def13051bf006aba09
+          model_manifest_sha256: 47e56971a9e98edf272bed14bbd4a7ee78125d3b4dafa9f92d50baf11fec3c1e
+          restart_manifest_sha256: bdaf9f0d3d4e6981d168358b5493b693a9643b310f541c5ae5a697aade9d8fce
+        score:
+          accuracy: 0.15800051714816296
+          batch_count: 20
+          correct_count: 13443
+          mean_nll: 5.362221748210549
+          nll_sum: 456228.55078125
+          perplexity: 213.19809313042856
+          supervised_count: 85082
+        score_stdout_sha256: 5aa3879c9ef4f4fee70f8a739a23c464b4b2bcd9aec96b798e98fe08fd0f732d
+      - boundary:
+          step: 256
+          supervised_targets: 471439
+          boundary_sha256: b5ce034822af0a1f83ee7fbf7243985d66a6538bf27e2a9746949d63cd288a95
+          trace_sha256: 544a5943da316cc8002bfe62342befb68a70b6da16368f3effc273886afef0d0
+          model_manifest_sha256: 342aab253eb7d0a79733fa97ff26d6acdfc2a80be9ecfab05914e300eb430042
+          restart_manifest_sha256: 2b3d2742d44c11e8a6dbc88cfeff3137c3c858cbede95635e43802f79e51a0fd
+        score:
+          accuracy: 0.24023882842434358
+          batch_count: 20
+          correct_count: 20440
+          mean_nll: 4.305685067052961
+          nll_sum: 366336.296875
+          perplexity: 74.11997521692979
+          supervised_count: 85082
+        score_stdout_sha256: 2bc3617bf5af6f4b9e88f8345fbdeee5c968637b55d3096247690e4fd258f861
+      - boundary:
+          step: 1024
+          supervised_targets: 1895152
+          boundary_sha256: 6bc17d76d447a1a20236b875fc608a1ed2d3fdc009460219a56075d8a4eef5c8
+          trace_sha256: 2e9361e87f9cc4238ef86a4104031c828396ee562a85070256cdb836314391ad
+          model_manifest_sha256: 249d9237dbc375a6e33a75e8722f0a6b96d9070a3e0c0338290621dfc14ec47e
+          restart_manifest_sha256: f33eeb0ad65117d79f009702b38f99f30b2fb908316c8e41639df356b03c25c0
+        score:
+          accuracy: 0.3286829176559084
+          batch_count: 20
+          correct_count: 27965
+          mean_nll: 3.4219827889381715
+          nll_sum: 291149.1396484375
+          perplexity: 30.630087849829508
+          supervised_count: 85082
+        score_stdout_sha256: 144d1db8fb6becd1579b2b90e85bdf100100f71cf196c1b52b2147be0dd8804f
+  race_minus_exact_nll: 0.2240199659489175
+  race_to_exact_perplexity_ratio: 1.251095998497793
+workflow_receipt: ../../../evidence/RACEI41/RACEI41-I1-0c9565add8b8.yaml

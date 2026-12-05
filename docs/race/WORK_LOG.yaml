@@ -8474,3 +8474,99 @@ cards:
             summary: Closed EXP01 with verified contexts and artifact provenance. No model-loss or perplexity result. Contemporary
               matched training controls queued.
             fingerprint: 754ef0d3c9e6fcae4f67bc65217ffa8826372650562e82162e23637bf68f3392
+  - id: RACEW077
+    requirement_id: RACEI41
+    owner: main
+    base_revision: db4795a269838ec6b91dbab7b3952d8e23433e9f
+    brief:
+      goal: Re-establish the contemporary baseline loss gap on paired individual-story training trajectories before testing
+        a treatment.
+      context: dev/01_race at db4795a26. Brief refreshed from current sources.
+      inputs:
+        - docs/race/experiments/RACEEXP02-matched-baselines/PLAN.md
+        - docs/race/experiments/RACEEXP01-frozen-operators/ANALYSIS.md
+        - examples/race-language-model/examples/tinystories-trial.rs
+        - examples/race-language-model/examples/race-quality-eval.rs
+      scope:
+        - scoped EXP02 campaign runner and experiment evidence
+        - docs/race trackers and results
+      acceptance: Verify admission and resume, matched seed/data groups, checkpoint boundaries, scorer identity, and report
+        measured uncertainty and resource limits.
+      constraints: CPU release only, three workers, unchanged baseline attention/optimizer. Do not launch a candidate variant
+        until this result is reviewed and pushed.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI41
+        rel: related
+      - file: STATE.yaml
+        id: RACEST243
+        rel: related
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-05'
+            summary: Added opt-in paired seeds, exact checkpoints and initial model-only export to the standalone trial. Legacy
+              defaults and protected attention paths remain intact.
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Scoped formatting, strict release lint and paired trainer plus portable scorer builds passed.
+            receipt: docs/race/evidence/RACEI41/RACEI41-Q1-f6a5c7200924.yaml
+          - stage: U1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Verified mixed release suite and both real-corpus route preflights with exact same-arm resume and cohort-scoring
+              equivalence.
+            receipt: docs/race/evidence/RACEI41/RACEI41-U1-d9bf7b946206.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Verified 3 paired 1024-update baselines, 6 official full-validation scores, 24 fixed trajectory scores and
+              all resource receipts.
+            receipt: docs/race/evidence/RACEI41/RACEI41-I1-0c9565add8b8.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-05'
+            summary: Exact source, real preflight, 36 process receipts, all matched traces and scores, and final EXP02 docs independently
+              verified. No blockers.
+            fingerprint: e02cb28805b1f4b0eb8b8137b8a83f6ca306e43175d6b502db81f20d32a5d3a8
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The verified candidate and confirmed output required no repairs.
+          - stage: RV2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The verified candidate and confirmed output required no repairs.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The verified candidate and confirmed output required no repairs.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The verified candidate and confirmed output required no repairs.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The verified candidate and confirmed output required no repairs.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Closed EXP02 with 3 complete paired seeds and positive baseline NLL gap. Queue bounded EXP05 norm gating as
+              next hypothesis.
+            fingerprint: e02cb28805b1f4b0eb8b8137b8a83f6ca306e43175d6b502db81f20d32a5d3a8
