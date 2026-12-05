@@ -2317,3 +2317,21 @@ defects:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI35, rel: affects}
       - {file: WORK_LOG.yaml, id: RACEW071, rel: related}
       - {file: DEFECTS.yaml, id: RACEDEF057, rel: related}
+  - id: RACEDEF108
+    summary: The draft full-width diagnostic supplied untracked inputs to the strict experimental suffix check.
+    status: Verified
+    severity: Low
+    owner: main
+    reported_on: '2026-12-05'
+    affected_revision: 5514a7b5d625b030ad062eca8d376497970d0a0a
+    steps_to_reproduce:
+      - Run the draft trained-checkpoint parity test through its experimental suffix comparison.
+      - Observe strict trial admission when the diagnostic constructs the alternate model with no_grad.
+    expected: The suffix probe calls the same strict experimental forward with tracked inputs and reads its logits without updating weights.
+    observed: The diagnostic cleared gradient tracking before the experimental forward. Admission rejected it after the earlier experimental parity comparisons had run.
+    fix_ref: ../../examples/race-language-model/src/model/tinystories_trial/trained_parity.rs
+    verification:
+      - {result: Passed, ref: evidence/RACEI36/RACEI36-I1-8c8b529f6f5f.yaml}
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI36, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW072, rel: related}

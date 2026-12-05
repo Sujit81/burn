@@ -11,6 +11,9 @@ use crate::paper_ratio_boundary_experiment::{
     Projected, SLOTS, training_context, training_workspace,
 };
 
+#[cfg(test)]
+mod trained_parity;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize, ValueEnum)]
 #[serde(crate = "burn::serde", rename_all = "kebab-case")]
 pub enum TrialRoute {

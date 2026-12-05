@@ -1,0 +1,65 @@
+schema_version: 1
+requirement_id: RACEI36
+stage: I1
+argv:
+- env
+- -u
+- BURN_DEVICE
+- RAYON_NUM_THREADS=3
+- OMP_NUM_THREADS=3
+- python3
+- -B
+- -c
+- 'from resource import getrusage, RUSAGE_CHILDREN
+
+  from time import monotonic
+
+  import subprocess
+
+  import sys
+
+  started = monotonic()
+
+  result = subprocess.run(sys.argv[1:], timeout=240, check=False)
+
+  print(f"release_command_wall_seconds={monotonic()-started:.3f}")
+
+  print(f"child_peak_rss_kib={getrusage(RUSAGE_CHILDREN).ru_maxrss}")
+
+  sys.exit(result.returncode)
+
+  '
+- cargo
+- +stable
+- test
+- --release
+- --locked
+- --offline
+- --no-default-features
+- -p
+- race-language-model
+- --features
+- tinystories-trial,native-swiglu
+- --lib
+- model::tinystories_trial::trained_parity::trained_checkpoint_readout_parity
+- --
+- --exact
+- --ignored
+- --nocapture
+- --test-threads=3
+cwd: .
+started: '2026-12-05T12:51:55.582486+00:00'
+duration_seconds: 8.782
+candidate:
+  revision: 5514a7b5d625b030ad062eca8d376497970d0a0a
+  fingerprint: 1c250dc32c45be331c86064b261c99ecd608a128fcf7c405983b7a1ce6311f5a
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI36/RACEI36-I1-8c8b529f6f5f.log
+log_sha256: 88f3255c4e495aff203989958aac7da03ea136d467dad45aac9dc8f0c350b371

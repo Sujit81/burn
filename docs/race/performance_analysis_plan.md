@@ -786,3 +786,20 @@ changed training targets per update, warm-up exposure, and story boundaries.
 Its higher perplexity remains unresolved by cause. The audit records the tests
 and a same-checkpoint full-width parity check for follow-up.
 [Investigation report](race_experimental_perplexity_investigation.md)
+
+## Full-width trained PaperRatio parity
+
+Use the verified I31 AdamW step-410 model and a frozen real 8,096-position
+pack. For 1,118 and 4,096 positions, take matching true input prefixes. Record
+artifact and input digests, and choose comparable target masks, positions
+and loss reductions for all routes. Run the experimental, supplied native
+and composed PaperRatio paths sequentially in FP32 on CPU. Compare per-layer
+context, logits, NLL and gradients. Check prefix causality with a suffix
+change across a block boundary and record finite-value and tolerance results
+by position. If the composed route exceeds checked resources, use an
+independent oracle on representative positions and record the extent of
+coverage. Preserve the production implementations, training and dispatch.
+
+The three paths met the numerical bounds at all three widths. At exactly
+4,096 positions they returned the same mean NLL of 3.587591887. The test
+covered one real packed row and used a common dense loss. [Parity report](race_full_width_parity_report.md)

@@ -7984,3 +7984,101 @@ cards:
             summary: Completed quantitative and source audit, independent re-review, replay isolation validation, and scope checks.
               Same-checkpoint 8,096-position parity remains a proposed follow-up.
             fingerprint: 50dcc3c74aab810b68dc5bf86fbcc0b40ff5960929585f68ec57426e4da01901
+  - id: RACEW072
+    requirement_id: RACEI36
+    owner: main
+    base_revision: 5514a7b5d625b030ad062eca8d376497970d0a0a
+    brief:
+      goal: Check whether the same trained model and real input produce numerically consistent results through the three
+        PaperRatio paths.
+      context: dev/01_race at 5514a7b5d. Brief refreshed from current sources.
+      inputs:
+        - docs/race/race_experimental_perplexity_investigation.md
+        - examples/race-language-model/src/model/tinystories_trial.rs
+        - examples/race-language-model/src/paper_ratio_boundary_experiment/diagnostic.rs
+        - docs/race/evidence/RACEI31/RUN_RESULTS.yaml
+      scope:
+        - examples/race-language-model diagnostic-only seam
+        - docs/race/evidence/RACEI36
+        - docs/race
+      acceptance: Pin artifacts and compare real 1118, 4096 and 8096 token CPU release forward, NLL, gradients and prefix behavior;
+        report differences and coverage precisely.
+      constraints: Preserve DEC077 supplied PaperRatio runtime and all production dispatch. Three Rayon workers, release
+        locked, no optimizer update, training, GPU or performance benchmark.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI36
+        rel: related
+      - file: STATE.yaml
+        id: RACEST228
+        rel: related
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-05'
+            summary: Implemented the test-only trained-checkpoint diagnostic. The frozen candidate passed all three widths in the
+              author release run and corrected DEF108.
+            findings:
+              - RACEDEF108
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Formatting, strict all-targets release Clippy and test-only source scope passed.
+            receipt: docs/race/evidence/RACEI36/RACEI36-Q1-a88e3a78dcab.yaml
+          - stage: U1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Passed the mixed release all-targets suite with the artifact-bound diagnostic opt-in.
+            receipt: docs/race/evidence/RACEI36/RACEI36-U1-598c3583f242.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Verified the real trained checkpoint and three-route FP32 parity at 1118, 4096 and 8096 positions, including
+              gradients and suffix causality.
+            receipt: docs/race/evidence/RACEI36/RACEI36-I1-8c8b529f6f5f.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-05'
+            summary: Independently verified exact source, frozen identities, literal three widths, all Q1/U1/I1 receipts and scope
+              limits. No actionable finding on final candidate.
+            fingerprint: 1c250dc32c45be331c86064b261c99ecd608a128fcf7c405983b7a1ce6311f5a
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The frozen candidate includes the draft DEF108 fix and required no change after independent review.
+          - stage: RV2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The frozen candidate includes the draft DEF108 fix and required no change after independent review.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The frozen candidate includes the draft DEF108 fix and required no change after independent review.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The frozen candidate includes the draft DEF108 fix and required no change after independent review.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The frozen candidate includes the draft DEF108 fix and required no change after independent review.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Closed after release validation and independent review. Verified three-way parity on one real window at 1118,
+              4096 and 8096 positions.
+            fingerprint: 1c250dc32c45be331c86064b261c99ecd608a128fcf7c405983b7a1ce6311f5a

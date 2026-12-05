@@ -1,0 +1,463 @@
+warning: unused workspace dependency `burn-tensor-testgen`
+   --> Cargo.toml:221:1
+    |
+221 | burn-tensor-testgen = { path = "crates/burn-tensor-testgen", version = "0.23.0-pre.2", default-features = false }
+    | ^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `burn-tensor-testgen`
+warning: unused workspace dependency `cfg-if`
+   --> Cargo.toml:146:1
+    |
+146 | cfg-if = "1.0.5"
+    | ^^^^^^
+    |
+help: consider removing the workspace dependency `cfg-if`
+warning: unused workspace dependency `dashmap`
+  --> Cargo.toml:44:1
+   |
+44 | dashmap = "6.2.1"
+   | ^^^^^^^
+   |
+help: consider removing the workspace dependency `dashmap`
+warning: unused workspace dependency `float-cmp`
+  --> Cargo.toml:53:1
+   |
+53 | float-cmp = "0.10.0"
+   | ^^^^^^^^^
+   |
+help: consider removing the workspace dependency `float-cmp`
+warning: unused workspace dependency `insta`
+  --> Cargo.toml:63:1
+   |
+63 | insta = "1.48.0"
+   | ^^^^^
+   |
+help: consider removing the workspace dependency `insta`
+warning: unused workspace dependency `js-sys`
+  --> Cargo.toml:66:1
+   |
+66 | js-sys = "0.3.106"
+   | ^^^^^^
+   |
+help: consider removing the workspace dependency `js-sys`
+warning: unused workspace dependency `libc`
+   --> Cargo.toml:172:1
+    |
+172 | libc = "0.2.189"
+    | ^^^^
+    |
+help: consider removing the workspace dependency `libc`
+warning: unused workspace dependency `lzma-rust2`
+  --> Cargo.toml:69:1
+   |
+69 | lzma-rust2 = "0.21.0"
+   | ^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `lzma-rust2`
+warning: unused workspace dependency `opentelemetry`
+  --> Cargo.toml:70:1
+   |
+70 | opentelemetry = "0.33.0"
+   | ^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `opentelemetry`
+warning: unused workspace dependency `opentelemetry-aws`
+  --> Cargo.toml:71:1
+   |
+71 | opentelemetry-aws = "0.21.0"
+   | ^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `opentelemetry-aws`
+warning: unused workspace dependency `opentelemetry-otlp`
+  --> Cargo.toml:72:1
+   |
+72 | opentelemetry-otlp = "0.33.0"
+   | ^^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `opentelemetry-otlp`
+warning: unused workspace dependency `opentelemetry_sdk`
+  --> Cargo.toml:73:1
+   |
+73 | opentelemetry_sdk = "0.33.0"
+   | ^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `opentelemetry_sdk`
+warning: unused workspace dependency `portable-atomic-util`
+   --> Cargo.toml:181:1
+    |
+181 | portable-atomic-util = { version = "0.2.8", features = ["alloc"] }
+    | ^^^^^^^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `portable-atomic-util`
+warning: unused workspace dependency `pretty_assertions`
+  --> Cargo.toml:80:1
+   |
+80 | pretty_assertions = "1.4.1"
+   | ^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `pretty_assertions`
+warning: unused workspace dependency `tracing-opentelemetry`
+   --> Cargo.toml:116:1
+    |
+116 | tracing-opentelemetry = "0.34.0"
+    | ^^^^^^^^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `tracing-opentelemetry`
+warning: workspace (manifest) generated 15 warnings
+warning: missing `[lints]` to inherit `[workspace.lints]`
+  --> crates/burn-store/safetensors-tests/Cargo.toml
+   = note: `cargo::missing_lints_inheritance` is set to `warn` by default
+help: to inherit `workspace.lints, add:
+   |
+12 ~ serde = { workspace = true }
+13 + [lints]
+14 + workspace = true
+   |
+help: to clarify your intent to not inherit, add:
+   |
+12 ~ serde = { workspace = true }
+13 + [lints]
+   |
+warning: `safetensors-tests` (manifest) generated 1 warning
+warning: missing `[lints]` to inherit `[workspace.lints]`
+  --> crates/burn-store/pytorch-tests/Cargo.toml
+   = note: `cargo::missing_lints_inheritance` is set to `warn` by default
+help: to inherit `workspace.lints, add:
+   |
+10 ~ serde = { workspace = true }
+11 + [lints]
+12 + workspace = true
+   |
+help: to clarify your intent to not inherit, add:
+   |
+10 ~ serde = { workspace = true }
+11 + [lints]
+   |
+warning: `pytorch-tests` (manifest) generated 1 warning
+    Finished `release` profile [optimized] target(s) in 0.21s
+     Running unittests src/lib.rs (target/release/build/race-language-model/83796e9bf9fba49d/out/race_language_model-83796e9bf9fba49d)
+
+running 1 test
+fixture manifest=50e443457951a13c3742a84ecad76dd53a07d3d5cee875106da92b803ea6563b tokenizer=773799eedfe3bca48ad97c763dac99bf801a59c7d6d50868e81728697ef00d46 data=37e4cdc45192995f42570fc919ed72469996fd5a2ef57d8050efa4fa6b63cf77
+step=410 trace=3365511d2f1b3152511a67d976017880ea25092d60f124b8cd43bfcf661c65e9 shard=0637c83c4b741917d93fd6a9756c5a39bcc63073e354b41bca53d59a4ac9f395 committed_group=["0-train-packed8096-00007626", "0-train-packed8096-00002748", "0-train-packed8096-00002697", "0-train-packed8096-00000492", "0-train-packed8096-00023542", "0-train-packed8096-00006883", "0-train-packed8096-00021457", "0-train-packed8096-00020745"] selected=0-train-packed8096-00007626
+token_u32_le_full=039483be181fc4b676fedd97e96c0733651b0325f6958b58d970a8f629eda866 token_u32_le_prefix=bac131573ab07ddd2dd7b8d78c7a55666c3b972420e3239af0acf2878c918028
+token_u32_le_4096=c1305dad6bb56888a09b17b1cbd20a5c887248f5056682db3a85964fb344501c
+rowwise/fp32-objective mean count=1 max_abs=0.00000000e0 relative_l2=0.00000000e0 reference_l2=3.58759189e0 worst_bound_ratio=0.00000000e0 worst_index=0
+Composed T=4096 trace/entry logits count=16777216 max_abs=0.00000000e0 relative_l2=0.00000000e0 reference_l2=1.21087645e4 worst_bound_ratio=0.00000000e0 worst_index=0
+Composed T=4096 NLL=3.587591887 theta=[-0.0015219724, -0.0020999284] gradients=21
+Composed T=4096 position=0 row_nll=8.5838909 target_logit=-0.1599815 contexts_head0_dim0=[-0.6603549,-0.6874517]
+Composed T=4096 position=15 row_nll=7.0712132 target_logit=4.5864606 contexts_head0_dim0=[0.3044589,0.1183173]
+Composed T=4096 position=16 row_nll=2.5247798 target_logit=7.4125590 contexts_head0_dim0=[0.1394231,0.1801692]
+Composed T=4096 position=1117 row_nll=0.6984935 target_logit=10.0817213 contexts_head0_dim0=[0.0908753,0.3718685]
+Composed T=4096 position=4079 row_nll=1.5680784 target_logit=11.0779419 contexts_head0_dim0=[0.0266164,0.3165808]
+Composed T=4096 position=4080 row_nll=0.7378522 target_logit=12.7742958 contexts_head0_dim0=[0.0238804,0.3096235]
+Composed T=4096 position=4095 row_nll=3.5900311 target_logit=8.5042362 contexts_head0_dim0=[0.1833594,0.3385983]
+rowwise/fp32-objective mean count=1 max_abs=2.38418579e-7 relative_l2=6.64564384e-8 reference_l2=3.58759189e0 worst_bound_ratio=8.66171857e-4 worst_index=0
+Experimental T=4096 trace/entry logits count=16777216 max_abs=0.00000000e0 relative_l2=0.00000000e0 reference_l2=1.21087645e4 worst_bound_ratio=0.00000000e0 worst_index=0
+Experimental T=4096 NLL=3.587591887 theta=[-0.0015219742, -0.0020999284] gradients=21
+Experimental T=4096 position=0 row_nll=8.5838909 target_logit=-0.1599811 contexts_head0_dim0=[-0.6603547,-0.6874517]
+Experimental T=4096 position=15 row_nll=7.0712142 target_logit=4.5864601 contexts_head0_dim0=[0.3044588,0.1183173]
+Experimental T=4096 position=16 row_nll=2.5247796 target_logit=7.4125595 contexts_head0_dim0=[0.1394231,0.1801692]
+Experimental T=4096 position=1117 row_nll=0.6984941 target_logit=10.0817204 contexts_head0_dim0=[0.0908753,0.3718685]
+Experimental T=4096 position=4079 row_nll=1.5680790 target_logit=11.0779409 contexts_head0_dim0=[0.0266164,0.3165808]
+Experimental T=4096 position=4080 row_nll=0.7378512 target_logit=12.7742977 contexts_head0_dim0=[0.0238804,0.3096235]
+Experimental T=4096 position=4095 row_nll=3.5900307 target_logit=8.5042372 contexts_head0_dim0=[0.1833594,0.3385983]
+Experimental/Composed T=4096 logits count=16777216 max_abs=5.72204590e-6 relative_l2=1.75356611e-7 reference_l2=1.21087645e4 worst_bound_ratio=5.31171450e-2 worst_index=12493068
+Experimental/Composed T=4096 row NLL count=4096 max_abs=2.86102295e-6 relative_l2=1.65168527e-7 reference_l2=2.78139041e2 worst_bound_ratio=2.14740345e-2 worst_index=3912
+Experimental/Composed T=4096 mean NLL count=1 max_abs=0.00000000e0 relative_l2=0.00000000e0 reference_l2=3.58759189e0 worst_bound_ratio=0.00000000e0 worst_index=0
+Experimental/Composed T=4096 theta count=2 max_abs=1.86264515e-9 relative_l2=7.18205104e-7 reference_l2=2.59347245e-3 worst_bound_ratio=3.69283419e-4 worst_index=0
+Experimental/Composed T=4096 model_grad[embedding.weight] count=262144 max_abs=1.16415322e-9 relative_l2=3.76548686e-7 reference_l2=3.26246797e-2 worst_bound_ratio=4.45608477e-4 worst_index=902
+Experimental/Composed T=4096 model_grad[final_norm.gamma] count=64 max_abs=1.86264515e-9 relative_l2=3.06150881e-7 reference_l2=2.03219747e-2 worst_bound_ratio=5.92792116e-4 worst_index=53
+Experimental/Composed T=4096 model_grad[layers.0.attention.PaperRatio.theta] count=1 max_abs=1.86264515e-9 relative_l2=1.22383639e-6 reference_l2=1.52197236e-3 worst_bound_ratio=3.69283419e-4 worst_index=0
+Experimental/Composed T=4096 model_grad[layers.0.attention_norm.gamma] count=64 max_abs=6.98491931e-10 relative_l2=3.66178498e-7 reference_l2=4.95441452e-3 worst_bound_ratio=2.38236045e-4 worst_index=50
+Experimental/Composed T=4096 model_grad[layers.0.ffn_in.weight] count=8192 max_abs=4.65661287e-9 relative_l2=4.21743688e-7 reference_l2=2.21749299e-1 worst_bound_ratio=1.60645429e-3 worst_index=7982
+Experimental/Composed T=4096 model_grad[layers.0.ffn_norm.gamma] count=64 max_abs=2.79396772e-9 relative_l2=4.75114800e-7 reference_l2=2.25674827e-2 worst_bound_ratio=6.95436639e-4 worst_index=45
+Experimental/Composed T=4096 model_grad[layers.0.ffn_out.weight] count=8192 max_abs=4.65661287e-9 relative_l2=3.88215657e-7 reference_l2=2.12855230e-1 worst_bound_ratio=1.85669344e-3 worst_index=5020
+Experimental/Composed T=4096 model_grad[layers.0.key.weight] count=4096 max_abs=6.83940016e-10 relative_l2=5.00853341e-7 reference_l2=1.35302385e-2 worst_bound_ratio=3.02703365e-4 worst_index=1883
+Experimental/Composed T=4096 model_grad[layers.0.output.weight] count=4096 max_abs=1.62981451e-9 relative_l2=4.38747311e-7 reference_l2=3.81548955e-2 worst_bound_ratio=5.01985135e-4 worst_index=3900
+Experimental/Composed T=4096 model_grad[layers.0.query.weight] count=4096 max_abs=6.83940016e-10 relative_l2=5.82125012e-7 reference_l2=1.29057633e-2 worst_bound_ratio=3.22614036e-4 worst_index=1615
+Experimental/Composed T=4096 model_grad[layers.0.value.weight] count=4096 max_abs=1.04773790e-9 relative_l2=3.44336429e-7 reference_l2=3.45833515e-2 worst_bound_ratio=4.53071986e-4 worst_index=3057
+Experimental/Composed T=4096 model_grad[layers.1.attention.PaperRatio.theta] count=1 max_abs=0.00000000e0 relative_l2=0.00000000e0 reference_l2=2.09992845e-3 worst_bound_ratio=0.00000000e0 worst_index=0
+Experimental/Composed T=4096 model_grad[layers.1.attention_norm.gamma] count=64 max_abs=1.04773790e-9 relative_l2=1.64071873e-7 reference_l2=1.27776403e-2 worst_bound_ratio=1.77786160e-4 worst_index=47
+Experimental/Composed T=4096 model_grad[layers.1.ffn_in.weight] count=8192 max_abs=2.91038305e-9 relative_l2=4.22911810e-7 reference_l2=1.35559563e-1 worst_bound_ratio=1.12437712e-3 worst_index=6386
+Experimental/Composed T=4096 model_grad[layers.1.ffn_norm.gamma] count=64 max_abs=2.21189111e-9 relative_l2=3.97153568e-7 reference_l2=1.82509748e-2 worst_bound_ratio=5.31572345e-4 worst_index=7
+Experimental/Composed T=4096 model_grad[layers.1.ffn_out.weight] count=8192 max_abs=3.25962901e-9 relative_l2=3.68065180e-7 reference_l2=1.58997987e-1 worst_bound_ratio=1.39658950e-3 worst_index=4685
+Experimental/Composed T=4096 model_grad[layers.1.key.weight] count=4096 max_abs=6.98491931e-10 relative_l2=7.88414538e-7 reference_l2=7.46058184e-3 worst_bound_ratio=2.22204008e-4 worst_index=3070
+Experimental/Composed T=4096 model_grad[layers.1.output.weight] count=4096 max_abs=3.72529030e-9 relative_l2=3.57300282e-7 reference_l2=6.90396801e-2 worst_bound_ratio=1.46244351e-3 worst_index=3673
+Experimental/Composed T=4096 model_grad[layers.1.query.weight] count=4096 max_abs=3.41970008e-10 relative_l2=8.19888662e-7 reference_l2=5.64096371e-3 worst_bound_ratio=1.67003547e-4 worst_index=249
+Experimental/Composed T=4096 model_grad[layers.1.value.weight] count=4096 max_abs=2.79396772e-9 relative_l2=2.21174679e-7 reference_l2=9.78200077e-2 worst_bound_ratio=7.04375175e-4 worst_index=1284
+Experimental/Composed T=4096 model_grad[vocabulary.weight] count=262144 max_abs=5.58793545e-9 relative_l2=2.55566266e-7 reference_l2=2.16891081e-1 worst_bound_ratio=1.83748495e-3 worst_index=102668
+Experimental/Composed T=4096 layer[0] context count=262144 max_abs=3.57627869e-7 relative_l2=9.12508992e-8 reference_l2=6.36854285e1 worst_bound_ratio=2.60362560e-3 worst_index=2
+Experimental/Composed T=4096 layer[0] projected_Q_adjoint count=262144 max_abs=5.68434189e-13 relative_l2=1.98653092e-7 reference_l2=6.34930441e-5 worst_bound_ratio=2.83809061e-7 worst_index=131112
+Experimental/Composed T=4096 layer[0] projected_K_adjoint count=262144 max_abs=6.82121026e-13 relative_l2=2.86000886e-7 reference_l2=2.42631590e-5 worst_bound_ratio=3.40927462e-7 worst_index=23
+Experimental/Composed T=4096 layer[0] projected_V_adjoint count=262144 max_abs=1.59161573e-12 relative_l2=2.52023767e-7 reference_l2=3.01937011e-5 worst_bound_ratio=7.93779942e-7 worst_index=4
+Experimental/Composed T=4096 layer[1] context count=262144 max_abs=4.76837158e-7 relative_l2=1.37089462e-7 reference_l2=1.29384057e2 worst_bound_ratio=4.56249867e-3 worst_index=131085
+Experimental/Composed T=4096 layer[1] projected_Q_adjoint count=262144 max_abs=1.36424205e-12 relative_l2=7.91014921e-7 reference_l2=4.14605530e-5 worst_bound_ratio=6.81546823e-7 worst_index=65691
+Experimental/Composed T=4096 layer[1] projected_K_adjoint count=262144 max_abs=3.12638804e-12 relative_l2=8.15291198e-7 reference_l2=1.38074922e-5 worst_bound_ratio=1.56289847e-6 worst_index=65546
+Experimental/Composed T=4096 layer[1] projected_V_adjoint count=262144 max_abs=1.47792889e-12 relative_l2=3.44673913e-7 reference_l2=2.63195794e-5 worst_bound_ratio=7.38331907e-7 worst_index=65537
+rowwise/fp32-objective mean count=1 max_abs=2.38418579e-7 relative_l2=6.64564384e-8 reference_l2=3.58759189e0 worst_bound_ratio=8.66171857e-4 worst_index=0
+Native T=4096 trace/entry logits count=16777216 max_abs=0.00000000e0 relative_l2=0.00000000e0 reference_l2=1.21087645e4 worst_bound_ratio=0.00000000e0 worst_index=0
+Native T=4096 NLL=3.587591887 theta=[-0.0015219742, -0.0020999284] gradients=21
+Native T=4096 position=0 row_nll=8.5838909 target_logit=-0.1599811 contexts_head0_dim0=[-0.6603547,-0.6874517]
+Native T=4096 position=15 row_nll=7.0712142 target_logit=4.5864601 contexts_head0_dim0=[0.3044588,0.1183173]
+Native T=4096 position=16 row_nll=2.5247796 target_logit=7.4125595 contexts_head0_dim0=[0.1394231,0.1801692]
+Native T=4096 position=1117 row_nll=0.6984941 target_logit=10.0817204 contexts_head0_dim0=[0.0908753,0.3718685]
+Native T=4096 position=4079 row_nll=1.5680790 target_logit=11.0779409 contexts_head0_dim0=[0.0266164,0.3165808]
+Native T=4096 position=4080 row_nll=0.7378512 target_logit=12.7742977 contexts_head0_dim0=[0.0238804,0.3096235]
+Native T=4096 position=4095 row_nll=3.5900307 target_logit=8.5042372 contexts_head0_dim0=[0.1833594,0.3385983]
+Native/Composed T=4096 logits count=16777216 max_abs=5.72204590e-6 relative_l2=1.75356611e-7 reference_l2=1.21087645e4 worst_bound_ratio=5.31171450e-2 worst_index=12493068
+Native/Composed T=4096 row NLL count=4096 max_abs=2.86102295e-6 relative_l2=1.65168527e-7 reference_l2=2.78139041e2 worst_bound_ratio=2.14740345e-2 worst_index=3912
+Native/Composed T=4096 mean NLL count=1 max_abs=0.00000000e0 relative_l2=0.00000000e0 reference_l2=3.58759189e0 worst_bound_ratio=0.00000000e0 worst_index=0
+Native/Composed T=4096 theta count=2 max_abs=1.86264515e-9 relative_l2=7.18205104e-7 reference_l2=2.59347245e-3 worst_bound_ratio=3.69283419e-4 worst_index=0
+Native/Composed T=4096 model_grad[embedding.weight] count=262144 max_abs=1.16415322e-9 relative_l2=3.76548686e-7 reference_l2=3.26246797e-2 worst_bound_ratio=4.45608477e-4 worst_index=902
+Native/Composed T=4096 model_grad[final_norm.gamma] count=64 max_abs=1.86264515e-9 relative_l2=3.06150881e-7 reference_l2=2.03219747e-2 worst_bound_ratio=5.92792116e-4 worst_index=53
+Native/Composed T=4096 model_grad[layers.0.attention.PaperRatio.theta] count=1 max_abs=1.86264515e-9 relative_l2=1.22383639e-6 reference_l2=1.52197236e-3 worst_bound_ratio=3.69283419e-4 worst_index=0
+Native/Composed T=4096 model_grad[layers.0.attention_norm.gamma] count=64 max_abs=6.98491931e-10 relative_l2=3.66178498e-7 reference_l2=4.95441452e-3 worst_bound_ratio=2.38236045e-4 worst_index=50
+Native/Composed T=4096 model_grad[layers.0.ffn_in.weight] count=8192 max_abs=4.65661287e-9 relative_l2=4.21743688e-7 reference_l2=2.21749299e-1 worst_bound_ratio=1.60645429e-3 worst_index=7982
+Native/Composed T=4096 model_grad[layers.0.ffn_norm.gamma] count=64 max_abs=2.79396772e-9 relative_l2=4.75114800e-7 reference_l2=2.25674827e-2 worst_bound_ratio=6.95436639e-4 worst_index=45
+Native/Composed T=4096 model_grad[layers.0.ffn_out.weight] count=8192 max_abs=4.65661287e-9 relative_l2=3.88215657e-7 reference_l2=2.12855230e-1 worst_bound_ratio=1.85669344e-3 worst_index=5020
+Native/Composed T=4096 model_grad[layers.0.key.weight] count=4096 max_abs=6.83940016e-10 relative_l2=5.00853341e-7 reference_l2=1.35302385e-2 worst_bound_ratio=3.02703365e-4 worst_index=1883
+Native/Composed T=4096 model_grad[layers.0.output.weight] count=4096 max_abs=1.62981451e-9 relative_l2=4.38747311e-7 reference_l2=3.81548955e-2 worst_bound_ratio=5.01985135e-4 worst_index=3900
+Native/Composed T=4096 model_grad[layers.0.query.weight] count=4096 max_abs=6.83940016e-10 relative_l2=5.82125012e-7 reference_l2=1.29057633e-2 worst_bound_ratio=3.22614036e-4 worst_index=1615
+Native/Composed T=4096 model_grad[layers.0.value.weight] count=4096 max_abs=1.04773790e-9 relative_l2=3.44336429e-7 reference_l2=3.45833515e-2 worst_bound_ratio=4.53071986e-4 worst_index=3057
+Native/Composed T=4096 model_grad[layers.1.attention.PaperRatio.theta] count=1 max_abs=0.00000000e0 relative_l2=0.00000000e0 reference_l2=2.09992845e-3 worst_bound_ratio=0.00000000e0 worst_index=0
+Native/Composed T=4096 model_grad[layers.1.attention_norm.gamma] count=64 max_abs=1.04773790e-9 relative_l2=1.64071873e-7 reference_l2=1.27776403e-2 worst_bound_ratio=1.77786160e-4 worst_index=47
+Native/Composed T=4096 model_grad[layers.1.ffn_in.weight] count=8192 max_abs=2.91038305e-9 relative_l2=4.22911810e-7 reference_l2=1.35559563e-1 worst_bound_ratio=1.12437712e-3 worst_index=6386
+Native/Composed T=4096 model_grad[layers.1.ffn_norm.gamma] count=64 max_abs=2.21189111e-9 relative_l2=3.97153568e-7 reference_l2=1.82509748e-2 worst_bound_ratio=5.31572345e-4 worst_index=7
+Native/Composed T=4096 model_grad[layers.1.ffn_out.weight] count=8192 max_abs=3.25962901e-9 relative_l2=3.68065180e-7 reference_l2=1.58997987e-1 worst_bound_ratio=1.39658950e-3 worst_index=4685
+Native/Composed T=4096 model_grad[layers.1.key.weight] count=4096 max_abs=6.98491931e-10 relative_l2=7.88414538e-7 reference_l2=7.46058184e-3 worst_bound_ratio=2.22204008e-4 worst_index=3070
+Native/Composed T=4096 model_grad[layers.1.output.weight] count=4096 max_abs=3.72529030e-9 relative_l2=3.57300282e-7 reference_l2=6.90396801e-2 worst_bound_ratio=1.46244351e-3 worst_index=3673
+Native/Composed T=4096 model_grad[layers.1.query.weight] count=4096 max_abs=3.41970008e-10 relative_l2=8.19888662e-7 reference_l2=5.64096371e-3 worst_bound_ratio=1.67003547e-4 worst_index=249
+Native/Composed T=4096 model_grad[layers.1.value.weight] count=4096 max_abs=2.79396772e-9 relative_l2=2.21174679e-7 reference_l2=9.78200077e-2 worst_bound_ratio=7.04375175e-4 worst_index=1284
+Native/Composed T=4096 model_grad[vocabulary.weight] count=262144 max_abs=5.58793545e-9 relative_l2=2.55566266e-7 reference_l2=2.16891081e-1 worst_bound_ratio=1.83748495e-3 worst_index=102668
+Native/Composed T=4096 layer[0] context count=262144 max_abs=3.57627869e-7 relative_l2=9.12508992e-8 reference_l2=6.36854285e1 worst_bound_ratio=2.60362560e-3 worst_index=2
+Native/Composed T=4096 layer[0] projected_Q_adjoint count=262144 max_abs=5.68434189e-13 relative_l2=1.98653092e-7 reference_l2=6.34930441e-5 worst_bound_ratio=2.83809061e-7 worst_index=131112
+Native/Composed T=4096 layer[0] projected_K_adjoint count=262144 max_abs=6.82121026e-13 relative_l2=2.86000886e-7 reference_l2=2.42631590e-5 worst_bound_ratio=3.40927462e-7 worst_index=23
+Native/Composed T=4096 layer[0] projected_V_adjoint count=262144 max_abs=1.59161573e-12 relative_l2=2.52023767e-7 reference_l2=3.01937011e-5 worst_bound_ratio=7.93779942e-7 worst_index=4
+Native/Composed T=4096 layer[1] context count=262144 max_abs=4.76837158e-7 relative_l2=1.37089462e-7 reference_l2=1.29384057e2 worst_bound_ratio=4.56249867e-3 worst_index=131085
+Native/Composed T=4096 layer[1] projected_Q_adjoint count=262144 max_abs=1.36424205e-12 relative_l2=7.91014921e-7 reference_l2=4.14605530e-5 worst_bound_ratio=6.81546823e-7 worst_index=65691
+Native/Composed T=4096 layer[1] projected_K_adjoint count=262144 max_abs=3.12638804e-12 relative_l2=8.15291198e-7 reference_l2=1.38074922e-5 worst_bound_ratio=1.56289847e-6 worst_index=65546
+Native/Composed T=4096 layer[1] projected_V_adjoint count=262144 max_abs=1.47792889e-12 relative_l2=3.44673913e-7 reference_l2=2.63195794e-5 worst_bound_ratio=7.38331907e-7 worst_index=65537
+rowwise/fp32-objective mean count=1 max_abs=2.38418579e-7 relative_l2=6.75222957e-8 reference_l2=3.53096080e0 worst_bound_ratio=8.76997874e-4 worst_index=0
+Composed T=1118 trace/entry logits count=4579328 max_abs=0.00000000e0 relative_l2=0.00000000e0 reference_l2=6.26447086e3 worst_bound_ratio=0.00000000e0 worst_index=0
+Composed T=1118 NLL=3.530960798 theta=[-0.0009629672, -0.00274154] gradients=21
+Composed T=1118 position=0 row_nll=8.5838909 target_logit=-0.1599815 contexts_head0_dim0=[-0.6603549,-0.6874517]
+Composed T=1118 position=15 row_nll=7.0712132 target_logit=4.5864606 contexts_head0_dim0=[0.3044589,0.1183173]
+Composed T=1118 position=16 row_nll=2.5247798 target_logit=7.4125590 contexts_head0_dim0=[0.1394231,0.1801692]
+Composed T=1118 position=1117 row_nll=0.6984935 target_logit=10.0817213 contexts_head0_dim0=[0.0908753,0.3718685]
+rowwise/fp32-objective mean count=1 max_abs=0.00000000e0 relative_l2=0.00000000e0 reference_l2=3.59458017e0 worst_bound_ratio=0.00000000e0 worst_index=0
+Composed T=8096 trace/entry logits count=33161216 max_abs=0.00000000e0 relative_l2=0.00000000e0 reference_l2=1.70555041e4 worst_bound_ratio=0.00000000e0 worst_index=0
+Composed T=8096 NLL=3.594580173 theta=[-0.0018140657, -0.0012869029] gradients=21
+Composed T=8096 position=0 row_nll=8.5838909 target_logit=-0.1599815 contexts_head0_dim0=[-0.6603549,-0.6874517]
+Composed T=8096 position=15 row_nll=7.0712132 target_logit=4.5864606 contexts_head0_dim0=[0.3044589,0.1183173]
+Composed T=8096 position=16 row_nll=2.5247798 target_logit=7.4125590 contexts_head0_dim0=[0.1394231,0.1801692]
+Composed T=8096 position=1117 row_nll=0.6984935 target_logit=10.0817213 contexts_head0_dim0=[0.0908753,0.3718685]
+Composed T=8096 position=8079 row_nll=7.0500636 target_logit=2.5374224 contexts_head0_dim0=[0.0780650,0.3150082]
+Composed T=8096 position=8080 row_nll=0.2161767 target_logit=10.9033775 contexts_head0_dim0=[0.0897368,0.3139778]
+Composed T=8096 position=8095 row_nll=10.4888306 target_logit=2.8328259 contexts_head0_dim0=[0.0681587,0.3016364]
+Composed original short/full prefix logits count=4579328 max_abs=0.00000000e0 relative_l2=0.00000000e0 reference_l2=6.26447086e3 worst_bound_ratio=0.00000000e0 worst_index=0
+Composed original short/full prefix context layer=0 head=0 count=17888 max_abs=0.00000000e0 relative_l2=0.00000000e0 reference_l2=2.25890470e1 worst_bound_ratio=0.00000000e0 worst_index=0
+Composed original short/full prefix context layer=0 head=1 count=17888 max_abs=0.00000000e0 relative_l2=0.00000000e0 reference_l2=1.98043188e1 worst_bound_ratio=0.00000000e0 worst_index=0
+Composed original short/full prefix context layer=0 head=2 count=17888 max_abs=0.00000000e0 relative_l2=0.00000000e0 reference_l2=2.06550424e1 worst_bound_ratio=0.00000000e0 worst_index=0
+Composed original short/full prefix context layer=0 head=3 count=17888 max_abs=0.00000000e0 relative_l2=0.00000000e0 reference_l2=1.80551921e1 worst_bound_ratio=0.00000000e0 worst_index=0
+Composed original short/full prefix context layer=1 head=0 count=17888 max_abs=0.00000000e0 relative_l2=0.00000000e0 reference_l2=4.53025728e1 worst_bound_ratio=0.00000000e0 worst_index=0
+Composed original short/full prefix context layer=1 head=1 count=17888 max_abs=0.00000000e0 relative_l2=0.00000000e0 reference_l2=2.88551851e1 worst_bound_ratio=0.00000000e0 worst_index=0
+Composed original short/full prefix context layer=1 head=2 count=17888 max_abs=0.00000000e0 relative_l2=0.00000000e0 reference_l2=2.21222770e1 worst_bound_ratio=0.00000000e0 worst_index=0
+Composed original short/full prefix context layer=1 head=3 count=17888 max_abs=0.00000000e0 relative_l2=0.00000000e0 reference_l2=3.67818051e1 worst_bound_ratio=0.00000000e0 worst_index=0
+Composed suffix perturbation common prefix logits count=4579328 max_abs=0.00000000e0 relative_l2=0.00000000e0 reference_l2=6.26447086e3 worst_bound_ratio=0.00000000e0 worst_index=0
+Composed suffix mutation first changed input position=1118; common prefix length=1118
+rowwise/fp32-objective mean count=1 max_abs=0.00000000e0 relative_l2=0.00000000e0 reference_l2=3.53096104e0 worst_bound_ratio=0.00000000e0 worst_index=0
+Experimental T=1118 trace/entry logits count=4579328 max_abs=0.00000000e0 relative_l2=0.00000000e0 reference_l2=6.26447083e3 worst_bound_ratio=0.00000000e0 worst_index=0
+Experimental T=1118 NLL=3.530961037 theta=[-0.00096296635, -0.002741541] gradients=21
+Experimental T=1118 position=0 row_nll=8.5838909 target_logit=-0.1599811 contexts_head0_dim0=[-0.6603547,-0.6874517]
+Experimental T=1118 position=15 row_nll=7.0712142 target_logit=4.5864601 contexts_head0_dim0=[0.3044588,0.1183173]
+Experimental T=1118 position=16 row_nll=2.5247796 target_logit=7.4125595 contexts_head0_dim0=[0.1394231,0.1801692]
+Experimental T=1118 position=1117 row_nll=0.6984941 target_logit=10.0817204 contexts_head0_dim0=[0.0908753,0.3718685]
+Experimental/Composed T=1118 logits count=4579328 max_abs=5.72204590e-6 relative_l2=1.79232128e-7 reference_l2=6.26447086e3 worst_bound_ratio=4.13061724e-2 worst_index=139754
+Experimental/Composed T=1118 row NLL count=1118 max_abs=2.86102295e-6 relative_l2=1.66806899e-7 reference_l2=1.45638672e2 worst_bound_ratio=1.92952047e-2 worst_index=835
+Experimental/Composed T=1118 mean NLL count=1 max_abs=2.38418579e-7 relative_l2=6.75222957e-8 reference_l2=3.53096080e0 worst_bound_ratio=8.76997874e-4 worst_index=0
+Experimental/Composed T=1118 theta count=2 max_abs=9.31322575e-10 relative_l2=4.39334535e-7 reference_l2=2.90574395e-3 worst_bound_ratio=2.22396712e-4 worst_index=0
+Experimental/Composed T=1118 model_grad[embedding.weight] count=262144 max_abs=1.65891834e-9 relative_l2=3.54870909e-7 reference_l2=6.53555328e-2 worst_bound_ratio=6.89302400e-4 worst_index=939
+Experimental/Composed T=1118 model_grad[final_norm.gamma] count=64 max_abs=3.72529030e-9 relative_l2=3.26754151e-7 reference_l2=3.18648877e-2 worst_bound_ratio=4.61297782e-4 worst_index=4
+Experimental/Composed T=1118 model_grad[layers.0.attention.PaperRatio.theta] count=1 max_abs=8.73114914e-10 relative_l2=9.06692241e-7 reference_l2=9.62967228e-4 worst_bound_ratio=2.22396712e-4 worst_index=0
+Experimental/Composed T=1118 model_grad[layers.0.attention_norm.gamma] count=64 max_abs=1.97906047e-9 relative_l2=2.80809856e-7 reference_l2=1.79079365e-2 worst_bound_ratio=4.20445428e-4 worst_index=50
+Experimental/Composed T=1118 model_grad[layers.0.ffn_in.weight] count=8192 max_abs=1.30385160e-8 relative_l2=4.27480142e-7 reference_l2=4.57784535e-1 worst_bound_ratio=3.49976302e-3 worst_index=7816
+Experimental/Composed T=1118 model_grad[layers.0.ffn_norm.gamma] count=64 max_abs=7.45058060e-9 relative_l2=4.36504393e-7 reference_l2=4.49789903e-2 worst_bound_ratio=1.20571542e-3 worst_index=32
+Experimental/Composed T=1118 model_grad[layers.0.ffn_out.weight] count=8192 max_abs=1.11758709e-8 relative_l2=4.08728332e-7 reference_l2=4.11722175e-1 worst_bound_ratio=2.74525399e-3 worst_index=7313
+Experimental/Composed T=1118 model_grad[layers.0.key.weight] count=4096 max_abs=2.79396772e-9 relative_l2=4.71659271e-7 reference_l2=3.87707794e-2 worst_bound_ratio=5.57172022e-4 worst_index=3643
+Experimental/Composed T=1118 model_grad[layers.0.output.weight] count=4096 max_abs=4.19095159e-9 relative_l2=4.37374018e-7 reference_l2=1.02474989e-1 worst_bound_ratio=1.15665995e-3 worst_index=3900
+Experimental/Composed T=1118 model_grad[layers.0.query.weight] count=4096 max_abs=1.62981451e-9 relative_l2=5.32922613e-7 reference_l2=3.38402277e-2 worst_bound_ratio=4.48710111e-4 worst_index=3223
+Experimental/Composed T=1118 model_grad[layers.0.value.weight] count=4096 max_abs=3.72529030e-9 relative_l2=3.29898839e-7 reference_l2=9.72958067e-2 worst_bound_ratio=9.06236496e-4 worst_index=286
+Experimental/Composed T=1118 model_grad[layers.1.attention.PaperRatio.theta] count=1 max_abs=9.31322575e-10 relative_l2=3.39707809e-7 reference_l2=2.74154008e-3 worst_bound_ratio=1.24457116e-4 worst_index=0
+Experimental/Composed T=1118 model_grad[layers.1.attention_norm.gamma] count=64 max_abs=1.39698386e-9 relative_l2=2.36853227e-7 reference_l2=1.52117922e-2 worst_bound_ratio=3.74761022e-4 worst_index=46
+Experimental/Composed T=1118 model_grad[layers.1.ffn_in.weight] count=8192 max_abs=8.14907253e-9 relative_l2=4.49474967e-7 reference_l2=2.68508184e-1 worst_bound_ratio=1.89596970e-3 worst_index=4788
+Experimental/Composed T=1118 model_grad[layers.1.ffn_norm.gamma] count=64 max_abs=4.65661287e-9 relative_l2=3.15754701e-7 reference_l2=3.39818331e-2 worst_bound_ratio=5.70364657e-4 worst_index=60
+Experimental/Composed T=1118 model_grad[layers.1.ffn_out.weight] count=8192 max_abs=1.16415322e-8 relative_l2=4.26748944e-7 reference_l2=2.89654676e-1 worst_bound_ratio=2.31298151e-3 worst_index=709
+Experimental/Composed T=1118 model_grad[layers.1.key.weight] count=4096 max_abs=1.62981451e-9 relative_l2=6.03271554e-7 reference_l2=2.04027913e-2 worst_bound_ratio=3.74856419e-4 worst_index=139
+Experimental/Composed T=1118 model_grad[layers.1.output.weight] count=4096 max_abs=1.02445483e-8 relative_l2=4.57350110e-7 reference_l2=1.09180431e-1 worst_bound_ratio=1.80668064e-3 worst_index=971
+Experimental/Composed T=1118 model_grad[layers.1.query.weight] count=4096 max_abs=8.73114914e-10 relative_l2=7.40178384e-7 reference_l2=1.60361018e-2 worst_bound_ratio=4.11265583e-4 worst_index=890
+Experimental/Composed T=1118 model_grad[layers.1.value.weight] count=4096 max_abs=4.65661287e-9 relative_l2=2.88228448e-7 reference_l2=1.32425820e-1 worst_bound_ratio=1.30700100e-3 worst_index=1721
+Experimental/Composed T=1118 model_grad[vocabulary.weight] count=262144 max_abs=1.39698386e-8 relative_l2=2.77334888e-7 reference_l2=4.16945396e-1 worst_bound_ratio=4.56490384e-3 worst_index=184521
+Experimental/Composed T=1118 layer[0] context count=71552 max_abs=3.57627869e-7 relative_l2=9.16970622e-8 reference_l2=4.06828812e1 worst_bound_ratio=2.60362560e-3 worst_index=2
+Experimental/Composed T=1118 layer[0] projected_Q_adjoint count=71552 max_abs=2.27373675e-12 relative_l2=1.98262993e-7 reference_l2=1.64375646e-4 worst_bound_ratio=1.13050359e-6 worst_index=17920
+Experimental/Composed T=1118 layer[0] projected_K_adjoint count=71552 max_abs=1.81898940e-12 relative_l2=2.52003628e-7 reference_l2=7.82206095e-5 worst_bound_ratio=9.03695369e-7 worst_index=36006
+Experimental/Composed T=1118 layer[0] projected_V_adjoint count=71552 max_abs=3.63797881e-12 relative_l2=2.21049703e-7 reference_l2=1.02707353e-4 worst_bound_ratio=1.79524971e-6 worst_index=0
+Experimental/Composed T=1118 layer[1] context count=71552 max_abs=4.76837158e-7 relative_l2=1.44352892e-7 reference_l2=6.87549353e1 worst_bound_ratio=4.56249867e-3 worst_index=35789
+Experimental/Composed T=1118 layer[1] projected_Q_adjoint count=71552 max_abs=3.18323146e-12 relative_l2=6.34764015e-7 reference_l2=1.14727855e-4 worst_bound_ratio=1.58409007e-6 worst_index=35881
+Experimental/Composed T=1118 layer[1] projected_K_adjoint count=71552 max_abs=6.59383659e-12 relative_l2=7.02488279e-7 reference_l2=4.51477555e-5 worst_bound_ratio=3.28920050e-6 worst_index=53691
+Experimental/Composed T=1118 layer[1] projected_V_adjoint count=71552 max_abs=7.27595761e-12 relative_l2=3.20604752e-7 reference_l2=9.41835048e-5 worst_bound_ratio=3.60318761e-6 worst_index=17892
+rowwise/fp32-objective mean count=1 max_abs=2.38418579e-7 relative_l2=6.63272348e-8 reference_l2=3.59458041e0 worst_bound_ratio=8.64854378e-4 worst_index=0
+Experimental T=8096 trace/entry logits count=33161216 max_abs=0.00000000e0 relative_l2=0.00000000e0 reference_l2=1.70555042e4 worst_bound_ratio=0.00000000e0 worst_index=0
+Experimental T=8096 NLL=3.594580412 theta=[-0.0018140653, -0.0012869023] gradients=21
+Experimental T=8096 position=0 row_nll=8.5838909 target_logit=-0.1599811 contexts_head0_dim0=[-0.6603547,-0.6874517]
+Experimental T=8096 position=15 row_nll=7.0712142 target_logit=4.5864601 contexts_head0_dim0=[0.3044588,0.1183173]
+Experimental T=8096 position=16 row_nll=2.5247796 target_logit=7.4125595 contexts_head0_dim0=[0.1394231,0.1801692]
+Experimental T=8096 position=1117 row_nll=0.6984941 target_logit=10.0817204 contexts_head0_dim0=[0.0908753,0.3718685]
+Experimental T=8096 position=8079 row_nll=7.0500631 target_logit=2.5374229 contexts_head0_dim0=[0.0780649,0.3150083]
+Experimental T=8096 position=8080 row_nll=0.2161767 target_logit=10.9033775 contexts_head0_dim0=[0.0897368,0.3139777]
+Experimental T=8096 position=8095 row_nll=10.4888296 target_logit=2.8328249 contexts_head0_dim0=[0.0681587,0.3016365]
+Experimental/Composed T=8096 logits count=33161216 max_abs=7.62939453e-6 relative_l2=1.73842335e-7 reference_l2=1.70555041e4 worst_bound_ratio=5.70888012e-2 worst_index=25747903
+Experimental/Composed T=8096 row NLL count=8096 max_abs=3.57627869e-6 relative_l2=1.65818413e-7 reference_l2=3.90725778e2 worst_bound_ratio=2.18061048e-2 worst_index=5600
+Experimental/Composed T=8096 mean NLL count=1 max_abs=2.38418579e-7 relative_l2=6.63272392e-8 reference_l2=3.59458017e0 worst_bound_ratio=8.64854423e-4 worst_index=0
+Experimental/Composed T=8096 theta count=2 max_abs=5.82076609e-10 relative_l2=3.35145314e-7 reference_l2=2.22417482e-3 worst_bound_ratio=1.27263077e-4 worst_index=1
+Experimental/Composed T=8096 model_grad[embedding.weight] count=262144 max_abs=1.04773790e-9 relative_l2=3.62975057e-7 reference_l2=2.58938647e-2 worst_bound_ratio=3.82672605e-4 worst_index=939
+Experimental/Composed T=8096 model_grad[final_norm.gamma] count=64 max_abs=3.25962901e-9 relative_l2=3.35007428e-7 reference_l2=1.87628768e-2 worst_bound_ratio=5.68299466e-4 worst_index=62
+Experimental/Composed T=8096 model_grad[layers.0.attention.PaperRatio.theta] count=1 max_abs=4.65661287e-10 relative_l2=2.56694826e-7 reference_l2=1.81406573e-3 worst_bound_ratio=8.27381681e-5 worst_index=0
+Experimental/Composed T=8096 model_grad[layers.0.attention_norm.gamma] count=64 max_abs=4.65661287e-10 relative_l2=2.95609530e-7 reference_l2=4.44674079e-3 worst_bound_ratio=1.88930135e-4 worst_index=8
+Experimental/Composed T=8096 model_grad[layers.0.ffn_in.weight] count=8192 max_abs=3.49245965e-9 relative_l2=3.98503544e-7 reference_l2=1.70085121e-1 worst_bound_ratio=1.34790144e-3 worst_index=3720
+Experimental/Composed T=8096 model_grad[layers.0.ffn_norm.gamma] count=64 max_abs=3.02679837e-9 relative_l2=4.43612832e-7 reference_l2=1.82805313e-2 worst_bound_ratio=1.19090659e-3 worst_index=39
+Experimental/Composed T=8096 model_grad[layers.0.ffn_out.weight] count=8192 max_abs=3.72529030e-9 relative_l2=3.54923242e-7 reference_l2=1.74271576e-1 worst_bound_ratio=9.74777144e-4 worst_index=5390
+Experimental/Composed T=8096 model_grad[layers.0.key.weight] count=4096 max_abs=6.98491931e-10 relative_l2=3.46622152e-7 reference_l2=1.14064894e-2 worst_bound_ratio=1.47974894e-4 worst_index=223
+Experimental/Composed T=8096 model_grad[layers.0.output.weight] count=4096 max_abs=1.23691279e-9 relative_l2=4.06578975e-7 reference_l2=3.01740694e-2 worst_bound_ratio=5.11007948e-4 worst_index=2340
+Experimental/Composed T=8096 model_grad[layers.0.query.weight] count=4096 max_abs=3.49245965e-10 relative_l2=5.53107145e-7 reference_l2=8.39762207e-3 worst_bound_ratio=1.47116924e-4 worst_index=334
+Experimental/Composed T=8096 model_grad[layers.0.value.weight] count=4096 max_abs=1.04773790e-9 relative_l2=3.08370901e-7 reference_l2=3.09419372e-2 worst_bound_ratio=3.90242740e-4 worst_index=3030
+Experimental/Composed T=8096 model_grad[layers.1.attention.PaperRatio.theta] count=1 max_abs=5.82076609e-10 relative_l2=4.52308092e-7 reference_l2=1.28690293e-3 worst_bound_ratio=1.27263077e-4 worst_index=0
+Experimental/Composed T=8096 model_grad[layers.1.attention_norm.gamma] count=64 max_abs=9.31322575e-10 relative_l2=2.25922842e-7 reference_l2=9.00282286e-3 worst_bound_ratio=1.88634537e-4 worst_index=41
+Experimental/Composed T=8096 model_grad[layers.1.ffn_in.weight] count=8192 max_abs=2.32830644e-9 relative_l2=3.84718066e-7 reference_l2=1.06667140e-1 worst_bound_ratio=8.10230309e-4 worst_index=1466
+Experimental/Composed T=8096 model_grad[layers.1.ffn_norm.gamma] count=64 max_abs=2.56113708e-9 relative_l2=4.30970684e-7 reference_l2=1.37462103e-2 worst_bound_ratio=5.59470602e-4 worst_index=57
+Experimental/Composed T=8096 model_grad[layers.1.ffn_out.weight] count=8192 max_abs=2.79396772e-9 relative_l2=3.41729481e-7 reference_l2=1.29217524e-1 worst_bound_ratio=1.30582193e-3 worst_index=3213
+Experimental/Composed T=8096 model_grad[layers.1.key.weight] count=4096 max_abs=4.65661287e-10 relative_l2=6.92162190e-7 reference_l2=5.56717226e-3 worst_bound_ratio=2.11628930e-4 worst_index=2255
+Experimental/Composed T=8096 model_grad[layers.1.output.weight] count=4096 max_abs=3.72529030e-9 relative_l2=3.08121635e-7 reference_l2=5.93395013e-2 worst_bound_ratio=7.34848155e-4 worst_index=1009
+Experimental/Composed T=8096 model_grad[layers.1.query.weight] count=4096 max_abs=2.18278728e-10 relative_l2=8.93451712e-7 reference_l2=3.29523431e-3 worst_bound_ratio=9.72061910e-5 worst_index=249
+Experimental/Composed T=8096 model_grad[layers.1.value.weight] count=4096 max_abs=1.86264515e-9 relative_l2=2.27355366e-7 reference_l2=7.41630961e-2 worst_bound_ratio=4.03535052e-4 worst_index=1718
+Experimental/Composed T=8096 model_grad[vocabulary.weight] count=262144 max_abs=6.51925802e-9 relative_l2=2.53628891e-7 reference_l2=1.79933156e-1 worst_bound_ratio=1.48892355e-3 worst_index=233488
+Experimental/Composed T=8096 layer[0] context count=518144 max_abs=3.57627869e-7 relative_l2=9.15006505e-8 reference_l2=8.51675401e1 worst_bound_ratio=2.60362560e-3 worst_index=2
+Experimental/Composed T=8096 layer[0] projected_Q_adjoint count=518144 max_abs=3.97903932e-13 relative_l2=2.07231096e-7 reference_l2=3.88200482e-5 worst_bound_ratio=1.98799729e-7 worst_index=194
+Experimental/Composed T=8096 layer[0] projected_K_adjoint count=518144 max_abs=3.41060513e-13 relative_l2=3.30325573e-7 reference_l2=1.22952693e-5 worst_bound_ratio=1.70400236e-7 worst_index=38
+Experimental/Composed T=8096 layer[0] projected_V_adjoint count=518144 max_abs=4.54747351e-13 relative_l2=2.65012695e-7 reference_l2=1.51703930e-5 worst_bound_ratio=2.27252671e-7 worst_index=6
+Experimental/Composed T=8096 layer[1] context count=518144 max_abs=4.76837158e-7 relative_l2=1.33747076e-7 reference_l2=1.79302053e2 worst_bound_ratio=4.56249867e-3 worst_index=259085
+Experimental/Composed T=8096 layer[1] projected_Q_adjoint count=518144 max_abs=8.52651283e-13 relative_l2=8.75366232e-7 reference_l2=2.41204268e-5 worst_bound_ratio=4.26223843e-7 worst_index=398844
+Experimental/Composed T=8096 layer[1] projected_K_adjoint count=518144 max_abs=1.02318154e-12 relative_l2=6.94602297e-7 reference_l2=8.11762182e-6 worst_bound_ratio=5.11370077e-7 worst_index=129546
+Experimental/Composed T=8096 layer[1] projected_V_adjoint count=518144 max_abs=7.95807864e-13 relative_l2=3.88247219e-7 reference_l2=1.29801136e-5 worst_bound_ratio=3.97300930e-7 worst_index=129539
+Experimental original short/full prefix logits count=4579328 max_abs=0.00000000e0 relative_l2=0.00000000e0 reference_l2=6.26447083e3 worst_bound_ratio=0.00000000e0 worst_index=0
+Experimental original short/full prefix context layer=0 head=0 count=17888 max_abs=0.00000000e0 relative_l2=0.00000000e0 reference_l2=2.25890470e1 worst_bound_ratio=0.00000000e0 worst_index=0
+Experimental original short/full prefix context layer=0 head=1 count=17888 max_abs=0.00000000e0 relative_l2=0.00000000e0 reference_l2=1.98043188e1 worst_bound_ratio=0.00000000e0 worst_index=0
+Experimental original short/full prefix context layer=0 head=2 count=17888 max_abs=0.00000000e0 relative_l2=0.00000000e0 reference_l2=2.06550424e1 worst_bound_ratio=0.00000000e0 worst_index=0
+Experimental original short/full prefix context layer=0 head=3 count=17888 max_abs=0.00000000e0 relative_l2=0.00000000e0 reference_l2=1.80551920e1 worst_bound_ratio=0.00000000e0 worst_index=0
+Experimental original short/full prefix context layer=1 head=0 count=17888 max_abs=0.00000000e0 relative_l2=0.00000000e0 reference_l2=4.53025727e1 worst_bound_ratio=0.00000000e0 worst_index=0
+Experimental original short/full prefix context layer=1 head=1 count=17888 max_abs=0.00000000e0 relative_l2=0.00000000e0 reference_l2=2.88551863e1 worst_bound_ratio=0.00000000e0 worst_index=0
+Experimental original short/full prefix context layer=1 head=2 count=17888 max_abs=0.00000000e0 relative_l2=0.00000000e0 reference_l2=2.21222771e1 worst_bound_ratio=0.00000000e0 worst_index=0
+Experimental original short/full prefix context layer=1 head=3 count=17888 max_abs=0.00000000e0 relative_l2=0.00000000e0 reference_l2=3.67818041e1 worst_bound_ratio=0.00000000e0 worst_index=0
+Experimental suffix perturbation common prefix logits count=4579328 max_abs=0.00000000e0 relative_l2=0.00000000e0 reference_l2=6.26447083e3 worst_bound_ratio=0.00000000e0 worst_index=0
+Experimental suffix mutation first changed input position=1118; common prefix length=1118
+rowwise/fp32-objective mean count=1 max_abs=0.00000000e0 relative_l2=0.00000000e0 reference_l2=3.53096104e0 worst_bound_ratio=0.00000000e0 worst_index=0
+Native T=1118 trace/entry logits count=4579328 max_abs=0.00000000e0 relative_l2=0.00000000e0 reference_l2=6.26447083e3 worst_bound_ratio=0.00000000e0 worst_index=0
+Native T=1118 NLL=3.530961037 theta=[-0.00096296635, -0.002741541] gradients=21
+Native T=1118 position=0 row_nll=8.5838909 target_logit=-0.1599811 contexts_head0_dim0=[-0.6603547,-0.6874517]
+Native T=1118 position=15 row_nll=7.0712142 target_logit=4.5864601 contexts_head0_dim0=[0.3044588,0.1183173]
+Native T=1118 position=16 row_nll=2.5247796 target_logit=7.4125595 contexts_head0_dim0=[0.1394231,0.1801692]
+Native T=1118 position=1117 row_nll=0.6984941 target_logit=10.0817204 contexts_head0_dim0=[0.0908753,0.3718685]
+Native/Composed T=1118 logits count=4579328 max_abs=5.72204590e-6 relative_l2=1.79232128e-7 reference_l2=6.26447086e3 worst_bound_ratio=4.13061724e-2 worst_index=139754
+Native/Composed T=1118 row NLL count=1118 max_abs=2.86102295e-6 relative_l2=1.66806899e-7 reference_l2=1.45638672e2 worst_bound_ratio=1.92952047e-2 worst_index=835
+Native/Composed T=1118 mean NLL count=1 max_abs=2.38418579e-7 relative_l2=6.75222957e-8 reference_l2=3.53096080e0 worst_bound_ratio=8.76997874e-4 worst_index=0
+Native/Composed T=1118 theta count=2 max_abs=9.31322575e-10 relative_l2=4.39334535e-7 reference_l2=2.90574395e-3 worst_bound_ratio=2.22396712e-4 worst_index=0
+Native/Composed T=1118 model_grad[embedding.weight] count=262144 max_abs=1.65891834e-9 relative_l2=3.54870909e-7 reference_l2=6.53555328e-2 worst_bound_ratio=6.89302400e-4 worst_index=939
+Native/Composed T=1118 model_grad[final_norm.gamma] count=64 max_abs=3.72529030e-9 relative_l2=3.26754151e-7 reference_l2=3.18648877e-2 worst_bound_ratio=4.61297782e-4 worst_index=4
+Native/Composed T=1118 model_grad[layers.0.attention.PaperRatio.theta] count=1 max_abs=8.73114914e-10 relative_l2=9.06692241e-7 reference_l2=9.62967228e-4 worst_bound_ratio=2.22396712e-4 worst_index=0
+Native/Composed T=1118 model_grad[layers.0.attention_norm.gamma] count=64 max_abs=1.97906047e-9 relative_l2=2.80809856e-7 reference_l2=1.79079365e-2 worst_bound_ratio=4.20445428e-4 worst_index=50
+Native/Composed T=1118 model_grad[layers.0.ffn_in.weight] count=8192 max_abs=1.30385160e-8 relative_l2=4.27480142e-7 reference_l2=4.57784535e-1 worst_bound_ratio=3.49976302e-3 worst_index=7816
+Native/Composed T=1118 model_grad[layers.0.ffn_norm.gamma] count=64 max_abs=7.45058060e-9 relative_l2=4.36504393e-7 reference_l2=4.49789903e-2 worst_bound_ratio=1.20571542e-3 worst_index=32
+Native/Composed T=1118 model_grad[layers.0.ffn_out.weight] count=8192 max_abs=1.11758709e-8 relative_l2=4.08728332e-7 reference_l2=4.11722175e-1 worst_bound_ratio=2.74525399e-3 worst_index=7313
+Native/Composed T=1118 model_grad[layers.0.key.weight] count=4096 max_abs=2.79396772e-9 relative_l2=4.71659271e-7 reference_l2=3.87707794e-2 worst_bound_ratio=5.57172022e-4 worst_index=3643
+Native/Composed T=1118 model_grad[layers.0.output.weight] count=4096 max_abs=4.19095159e-9 relative_l2=4.37374018e-7 reference_l2=1.02474989e-1 worst_bound_ratio=1.15665995e-3 worst_index=3900
+Native/Composed T=1118 model_grad[layers.0.query.weight] count=4096 max_abs=1.62981451e-9 relative_l2=5.32922613e-7 reference_l2=3.38402277e-2 worst_bound_ratio=4.48710111e-4 worst_index=3223
+Native/Composed T=1118 model_grad[layers.0.value.weight] count=4096 max_abs=3.72529030e-9 relative_l2=3.29898839e-7 reference_l2=9.72958067e-2 worst_bound_ratio=9.06236496e-4 worst_index=286
+Native/Composed T=1118 model_grad[layers.1.attention.PaperRatio.theta] count=1 max_abs=9.31322575e-10 relative_l2=3.39707809e-7 reference_l2=2.74154008e-3 worst_bound_ratio=1.24457116e-4 worst_index=0
+Native/Composed T=1118 model_grad[layers.1.attention_norm.gamma] count=64 max_abs=1.39698386e-9 relative_l2=2.36853227e-7 reference_l2=1.52117922e-2 worst_bound_ratio=3.74761022e-4 worst_index=46
+Native/Composed T=1118 model_grad[layers.1.ffn_in.weight] count=8192 max_abs=8.14907253e-9 relative_l2=4.49474967e-7 reference_l2=2.68508184e-1 worst_bound_ratio=1.89596970e-3 worst_index=4788
+Native/Composed T=1118 model_grad[layers.1.ffn_norm.gamma] count=64 max_abs=4.65661287e-9 relative_l2=3.15754701e-7 reference_l2=3.39818331e-2 worst_bound_ratio=5.70364657e-4 worst_index=60
+Native/Composed T=1118 model_grad[layers.1.ffn_out.weight] count=8192 max_abs=1.16415322e-8 relative_l2=4.26748944e-7 reference_l2=2.89654676e-1 worst_bound_ratio=2.31298151e-3 worst_index=709
+Native/Composed T=1118 model_grad[layers.1.key.weight] count=4096 max_abs=1.62981451e-9 relative_l2=6.03271554e-7 reference_l2=2.04027913e-2 worst_bound_ratio=3.74856419e-4 worst_index=139
+Native/Composed T=1118 model_grad[layers.1.output.weight] count=4096 max_abs=1.02445483e-8 relative_l2=4.57350110e-7 reference_l2=1.09180431e-1 worst_bound_ratio=1.80668064e-3 worst_index=971
+Native/Composed T=1118 model_grad[layers.1.query.weight] count=4096 max_abs=8.73114914e-10 relative_l2=7.40178384e-7 reference_l2=1.60361018e-2 worst_bound_ratio=4.11265583e-4 worst_index=890
+Native/Composed T=1118 model_grad[layers.1.value.weight] count=4096 max_abs=4.65661287e-9 relative_l2=2.88228448e-7 reference_l2=1.32425820e-1 worst_bound_ratio=1.30700100e-3 worst_index=1721
+Native/Composed T=1118 model_grad[vocabulary.weight] count=262144 max_abs=1.39698386e-8 relative_l2=2.77334888e-7 reference_l2=4.16945396e-1 worst_bound_ratio=4.56490384e-3 worst_index=184521
+Native/Composed T=1118 layer[0] context count=71552 max_abs=3.57627869e-7 relative_l2=9.16970622e-8 reference_l2=4.06828812e1 worst_bound_ratio=2.60362560e-3 worst_index=2
+Native/Composed T=1118 layer[0] projected_Q_adjoint count=71552 max_abs=2.27373675e-12 relative_l2=1.98262993e-7 reference_l2=1.64375646e-4 worst_bound_ratio=1.13050359e-6 worst_index=17920
+Native/Composed T=1118 layer[0] projected_K_adjoint count=71552 max_abs=1.81898940e-12 relative_l2=2.52003628e-7 reference_l2=7.82206095e-5 worst_bound_ratio=9.03695369e-7 worst_index=36006
+Native/Composed T=1118 layer[0] projected_V_adjoint count=71552 max_abs=3.63797881e-12 relative_l2=2.21049703e-7 reference_l2=1.02707353e-4 worst_bound_ratio=1.79524971e-6 worst_index=0
+Native/Composed T=1118 layer[1] context count=71552 max_abs=4.76837158e-7 relative_l2=1.44352892e-7 reference_l2=6.87549353e1 worst_bound_ratio=4.56249867e-3 worst_index=35789
+Native/Composed T=1118 layer[1] projected_Q_adjoint count=71552 max_abs=3.18323146e-12 relative_l2=6.34764015e-7 reference_l2=1.14727855e-4 worst_bound_ratio=1.58409007e-6 worst_index=35881
+Native/Composed T=1118 layer[1] projected_K_adjoint count=71552 max_abs=6.59383659e-12 relative_l2=7.02488279e-7 reference_l2=4.51477555e-5 worst_bound_ratio=3.28920050e-6 worst_index=53691
+Native/Composed T=1118 layer[1] projected_V_adjoint count=71552 max_abs=7.27595761e-12 relative_l2=3.20604752e-7 reference_l2=9.41835048e-5 worst_bound_ratio=3.60318761e-6 worst_index=17892
+rowwise/fp32-objective mean count=1 max_abs=2.38418579e-7 relative_l2=6.63272348e-8 reference_l2=3.59458041e0 worst_bound_ratio=8.64854378e-4 worst_index=0
+Native T=8096 trace/entry logits count=33161216 max_abs=0.00000000e0 relative_l2=0.00000000e0 reference_l2=1.70555042e4 worst_bound_ratio=0.00000000e0 worst_index=0
+Native T=8096 NLL=3.594580412 theta=[-0.0018140653, -0.0012869023] gradients=21
+Native T=8096 position=0 row_nll=8.5838909 target_logit=-0.1599811 contexts_head0_dim0=[-0.6603547,-0.6874517]
+Native T=8096 position=15 row_nll=7.0712142 target_logit=4.5864601 contexts_head0_dim0=[0.3044588,0.1183173]
+Native T=8096 position=16 row_nll=2.5247796 target_logit=7.4125595 contexts_head0_dim0=[0.1394231,0.1801692]
+Native T=8096 position=1117 row_nll=0.6984941 target_logit=10.0817204 contexts_head0_dim0=[0.0908753,0.3718685]
+Native T=8096 position=8079 row_nll=7.0500631 target_logit=2.5374229 contexts_head0_dim0=[0.0780649,0.3150083]
+Native T=8096 position=8080 row_nll=0.2161767 target_logit=10.9033775 contexts_head0_dim0=[0.0897368,0.3139777]
+Native T=8096 position=8095 row_nll=10.4888296 target_logit=2.8328249 contexts_head0_dim0=[0.0681587,0.3016365]
+Native/Composed T=8096 logits count=33161216 max_abs=7.62939453e-6 relative_l2=1.73842335e-7 reference_l2=1.70555041e4 worst_bound_ratio=5.70888012e-2 worst_index=25747903
+Native/Composed T=8096 row NLL count=8096 max_abs=3.57627869e-6 relative_l2=1.65818413e-7 reference_l2=3.90725778e2 worst_bound_ratio=2.18061048e-2 worst_index=5600
+Native/Composed T=8096 mean NLL count=1 max_abs=2.38418579e-7 relative_l2=6.63272392e-8 reference_l2=3.59458017e0 worst_bound_ratio=8.64854423e-4 worst_index=0
+Native/Composed T=8096 theta count=2 max_abs=5.82076609e-10 relative_l2=3.35145314e-7 reference_l2=2.22417482e-3 worst_bound_ratio=1.27263077e-4 worst_index=1
+Native/Composed T=8096 model_grad[embedding.weight] count=262144 max_abs=1.04773790e-9 relative_l2=3.62975057e-7 reference_l2=2.58938647e-2 worst_bound_ratio=3.82672605e-4 worst_index=939
+Native/Composed T=8096 model_grad[final_norm.gamma] count=64 max_abs=3.25962901e-9 relative_l2=3.35007428e-7 reference_l2=1.87628768e-2 worst_bound_ratio=5.68299466e-4 worst_index=62
+Native/Composed T=8096 model_grad[layers.0.attention.PaperRatio.theta] count=1 max_abs=4.65661287e-10 relative_l2=2.56694826e-7 reference_l2=1.81406573e-3 worst_bound_ratio=8.27381681e-5 worst_index=0
+Native/Composed T=8096 model_grad[layers.0.attention_norm.gamma] count=64 max_abs=4.65661287e-10 relative_l2=2.95609530e-7 reference_l2=4.44674079e-3 worst_bound_ratio=1.88930135e-4 worst_index=8
+Native/Composed T=8096 model_grad[layers.0.ffn_in.weight] count=8192 max_abs=3.49245965e-9 relative_l2=3.98503544e-7 reference_l2=1.70085121e-1 worst_bound_ratio=1.34790144e-3 worst_index=3720
+Native/Composed T=8096 model_grad[layers.0.ffn_norm.gamma] count=64 max_abs=3.02679837e-9 relative_l2=4.43612832e-7 reference_l2=1.82805313e-2 worst_bound_ratio=1.19090659e-3 worst_index=39
+Native/Composed T=8096 model_grad[layers.0.ffn_out.weight] count=8192 max_abs=3.72529030e-9 relative_l2=3.54923242e-7 reference_l2=1.74271576e-1 worst_bound_ratio=9.74777144e-4 worst_index=5390
+Native/Composed T=8096 model_grad[layers.0.key.weight] count=4096 max_abs=6.98491931e-10 relative_l2=3.46622152e-7 reference_l2=1.14064894e-2 worst_bound_ratio=1.47974894e-4 worst_index=223
+Native/Composed T=8096 model_grad[layers.0.output.weight] count=4096 max_abs=1.23691279e-9 relative_l2=4.06578975e-7 reference_l2=3.01740694e-2 worst_bound_ratio=5.11007948e-4 worst_index=2340
+Native/Composed T=8096 model_grad[layers.0.query.weight] count=4096 max_abs=3.49245965e-10 relative_l2=5.53107145e-7 reference_l2=8.39762207e-3 worst_bound_ratio=1.47116924e-4 worst_index=334
+Native/Composed T=8096 model_grad[layers.0.value.weight] count=4096 max_abs=1.04773790e-9 relative_l2=3.08370901e-7 reference_l2=3.09419372e-2 worst_bound_ratio=3.90242740e-4 worst_index=3030
+Native/Composed T=8096 model_grad[layers.1.attention.PaperRatio.theta] count=1 max_abs=5.82076609e-10 relative_l2=4.52308092e-7 reference_l2=1.28690293e-3 worst_bound_ratio=1.27263077e-4 worst_index=0
+Native/Composed T=8096 model_grad[layers.1.attention_norm.gamma] count=64 max_abs=9.31322575e-10 relative_l2=2.25922842e-7 reference_l2=9.00282286e-3 worst_bound_ratio=1.88634537e-4 worst_index=41
+Native/Composed T=8096 model_grad[layers.1.ffn_in.weight] count=8192 max_abs=2.32830644e-9 relative_l2=3.84718066e-7 reference_l2=1.06667140e-1 worst_bound_ratio=8.10230309e-4 worst_index=1466
+Native/Composed T=8096 model_grad[layers.1.ffn_norm.gamma] count=64 max_abs=2.56113708e-9 relative_l2=4.30970684e-7 reference_l2=1.37462103e-2 worst_bound_ratio=5.59470602e-4 worst_index=57
+Native/Composed T=8096 model_grad[layers.1.ffn_out.weight] count=8192 max_abs=2.79396772e-9 relative_l2=3.41729481e-7 reference_l2=1.29217524e-1 worst_bound_ratio=1.30582193e-3 worst_index=3213
+Native/Composed T=8096 model_grad[layers.1.key.weight] count=4096 max_abs=4.65661287e-10 relative_l2=6.92162190e-7 reference_l2=5.56717226e-3 worst_bound_ratio=2.11628930e-4 worst_index=2255
+Native/Composed T=8096 model_grad[layers.1.output.weight] count=4096 max_abs=3.72529030e-9 relative_l2=3.08121635e-7 reference_l2=5.93395013e-2 worst_bound_ratio=7.34848155e-4 worst_index=1009
+Native/Composed T=8096 model_grad[layers.1.query.weight] count=4096 max_abs=2.18278728e-10 relative_l2=8.93451712e-7 reference_l2=3.29523431e-3 worst_bound_ratio=9.72061910e-5 worst_index=249
+Native/Composed T=8096 model_grad[layers.1.value.weight] count=4096 max_abs=1.86264515e-9 relative_l2=2.27355366e-7 reference_l2=7.41630961e-2 worst_bound_ratio=4.03535052e-4 worst_index=1718
+Native/Composed T=8096 model_grad[vocabulary.weight] count=262144 max_abs=6.51925802e-9 relative_l2=2.53628891e-7 reference_l2=1.79933156e-1 worst_bound_ratio=1.48892355e-3 worst_index=233488
+Native/Composed T=8096 layer[0] context count=518144 max_abs=3.57627869e-7 relative_l2=9.15006505e-8 reference_l2=8.51675401e1 worst_bound_ratio=2.60362560e-3 worst_index=2
+Native/Composed T=8096 layer[0] projected_Q_adjoint count=518144 max_abs=3.97903932e-13 relative_l2=2.07231096e-7 reference_l2=3.88200482e-5 worst_bound_ratio=1.98799729e-7 worst_index=194
+Native/Composed T=8096 layer[0] projected_K_adjoint count=518144 max_abs=3.41060513e-13 relative_l2=3.30325573e-7 reference_l2=1.22952693e-5 worst_bound_ratio=1.70400236e-7 worst_index=38
+Native/Composed T=8096 layer[0] projected_V_adjoint count=518144 max_abs=4.54747351e-13 relative_l2=2.65012695e-7 reference_l2=1.51703930e-5 worst_bound_ratio=2.27252671e-7 worst_index=6
+Native/Composed T=8096 layer[1] context count=518144 max_abs=4.76837158e-7 relative_l2=1.33747076e-7 reference_l2=1.79302053e2 worst_bound_ratio=4.56249867e-3 worst_index=259085
+Native/Composed T=8096 layer[1] projected_Q_adjoint count=518144 max_abs=8.52651283e-13 relative_l2=8.75366232e-7 reference_l2=2.41204268e-5 worst_bound_ratio=4.26223843e-7 worst_index=398844
+Native/Composed T=8096 layer[1] projected_K_adjoint count=518144 max_abs=1.02318154e-12 relative_l2=6.94602297e-7 reference_l2=8.11762182e-6 worst_bound_ratio=5.11370077e-7 worst_index=129546
+Native/Composed T=8096 layer[1] projected_V_adjoint count=518144 max_abs=7.95807864e-13 relative_l2=3.88247219e-7 reference_l2=1.29801136e-5 worst_bound_ratio=3.97300930e-7 worst_index=129539
+Native original short/full prefix logits count=4579328 max_abs=0.00000000e0 relative_l2=0.00000000e0 reference_l2=6.26447083e3 worst_bound_ratio=0.00000000e0 worst_index=0
+Native original short/full prefix context layer=0 head=0 count=17888 max_abs=0.00000000e0 relative_l2=0.00000000e0 reference_l2=2.25890470e1 worst_bound_ratio=0.00000000e0 worst_index=0
+Native original short/full prefix context layer=0 head=1 count=17888 max_abs=0.00000000e0 relative_l2=0.00000000e0 reference_l2=1.98043188e1 worst_bound_ratio=0.00000000e0 worst_index=0
+Native original short/full prefix context layer=0 head=2 count=17888 max_abs=0.00000000e0 relative_l2=0.00000000e0 reference_l2=2.06550424e1 worst_bound_ratio=0.00000000e0 worst_index=0
+Native original short/full prefix context layer=0 head=3 count=17888 max_abs=0.00000000e0 relative_l2=0.00000000e0 reference_l2=1.80551920e1 worst_bound_ratio=0.00000000e0 worst_index=0
+Native original short/full prefix context layer=1 head=0 count=17888 max_abs=0.00000000e0 relative_l2=0.00000000e0 reference_l2=4.53025727e1 worst_bound_ratio=0.00000000e0 worst_index=0
+Native original short/full prefix context layer=1 head=1 count=17888 max_abs=0.00000000e0 relative_l2=0.00000000e0 reference_l2=2.88551863e1 worst_bound_ratio=0.00000000e0 worst_index=0
+Native original short/full prefix context layer=1 head=2 count=17888 max_abs=0.00000000e0 relative_l2=0.00000000e0 reference_l2=2.21222771e1 worst_bound_ratio=0.00000000e0 worst_index=0
+Native original short/full prefix context layer=1 head=3 count=17888 max_abs=0.00000000e0 relative_l2=0.00000000e0 reference_l2=3.67818041e1 worst_bound_ratio=0.00000000e0 worst_index=0
+Native suffix perturbation common prefix logits count=4579328 max_abs=0.00000000e0 relative_l2=0.00000000e0 reference_l2=6.26447083e3 worst_bound_ratio=0.00000000e0 worst_index=0
+Native suffix mutation first changed input position=1118; common prefix length=1118
+test model::tinystories_trial::trained_parity::trained_checkpoint_readout_parity ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 177 filtered out; finished in 8.42s
+
+release_command_wall_seconds=8.720
+child_peak_rss_kib=816312

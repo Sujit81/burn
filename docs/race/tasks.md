@@ -157,6 +157,9 @@ the fixture to the complete mixed release suite. [Release evidence](evidence/RAC
 **RACEI35** reconciled experimental RACE perplexity against the saved
 checkpoints and audited training and scoring. Same-checkpoint parity at the
 full packed width remains open. [Investigation report](race_experimental_perplexity_investigation.md)
+**RACEI36** verified the trained-checkpoint diagnostic at 1,118, 4,096 and
+8,096 positions for the three PaperRatio paths on one preserved packed window.
+[Parity report](race_full_width_parity_report.md)
 **RACEI14** remains queued for x86-v4 qualification after the trials.
 [Three-route results](three_route_15_min_report.md) ·
 [CPU optimization plan](cpu_optimization_plan.md)
