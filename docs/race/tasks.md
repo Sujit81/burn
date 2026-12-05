@@ -150,6 +150,8 @@ eight story-case accuracy comparisons at both checkpoint sets.
 batch at 8,096 supervised positions per sequence. [Long-context results](race_8096_15_min_report.md)
 **RACEI32** rescored the step-410 export on the original full validation and
 eight frozen story cohorts. [Inference pack replay](race_8096_inference_report.md)
+**RACEI33** compared Muon on hidden matrices with AdamW at full 8,096-position
+training. [Optimizer comparison](race_8096_muon_report.md)
 **RACEI14** remains queued for x86-v4 qualification after the trials.
 [Three-route results](three_route_15_min_report.md) ·
 [CPU optimization plan](cpu_optimization_plan.md)

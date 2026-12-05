@@ -1,0 +1,180 @@
+schema_version: 1
+requirement_id: RACEI33
+stage: I1
+argv:
+- env
+- -u
+- BURN_DEVICE
+- RAYON_NUM_THREADS=3
+- OMP_NUM_THREADS=3
+- bash
+- -ec
+- "\nroot=$1\npython3 -B -c \"$2\" \"$root\" timed\npython3 -B -c \"$3\" \"$root\"\
+  \npython3 -B -c \"$4\" \"$root/muon-final\" pack\nif test -d \"$root/muon-step-256\"\
+  ; then\n    python3 -B -c \"$4\" \"$root/muon-step-256\" full\nfi\n"
+- _
+- target/race-performance/race8096-muon.36CS3o
+- "import fcntl\nimport hashlib\nimport json\nimport math\nimport os\nfrom pathlib\
+  \ import Path\nimport resource\nimport runpy\nfrom statistics import median\nimport\
+  \ sys\n\nsupport = runpy.run_path(\"race/scripts/race-performance-evaluate.py\"\
+  )\nread, write, digest = (support[k] for k in (\"read_json\", \"write_json\", \"\
+  digest\"))\nroot = Path(sys.argv[1]).resolve()\nmode = sys.argv[2]\nquick = mode\
+  \ == \"preflight\"\nassert mode in (\"preflight\", \"timed\")\narm = root / mode\n\
+  arm.mkdir()\nbaseline_root = Path(\"target/race-performance/race8096.rQ9hna\").resolve()\n\
+  manifest = baseline_root / \"packed/manifest.json\"\ncfg = read(baseline_root /\
+  \ \"config.json\")\nassert cfg[\"model\"][\"max_positions\"] == 8096\nexe = root\
+  \ / \"tinystories-trial\"\nexe_sha = digest(exe)\nassert exe_sha == (root / \"trainer.sha256\"\
+  ).read_text().strip()\nenv = {**os.environ, \"RAYON_NUM_THREADS\": \"3\", \"OMP_NUM_THREADS\"\
+  : \"3\"}\nenv.pop(\"BURN_DEVICE\", None)\nmemory = support[\"fit_memory_budget\"\
+  ]()[\"process_address_limit_bytes\"]\ntrain = arm / \"trial\"\nargs = [\"--route\"\
+  , \"experimental-paper-ratio\", \"--optimizer\", \"muon\", \"--worker-wait\", \"\
+  spin\", \"--config\", baseline_root / \"config.json\",\n        \"--data\", manifest,\
+  \ \"--output\", train, \"--seconds\", 90 if quick else 895,\n        \"--final-save-seconds\"\
+  , 5, \"--snapshot-every\", 256]\nif quick:\n    args += [\"--max-updates\", 2]\n\
+  with (root.parent / \"tinystories-worker.lock\").open(\"a+\") as lock:\n    fcntl.flock(lock,\
+  \ fcntl.LOCK_EX | fcntl.LOCK_NB)\n    receipt = support[\"call\"](exe, args, arm\
+  \ / \"training.json\", env, timeout=97 if quick else 902,\n                    \
+  \          memory_limit=memory, sample_interval=.5 if quick else 2)\npeak_mib =\
+  \ resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss / 1024\nwrite(arm / \"\
+  train-invocation.json\", receipt)\nreport = read(train / \"result.json\")\nassert\
+  \ report[\"route\"] == \"experimental-paper-ratio\" and report[\"worker_wait\"]\
+  \ == \"spin\"\nassert report[\"optimizer\"] == \"muon\"\nassert report[\"rayon_workers\"\
+  ] == 3 and report[\"polling_workers\"] == 2\nassert report[\"config\"] == cfg and\
+  \ report[\"manifest_sha256\"] == digest(manifest)\nassert report[\"initial_step\"\
+  ] == 0 and report[\"stop_reason\"] == (\"max_updates\" if quick else \"deadline\"\
+  )\nassert quick or report[\"wall_ns\"] <= 900_000_000_000\ntrace = train / \"steps.jsonl\"\
+  \nraw = trace.read_bytes()\nrows = [json.loads(line) for line in raw.splitlines()]\n\
+  assert rows and len(rows) == report[\"progress\"][\"optimizer_steps\"]\nassert not\
+  \ quick or len(rows) == 2\nwindows = []\nfor step, row in enumerate(rows, start=1):\n\
+  \    assert row[\"step\"] == step and row[\"supervised_count\"] == row[\"scheduled_positions\"\
+  ] == 8 * 8096\n    assert row[\"input_count\"] == 8 * 8096 and row[\"padded_positions\"\
+  ] == 0\n    assert len(row[\"selected_windows\"]) == 8 and math.isfinite(row[\"\
+  nll_sum\"])\n    assert math.isclose(row[\"applied_learning_rate\"], .003 * min(step,\
+  \ 100) / 100)\n    assert row[\"gradient_tensors\"] > 0\n    windows.extend(window[\"\
+  document_id\"] for window in row[\"selected_windows\"])\nassert len(windows) ==\
+  \ len(set(windows))\nadmission = report[\"admissions\"]\nassert admission[\"experimental_paper_ratio_layers\"\
+  ] == 2 * len(rows)\nassert admission[\"tiled_exact_layers\"] == admission[\"supplied_native_paper_ratio_layers\"\
+  ] == 0\nassert admission[\"chunked_vocab_updates\"] == len(rows) and admission[\"\
+  dense_vocab_small_updates\"] == 0\nassert sum(row[\"elapsed_ns\"] for row in rows)\
+  \ == report[\"update_ns\"]\nassert sum(row[\"batch_receive_wait_ns\"] for row in\
+  \ rows) == report[\"committed_batch_receive_wait_ns\"]\nfinal = report[\"final_snapshot\"\
+  ]\nfinal_dir = train / final[\"directory\"]\nboundary = read(final_dir / \"boundary.json\"\
+  )\nassert final[\"boundary_sha256\"] == digest(final_dir / \"boundary.json\")\n\
+  assert boundary[\"step\"] == final[\"step\"] == len(rows) and boundary[\"route\"\
+  ] == report[\"route\"]\nassert boundary[\"trace_bytes\"] == len(raw) and boundary[\"\
+  trace_sha256\"] == hashlib.sha256(raw).hexdigest()\nassert boundary[\"model_manifest_sha256\"\
+  ] == digest(final_dir / \"model/manifest.json\")\nassert boundary[\"optimizer\"\
+  ] == \"muon\" and boundary[\"restart_manifest_sha256\"] is None\nassert final[\"\
+  restart_directory\"] is None and not (final_dir / \"restart\").exists()\nmodel =\
+  \ read(final_dir / \"model/manifest.json\")\n\nread_member = support[\"read_member\"\
+  ]\nfor field in (\"model_record\", \"config\", \"tokenizer\"):\n    reference =\
+  \ model[field][\"artifact\"] if field == \"tokenizer\" else model[field]\n    read_member(final_dir\
+  \ / \"model\", reference, reference[\"file\"])\nprogress = report[\"progress\"]\n\
+  assert all(sample[\"epoch\"] == 1 for sample in rows)\ntarget_count = sum(row[\"\
+  supervised_count\"] for row in rows)\nassert target_count == progress[\"trained_supervised_count\"\
+  ]\nprior = baseline_root / \"timed/trial\"\nold_report = read(prior / \"result.json\"\
+  )\nassert old_report[\"initial_shared_weights_sha256\"] == report[\"initial_shared_weights_sha256\"\
+  ]\nwith (prior / \"steps.jsonl\").open() as stream:\n    old_rows = [json.loads(line)\
+  \ for line in stream]\nfor a, b in zip(rows, old_rows):\n    for field in (\"selected_windows\"\
+  , \"supervised_count\", \"applied_learning_rate\"):\n        assert a[field] ==\
+  \ b[field], field\nusage = receipt[\"resources\"]\ncpu_ns = usage[\"user_cpu_ns\"\
+  ] + usage[\"system_cpu_ns\"]\nwall_ns = receipt[\"wall_ns\"]\nlast = rows[-min(100,\
+  \ len(rows)):]\nsamples = []\nfor line in (arm / \"training.resource.jsonl\").open():\n\
+  \    s = json.loads(line)\n    if s[\"cpu_ticks\"] is not None and report[\"setup_ns\"\
+  ] <= s[\"elapsed_ns\"] <= report[\"setup_ns\"] + report[\"training_ns\"]:\n    \
+  \    samples.append(s)\nbusy_cores = None\nif len(samples) >= 2:\n    a, b = samples[0],\
+  \ samples[-1]\n    busy_cores = (b[\"cpu_ticks\"] - a[\"cpu_ticks\"]) * 1e9 / (\n\
+  \        (b[\"elapsed_ns\"] - a[\"elapsed_ns\"]) * os.sysconf(\"SC_CLK_TCK\"))\n\
+  summary = {\n    \"mode\": mode, \"route\": report[\"route\"], \"worker_wait\":\
+  \ report[\"worker_wait\"],\n    \"rayon_workers\": report[\"rayon_workers\"], \"\
+  polling_workers\": report[\"polling_workers\"],\n    \"trainer_sha256\": exe_sha,\
+  \ \"context\": 8096, \"batch\": 8, \"padding_positions\": 0,\n    \"dataset\": read(baseline_root\
+  \ / \"packed/source-lineage.json\"),\n    \"optimizer\": report[\"optimizer\"],\
+  \ \"optimizer_parameter_counts\": report[\"optimizer_parameter_counts\"],\n    \"\
+  optimizer_config\": report[\"progress\"][\"optimizer_config\"],\n    \"matched_prefix_updates\"\
+  : min(len(rows), len(old_rows)),\n    \"prepared_manifest_sha256\": report[\"manifest_sha256\"\
+  ], \"config\": cfg,\n    \"options\": report[\"options\"], \"initial_shared_weights_sha256\"\
+  : report[\"initial_shared_weights_sha256\"],\n    \"updates\": len(rows), \"packed_sequences_consumed\"\
+  : len(windows), \"targets\": target_count,\n    \"wall_s\": wall_ns / 1e9, \"trainer_wall_s\"\
+  : report[\"wall_ns\"] / 1e9,\n    \"setup_s\": report[\"setup_ns\"] / 1e9, \"training_loop_s\"\
+  : report[\"training_ns\"] / 1e9,\n    \"checkpoint_io_s\": (report[\"final_save_ns\"\
+  ] + report[\"periodic_snapshot_ns\"]) / 1e9,\n    \"batch_receive_wait_s\": report[\"\
+  batch_receive_wait_ns\"] / 1e9,\n    \"targets_per_wall_s\": target_count * 1e9\
+  \ / wall_ns,\n    \"targets_per_training_loop_s\": target_count * 1e9 / report[\"\
+  training_ns\"],\n    \"cpu_s\": cpu_ns / 1e9, \"targets_per_cpu_s\": target_count\
+  \ * 1e9 / cpu_ns,\n    \"busy_cores_whole_process\": cpu_ns / wall_ns, \"sampled_busy_cores_during_training\"\
+  : busy_cores,\n    \"sampled_peak_rss_mib\": usage[\"sampled_rss_peak_bytes\"] /\
+  \ 2**20, \"child_rss_high_water_mib\": peak_mib,\n    \"median_update_ms\": median(row[\"\
+  elapsed_ns\"] for row in rows) / 1e6,\n    \"train_nll\": math.fsum(row[\"nll_sum\"\
+  ] for row in rows) / target_count,\n    \"last_100_or_fewer_update_nll\": math.fsum(row[\"\
+  nll_sum\"] for row in last)\n      / sum(row[\"supervised_count\"] for row in last),\n\
+  \    \"admissions\": admission, \"resource_events\": {k: usage[k] for k in (\"cgroup_cpu_delta\"\
+  , \"cgroup_memory_delta\")},\n    \"checkpoint_boundary_sha256\": final[\"boundary_sha256\"\
+  ], \"final_snapshot\": str(final_dir),\n}\nwrite(arm / \"summary.json\", summary)\n\
+  print(json.dumps({k: summary[k] for k in (\"mode\", \"updates\", \"targets\", \"\
+  wall_s\", \"targets_per_wall_s\",\n                                        \"sampled_peak_rss_mib\"\
+  , \"child_rss_high_water_mib\", \"train_nll\")},\n                 sort_keys=True))\n"
+- "from pathlib import Path\nimport hashlib\nimport json\nimport sys\n\nroot = Path(sys.argv[1]).resolve()\n\
+  temp = Path(\"target/race-performance/race8096-inference.zKEg0o/setup.json\")\n\
+  s = json.loads(temp.read_text())\nrun = json.loads((root / \"timed/summary.json\"\
+  ).read_text())\ntrial = root / \"timed/trial\"\nvariants = [(\"muon-final\", run[\"\
+  updates\"], Path(run[\"final_snapshot\"]))]\nif run[\"updates\"] >= 256:\n    variants.append((\"\
+  muon-step-256\", 256, trial / \"snapshots/step-0000000256\"))\ntrace = (trial /\
+  \ \"steps.jsonl\").read_bytes().splitlines(keepends=True)\nfor label, step, folder\
+  \ in variants:\n    boundary = json.loads((folder / \"boundary.json\").read_text())\n\
+  \    raw_prefix = b\"\".join(trace[:step])\n    assert boundary[\"step\"] == step\
+  \ and boundary[\"trace_sha256\"] == hashlib.sha256(raw_prefix).hexdigest()\n   \
+  \ model = folder / \"model\"\n    identity = hashlib.sha256((model / \"manifest.json\"\
+  ).read_bytes()).hexdigest()\n    assert identity == boundary[\"model_manifest_sha256\"\
+  ]\n    out = root / label\n    out.mkdir()\n    (out / \"setup.json\").write_text(json.dumps({**s,\
+  \ \"model\": str(model), \"step\": step,\n                                     \
+  \          \"model_manifest_sha256\": identity}))\n"
+- "import fcntl\nimport json\nimport math\nimport os\nfrom pathlib import Path\nimport\
+  \ runpy\nimport sys\n\nsupport = runpy.run_path(\"race/scripts/race-performance-evaluate.py\"\
+  )\nroot = Path(sys.argv[1]).resolve()\nmode = sys.argv[2]\nassert mode in (\"full\"\
+  , \"pack\")\nsetup = support[\"read_json\"](root / \"setup.json\")\nevaluator =\
+  \ Path(setup[\"evaluator\"])\nmodel = Path(setup[\"model\"])\nassert support[\"\
+  digest\"](evaluator) == setup[\"evaluator_sha256\"]\nassert support[\"digest\"](model\
+  \ / \"manifest.json\") == setup[\"model_manifest_sha256\"]\nenv = {**os.environ,\
+  \ \"RAYON_NUM_THREADS\": \"3\", \"OMP_NUM_THREADS\": \"3\"}\nenv.pop(\"BURN_DEVICE\"\
+  , None)\nmemory = support[\"fit_memory_budget\"]()[\"process_address_limit_bytes\"\
+  ]\norder = [\"full_validation\"] if mode == \"full\" else list(setup[\"inputs\"\
+  ])\nwith (root.parent / \"tinystories-worker.lock\").open(\"a+\") as lock:\n   \
+  \ fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)\n    for name in order:\n   \
+  \     case = setup[\"inputs\"][name]\n        manifest = Path(case[\"manifest\"\
+  ])\n        assert support[\"digest\"](manifest) == case[\"manifest_sha256\"]\n\
+  \        output = root / f\"{name}.json\"\n        receipt = support[\"call\"](evaluator,\n\
+  \            [\"--model\", model, \"--data\", manifest, \"--split\", \"validation\"\
+  , \"--length-aware\", \"--batch-size\", 8],\n            output, env, timeout=240\
+  \ if name == \"full_validation\" else 80, memory_limit=memory, sample_interval=.5)\n\
+  \        result = support[\"read_json\"](output)\n        assert result[\"model_manifest_sha256\"\
+  ] == setup[\"model_manifest_sha256\"]\n        assert result[\"dataset_manifest_sha256\"\
+  ] == case[\"manifest_sha256\"]\n        assert result[\"tokenizer_sha256\"] == setup[\"\
+  tokenizer_sha256\"]\n        assert result[\"config\"] == setup[\"config\"]\n  \
+  \      score = result[\"validation\"]\n        targets = score[\"supervised_count\"\
+  ]\n        assert targets == case[\"targets\"] and score[\"batch_count\"] == math.ceil(case[\"\
+  documents\"] / 8)\n        assert 0 <= score[\"correct_count\"] <= targets\n   \
+  \     assert math.isclose(score[\"accuracy\"], score[\"correct_count\"] / targets)\n\
+  \        assert math.isclose(score[\"mean_nll\"], score[\"nll_sum\"] / targets)\n\
+  \        assert math.isclose(score[\"perplexity\"], math.exp(score[\"mean_nll\"\
+  ]))\n        support[\"write_json\"](root / f\"{name}.invocation.json\", receipt)\n\
+  \        print(json.dumps({\"case\": name, \"score\": score, \"wall_seconds\": receipt[\"\
+  wall_ns\"] / 1e9},sort_keys=True),\n              flush=True)\nassert support[\"\
+  digest\"](evaluator) == setup[\"evaluator_sha256\"]\nassert support[\"digest\"](model\
+  \ / \"manifest.json\") == setup[\"model_manifest_sha256\"]\n"
+cwd: .
+started: '2026-12-05T11:28:51.387599+00:00'
+duration_seconds: 1096.036
+candidate:
+  revision: a33aa49f4bd41cf44226413044b35238a232ddeb
+  fingerprint: 82e3e472e299044c0d54c5cbdbe512ca98ff4f4ad6685c2ef699bedcb95301e9
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI33/RACEI33-I1-94aafa589900.log
+log_sha256: d2e12e4a6394ff266d60fa5b8f3793c32987be1ca52aba7659c232b04db58acd

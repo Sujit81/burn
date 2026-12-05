@@ -47,6 +47,23 @@ impl TrialRoute {
 }
 
 impl Decoder {
+    pub(crate) fn muon_hidden_matrix_ids(&self) -> Vec<ParamId> {
+        self.layers
+            .iter()
+            .flat_map(|layer| {
+                [
+                    &layer.query,
+                    &layer.key,
+                    &layer.value,
+                    &layer.output,
+                    &layer.ffn_in,
+                    &layer.ffn_out,
+                ]
+                .map(|linear| linear.weight.id)
+            })
+            .collect()
+    }
+
     pub(crate) fn trial_vocabulary(
         &self,
         route: TrialRoute,

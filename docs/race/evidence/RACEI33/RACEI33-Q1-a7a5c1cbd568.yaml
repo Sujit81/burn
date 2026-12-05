@@ -1,0 +1,42 @@
+schema_version: 1
+requirement_id: RACEI33
+stage: Q1
+argv:
+- bash
+- -ec
+- '
+
+  cargo +stable fmt --check -p race-language-model
+
+  cargo +stable clippy --release --locked --offline --no-default-features -p race-language-model
+  --features tinystories-trial,native-swiglu --all-targets --no-deps -- -D warnings
+
+  cargo +stable build --release --locked --offline --no-default-features -p race-language-model
+  --features tinystories-trial,native-swiglu --example tinystories-trial
+
+  install -m 700 target/release/examples/tinystories-trial target/race-performance/race8096-muon.36CS3o/
+
+  sha256sum target/race-performance/race8096-muon.36CS3o/tinystories-trial | cut -d
+  " " -f1 | tee target/race-performance/race8096-muon.36CS3o/trainer.sha256
+
+  git diff --exit-code HEAD -- crates Cargo.lock examples/race-language-model/src/{race,race.rs,cache.rs,main.rs}
+
+  git diff --check
+
+  '
+cwd: .
+started: '2026-12-05T11:27:53.718310+00:00'
+duration_seconds: 13.802
+candidate:
+  revision: a33aa49f4bd41cf44226413044b35238a232ddeb
+  fingerprint: 82e3e472e299044c0d54c5cbdbe512ca98ff4f4ad6685c2ef699bedcb95301e9
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI33/RACEI33-Q1-a7a5c1cbd568.log
+log_sha256: 4654d607f611f3f0cab27e42955a87545856399bfbfcb3fb21496d4138e2f436

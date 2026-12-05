@@ -11,7 +11,7 @@ use burn::config::Config;
 use clap::Parser;
 use race_language_model::{
     config::RunConfig,
-    training::{TrialOptions, TrialRoute, WorkerWait, run_tinystories_trial},
+    training::{TrialOptimizer, TrialOptions, TrialRoute, WorkerWait, run_tinystories_trial},
 };
 
 #[derive(Parser)]
@@ -43,6 +43,9 @@ struct Args {
     /// Idle Rayon policy. Spin polls during training and its CPU time includes polling.
     #[arg(long, value_enum, default_value_t)]
     worker_wait: WorkerWait,
+    /// Muon updates hidden matrices on the experimental route. Its snapshots are model-only.
+    #[arg(long, value_enum, default_value_t)]
+    optimizer: TrialOptimizer,
 }
 
 fn main() -> Result<(), Box<dyn Error>> {
@@ -61,6 +64,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             final_save_seconds: args.final_save_seconds,
             resume_snapshot: args.resume_snapshot.as_deref(),
             worker_wait: args.worker_wait,
+            optimizer: args.optimizer,
         },
         started,
     )?;

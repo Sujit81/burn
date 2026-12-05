@@ -743,3 +743,17 @@ The step-410 export scored 24.28% accuracy, 3.8721 NLL and 48.04 perplexity
 on 2,443,888 validation targets. The earlier experimental final scored 38.41%,
 2.9249 and 18.63 on the same inputs. The packed run scored lower on all eight
 cohorts. Actual validation windows reached 1,118 targets. [Inference replay](race_8096_inference_report.md)
+
+## Muon at 8,096 positions
+
+Train experimental RACE for one 900-second CPU budget with Muon on hidden
+matrices and AdamW on the other trainable parameters. Use the original packed
+I31 manifest, model, seeds, batch and worker settings. Share the base learning
+rate and warm-up schedule. Record the Muon shape adjustment and optimizer
+settings. Score the final model on the nine unchanged I32 validation inputs
+and compare wall throughput, CPU use, memory and checkpoint quality.
+
+Both runs committed 410 updates and 26,554,880 targets. Muon reached 25.55%
+final validation accuracy versus 24.28% for AdamW, at 29,615 versus 29,644
+targets per wall second. At step 256, Muon scored slightly lower accuracy and
+slightly lower NLL. [Optimizer comparison](race_8096_muon_report.md)

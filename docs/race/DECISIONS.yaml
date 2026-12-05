@@ -1342,3 +1342,14 @@ decisions:
     refs:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI32, rel: governs}
       - {file: DECISIONS.yaml, id: RACEDEC081, rel: related}
+  - id: RACEDEC084
+    status: Accepted
+    level: Routine
+    title: Match the 8,096-position AdamW trial when testing Muon
+    decision: Use Burn Muon for hidden attention and MLP weight matrices with AdamW for the remaining parameters. Reuse the prior packed input, initial weights, 900-second budget, base LR 0.003 and warm-up. Use Muon's AdamW RMS matching adjustment.
+    rationale: The user requested a timed comparison with the existing experimental RACE run. Using the same prepared workload and scorer isolates the optimizer policy among the selected run settings.
+    consequences: Record actual update counts and matched-prefix identity, then score the wall-budget checkpoint on the I32 pack. Keep the supplied PaperRatio implementation protected.
+    sources:
+      - performance_analysis_plan.md#muon-at-8096-positions
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI33, rel: governs}

@@ -188,7 +188,7 @@ mod step {
     mod tinystories_trial;
     #[cfg(feature = "tinystories-trial")]
     pub use tinystories_trial::{
-        TrialOptions, TrialReport, TrialRoute, WorkerWait, run_tinystories_trial,
+        TrialOptimizer, TrialOptions, TrialReport, TrialRoute, WorkerWait, run_tinystories_trial,
     };
 
     /// Metrics observed before a successful optimizer update.
@@ -2224,7 +2224,9 @@ pub use step::{
     train_prepared_smoke, train_prepared_step, train_step,
 };
 #[cfg(feature = "tinystories-trial")]
-pub use step::{TrialOptions, TrialReport, TrialRoute, WorkerWait, run_tinystories_trial};
+pub use step::{
+    TrialOptimizer, TrialOptions, TrialReport, TrialRoute, WorkerWait, run_tinystories_trial,
+};
 
 #[cfg(test)]
 mod tests {

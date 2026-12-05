@@ -1,5 +1,6 @@
 //! A wall-bounded training loop for the standalone TinyStories comparison.
 
+mod optimizer;
 mod worker_wait;
 
 use std::{
@@ -18,6 +19,7 @@ use crate::{
 };
 
 pub use crate::model::tinystories_trial::TrialRoute;
+pub use optimizer::TrialOptimizer;
 pub use worker_wait::WorkerWait;
 
 const SCHEMA: u32 = 1;
@@ -50,6 +52,7 @@ pub struct TrialOptions<'a> {
     pub final_save_seconds: NonZeroU64,
     pub resume_snapshot: Option<&'a Path>,
     pub worker_wait: WorkerWait,
+    pub optimizer: TrialOptimizer,
 }
 
 #[derive(Serialize)]
@@ -62,6 +65,8 @@ pub struct TrialReport {
     length_aware: bool,
     length_bucket_size: usize,
     prefetch_batches: usize,
+    optimizer: TrialOptimizer,
+    optimizer_parameter_counts: optimizer::ParameterCounts,
     worker_wait: WorkerWait,
     rayon_workers: usize,
     polling_workers: usize,
@@ -215,7 +220,11 @@ struct Boundary {
     trace_bytes: u64,
     trace_sha256: String,
     model_manifest_sha256: String,
-    restart_manifest_sha256: String,
+    #[serde(default, skip_serializing_if = "TrialOptimizer::is_adamw")]
+    optimizer: TrialOptimizer,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    optimizer_config: Option<serde_json::Value>,
+    restart_manifest_sha256: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -224,7 +233,7 @@ struct SnapshotRef {
     step: usize,
     directory: String,
     model_directory: String,
-    restart_directory: String,
+    restart_directory: Option<String>,
     boundary_sha256: String,
 }
 
@@ -254,6 +263,14 @@ pub fn run_tinystories_trial(
 ) -> Result<TrialReport, Box<dyn Error>> {
     options.route.check_config(config)?;
     config.validate()?;
+    if options.optimizer == TrialOptimizer::Muon {
+        if options.route != TrialRoute::ExperimentalPaperRatio {
+            return Err("Muon is available only on the experimental PaperRatio trial route".into());
+        }
+        if options.resume_snapshot.is_some() {
+            return Err("Muon trial snapshots are model-only and cannot be resumed".into());
+        }
+    }
     let duration = Duration::from_secs(options.seconds.get());
     let final_allowance = Duration::from_secs(options.final_save_seconds.get());
     let requested_ns = nanos(duration)?;
@@ -331,13 +348,18 @@ fn run_trial(
     let (train, batcher, tokenizer) = load_training(config, data)?;
     let initial_model = init_decoder(config, OPTIONS.step)?;
     let initial_parameters = initial_parameters(&initial_model)?;
+    let optimizer::Configured {
+        instance,
+        counts,
+        config: muon_policy,
+    } = optimizer::configure(options.optimizer, &initial_model)?;
     let execution = EpochExecutionOptions {
         length_aware: true,
         length_bucket_size: Some(BUCKET),
         prefetch_batches: PREFETCH,
         ..EpochExecutionOptions::default()
     };
-    let (model, optimizer, progress, cursor) = if let Some(snapshot) = options.resume_snapshot {
+    let (model, optimizer, mut progress, cursor) = if let Some(snapshot) = options.resume_snapshot {
         let (restored, cursor) =
             load_snapshot(snapshot, config, &train, &tokenizer, options.route)?;
         (
@@ -349,12 +371,15 @@ fn run_trial(
     } else {
         (
             initial_model,
-            AdamWConfig::new().init(),
+            instance,
             expected_progress(&train, OPTIONS, 0)?,
             None,
         )
     };
     let order = verify_resume_order(&train, &progress, cursor, execution)?;
+    if let Some(policy) = muon_policy {
+        progress.optimizer_config = policy;
+    }
     let initial_step = progress.optimizer_steps;
     let updates = limits
         .max_updates
@@ -389,6 +414,7 @@ fn run_trial(
         output,
         tokenizer: &tokenizer,
         route: options.route,
+        optimizer_kind: options.optimizer,
         snapshot_every: options.snapshot_every,
         admissions: Admissions::default(),
         timings: TrainingTimings::default(),
@@ -446,6 +472,8 @@ fn run_trial(
         length_aware: true,
         length_bucket_size: BUCKET.get(),
         prefetch_batches: PREFETCH,
+        optimizer: options.optimizer,
+        optimizer_parameter_counts: counts,
         worker_wait: options.worker_wait,
         rayon_workers: worker_wait::WORKERS,
         polling_workers,
@@ -514,6 +542,7 @@ struct TrialRunner<'a> {
     output: &'a Path,
     tokenizer: &'a [u8],
     route: TrialRoute,
+    optimizer_kind: TrialOptimizer,
     snapshot_every: NonZeroUsize,
     admissions: Admissions,
     timings: TrainingTimings,
@@ -657,15 +686,20 @@ impl TrialRunner<'_> {
         let parent = self.output.join(&directory);
         fs::create_dir(&parent)?;
         sync_directory(&self.output.join(SNAPSHOTS))?;
-        let restart = save_restart(
-            &parent.join(RESTART),
-            &self.model,
-            &self.optimizer,
-            self.tokenizer,
-            &self.progress,
-            self.cursor
-                .ok_or("cannot publish a trial without its committed cursor")?,
-        )?;
+        let restart_manifest_sha256 = if self.optimizer_kind.is_adamw() {
+            let restart = save_restart(
+                &parent.join(RESTART),
+                &self.model,
+                &self.optimizer,
+                self.tokenizer,
+                &self.progress,
+                self.cursor
+                    .ok_or("cannot publish a trial without its committed cursor")?,
+            )?;
+            Some(sha256(&fs::read(restart)?))
+        } else {
+            None
+        };
         let model = save_model_bundle(&parent.join(MODEL), &self.model, self.tokenizer)?;
         let boundary = Boundary {
             schema_version: SCHEMA,
@@ -677,14 +711,20 @@ impl TrialRunner<'_> {
             trace_bytes: self.trace.bytes,
             trace_sha256: format!("{:x}", self.trace.digest.clone().finalize()),
             model_manifest_sha256: sha256(&fs::read(model)?),
-            restart_manifest_sha256: sha256(&fs::read(restart)?),
+            optimizer: self.optimizer_kind,
+            optimizer_config: (!self.optimizer_kind.is_adamw())
+                .then(|| self.progress.optimizer_config.clone()),
+            restart_manifest_sha256,
         };
         let path = parent.join(BOUNDARY);
         write_json_new(&path, &boundary)?;
         Ok(SnapshotRef {
             step,
             model_directory: format!("{directory}/{MODEL}"),
-            restart_directory: format!("{directory}/{RESTART}"),
+            restart_directory: self
+                .optimizer_kind
+                .is_adamw()
+                .then(|| format!("{directory}/{RESTART}")),
             directory,
             boundary_sha256: sha256(&fs::read(path)?),
         })
@@ -699,6 +739,13 @@ fn load_snapshot(
     route: TrialRoute,
 ) -> Result<(RestoredCheckpoint, RestartCursor), Box<dyn Error>> {
     let boundary: Boundary = serde_json::from_slice(&fs::read(snapshot.join(BOUNDARY))?)?;
+    if !boundary.optimizer.is_adamw() {
+        return Err("Muon trial snapshots are model-only and cannot be resumed".into());
+    }
+    let restart_manifest_sha256 = boundary
+        .restart_manifest_sha256
+        .as_deref()
+        .ok_or("trial snapshot has no restart manifest identity")?;
     if boundary.schema_version != SCHEMA
         || boundary.route != route
         || boundary.initial_step >= boundary.step
@@ -717,7 +764,7 @@ fn load_snapshot(
     verify_trace_prefix(&trace, &boundary)?;
     let restart = snapshot.join(RESTART);
     let restart_manifest = fs::read(restart.join(MANIFEST_FILE))?;
-    if sha256(&restart_manifest) != boundary.restart_manifest_sha256 {
+    if sha256(&restart_manifest) != restart_manifest_sha256 {
         return Err("snapshot restart manifest checksum differs from its boundary".into());
     }
     let model = load_model_bundle(&snapshot.join(MODEL))?;

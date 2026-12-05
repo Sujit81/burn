@@ -1,0 +1,893 @@
+raw_run: /workspace/burn/target/race-performance/race8096-muon.36CS3o
+adamw:
+  mode: timed
+  route: experimental-paper-ratio
+  worker_wait: spin
+  rayon_workers: 3
+  polling_workers: 2
+  trainer_sha256: 89e32aecc325b4a0ad534fb1406058294f8df20106bc167dfce36a63b2f4b38a
+  context: 8096
+  batch: 8
+  padding_positions: 0
+  dataset:
+    source_manifest_sha256: ec743747b590a8a493ca7000409d7a085459b0b44f131f570abb2356fd419417
+    source_train_sha256: 785a0eaee57dec4723b62c1f706ab9d7993db7c2ec30f7d6a77063d2fae74aec
+    source_story_count: 1000000
+    source_body_tokens: 229044083
+    separator_ids:
+    - 201
+    - 201
+    separator_tokens: 1999998
+    body_tokens_per_pack: 8095
+    supervised_targets_per_pack: 8096
+    packed_windows: 28541
+    supervised_targets: 231067936
+    remaining_unpacked_stream_tokens: 4686
+    packing: Source order, original token bodies separated by double newline, exact
+      full blocks with BOS/EOS
+    source_lineage_sha256: 84393e1b8d99d52b7b0fd6e0f38d24638180c6c9d6f801773672738cfcc4004e
+    tokenizer_sha256: 773799eedfe3bca48ad97c763dac99bf801a59c7d6d50868e81728697ef00d46
+  prepared_manifest_sha256: 37e4cdc45192995f42570fc919ed72469996fd5a2ef57d8050efa4fa6b63cf77
+  config:
+    schema_version: 1
+    model:
+      width: 64
+      heads: 4
+      kv_heads: 4
+      head_dim: 16
+      layers: 2
+      ffn_width: 128
+      vocab_size: 4096
+      max_positions: 8096
+      rotary_dim: 16
+      rotary_base: 10000
+    attention:
+      mode: race_paper_ratio
+      semantics_version: 1
+      tables: 3
+      planes_per_table: 3
+      beta:
+        kind: learned
+    execution:
+      device: flex
+      reference_budget_bytes: 1073741824
+  options:
+    step:
+      batch_size: 8
+      learning_rate: 0.003
+      data_seed: 29
+      weight_seed: 42
+      plane_seed: 99
+    accumulation_steps: 1
+    warmup_updates: 100
+  initial_shared_weights_sha256: 1469dfe0263152fc6dfd5dba599dc8ff8159ea9664d3efaea4c4b6fcc8039bb9
+  updates: 410
+  packed_sequences_consumed: 3280
+  targets: 26554880
+  wall_s: 895.80184146
+  trainer_wall_s: 895.666390189
+  setup_s: 4.223181035
+  training_loop_s: 891.39504812
+  checkpoint_io_s: 0.103921018
+  batch_receive_wait_s: 0.031495094
+  targets_per_wall_s: 29643.69883044692
+  targets_per_training_loop_s: 29790.248505424915
+  cpu_s: 2608.518867
+  targets_per_cpu_s: 10180.06054544669
+  busy_cores_whole_process: 2.911937379754178
+  sampled_busy_cores_during_training: 2.921429344749384
+  sampled_peak_rss_mib: 1901.0078125
+  child_rss_high_water_mib: 1916.6484375
+  median_update_ms: 2159.9769795
+  train_nll: 4.639417638490552
+  last_100_or_fewer_update_nll: 3.811464193737648
+  admissions:
+    experimental_paper_ratio_layers: 820
+    tiled_exact_layers: 0
+    supplied_native_paper_ratio_layers: 0
+    chunked_vocab_updates: 410
+    dense_vocab_small_updates: 0
+  resource_events:
+    cgroup_cpu_delta:
+      usage_usec: 2624682846
+      user_usec: 2585520490
+      system_usec: 39162355
+      nice_usec: 0
+      nr_periods: 8958
+      nr_throttled: 3
+      throttled_usec: 13257
+      nr_bursts: 0
+      burst_usec: 0
+    cgroup_memory_delta:
+      low: 0
+      high: 0
+      max: 0
+      oom: 0
+      oom_kill: 0
+      oom_group_kill: 0
+  checkpoint_boundary_sha256: a6ffc0fa3b0eedcd95b0939ad1321177bfaaf136a0b73cf104de68051af8b7e4
+  final_snapshot: /workspace/burn/target/race-performance/race8096.rQ9hna/timed/trial/snapshots/step-0000000410
+muon:
+  mode: timed
+  route: experimental-paper-ratio
+  worker_wait: spin
+  rayon_workers: 3
+  polling_workers: 2
+  trainer_sha256: 911a5d2363d50b4eccb49e54164dbc1c43e12151b055b2cbdf40dda06e19c974
+  context: 8096
+  batch: 8
+  padding_positions: 0
+  dataset:
+    source_manifest_sha256: ec743747b590a8a493ca7000409d7a085459b0b44f131f570abb2356fd419417
+    source_train_sha256: 785a0eaee57dec4723b62c1f706ab9d7993db7c2ec30f7d6a77063d2fae74aec
+    source_story_count: 1000000
+    source_body_tokens: 229044083
+    separator_ids:
+    - 201
+    - 201
+    separator_tokens: 1999998
+    body_tokens_per_pack: 8095
+    supervised_targets_per_pack: 8096
+    packed_windows: 28541
+    supervised_targets: 231067936
+    remaining_unpacked_stream_tokens: 4686
+    packing: Source order, original token bodies separated by double newline, exact
+      full blocks with BOS/EOS
+    source_lineage_sha256: 84393e1b8d99d52b7b0fd6e0f38d24638180c6c9d6f801773672738cfcc4004e
+    tokenizer_sha256: 773799eedfe3bca48ad97c763dac99bf801a59c7d6d50868e81728697ef00d46
+  optimizer: muon
+  optimizer_parameter_counts:
+    muon_tensors: 12
+    muon_parameters: 65536
+    adamw_tensors: 9
+    adamw_parameters: 524610
+    frozen_tensors: 2
+    frozen_parameters: 288
+  optimizer_config:
+    base_learning_rate: 0.003
+    fallback_adamw:
+      amsgrad: false
+      beta_1: 0.9
+      beta_2: 0.999
+      cautious_weight_decay: false
+      epsilon: 1.0e-05
+      grad_clipping: null
+      weight_decay: 0.0001
+    kind: muon_with_adamw
+    muon:
+      adjust_lr_fn: MatchRmsAdamW
+      epsilon: 1.0000000116860974e-07
+      momentum:
+        dampening: 0.0
+        momentum: 0.95
+        nesterov: true
+      ns_coefficients:
+      - 3.444499969482422
+      - -4.775000095367432
+      - 2.0315001010894775
+      ns_steps: 5
+      weight_decay:
+        penalty: 9.999999747378752e-05
+    muon_group:
+    - query.weight
+    - key.weight
+    - value.weight
+    - output.weight
+    - ffn_in.weight
+    - ffn_out.weight
+  matched_prefix_updates: 410
+  prepared_manifest_sha256: 37e4cdc45192995f42570fc919ed72469996fd5a2ef57d8050efa4fa6b63cf77
+  config:
+    schema_version: 1
+    model:
+      width: 64
+      heads: 4
+      kv_heads: 4
+      head_dim: 16
+      layers: 2
+      ffn_width: 128
+      vocab_size: 4096
+      max_positions: 8096
+      rotary_dim: 16
+      rotary_base: 10000
+    attention:
+      mode: race_paper_ratio
+      semantics_version: 1
+      tables: 3
+      planes_per_table: 3
+      beta:
+        kind: learned
+    execution:
+      device: flex
+      reference_budget_bytes: 1073741824
+  options:
+    step:
+      batch_size: 8
+      learning_rate: 0.003
+      data_seed: 29
+      weight_seed: 42
+      plane_seed: 99
+    accumulation_steps: 1
+    warmup_updates: 100
+  initial_shared_weights_sha256: 1469dfe0263152fc6dfd5dba599dc8ff8159ea9664d3efaea4c4b6fcc8039bb9
+  updates: 410
+  packed_sequences_consumed: 3280
+  targets: 26554880
+  wall_s: 896.683069769
+  trainer_wall_s: 896.610482137
+  setup_s: 4.310407232
+  training_loop_s: 892.290613043
+  checkpoint_io_s: 0.056393248
+  batch_receive_wait_s: 0.094140827
+  targets_per_wall_s: 29614.566054917224
+  targets_per_training_loop_s: 29760.348939948228
+  cpu_s: 2615.5015
+  targets_per_cpu_s: 10152.882726314629
+  busy_cores_whole_process: 2.9168628115994153
+  sampled_busy_cores_during_training: 2.9263158524053545
+  sampled_peak_rss_mib: 1939.0078125
+  child_rss_high_water_mib: 1948.08984375
+  median_update_ms: 2165.322352
+  train_nll: 4.788662546017907
+  last_100_or_fewer_update_nll: 3.7796634696146243
+  admissions:
+    experimental_paper_ratio_layers: 820
+    tiled_exact_layers: 0
+    supplied_native_paper_ratio_layers: 0
+    chunked_vocab_updates: 410
+    dense_vocab_small_updates: 0
+  resource_events:
+    cgroup_cpu_delta:
+      usage_usec: 2635745447
+      user_usec: 2592707450
+      system_usec: 43037996
+      nice_usec: 0
+      nr_periods: 8967
+      nr_throttled: 2
+      throttled_usec: 130197
+      nr_bursts: 0
+      burst_usec: 0
+    cgroup_memory_delta:
+      low: 0
+      high: 0
+      max: 0
+      oom: 0
+      oom_kill: 0
+      oom_group_kill: 0
+  checkpoint_boundary_sha256: 24b62b9397195f2384dcb093c5ad8bff55984d9887c8cea0c159fcc7be77353b
+  final_snapshot: /workspace/burn/target/race-performance/race8096-muon.36CS3o/timed/trial/snapshots/step-0000000410
+optimizer_policy:
+  base_learning_rate: 0.003
+  fallback_adamw:
+    amsgrad: false
+    beta_1: 0.9
+    beta_2: 0.999
+    cautious_weight_decay: false
+    epsilon: 1.0e-05
+    grad_clipping: null
+    weight_decay: 0.0001
+  kind: muon_with_adamw
+  muon:
+    adjust_lr_fn: MatchRmsAdamW
+    epsilon: 1.0000000116860974e-07
+    momentum:
+      dampening: 0.0
+      momentum: 0.95
+      nesterov: true
+    ns_coefficients:
+    - 3.444499969482422
+    - -4.775000095367432
+    - 2.0315001010894775
+    ns_steps: 5
+    weight_decay:
+      penalty: 9.999999747378752e-05
+  muon_group:
+  - query.weight
+  - key.weight
+  - value.weight
+  - output.weight
+  - ffn_in.weight
+  - ffn_out.weight
+final_scores:
+  full_validation:
+    label: Full validation
+    adamw:
+      accuracy: 0.24282864026502032
+      batch_count: 1375
+      correct_count: 593446
+      mean_nll: 3.8720977307286906
+      nll_sum: 9462973.178955078
+      perplexity: 48.04306185572263
+      supervised_count: 2443888
+    muon:
+      accuracy: 0.25551375513116803
+      batch_count: 1375
+      correct_count: 624447
+      mean_nll: 3.825070378298714
+      nll_sum: 9348043.596679688
+      perplexity: 45.83602611435854
+      supervised_count: 2443888
+    manifest_sha256: ec743747b590a8a493ca7000409d7a085459b0b44f131f570abb2356fd419417
+    muon_invocation:
+      argv:
+      - /workspace/burn/target/race-performance/tinystories-three-way.dMPWN6/bin/race-quality-eval
+      - --model
+      - /workspace/burn/target/race-performance/race8096-muon.36CS3o/timed/trial/snapshots/step-0000000410/model
+      - --data
+      - /workspace/burn/target/race-performance/tinystories-data/manifest.json
+      - --split
+      - validation
+      - --length-aware
+      - --batch-size
+      - '8'
+      started_utc: '2026-12-05T11:43:48.250131+00:00'
+      wall_ns: 94162137391
+      stdout_sha256: 866166b07bace8f9a6c247eb9e045488929fb543244ae7ca27a971346d7749fe
+      stderr_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+      resources:
+        user_cpu_ns: 115830644000
+        system_cpu_ns: 24061572000
+        minor_faults: 14609904
+        major_faults: 0
+        voluntary_switches: 241265
+        involuntary_switches: 35730
+        block_reads: 16
+        block_writes: 8
+        sampled_rss_peak_bytes: 420687872
+        sampled_threads_peak: 4
+        sample_count: 188
+        sample_file_sha256: a630ae7eef802d3bdb2a2141ae51f2ea92c7a5f30c09fe55ab7f4f62cd68e31e
+        cgroup_cpu_delta:
+          usage_usec: 141695535
+          user_usec: 116857293
+          system_usec: 24838242
+          nice_usec: 0
+          nr_periods: 942
+          nr_throttled: 0
+          throttled_usec: 0
+          nr_bursts: 0
+          burst_usec: 0
+        cgroup_memory_delta:
+          low: 0
+          high: 0
+          max: 0
+          oom: 0
+          oom_kill: 0
+          oom_group_kill: 0
+  short_stories:
+    label: Short stories
+    adamw:
+      accuracy: 0.2476150974699295
+      batch_count: 20
+      correct_count: 4776
+      mean_nll: 3.7921266369876996
+      nll_sum: 73142.53857421875
+      perplexity: 44.350617721396
+      supervised_count: 19288
+    muon:
+      accuracy: 0.2763376192451265
+      batch_count: 20
+      correct_count: 5330
+      mean_nll: 3.755954927549675
+      nll_sum: 72444.85864257812
+      perplexity: 42.775047384948635
+      supervised_count: 19288
+    manifest_sha256: a20a435b499d807770c9a6a17c7066384dcfed556e763da19c6387ef77a7b763
+    muon_invocation:
+      argv:
+      - /workspace/burn/target/race-performance/tinystories-three-way.dMPWN6/bin/race-quality-eval
+      - --model
+      - /workspace/burn/target/race-performance/race8096-muon.36CS3o/timed/trial/snapshots/step-0000000410/model
+      - --data
+      - /workspace/burn/target/race-performance/tinystories-three-way.dMPWN6/story-cases/short_stories/manifest.json
+      - --split
+      - validation
+      - --length-aware
+      - --batch-size
+      - '8'
+      started_utc: '2026-12-05T11:45:22.434073+00:00'
+      wall_ns: 616058171
+      stdout_sha256: 0133fb618f871d5a05f85e244552af24a3470701f5e6d8fa52d62943fa8b97be
+      stderr_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+      resources:
+        user_cpu_ns: 771175000
+        system_cpu_ns: 44182000
+        minor_faults: 26169
+        major_faults: 0
+        voluntary_switches: 2911
+        involuntary_switches: 20
+        block_reads: 40
+        block_writes: 8
+        sampled_rss_peak_bytes: 63332352
+        sampled_threads_peak: 4
+        sample_count: 2
+        sample_file_sha256: 9124126ef091a92203fe2299233904bee62c1d8537be3bef1f93608b0abc9c9e
+        cgroup_cpu_delta:
+          usage_usec: 829326
+          user_usec: 783043
+          system_usec: 46284
+          nice_usec: 0
+          nr_periods: 6
+          nr_throttled: 0
+          throttled_usec: 0
+          nr_bursts: 0
+          burst_usec: 0
+        cgroup_memory_delta:
+          low: 0
+          high: 0
+          max: 0
+          oom: 0
+          oom_kill: 0
+          oom_group_kill: 0
+  longer_stories:
+    label: Longer stories
+    adamw:
+      accuracy: 0.2589619425965539
+      batch_count: 20
+      correct_count: 22033
+      mean_nll: 3.69295970312096
+      nll_sum: 314204.3974609375
+      perplexity: 40.16354338224744
+      supervised_count: 85082
+    muon:
+      accuracy: 0.2640041371853036
+      batch_count: 20
+      correct_count: 22462
+      mean_nll: 3.647956794162543
+      nll_sum: 310375.4599609375
+      perplexity: 38.39613464200153
+      supervised_count: 85082
+    manifest_sha256: 108f413123545c7980fcb61d4c40256c000ce01cf18a44e9d440e64f2b06e7e1
+    muon_invocation:
+      argv:
+      - /workspace/burn/target/race-performance/tinystories-three-way.dMPWN6/bin/race-quality-eval
+      - --model
+      - /workspace/burn/target/race-performance/race8096-muon.36CS3o/timed/trial/snapshots/step-0000000410/model
+      - --data
+      - /workspace/burn/target/race-performance/tinystories-three-way.dMPWN6/story-cases/longer_stories/manifest.json
+      - --split
+      - validation
+      - --length-aware
+      - --batch-size
+      - '8'
+      started_utc: '2026-12-05T11:45:23.070866+00:00'
+      wall_ns: 3673545861
+      stdout_sha256: edaea0600be2229ac5fb19bbfcac160de38eb51331c4ca9edcb10f9ca0687b25
+      stderr_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+      resources:
+        user_cpu_ns: 3690380000
+        system_cpu_ns: 1710192000
+        minor_faults: 1706156
+        major_faults: 0
+        voluntary_switches: 5204
+        involuntary_switches: 675
+        block_reads: 0
+        block_writes: 8
+        sampled_rss_peak_bytes: 233709568
+        sampled_threads_peak: 4
+        sample_count: 8
+        sample_file_sha256: cf51016e23a695f7f1e0f7fc6fb7aa0b662b2032bf29db2ef6a7ce1a311844a9
+        cgroup_cpu_delta:
+          usage_usec: 6145547
+          user_usec: 4188122
+          system_usec: 1957425
+          nice_usec: 0
+          nr_periods: 37
+          nr_throttled: 0
+          throttled_usec: 0
+          nr_bursts: 0
+          burst_usec: 0
+        cgroup_memory_delta:
+          low: 0
+          high: 0
+          max: 0
+          oom: 0
+          oom_kill: 0
+          oom_group_kill: 0
+  dialogue:
+    label: Dialogue
+    adamw:
+      accuracy: 0.24142320101826362
+      batch_count: 20
+      correct_count: 8156
+      mean_nll: 3.8920237625294156
+      nll_sum: 131484.23876953125
+      perplexity: 49.00997077083481
+      supervised_count: 33783
+    muon:
+      accuracy: 0.25412189562797854
+      batch_count: 20
+      correct_count: 8585
+      mean_nll: 3.843601331707146
+      nll_sum: 129848.3837890625
+      perplexity: 46.6933301767548
+      supervised_count: 33783
+    manifest_sha256: 44d78b6ba845a7ca75d235d78c3ca4f0404a0b2c436fab1970b682139977b28c
+    muon_invocation:
+      argv:
+      - /workspace/burn/target/race-performance/tinystories-three-way.dMPWN6/bin/race-quality-eval
+      - --model
+      - /workspace/burn/target/race-performance/race8096-muon.36CS3o/timed/trial/snapshots/step-0000000410/model
+      - --data
+      - /workspace/burn/target/race-performance/tinystories-three-way.dMPWN6/story-cases/dialogue/manifest.json
+      - --split
+      - validation
+      - --length-aware
+      - --batch-size
+      - '8'
+      started_utc: '2026-12-05T11:45:26.782087+00:00'
+      wall_ns: 1368321835
+      stdout_sha256: 26dd568efd3c8ed859d99c7c531d79e463aa86225c1591d684dc8e8628ce43a1
+      stderr_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+      resources:
+        user_cpu_ns: 1391692000
+        system_cpu_ns: 561749000
+        minor_faults: 415982
+        major_faults: 0
+        voluntary_switches: 3307
+        involuntary_switches: 79
+        block_reads: 16
+        block_writes: 8
+        sampled_rss_peak_bytes: 146055168
+        sampled_threads_peak: 4
+        sample_count: 3
+        sample_file_sha256: 184fef563ded93f452e40d53a8e861ab17774b93e85d2d3a53f5c29fb79eab5b
+        cgroup_cpu_delta:
+          usage_usec: 2259362
+          user_usec: 1667753
+          system_usec: 591609
+          nice_usec: 0
+          nr_periods: 14
+          nr_throttled: 0
+          throttled_usec: 0
+          nr_bursts: 0
+          burst_usec: 0
+        cgroup_memory_delta:
+          low: 0
+          high: 0
+          max: 0
+          oom: 0
+          oom_kill: 0
+          oom_group_kill: 0
+  everyday_places:
+    label: Everyday settings
+    adamw:
+      accuracy: 0.23872492473904847
+      batch_count: 20
+      correct_count: 8485
+      mean_nll: 3.9919999520826885
+      nll_sum: 141887.654296875
+      perplexity: 54.16310472859078
+      supervised_count: 35543
+    muon:
+      accuracy: 0.2477562389218693
+      batch_count: 20
+      correct_count: 8806
+      mean_nll: 3.9423895714785613
+      nll_sum: 140124.3525390625
+      perplexity: 51.541616642102674
+      supervised_count: 35543
+    manifest_sha256: b12e24488646b8118d2f271c8b37746eaa35d6dc7aae31e0a6e152c66366a502
+    muon_invocation:
+      argv:
+      - /workspace/burn/target/race-performance/tinystories-three-way.dMPWN6/bin/race-quality-eval
+      - --model
+      - /workspace/burn/target/race-performance/race8096-muon.36CS3o/timed/trial/snapshots/step-0000000410/model
+      - --data
+      - /workspace/burn/target/race-performance/tinystories-three-way.dMPWN6/story-cases/everyday_places/manifest.json
+      - --split
+      - validation
+      - --length-aware
+      - --batch-size
+      - '8'
+      started_utc: '2026-12-05T11:45:28.168493+00:00'
+      wall_ns: 1667900226
+      stdout_sha256: e10688ebed66d4e2df046a08f5a1529e1751848fbb0173675637c442db7d2a30
+      stderr_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+      resources:
+        user_cpu_ns: 1870681000
+        system_cpu_ns: 571630000
+        minor_faults: 425863
+        major_faults: 0
+        voluntary_switches: 3744
+        involuntary_switches: 33
+        block_reads: 0
+        block_writes: 8
+        sampled_rss_peak_bytes: 135581696
+        sampled_threads_peak: 4
+        sample_count: 4
+        sample_file_sha256: f901aa12456009c57d3a843a2f5ce6b2107ffa8451c8e3716dc52556dd4f67f6
+        cgroup_cpu_delta:
+          usage_usec: 2464983
+          user_usec: 1880539
+          system_usec: 584443
+          nice_usec: 0
+          nr_periods: 17
+          nr_throttled: 0
+          throttled_usec: 0
+          nr_bursts: 0
+          burst_usec: 0
+        cgroup_memory_delta:
+          low: 0
+          high: 0
+          max: 0
+          oom: 0
+          oom_kill: 0
+          oom_group_kill: 0
+  animal_stories:
+    label: Animal stories
+    adamw:
+      accuracy: 0.23995376144556324
+      batch_count: 20
+      correct_count: 7888
+      mean_nll: 3.8912276388487514
+      nll_sum: 127916.326171875
+      perplexity: 48.97096829997084
+      supervised_count: 32873
+    muon:
+      accuracy: 0.25224348249323153
+      batch_count: 20
+      correct_count: 8292
+      mean_nll: 3.847279667560574
+      nll_sum: 126471.62451171875
+      perplexity: 46.86540019891469
+      supervised_count: 32873
+    manifest_sha256: 1d88a68f177b2033a5cf3adb03a5b20eaa262c576ded685669737d2c3bb4424f
+    muon_invocation:
+      argv:
+      - /workspace/burn/target/race-performance/tinystories-three-way.dMPWN6/bin/race-quality-eval
+      - --model
+      - /workspace/burn/target/race-performance/race8096-muon.36CS3o/timed/trial/snapshots/step-0000000410/model
+      - --data
+      - /workspace/burn/target/race-performance/tinystories-three-way.dMPWN6/story-cases/animal_stories/manifest.json
+      - --split
+      - validation
+      - --length-aware
+      - --batch-size
+      - '8'
+      started_utc: '2026-12-05T11:45:29.855631+00:00'
+      wall_ns: 1317807669
+      stdout_sha256: 4de5a0f825ec58c85929a92bf2d0efe74a5fcad4f73c70dc0df81c454a0c7a78
+      stderr_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+      resources:
+        user_cpu_ns: 1584218000
+        system_cpu_ns: 306084000
+        minor_faults: 246306
+        major_faults: 0
+        voluntary_switches: 3608
+        involuntary_switches: 14
+        block_reads: 0
+        block_writes: 8
+        sampled_rss_peak_bytes: 106016768
+        sampled_threads_peak: 4
+        sample_count: 3
+        sample_file_sha256: 1612b83859ea63cfc8cf67f9013ea0343e12251dbff8f6f2c49f908f6081c4b2
+        cgroup_cpu_delta:
+          usage_usec: 1917810
+          user_usec: 1599660
+          system_usec: 318150
+          nice_usec: 0
+          nr_periods: 13
+          nr_throttled: 0
+          throttled_usec: 0
+          nr_bursts: 0
+          burst_usec: 0
+        cgroup_memory_delta:
+          low: 0
+          high: 0
+          max: 0
+          oom: 0
+          oom_kill: 0
+          oom_group_kill: 0
+  fantasy:
+    label: Fantasy and magic
+    adamw:
+      accuracy: 0.23120826753110021
+      batch_count: 20
+      correct_count: 8345
+      mean_nll: 4.013396057580417
+      nll_sum: 144855.50390625
+      perplexity: 55.334470881715845
+      supervised_count: 36093
+    muon:
+      accuracy: 0.23910453550549968
+      batch_count: 20
+      correct_count: 8630
+      mean_nll: 3.972808864101938
+      nll_sum: 143390.59033203125
+      perplexity: 53.133566398638145
+      supervised_count: 36093
+    manifest_sha256: 595594f79650673039713f8660bfa8fc693501c676d4a85ae3cfffd68ba17c28
+    muon_invocation:
+      argv:
+      - /workspace/burn/target/race-performance/tinystories-three-way.dMPWN6/bin/race-quality-eval
+      - --model
+      - /workspace/burn/target/race-performance/race8096-muon.36CS3o/timed/trial/snapshots/step-0000000410/model
+      - --data
+      - /workspace/burn/target/race-performance/tinystories-three-way.dMPWN6/story-cases/fantasy/manifest.json
+      - --split
+      - validation
+      - --length-aware
+      - --batch-size
+      - '8'
+      started_utc: '2026-12-05T11:45:31.190285+00:00'
+      wall_ns: 1667293482
+      stdout_sha256: c6bdb5568db27e0564c678a3159a84fbf6ad2cd6f83e8f627049ca3ce96beea6
+      stderr_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+      resources:
+        user_cpu_ns: 1809283000
+        system_cpu_ns: 503364000
+        minor_faults: 434365
+        major_faults: 0
+        voluntary_switches: 3665
+        involuntary_switches: 44
+        block_reads: 8
+        block_writes: 8
+        sampled_rss_peak_bytes: 162697216
+        sampled_threads_peak: 4
+        sample_count: 4
+        sample_file_sha256: dbf9ac91e6b59dac425d8d193db2292ffa9b8f3c65d8a45a8d2da13ce1db5c07
+        cgroup_cpu_delta:
+          usage_usec: 2360839
+          user_usec: 1845477
+          system_usec: 515361
+          nice_usec: 0
+          nr_periods: 16
+          nr_throttled: 0
+          throttled_usec: 0
+          nr_bursts: 0
+          burst_usec: 0
+        cgroup_memory_delta:
+          low: 0
+          high: 0
+          max: 0
+          oom: 0
+          oom_kill: 0
+          oom_group_kill: 0
+  friendship_and_feelings:
+    label: Friendship and feelings
+    adamw:
+      accuracy: 0.24777413308341142
+      batch_count: 20
+      correct_count: 8460
+      mean_nll: 3.8435637769904667
+      nll_sum: 131234.6416015625
+      perplexity: 46.691576654895925
+      supervised_count: 34144
+    muon:
+      accuracy: 0.2587277413308341
+      batch_count: 20
+      correct_count: 8834
+      mean_nll: 3.8001265807361837
+      nll_sum: 129751.52197265625
+      perplexity: 44.70684316027383
+      supervised_count: 34144
+    manifest_sha256: 2dd94193601462db8c7865add1f317be18fe0e378d574b446725dfa3ed64e8a2
+    muon_invocation:
+      argv:
+      - /workspace/burn/target/race-performance/tinystories-three-way.dMPWN6/bin/race-quality-eval
+      - --model
+      - /workspace/burn/target/race-performance/race8096-muon.36CS3o/timed/trial/snapshots/step-0000000410/model
+      - --data
+      - /workspace/burn/target/race-performance/tinystories-three-way.dMPWN6/story-cases/friendship_and_feelings/manifest.json
+      - --split
+      - validation
+      - --length-aware
+      - --batch-size
+      - '8'
+      started_utc: '2026-12-05T11:45:32.873943+00:00'
+      wall_ns: 1317506063
+      stdout_sha256: 76b4d45754ee4aa826a029fd415db7988c660e12f47185c21a0203509d4df7e5
+      stderr_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+      resources:
+        user_cpu_ns: 1580087000
+        system_cpu_ns: 275483000
+        minor_faults: 263796
+        major_faults: 0
+        voluntary_switches: 3420
+        involuntary_switches: 18
+        block_reads: 256
+        block_writes: 8
+        sampled_rss_peak_bytes: 108994560
+        sampled_threads_peak: 4
+        sample_count: 3
+        sample_file_sha256: f8c176cbcf9a1f72db24b5fab91f6d484a378415b19abba8cf470f8c1a386939
+        cgroup_cpu_delta:
+          usage_usec: 1873251
+          user_usec: 1590815
+          system_usec: 282436
+          nice_usec: 0
+          nr_periods: 14
+          nr_throttled: 0
+          throttled_usec: 0
+          nr_bursts: 0
+          burst_usec: 0
+        cgroup_memory_delta:
+          low: 0
+          high: 0
+          max: 0
+          oom: 0
+          oom_kill: 0
+          oom_group_kill: 0
+  cause_and_consequence:
+    label: Cause and consequence
+    adamw:
+      accuracy: 0.23456635449619445
+      batch_count: 20
+      correct_count: 7489
+      mean_nll: 3.8991258531425204
+      nll_sum: 124487.39111328125
+      perplexity: 49.35928297940825
+      supervised_count: 31927
+    muon:
+      accuracy: 0.2513859742537664
+      batch_count: 20
+      correct_count: 8026
+      mean_nll: 3.8544684670057867
+      nll_sum: 123061.61474609375
+      perplexity: 47.20352004360484
+      supervised_count: 31927
+    manifest_sha256: 545b359e95809bcdf88c986b58df12ef49b83c21fc8cb3da164ee3ffd1affb62
+    muon_invocation:
+      argv:
+      - /workspace/burn/target/race-performance/tinystories-three-way.dMPWN6/bin/race-quality-eval
+      - --model
+      - /workspace/burn/target/race-performance/race8096-muon.36CS3o/timed/trial/snapshots/step-0000000410/model
+      - --data
+      - /workspace/burn/target/race-performance/tinystories-three-way.dMPWN6/story-cases/cause_and_consequence/manifest.json
+      - --split
+      - validation
+      - --length-aware
+      - --batch-size
+      - '8'
+      started_utc: '2026-12-05T11:45:34.207410+00:00'
+      wall_ns: 1468064646
+      stdout_sha256: e815d068eba9bb9fa7e16a21a175d4498245351ccc7db4b18da0f8fc50595f1e
+      stderr_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+      resources:
+        user_cpu_ns: 1778457000
+        system_cpu_ns: 266561000
+        minor_faults: 169843
+        major_faults: 0
+        voluntary_switches: 3262
+        involuntary_switches: 24
+        block_reads: 32
+        block_writes: 8
+        sampled_rss_peak_bytes: 108318720
+        sampled_threads_peak: 4
+        sample_count: 3
+        sample_file_sha256: 0bec684efd940e46293485113dd1196a0bba96826a340238e8e1f475f7744585
+        cgroup_cpu_delta:
+          usage_usec: 2072659
+          user_usec: 1797756
+          system_usec: 274903
+          nice_usec: 0
+          nr_periods: 14
+          nr_throttled: 0
+          throttled_usec: 0
+          nr_bursts: 0
+          burst_usec: 0
+        cgroup_memory_delta:
+          low: 0
+          high: 0
+          max: 0
+          oom: 0
+          oom_kill: 0
+          oom_group_kill: 0
+matched_step_256:
+  adamw:
+    accuracy: 0.23703582160884623
+    batch_count: 1375
+    correct_count: 579289
+    mean_nll: 4.031317434451208
+    nll_sum: 9852088.302246094
+    perplexity: 56.33508015547118
+    supervised_count: 2443888
+  muon:
+    accuracy: 0.2343532109491106
+    batch_count: 1375
+    correct_count: 572733
+    mean_nll: 4.026371025198884
+    nll_sum: 9839999.83203125
+    perplexity: 56.057111833053874
+    supervised_count: 2443888

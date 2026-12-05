@@ -7697,3 +7697,94 @@ cards:
             summary: Reported the step-410 checkpoint results on the full existing TinyStories inference pack and the comparison
               with the earlier RACE final.
             fingerprint: 55cdef736dd1225a03663ae06ea68b6c3f0a4c1acd1c5a256a5a9396567f1899
+  - id: RACEW069
+    requirement_id: RACEI33
+    owner: main
+    base_revision: a33aa49f4bd41cf44226413044b35238a232ddeb
+    brief:
+      goal: Train experimental RACE once with Muon and compare with the 8096-position AdamW trial.
+      context: dev/01_race at a33aa49f4. Brief refreshed from current sources.
+      inputs:
+        - docs/race/performance_analysis_plan.md#muon-at-8096-positions
+        - docs/race/evidence/RACEI31/RUN_RESULTS.yaml
+        - docs/race/evidence/RACEI32/INFERENCE_PACK_RESULTS.yaml
+        - crates/burn-optim/src/optim/muon.rs
+      scope:
+        - examples/race-language-model
+        - docs/race
+      acceptance: Verify routing and snapshots, run at most 900 seconds and replay the identical inference pack.
+      constraints: Preserve all supplied PaperRatio implementations and AdamW default. Locked CPU release only. Keep raw
+        artifacts ignored.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI33
+        rel: related
+      - file: STATE.yaml
+        id: RACEST219
+        rel: related
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-05'
+            summary: Added opt-in grouped Burn Muon and verified model-only trial boundaries.
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Locked release build and strict Clippy passed. Protected supplied paths and lockfile match the base.
+            receipt: docs/race/evidence/RACEI33/RACEI33-Q1-a7a5c1cbd568.yaml
+          - stage: U1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Two real full-width Muon updates passed and matched the original AdamW initial weights, window order and schedules.
+              Model-only export and trace verified.
+            receipt: docs/race/evidence/RACEI33/RACEI33-U1-476e81d0e016.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Both runs matched all 410 ordered updates and targets. Full validation and eight final cohorts and full step-256
+              validation verified.
+            receipt: docs/race/evidence/RACEI33/RACEI33-I1-94aafa589900.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-05'
+            summary: Independently verified group routing, artifact type, all timed work and scorer results.
+            fingerprint: 82e3e472e299044c0d54c5cbdbe512ca98ff4f4ad6685c2ef699bedcb95301e9
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: No actionable defect found and exact verified candidate unchanged.
+          - stage: RV2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: No actionable defect found and exact verified candidate unchanged.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: No actionable defect found and exact verified candidate unchanged.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: No actionable defect found and exact verified candidate unchanged.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: No actionable defect found and exact verified candidate unchanged.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Completed the controlled 15-minute Muon comparison and recorded matched-work results.
+            fingerprint: 82e3e472e299044c0d54c5cbdbe512ca98ff4f4ad6685c2ef699bedcb95301e9

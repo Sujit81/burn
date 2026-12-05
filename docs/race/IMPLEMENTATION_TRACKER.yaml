@@ -2742,6 +2742,33 @@ phases:
             result: Passed
             scope: Full validation scored 24.28 percent accuracy and 48.04 perplexity. All eight cohort scores and measured resources
               verified.
+      - id: RACEI33
+        requirement: Compare Muon with AdamW for the 8,096-position experimental RACE trial
+        acceptance_evidence_required: Verify explicit Muon routing for hidden matrices and AdamW for remaining trainable parameters. Match the I31 packed data, initial parameters, release CPU settings and 900-second budget. Evaluate the final export with the I32 validation pack and report optimizer settings, work and quality.
+        status: Verified
+        sources:
+          - performance_analysis_plan.md#muon-at-8096-positions
+        refs:
+          - {file: WORK_LOG.yaml, id: RACEW069, rel: related}
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI32, rel: depends_on}
+          - {file: DECISIONS.yaml, id: RACEDEC084, rel: governs}
+        implementation:
+          - ref: race_8096_muon_report.md
+            summary: Timed and equal-work comparison for the standalone Muon policy.
+        verification:
+          - ref: evidence/RACEI33/RACEI33-Q1-a7a5c1cbd568.yaml
+            command: Run strict release checks and build the trial.
+            result: Passed
+            scope: Protected source unchanged.
+          - ref: evidence/RACEI33/RACEI33-U1-476e81d0e016.yaml
+            command: Verify full-width optimizer preflight and snapshot.
+            result: Passed
+            scope: Two updates matched the AdamW workload and initialization.
+          - ref: evidence/RACEI33/RACEI33-I1-94aafa589900.yaml
+            command: Run one 15-minute Muon trial and evaluate final and matched checkpoints.
+            result: Passed
+            scope: 410 updates match AdamW. Final Muon accuracy improved by 1.27 percentage points and throughput differed by
+              about 0.1 percent.
   - id: J
     title: CUDA source implementation and host validation
     former_anchor: '#phase-j-cuda-source-implementation'
