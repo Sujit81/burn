@@ -151,3 +151,33 @@ reproduction. The earlier frozen context gains came from one
 held-out story and do not establish a corresponding model-quality
 gain. Query-dependent assignment sharpness remains a separate
 mechanism for a future frozen screen.
+
+## 2026-12-05 · Frozen query-sharpness result
+
+The supervised release probe completed 576 paired context observations
+across three distinct validation stories, all measured on the same three
+unweighted EXP02 sources. Each source/layer calibration pooled 4,472
+training-only query norms. The constant query multiplier matched mean
+development assignment entropy, and every measured row preserved
+positive soft support. [Frozen registration](QUERY_NORM_REGISTRATION.md) ·
+[Verified probe results](evidence/QUERY_NORM_RESULTS.yaml)
+
+| Story width | Unweighted mean L2 | Entropy-matched mean L2 | Query-norm mean L2 | Reduction vs unweighted | Reduction vs entropy match |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 105 | 2.267495 | 2.269750 | 2.248522 | 0.837% | 0.935% |
+| 485 | 2.688240 | 2.689199 | 2.684870 | 0.125% | 0.161% |
+| 1,055 | 2.689488 | 2.689933 | 2.686940 | 0.095% | 0.111% |
+| Pooled | 2.548408 | 2.549627 | 2.540111 | 0.326% | 0.373% |
+
+The query-dependent multiplier improved each story mean against both
+controls. Against the unchanged arm, 287 rows improved, 217 worsened and
+72 tied. Against the entropy-matched arm, 291 improved, 213 worsened and
+72 tied. The first visible key returned the same value in all four arms.
+The prior EXP01 and EXP05 key-norm probes replayed byte for byte.
+The new run took 3.63 wall seconds at 913 MiB observed peak RSS.
+
+The pooled reduction of 0.326% missed the preregistered 1% floor. Keep
+query sharpness available as a frozen diagnostic. Advance to the frozen
+P3/L3 versus nested P3/L6 capacity test at matched beta. Training and
+held-out NLL remain unmeasured for the query-only treatment.
+[Next experiment](../RACEEXP03-sketch-capacity/PLAN.md)

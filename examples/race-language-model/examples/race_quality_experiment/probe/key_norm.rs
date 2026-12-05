@@ -41,7 +41,7 @@ pub(super) fn weight(norm: f64, reference: f64) -> f64 {
     0.5 + r * r / (r * r + r0 * r0)
 }
 
-fn median(values: &mut [f64]) -> Option<f64> {
+pub(super) fn median(values: &mut [f64]) -> Option<f64> {
     if values.is_empty() {
         return None;
     }

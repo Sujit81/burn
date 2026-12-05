@@ -21,4 +21,9 @@ The frozen key-only weight passed its context gate. The
 [trainable registration](TRAINING_REGISTRATION.md) fixes the next qualification
 and paired quality protocol. Query sharpness remains a separate treatment.
 
+The key-norm training profile missed the confirmation gate. The
+[query-sharpness registration](QUERY_NORM_REGISTRATION.md) keeps keys
+unweighted and compares query-dependent temperature with a fixed
+entropy-matched control on three held-out stories.
+
 [Campaign protocol](../README.md#common-protocol) · [Switch contract](../SWITCHES.md) · [Evidence](evidence/README.md) · [Running analysis](ANALYSIS.md) · [assignment_contract](../../assignment_contract.md)

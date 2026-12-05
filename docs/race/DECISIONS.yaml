@@ -1410,3 +1410,32 @@ decisions:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI45, rel: governs}
       - {file: WORK_LOG.yaml, id: RACEW080, rel: related}
       - {file: DECISIONS.yaml, id: RACEDEC087, rel: related}
+  - id: RACEDEC089
+    status: Accepted
+    level: Routine
+    title: Control mean sharpness before testing dependence on query norm
+    decision: Freeze the bounded query-beta multiplier and fit a constant per-layer query multiplier to match mean assignment entropy on training-only development projections. Compare both against unchanged P3/L3 and the raw softmax reference on three distinct official validation stories.
+    rationale: Matching average development entropy isolates variation with query norm from a uniform shift in assignment sharpness. Three lengths and three verified sources broaden the frozen screen before any new trainable work.
+    consequences: Advance only on positive mean context gains versus both controls on all three stories with at least one percent pooled improvement over unchanged P3/L3. Keep key weighting off and use the finite-sketch capacity screen next if the gate fails.
+    sources:
+      - experiments/RACEEXP05-norm-information/QUERY_NORM_REGISTRATION.md
+      - experiments/RACEEXP05-norm-information/query-norm-spec.json
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI45, rel: governs}
+      - {file: WORK_LOG.yaml, id: RACEW081, rel: related}
+      - {file: DECISIONS.yaml, id: RACEDEC088, rel: related}
+  - id: RACEDEC090
+    status: Accepted
+    level: Routine
+    title: Close the query-sharpness screen and isolate finite sketch capacity next
+    decision: Keep the query-dependent multiplier available in the opt-in frozen probe and withhold paired training for this profile. Screen nested P3/L3 versus P3/L6 at fixed beta on frozen projections.
+    rationale: Every story favored query-norm sharpness over both controls, but its pooled mean reduction versus unchanged P3/L3 was only 0.326 percent. It missed the one-percent screen threshold. The finite-table signal from the prior 8096-position fixture remains a separate hypothesis.
+    consequences: Preserve the passing correctness evidence and the missed treatment gate. Keep norm treatments off during the capacity screen. Register exact inputs, nested planes, fixed beta and the progression gate before measuring it.
+    sources:
+      - experiments/RACEEXP05-norm-information/evidence/QUERY_NORM_RESULTS.yaml
+      - experiments/RACEEXP03-sketch-capacity/PLAN.md
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI45, rel: governs}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI46, rel: governs}
+      - {file: WORK_LOG.yaml, id: RACEW081, rel: related}
+      - {file: DECISIONS.yaml, id: RACEDEC089, rel: related}

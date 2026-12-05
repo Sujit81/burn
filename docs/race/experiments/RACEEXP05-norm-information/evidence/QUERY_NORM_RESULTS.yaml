@@ -1,0 +1,265 @@
+schema_version: 1
+requirement: RACEI45
+work_card: RACEW081
+run_id: RACEEXP05-query-norm-seeds3-1
+treatment: query-norm-sharpness-v1
+spec_sha256: fd84e306c7c4582018afa3666aab68aae7bad3f6e11dd974ab3eec704ea78b7e
+resolved_spec_sha256: adc8e854cdaad964feb05bb9de7bbbb97a50acf2b27d5be10c881d5eb4bc4a14
+measured_scope: Nine frozen validation captures across three distinct TinyStories stories, 576 layer-head-query rows.
+executed_arms:
+- raw-dot-softmax
+- finite-soft-p3-l3
+- entropy-matched-query-temperature
+- query-norm-sharpness-v1
+calibrations:
+  15e355230ef1f76283e8866e5063f022596d2e93cda7ab7f1c592573c31d8137:
+  - bisection_steps: 48
+    constant_mean_entropy: 0.578066632364004
+    constant_multiplier: 1.0062742158850657
+    entropy_residual: 2.220446049250313e-16
+    layer: 0
+    median_query_norm: 4.038371254730396
+    treatment_mean_entropy: 0.5780666323640042
+    valid_query_norms: 4472
+  - bisection_steps: 48
+    constant_mean_entropy: 0.43890030656413603
+    constant_multiplier: 0.9798909437806724
+    entropy_residual: 1.6653345369377348e-16
+    layer: 1
+    median_query_norm: 7.701629276752622
+    treatment_mean_entropy: 0.43890030656413587
+    valid_query_norms: 4472
+  c7b62475ddc35399dd085fab7a317348b01e38d5288a32985ccd7a77419e9826:
+  - bisection_steps: 48
+    constant_mean_entropy: 0.6256706437217578
+    constant_multiplier: 1.001760000331375
+    entropy_residual: 4.440892098500626e-16
+    layer: 0
+    median_query_norm: 3.829183439320685
+    treatment_mean_entropy: 0.6256706437217574
+    valid_query_norms: 4472
+  - bisection_steps: 48
+    constant_mean_entropy: 0.40940355037255033
+    constant_multiplier: 0.9906743050516003
+    entropy_residual: 1.6653345369377348e-16
+    layer: 1
+    median_query_norm: 7.3757898813693945
+    treatment_mean_entropy: 0.4094035503725505
+    valid_query_norms: 4472
+  2f79e7cb069f82bda5058228c9ab896fcc21a14b63375bdb9dad18e40911569d:
+  - bisection_steps: 48
+    constant_mean_entropy: 0.5974706181982589
+    constant_multiplier: 1.0025304037016003
+    entropy_residual: 0.0
+    layer: 0
+    median_query_norm: 4.2009953110812965
+    treatment_mean_entropy: 0.5974706181982589
+    valid_query_norms: 4472
+  - bisection_steps: 48
+    constant_mean_entropy: 0.41491294047517396
+    constant_multiplier: 0.9845942815870092
+    entropy_residual: 5.551115123125783e-17
+    layer: 1
+    median_query_norm: 7.77862424774747
+    treatment_mean_entropy: 0.4149129404751739
+    valid_query_norms: 4472
+capture_results:
+- capture_index: 1
+  document_id: 1-validation-00009412
+  width: 105
+  source_manifest_sha256: 15e355230ef1f76283e8866e5063f022596d2e93cda7ab7f1c592573c31d8137
+  rows: 64
+  means:
+    unweighted: 2.4884759589815557
+    entropy_matched: 2.4906672845031217
+    query_norm_sharpness: 2.4666974377352853
+  max_source_context_bound_ratio: 0.0047056964281072455
+- capture_index: 2
+  document_id: 1-validation-00020201
+  width: 485
+  source_manifest_sha256: 15e355230ef1f76283e8866e5063f022596d2e93cda7ab7f1c592573c31d8137
+  rows: 64
+  means:
+    unweighted: 2.67470611399987
+    entropy_matched: 2.675680616464449
+    query_norm_sharpness: 2.6739287421305598
+  max_source_context_bound_ratio: 0.0047056964281072455
+- capture_index: 3
+  document_id: 1-validation-00015639
+  width: 1055
+  source_manifest_sha256: 15e355230ef1f76283e8866e5063f022596d2e93cda7ab7f1c592573c31d8137
+  rows: 64
+  means:
+    unweighted: 2.5491485454198166
+    entropy_matched: 2.5497110535551313
+    query_norm_sharpness: 2.548719894789093
+  max_source_context_bound_ratio: 0.0047056964281072455
+- capture_index: 5
+  document_id: 1-validation-00009412
+  width: 105
+  source_manifest_sha256: c7b62475ddc35399dd085fab7a317348b01e38d5288a32985ccd7a77419e9826
+  rows: 64
+  means:
+    unweighted: 2.123470375491552
+    entropy_matched: 2.1261240075515673
+    query_norm_sharpness: 2.1018755308328867
+  max_source_context_bound_ratio: 0.0033832075949712845
+- capture_index: 6
+  document_id: 1-validation-00020201
+  width: 485
+  source_manifest_sha256: c7b62475ddc35399dd085fab7a317348b01e38d5288a32985ccd7a77419e9826
+  rows: 64
+  means:
+    unweighted: 2.663509678840261
+    entropy_matched: 2.664267957648979
+    query_norm_sharpness: 2.65538569702174
+  max_source_context_bound_ratio: 0.004329406012209077
+- capture_index: 7
+  document_id: 1-validation-00015639
+  width: 1055
+  source_manifest_sha256: c7b62475ddc35399dd085fab7a317348b01e38d5288a32985ccd7a77419e9826
+  rows: 64
+  means:
+    unweighted: 2.8302843685890386
+    entropy_matched: 2.830567609033255
+    query_norm_sharpness: 2.8255417433970953
+  max_source_context_bound_ratio: 0.008626022015542262
+- capture_index: 9
+  document_id: 1-validation-00009412
+  width: 105
+  source_manifest_sha256: 2f79e7cb069f82bda5058228c9ab896fcc21a14b63375bdb9dad18e40911569d
+  rows: 64
+  means:
+    unweighted: 2.190539008346539
+    entropy_matched: 2.192458595749057
+    query_norm_sharpness: 2.1769931697217992
+  max_source_context_bound_ratio: 0.0031120805864554035
+- capture_index: 10
+  document_id: 1-validation-00020201
+  width: 485
+  source_manifest_sha256: 2f79e7cb069f82bda5058228c9ab896fcc21a14b63375bdb9dad18e40911569d
+  rows: 64
+  means:
+    unweighted: 2.726504448090552
+    entropy_matched: 2.727647163688297
+    query_norm_sharpness: 2.7252947327262027
+  max_source_context_bound_ratio: 0.006006104802909669
+- capture_index: 11
+  document_id: 1-validation-00015639
+  width: 1055
+  source_manifest_sha256: 2f79e7cb069f82bda5058228c9ab896fcc21a14b63375bdb9dad18e40911569d
+  rows: 64
+  means:
+    unweighted: 2.68903005426745
+    entropy_matched: 2.6895202560422855
+    query_norm_sharpness: 2.6865592742312723
+  max_source_context_bound_ratio: 0.0037666866959972776
+story_results:
+  1-validation-00009412:
+    rows: 192
+    unweighted:
+      mean_l2: 2.2674951142732156
+      median_l2: 1.635481592810775
+    entropy_matched:
+      mean_l2: 2.2697499626012485
+      median_l2: 1.6350413041277148
+    query_norm_sharpness:
+      mean_l2: 2.248522046096657
+      median_l2: 1.6177944572200185
+    against_unweighted:
+      mean_gain_l2: 0.018973068176558455
+      improved_rows: 103
+      worse_rows: 65
+      tied_rows: 24
+      relative_mean_reduction: 0.00836741303526017
+    against_entropy_matched:
+      mean_gain_l2: 0.02122791650459162
+      improved_rows: 106
+      worse_rows: 62
+      tied_rows: 24
+      relative_mean_reduction: 0.009352535237081072
+  1-validation-00020201:
+    rows: 192
+    unweighted:
+      mean_l2: 2.6882400803102278
+      median_l2: 1.8230648954594515
+    entropy_matched:
+      mean_l2: 2.6891985792672415
+      median_l2: 1.8230061690528623
+    query_norm_sharpness:
+      mean_l2: 2.6848697239595007
+      median_l2: 1.8209940765926222
+    against_unweighted:
+      mean_gain_l2: 0.0033703563507266766
+      improved_rows: 95
+      worse_rows: 73
+      tied_rows: 24
+      relative_mean_reduction: 0.0012537408304461152
+    against_entropy_matched:
+      mean_gain_l2: 0.004328855307740605
+      improved_rows: 98
+      worse_rows: 70
+      tied_rows: 24
+      relative_mean_reduction: 0.0016097194685117456
+  1-validation-00015639:
+    rows: 192
+    unweighted:
+      mean_l2: 2.6894876560921017
+      median_l2: 0.9199436499993007
+    entropy_matched:
+      mean_l2: 2.689932972876891
+      median_l2: 0.91992008535695
+    query_norm_sharpness:
+      mean_l2: 2.6869403041391537
+      median_l2: 0.9197407071837854
+    against_unweighted:
+      mean_gain_l2: 0.002547351952947992
+      improved_rows: 89
+      worse_rows: 79
+      tied_rows: 24
+      relative_mean_reduction: 0.0009471513829698565
+    against_entropy_matched:
+      mean_gain_l2: 0.00299266873773713
+      improved_rows: 87
+      worse_rows: 81
+      tied_rows: 24
+      relative_mean_reduction: 0.0011125439808027866
+pooled:
+  rows: 576
+  unweighted:
+    mean_l2: 2.5484076168918484
+    median_l2: 1.4802939917305964
+  entropy_matched:
+    mean_l2: 2.5496271715817937
+    median_l2: 1.4828835821777329
+  query_norm_sharpness:
+    mean_l2: 2.540110691398437
+    median_l2: 1.473390470224221
+  against_unweighted:
+    mean_gain_l2: 0.008296925493411041
+    improved_rows: 287
+    worse_rows: 217
+    tied_rows: 72
+    relative_mean_reduction: 0.003255729357586186
+  against_entropy_matched:
+    mean_gain_l2: 0.009516480183356452
+    improved_rows: 291
+    worse_rows: 213
+    tied_rows: 72
+    relative_mean_reduction: 0.0037324987313546746
+training_progression_gate_passed: false
+runtime:
+  binary_sha256: d7bc277e4da5dbcb13827fb900332cc7e1bb3dce5a27cc710ca666dd36b4302e
+  platform: Linux-6.18.64-x86_64-with-glibc2.41
+  workers: 3
+  wall_seconds: 3.625833476005937
+  cpu_seconds: 15.137923
+  peak_rss_bytes: 957124608
+  stdout: /workspace/burn/target/race-quality-experiments/exp05-query-runs/RACEEXP05-query-norm-seeds3-1/probe.jsonl
+  stdout_sha256: 7efe125d27d6cb3ee59f6d868f5eea622e75c97a3bd24cf180cee357719eaeee
+  stderr_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+legacy_probe_sha256:
+  RACEEXP01-operators-seed29-1: 824caad313801b6e9a511e53728b31237395bee335528837c577972c13fd51f3
+  RACEEXP05-key-norm-seed29-1: f86addb962dbced5f8774644b8d864f5ecaee32a28c09a93e8a734c3fcfb013c
+workflow_receipt: ../../../evidence/RACEI45/RACEI45-I1-9d47f41e993c.yaml
+token_nll_measured: false

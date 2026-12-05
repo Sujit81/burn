@@ -26,6 +26,12 @@ Burnpack bind the calibration and profile. Candidate and ordinary scorers
 reject the other profile's export, and the candidate rejects resume.
 [Qualification and study registration](RACEEXP05-norm-information/TRAINING_REGISTRATION.md)
 
+The frozen `query-norm-sharpness-v1` treatment uses the separate campaign
+probe and its registered captures. It changes only the query assignment
+temperature. The probe runs the raw reference, unchanged P3/L3, the
+entropy-matched constant control and the query-dependent candidate.
+[Query-sharpness spec](RACEEXP05-norm-information/query-norm-spec.json)
+
 ## Two levels of opt-in
 
 | Level | Proposed switch | Required behavior |

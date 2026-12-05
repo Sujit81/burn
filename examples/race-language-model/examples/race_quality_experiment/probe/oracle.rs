@@ -6,6 +6,8 @@ use race_language_model::model::quality_probe::{ProjectedLayer, SketchBank};
 use super::super::Arm;
 use super::key_norm;
 
+pub(super) mod query_norm;
+
 const TABLES: usize = 3;
 const BITS: usize = 3;
 const PLANES: usize = TABLES * BITS;
@@ -380,21 +382,34 @@ struct Features {
 
 impl Features {
     fn new(direction: &[f64], bank: &SketchBank, width: usize) -> Self {
-        let projections: [f64; PLANES] = std::array::from_fn(|i| {
+        let projections = Self::project_planes(direction, bank, width);
+        Self::from_logits(
+            Self::hard_corner(projections),
+            projections.map(|x| f64::from(bank.beta) * x.tanh()),
+        )
+    }
+
+    fn project_planes(direction: &[f64], bank: &SketchBank, width: usize) -> [f64; PLANES] {
+        std::array::from_fn(|i| {
             let plane = &bank.planes[i * width..(i + 1) * width];
             direction
                 .iter()
                 .zip(plane)
                 .map(|(&x, &w)| x * f64::from(w))
                 .sum()
-        });
-        let corner = std::array::from_fn(|table| {
+        })
+    }
+
+    fn hard_corner(projections: [f64; PLANES]) -> [u8; TABLES] {
+        std::array::from_fn(|table| {
             projections[table * BITS..(table + 1) * BITS]
                 .iter()
                 .fold(0u8, |slot, &x| (slot << 1) | u8::from(x >= 0.0))
-        });
-        let bit_probabilities =
-            projections.map(|x| sign_probabilities(f64::from(bank.beta) * x.tanh()));
+        })
+    }
+
+    fn from_logits(corner: [u8; TABLES], beta_logits: [f64; PLANES]) -> Self {
+        let bit_probabilities = beta_logits.map(sign_probabilities);
         let entropy = std::array::from_fn(|table| {
             bit_probabilities[table * BITS..(table + 1) * BITS]
                 .iter()

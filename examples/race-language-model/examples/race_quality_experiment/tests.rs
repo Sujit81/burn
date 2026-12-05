@@ -382,3 +382,49 @@ fn preflight_rejects_bundle_attention_and_record_budget_before_admission() {
             .contains("attention does not match")
     );
 }
+
+#[test]
+fn query_norm_requires_the_explicit_switch_and_exact_registered_captures() {
+    let original: Value = serde_json::from_str(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../docs/race/experiments/RACEEXP05-norm-information/query-norm-spec.json"
+    )))
+    .unwrap();
+    let checked_spec = checked(original.clone()).unwrap();
+    assert_eq!(checked_spec.captures.len(), 12);
+    assert!(probe::available(&checked_spec));
+    assert_eq!(
+        sha256(&serde_json::to_vec(&checked_spec.captures).unwrap()),
+        QUERY_NORM_CAPTURE_SHA256
+    );
+
+    let mut changed = original.clone();
+    changed["captures"][0]["input"]["query_rows"][0] = 1.into();
+    rejected(
+        changed,
+        "query-norm sharpness requires the registered captures and no extra plane draws",
+    );
+    let mut draw = original.clone();
+    draw["plane_draws"] = serde_json::json!([{"seed": 42, "tables": 4}]);
+    rejected(
+        draw,
+        "query-norm sharpness requires the registered captures and no extra plane draws",
+    );
+
+    let mut no_treatment = original.clone();
+    no_treatment.as_object_mut().unwrap().remove("treatment");
+    rejected(no_treatment, "treatment must be off");
+    let mut key_treatment = original;
+    key_treatment["treatment"] = "key-norm-weight-v1".into();
+    rejected(key_treatment, "requires the registered EXP01 captures");
+
+    let key_norm: Value = serde_json::from_str(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../docs/race/experiments/RACEEXP05-norm-information/probe-spec.json"
+    )))
+    .unwrap();
+    assert_eq!(
+        checked(key_norm).unwrap().digest().unwrap(),
+        "ee2e82859a093b5629cbb2eb2629148603a7fb35905bf2b7d320ec32fa9fc79c"
+    );
+}

@@ -27,3 +27,10 @@ validation metrics, fixed longer-story checkpoints, matched work hashes,
 archived Exact anchors and CPU/RSS receipts. [Frozen study](../PAIRED_STUDY.yaml) ·
 [Paired results](PAIRED_RESULTS.yaml) ·
 [Supervised invocation](../../../evidence/RACEI44/RACEI44-I1-7a18d0052e84.yaml)
+
+**Frozen query sharpness.** Twelve captures bind three training-only
+source calibrations and three held-out stories across all sources. The
+verified summary includes context distances against both controls,
+support and resource evidence. [Registration](../QUERY_NORM_REGISTRATION.md) ·
+[Query-norm results](QUERY_NORM_RESULTS.yaml) ·
+[Supervised invocation](../../../evidence/RACEI45/RACEI45-I1-9d47f41e993c.yaml)

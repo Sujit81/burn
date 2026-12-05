@@ -1,0 +1,44 @@
+schema_version: 1
+requirement_id: RACEI45
+stage: Q1
+argv:
+- env
+- -u
+- BURN_DEVICE
+- RAYON_NUM_THREADS=3
+- OMP_NUM_THREADS=3
+- bash
+- -ec
+- 'cargo +stable fmt --check -p race-language-model
+
+  cargo +stable clippy --release --locked --offline --no-default-features -p race-language-model
+  --features race-quality-experiments --all-targets --no-deps -- -D warnings
+
+  cargo +stable build --release --locked --offline --no-default-features -p race-language-model
+  --features race-quality-experiments --example race-quality-experiment
+
+  mkdir -p "$1"
+
+  install -m 700 target/release/examples/race-quality-experiment "$1/race-quality-experiment"
+
+  sha256sum "$1/race-quality-experiment"
+
+  git diff --check'
+- _
+- target/race-quality-experiments/exp05-query-release-tools
+cwd: .
+started: '2026-12-05T16:20:12.519817+00:00'
+duration_seconds: 4.188
+candidate:
+  revision: 12acabe75b08cfaa7dabc0002670c63717fe63c8
+  fingerprint: 235ce56139a8b6a2505bc7a3e9aae8e27665a9fe629634ee0ccc94a32b9a41fe
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI45/RACEI45-Q1-ea5307f37af9.log
+log_sha256: 8db1f474f6da5d0834f5ca13824c2ccfe9392adabab63386a2abe66e0b632694

@@ -179,9 +179,12 @@ training comparison. [EXP05 results](experiments/RACEEXP05-norm-information/ANAL
 scorer and three frozen calibrations in CPU release.
 **RACEI44** completed the three-seed comparison at matched work. The
 key-norm gate missed the confirmation threshold and remains opt-in.
-**RACEI45** screens query-dependent assignment sharpness on frozen inputs.
+**RACEI45** completed the frozen query-sharpness screen. It improved the
+three story means and missed the pooled 1% floor. **RACEI46** screens
+nested P3/L6 sketch capacity at matched beta.
 [Qualification](experiments/RACEEXP05-norm-information/evidence/QUALIFICATION.yaml) ·
-[Matched run analysis](experiments/RACEEXP05-norm-information/ANALYSIS.md#2026-12-05--three-seed-paired-training-result)
+[Matched run analysis](experiments/RACEEXP05-norm-information/ANALYSIS.md#2026-12-05--three-seed-paired-training-result) ·
+[Query-sharpness results](experiments/RACEEXP05-norm-information/evidence/QUERY_NORM_RESULTS.yaml)
 **RACEI14** remains queued for x86-v4 qualification after the trials.
 [Three-route results](three_route_15_min_report.md) ·
 [CPU optimization plan](cpu_optimization_plan.md)

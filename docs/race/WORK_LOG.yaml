@@ -8871,3 +8871,109 @@ cards:
             summary: Verified the matched study and closed the fixed key-norm gate with a mixed result and worse mean NLL. Preserve
               the opt-in profile and advance the separate frozen query-norm treatment after pushing.
             fingerprint: 1859fb1a76ba3cac688b0d20ab8d6e3e22906fc215f76c9c18b7a36aa9390769
+  - id: RACEW081
+    requirement_id: RACEI45
+    owner: main
+    base_revision: 12acabe75b08cfaa7dabc0002670c63717fe63c8
+    brief:
+      goal: Screen query-dependent soft assignment sharpness with fixed key mass and multiple disjoint held-out stories
+        before any training.
+      context: dev/01_race at 12acabe75. Brief refreshed from current sources.
+      inputs:
+        - experiments/RACEEXP05-norm-information/QUERY_NORM_REGISTRATION.md
+        - experiments/RACEEXP05-norm-information/query-norm-spec.json
+        - experiments/RACEEXP05-norm-information/ANALYSIS.md
+        - experiments/RACEEXP05-norm-information/CALIBRATION.yaml
+        - ../../examples/race-language-model/examples/race_quality_experiment/spec.rs
+        - ../../examples/race-language-model/examples/race_quality_experiment/probe.rs
+        - ../../examples/race-language-model/examples/race_quality_experiment/probe/oracle.rs
+      scope:
+        - Distinct opt-in frozen query-temperature profile
+        - Verified three EXP02 P3/L3 source manifests and 12 captures, including training-only per-layer calibration
+        - Causal FP64 contexts and matched constant-entropy control
+        - Reviewed CPU results and gate interpretation
+      acceptance: Show finite oracle results, key invariance, normalizer support, unchanged legacy outputs, deterministic
+        numerical controls and bounded three-story pair comparisons before any training.
+      constraints: CPU Flex FP32 projection and FP64 oracle, three workers, batch one, 600 seconds and 8 GiB child cap;
+        preserve supplied and prior frozen profile semantics; no trained quality claim.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI45
+        rel: related
+      - file: STATE.yaml
+        id: RACEST255
+        rel: related
+      - file: DECISIONS.yaml
+        id: RACEDEC089
+        rel: related
+      - file: DECISIONS.yaml
+        id: RACEDEC090
+        rel: related
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-05'
+            summary: Implemented a separately admitted frozen query-sharpness arm with an entropy-matched constant control, immutable
+              key sketch and independent numerical tests.
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Format, strictly lint, build and hash the release campaign probe.
+            receipt: docs/race/evidence/RACEI45/RACEI45-Q1-ea5307f37af9.yaml
+          - stage: U1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Run the complete mixed release suite and the independent query-temperature numerical, entropy and spec tests.
+            receipt: docs/race/evidence/RACEI45/RACEI45-U1-077b31cdf539.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Replay prior probes byte-for-byte and run the twelve-capture query-only screen under the registered CPU caps.
+            receipt: docs/race/evidence/RACEI45/RACEI45-I1-9d47f41e993c.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-05'
+            summary: Independently reviewed isolated query-only code, registered control fit and scope, all 576 context comparisons,
+              six fit residuals, support, first-key parity, exact legacy replay and caps. Gate missed on pooled improvement, no
+              implementation finding.
+            fingerprint: 235ce56139a8b6a2505bc7a3e9aae8e27665a9fe629634ee0ccc94a32b9a41fe
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Source and measured evidence independently reviewed without actionable findings.
+          - stage: RV2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Source and measured evidence independently reviewed without actionable findings.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Source and measured evidence independently reviewed without actionable findings.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Source and measured evidence independently reviewed without actionable findings.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Source and measured evidence independently reviewed without actionable findings.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Verified the frozen query-sharpness screen. It improved all story means but missed the registered pooled floor.
+              Retain the diagnostic and advance to frozen nested table capacity after publishing.
+            fingerprint: 235ce56139a8b6a2505bc7a3e9aae8e27665a9fe629634ee0ccc94a32b9a41fe

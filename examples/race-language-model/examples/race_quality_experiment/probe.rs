@@ -17,6 +17,7 @@ use super::*;
 
 mod key_norm;
 mod oracle;
+mod query_norm;
 
 pub(crate) fn available(spec: &ProbeSpec) -> bool {
     spec.plane_draws.is_empty()
@@ -366,6 +367,9 @@ pub(crate) fn run(spec: &ProbeSpec, digest: &str) -> Result<(), Box<dyn Error>> 
     }
     declared_workers(spec)?;
     let mut out = io::stdout().lock();
+    if matches!(spec.treatment, Treatment::QueryNormSharpness) {
+        return query_norm::run(&mut out, spec, digest, start);
+    }
     let mut start_receipt = json!({
             "event": "probe_start",
             "schema_version": 1,

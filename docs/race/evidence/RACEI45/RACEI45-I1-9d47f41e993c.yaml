@@ -1,0 +1,86 @@
+schema_version: 1
+requirement_id: RACEI45
+stage: I1
+argv:
+- env
+- -u
+- BURN_DEVICE
+- RAYON_NUM_THREADS=3
+- OMP_NUM_THREADS=3
+- bash
+- -ec
+- 'probe="$2/race-quality-experiment"
+
+  legacy="target/race-quality-experiments/exp05-query-replays"
+
+  legacy01="docs/race/experiments/RACEEXP01-frozen-operators/probe-spec.json"
+
+  legacy05="docs/race/experiments/RACEEXP05-norm-information/probe-spec.json"
+
+  python3 -B -c "$1" "$probe" "$legacy01" "$legacy"
+
+  cmp "$legacy/RACEEXP01-operators-seed29-1/probe.jsonl" target/race-quality-experiments/RACEEXP01-operators-seed29-1/probe.jsonl
+
+  python3 -B -c "$1" "$probe" "$legacy05" "$legacy"
+
+  cmp "$legacy/RACEEXP05-key-norm-seed29-1/probe.jsonl" target/race-quality-experiments/RACEEXP05-key-norm-seed29-1/probe.jsonl
+
+  python3 -B -c "$1" "$probe" docs/race/experiments/RACEEXP05-norm-information/query-norm-spec.json
+  target/race-quality-experiments/exp05-query-runs'
+- _
+- "from hashlib import file_digest\nfrom pathlib import Path\nfrom resource import\
+  \ RUSAGE_CHILDREN, getrusage\nimport json\nimport os\nimport platform\nimport re\n\
+  import signal\nimport subprocess\nimport sys\nimport time\n\nbinary = Path(sys.argv[1])\n\
+  spec_path = Path(sys.argv[2])\nspec = json.loads(spec_path.read_text())\nbudget\
+  \ = spec[\"budget\"]\nrun_id = spec[\"run_id\"]\nassert re.fullmatch(r\"RACEEXP0[15]-[A-Za-z0-9-]+-[A-Za-z0-9]+-[1-9][0-9]*\"\
+  , run_id)\nassert budget[\"batch_size\"] == 1 and budget[\"rayon_workers\"] == budget[\"\
+  omp_workers\"] == 3\nassert 0 < budget[\"wall_seconds\"] <= 600 and 0 < budget[\"\
+  max_rss_bytes\"] <= 8 * 1024**3\nparent = Path(sys.argv[3]).resolve()\nassert parent.is_relative_to(Path(\"\
+  target\").resolve())\nrun = parent / run_id\nrun.mkdir(parents=True, exist_ok=False)\n\
+  path = run / \"probe.jsonl\"\nerrors = run / \"stderr.log\"\nenv = os.environ.copy()\n\
+  env.pop(\"BURN_DEVICE\", None)\nenv.update(RAYON_NUM_THREADS=\"3\", OMP_NUM_THREADS=\"\
+  3\")\nargv = [str(binary), \"--spec\", str(spec_path), \"probe\"]\ntotal_start =\
+  \ time.monotonic()\nrss = 0\ncutoff = None\nwith path.open(\"xb\") as out, errors.open(\"\
+  xb\") as err:\n    process = subprocess.Popen(argv, env=env, stdout=out, stderr=err,\
+  \ start_new_session=True)\n    while process.poll() is None:\n        try:\n   \
+  \         status = Path(f\"/proc/{process.pid}/status\").read_text()\n        except\
+  \ FileNotFoundError:\n            status = \"\"\n        match = re.search(r\"^VmHWM:\\\
+  s+(\\d+) kB$\", status, re.M)\n        if match:\n            rss = max(rss, int(match[1])\
+  \ * 1024)\n        if rss >= budget[\"max_rss_bytes\"]:\n            cutoff = \"\
+  RSS limit\"\n        elif time.monotonic() - total_start >= budget[\"wall_seconds\"\
+  ]:\n            cutoff = \"wall limit\"\n        if cutoff:\n            try:\n\
+  \                os.killpg(process.pid, signal.SIGTERM)\n            except ProcessLookupError:\n\
+  \                pass\n            try:\n                process.wait(timeout=2)\n\
+  \            except subprocess.TimeoutExpired:\n                os.killpg(process.pid,\
+  \ signal.SIGKILL)\n                process.wait()\n            break\n        time.sleep(0.05)\n\
+  \    code = process.wait()\nelapsed = time.monotonic() - total_start\nusage = getrusage(RUSAGE_CHILDREN)\n\
+  rss = max(rss, usage.ru_maxrss * 1024)\nif cutoff is None and rss >= budget[\"max_rss_bytes\"\
+  ]:\n    cutoff = \"RSS limit\"\nif cutoff is None and elapsed > budget[\"wall_seconds\"\
+  ]:\n    cutoff = \"wall limit\"\n\ndef digest(path):\n    with path.open(\"rb\"\
+  ) as stream:\n        return file_digest(stream, \"sha256\").hexdigest()\n\nreceipt\
+  \ = {\n    \"schema_version\": 1, \"run_id\": run_id, \"argv\": argv,\n    \"binary_sha256\"\
+  : digest(binary), \"spec_file_sha256\": digest(spec_path),\n    \"platform\": platform.platform(),\
+  \ \"limits\": budget, \"workers\": 3,\n    \"exit_code\": code, \"cutoff\": cutoff,\n\
+  \    \"wall_seconds\": elapsed, \"cpu_seconds\": usage.ru_utime + usage.ru_stime,\n\
+  \    \"peak_rss_bytes\": rss, \"stdout\": str(path), \"stdout_sha256\": digest(path),\n\
+  \    \"stderr\": str(errors), \"stderr_sha256\": digest(errors),\n}\n(run / \"runtime.json\"\
+  ).write_text(json.dumps(receipt, indent=2) + \"\\n\")\nprint(json.dumps(receipt,\
+  \ sort_keys=True))\nif cutoff or code:\n    print(errors.read_text()[-4000:], file=sys.stderr)\n\
+  \    sys.exit(1)\n"
+- target/race-quality-experiments/exp05-query-release-tools
+cwd: .
+started: '2026-12-05T16:20:30.081265+00:00'
+duration_seconds: 14.612
+candidate:
+  revision: 12acabe75b08cfaa7dabc0002670c63717fe63c8
+  fingerprint: 235ce56139a8b6a2505bc7a3e9aae8e27665a9fe629634ee0ccc94a32b9a41fe
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI45/RACEI45-I1-9d47f41e993c.log
+log_sha256: 0324365e59a169f5734fc0b0e24457cd096fda09403633b1150d1643faf69ccd

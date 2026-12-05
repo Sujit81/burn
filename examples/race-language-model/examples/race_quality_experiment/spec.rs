@@ -27,6 +27,8 @@ const MAX_WALL_SECONDS: u64 = 600;
 const MAX_RSS_BYTES: u64 = 8 * 1024 * 1024 * 1024;
 const REGISTERED_CAPTURE_SHA256: &str =
     "45af5616faa56723d14881f9d87bc267ad01256ad8605559dfd1416716d53c39";
+const QUERY_NORM_CAPTURE_SHA256: &str =
+    "ca3c04e46b211c7ba1d5a433becd84f52ac5c333a0a08730b219a2e8bc75d03f";
 
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(crate = "burn::serde", deny_unknown_fields)]
@@ -71,6 +73,8 @@ enum Treatment {
     Off,
     #[serde(rename = "key-norm-weight-v1")]
     KeyNormWeight,
+    #[serde(rename = "query-norm-sharpness-v1")]
+    QueryNormSharpness,
 }
 
 impl Treatment {
@@ -414,9 +418,16 @@ impl ProbeSpec {
                     );
                 }
             }
+            (ExperimentId::NormInformation, Treatment::QueryNormSharpness) => {
+                if sha256(&serde_json::to_vec(&self.captures)?) != QUERY_NORM_CAPTURE_SHA256
+                    || !self.plane_draws.is_empty()
+                {
+                    return Err("RACEEXP05 query-norm sharpness requires the registered captures and no extra plane draws".into());
+                }
+            }
             _ => {
                 return Err(
-                    "treatment must be off for RACEEXP01 and key-norm-weight-v1 for RACEEXP05"
+                    "treatment must be off for RACEEXP01 and key-norm-weight-v1 for RACEEXP05 or query-norm-sharpness-v1 for RACEEXP05"
                         .into(),
                 );
             }
