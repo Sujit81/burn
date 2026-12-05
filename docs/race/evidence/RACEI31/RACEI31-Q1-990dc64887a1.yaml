@@ -1,0 +1,102 @@
+schema_version: 1
+requirement_id: RACEI31
+stage: Q1
+argv:
+- env
+- -u
+- BURN_DEVICE
+- TOKENIZERS_PARALLELISM=false
+- RAYON_NUM_THREADS=3
+- OMP_NUM_THREADS=3
+- python3
+- -B
+- -c
+- "from hashlib import file_digest, sha256\nimport json\nimport os\nfrom pathlib import\
+  \ Path\nimport shutil\nimport sys\n\ndef digest(path):\n    with path.open(\"rb\"\
+  ) as stream:\n        return file_digest(stream, \"sha256\").hexdigest()\n\ndef\
+  \ read(path):\n    return json.loads(path.read_text())\n\ndef write(path, data):\n\
+  \    path.write_text(json.dumps(data, separators=(\",\", \":\")) + \"\\n\")\n\n\
+  root = Path(sys.argv[1]).resolve()\nprepared = root / \"packed\"\nprepared.mkdir()\n\
+  source = Path(\"target/race-performance/tinystories-data\").resolve()\noriginal_manifest\
+  \ = source / \"manifest.json\"\noriginal_sha = digest(original_manifest)\nassert\
+  \ original_sha == \"ec743747b590a8a493ca7000409d7a085459b0b44f131f570abb2356fd419417\"\
+  \nbase = read(original_manifest)\ntrain, validation, test = base[\"splits\"]\nassert\
+  \ len(train[\"document_ids\"]) == 1_000_000\nfor artifact in (\"tokenizer.json\"\
+  , \"tinystories-bpe.json\"):\n    shutil.copyfile(source / artifact, prepared /\
+  \ artifact)\nfor artifact in (\"validation.jsonl\", \"test.jsonl\"):\n    os.link(source\
+  \ / artifact, prepared / artifact)\nassert digest(prepared / \"tokenizer.json\"\
+  ) == base[\"tokenizer\"][\"artifact\"][\"sha256\"]\nlineage = read(source / \"source-lineage.json\"\
+  )\nassert digest(source / \"source-lineage.json\") == base[\"source\"][\"sha256\"\
+  ]\nassert digest(prepared / \"tinystories-bpe.json\") == lineage[\"codec\"][\"sha256\"\
+  ]\nsys.path.insert(0, str(Path(\"target/race-performance/tinystories-tools\").resolve()))\n\
+  from tokenizers import Tokenizer\n\ntokenizer = Tokenizer.from_file(str(prepared\
+  \ / \"tinystories-bpe.json\"))\nseparator = tokenizer.encode(\"\\n\\n\", add_special_tokens=False).ids\n\
+  assert separator and all(token >= 3 for token in separator) and tokenizer.decode(separator)\
+  \ == \"\\n\\n\"\nassert base[\"tokenizer\"][\"special_ids\"] == {\"pad\": 0, \"\
+  bos\": 1, \"eos\": 2}\ncontext = 8096\npayload_width = context - 1\npack_ids, pending\
+  \ = [], []\ntrain_sha, output_sha = sha256(), sha256()\noutput_bytes, source_tokens\
+  \ = 0, 0\npath = prepared / \"train.jsonl\"\nwith (source / train[\"artifact\"][\"\
+  file\"]).open(\"rb\") as stream, path.open(\"xb\") as sink:\n    for index, (raw,\
+  \ expected_id) in enumerate(zip(stream, train[\"document_ids\"], strict=True)):\n\
+  \        train_sha.update(raw)\n        row = json.loads(raw)\n        tokens =\
+  \ row[\"tokens\"]\n        assert row[\"document_id\"] == expected_id and row[\"\
+  start\"] == 0\n        assert tokens[0] == 1 and tokens[-1] == 2\n        if index:\n\
+  \            pending.extend(separator)\n        pending.extend(tokens[1:-1])\n \
+  \       source_tokens += len(tokens) - 2\n        if len(pending) >= payload_width:\n\
+  \            doc_id = f\"0-train-packed8096-{len(pack_ids):08d}\"\n            raw_pack\
+  \ = (json.dumps({\"document_id\": doc_id, \"start\": 0,\n                      \
+  \             \"tokens\": [1, *pending[:payload_width], 2]},\n                 \
+  \                 separators=(\",\", \":\")) + \"\\n\").encode()\n            sink.write(raw_pack)\n\
+  \            output_sha.update(raw_pack)\n            output_bytes += len(raw_pack)\n\
+  \            pack_ids.append(doc_id)\n            pending = pending[payload_width:]\n\
+  assert train_sha.hexdigest() == train[\"artifact\"][\"sha256\"]\nassert source_tokens\
+  \ == train[\"document_tokens\"] - 2 * len(train[\"document_ids\"])\nseparator_count\
+  \ = (len(train[\"document_ids\"]) - 1) * len(separator)\nassert len(pack_ids) *\
+  \ payload_width + len(pending) == source_tokens + separator_count\nassert len(pack_ids)\
+  \ >= 4096 and len(pending) < payload_width\npacked = {\n    \"name\": \"train\"\
+  , \"document_ids\": pack_ids,\n    \"artifact\": {\"file\": path.name, \"sha256\"\
+  : output_sha.hexdigest(), \"bytes\": output_bytes},\n    \"window_count\": len(pack_ids),\
+  \ \"document_tokens\": len(pack_ids) * (context + 1),\n    \"stored_tokens\": len(pack_ids)\
+  \ * (context + 1), \"target_tokens\": len(pack_ids) * context,\n}\nprovenance =\
+  \ {\n    \"source_manifest_sha256\": original_sha, \"source_train_sha256\": train_sha.hexdigest(),\n\
+  \    \"source_story_count\": len(train[\"document_ids\"]), \"source_body_tokens\"\
+  : source_tokens,\n    \"separator_ids\": separator, \"separator_tokens\": separator_count,\n\
+  \    \"body_tokens_per_pack\": payload_width, \"supervised_targets_per_pack\": context,\n\
+  \    \"packed_windows\": len(pack_ids), \"supervised_targets\": packed[\"target_tokens\"\
+  ],\n    \"remaining_unpacked_stream_tokens\": len(pending),\n    \"packing\": \"\
+  Source order, original token bodies separated by double newline, exact full blocks\
+  \ with BOS/EOS\",\n    \"source_lineage_sha256\": base[\"source\"][\"sha256\"],\n\
+  \    \"tokenizer_sha256\": base[\"tokenizer\"][\"artifact\"][\"sha256\"],\n}\nwrite(prepared\
+  \ / \"source-lineage.json\", provenance)\nhere = {**base, \"window\": {**base[\"\
+  window\"], \"stride\": context, \"max_targets\": context},\n        \"source\":\
+  \ {**base[\"source\"], \"sha256\": digest(prepared / \"source-lineage.json\"),\n\
+  \                   \"documents\": len(pack_ids) + len(validation[\"document_ids\"\
+  ]) + len(test[\"document_ids\"])},\n        \"splits\": [packed, validation, test]}\n\
+  write(prepared / \"manifest.json\", here)\nmanifest_sha = digest(prepared / \"manifest.json\"\
+  )\n(prepared / \"manifest.sha256\").write_text(f\"{manifest_sha}  manifest.json\\\
+  n\")\nconfig = read(Path(\"race/configs/tinystories/race.json\"))\nassert config[\"\
+  model\"][\"max_positions\"] == 4096 and config[\"model\"][\"vocab_size\"] == 4096\n\
+  config[\"model\"][\"max_positions\"] = context\nwrite(root / \"config.json\", config)\n\
+  trainer = Path(\"target/race-performance/tinystories-three-way.dMPWN6/bin/tinystories-trial\"\
+  )\ntrainer_sha = digest(trainer)\nassert trainer_sha == \"89e32aecc325b4a0ad534fb1406058294f8df20106bc167dfce36a63b2f4b38a\"\
+  \nshutil.copyfile(trainer, root / \"tinystories-trial\")\n(root / \"tinystories-trial\"\
+  ).chmod(0o700)\nprint(json.dumps({**provenance, \"prepared_manifest_sha256\": manifest_sha,\n\
+  \                  \"config_sha256\": digest(root / \"config.json\"), \"trainer_sha256\"\
+  : trainer_sha}, sort_keys=True))\n"
+- target/race-performance/race8096.rQ9hna
+cwd: .
+started: '2026-12-05T10:52:33.774361+00:00'
+duration_seconds: 24.795
+candidate:
+  revision: 9980784fb487a7980fac7c525f4133675ccb003e
+  fingerprint: b1a723cb76641eee62a9890752c00c33a2b2c0e9e051c005d4cfdb692fa62af7
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI31/RACEI31-Q1-990dc64887a1.log
+log_sha256: 7439d1b5465209348b9c38632e92cfcd29d3bcf2e173619c476813a97d2d55af

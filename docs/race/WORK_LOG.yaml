@@ -7505,3 +7505,101 @@ cards:
             summary: Verified end-to-end wall and matched-work comparison, CPU and loader diagnostics and eight held-out case groups.
               Results are recorded and the full scored pair remains deferred.
             fingerprint: 796447663eb37767d990176c7388b2b6f1e444efde49311ba3f502bb543d2c77
+  - id: RACEW067
+    requirement_id: RACEI31
+    owner: main
+    base_revision: 9980784fb487a7980fac7c525f4133675ccb003e
+    brief:
+      goal: Run only experimental RACE for up to 15 minutes at an actual 8096 supervised positions per sequence.
+      context: dev/01_race at 9980784fb. Brief refreshed from current sources.
+      inputs:
+        - docs/race/performance_analysis_plan.md#experimental-race-at-8096-positions
+        - docs/race/evidence/RACEI30/THREE_WAY_RESULTS.yaml
+        - examples/race-language-model/examples/tinystories-trial.rs
+        - examples/race-language-model/src/model/tinystories_trial.rs
+        - examples/race-language-model/src/data.rs
+      scope:
+        - docs/race
+        - target/race-performance
+      acceptance: Verify deterministic full-width packing, strict experimental train admission, committed shapes, wall budget,
+        CPU, RSS, loss and snapshot.
+      constraints: Reuse I30 release and three Rayon workers. Use original pinned train tokens and tokenizer. Only experimental
+        RACE. Keep checkpoints and raw logs ignored.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI31
+        rel: related
+      - file: STATE.yaml
+        id: RACEST213
+        rel: related
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Reused the verified experimental RACE trainer and prepared the deterministic full-width TinyStories stress
+              workload.
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Verified the pinned source and encoder identities and produced a deterministically packed 8096-target manifest
+              and checked release trainer.
+            receipt: docs/race/evidence/RACEI31/RACEI31-Q1-990dc64887a1.yaml
+          - stage: U1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: An isolated experimental RACE update committed eight full-width windows, 64768 supervised targets, zero padding
+              and a verified final snapshot.
+            receipt: docs/race/evidence/RACEI31/RACEI31-U1-4d87a3064c44.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Experimental RACE committed 410 full-width B8 updates, 26554880 targets and zero padding in 895.80 seconds.
+              Sampled peak RSS was 1901.0 MiB with zero OOM events. The only attention admissions were experimental in both layers
+              and all final checkpoint members matched the trace.
+            receipt: docs/race/evidence/RACEI31/RACEI31-I1-ef70c0c996d0.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-05'
+            summary: Independent review verified full-width packing, executable and manifest identity, exact trace work, process
+              timing and memory, and the digest-bound final model and restart.
+            fingerprint: b1a723cb76641eee62a9890752c00c33a2b2c0e9e051c005d4cfdb692fa62af7
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: No actionable defect found in this isolated workload.
+          - stage: RV2
+            result: Skipped
+            actor: reviewer
+            date: '2026-12-05'
+            summary: The exact candidate passed independent review at RV.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The prepared workload and trainer did not change.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The same full-width preflight was used.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The single timed experimental route fulfilled the requested workload.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Completed the 8096-position experimental RACE-only timed run with verified trace, measured resource use and
+              final snapshot.
+            fingerprint: b1a723cb76641eee62a9890752c00c33a2b2c0e9e051c005d4cfdb692fa62af7

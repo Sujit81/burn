@@ -710,3 +710,20 @@ targets/s. Exact led whole-validation and story-case accuracy. During active
 training all routes averaged 2.93–2.94 busy cores. The largest training receive
 wait was 0.434 seconds over a training loop longer than 887 seconds.
 [Head-to-head report](three_route_15_min_report.md)
+
+## Experimental RACE at 8,096 positions
+
+Exercise the experimental RACE route at 8,096 supervised positions per
+sequence. The pinned TinyStories split contains separate stories up to 1,496
+targets, so a derived workload concatenates their original token bodies in
+pinned order with newline separators. Use full 8,096-target blocks with one
+BOS and EOS per block, and record the unused tail. Train with the I30 model,
+optimizer, batch and three-worker CPU policy. Reserve five seconds of the
+900-second wall budget for the final checkpoint. Measure full-width throughput,
+training loss, sampled process RSS and checkpoint provenance. The packing
+allows attention across stories and defines a different workload from I30.
+
+The experimental route committed 410 full-width updates and 26,554,880
+supervised targets in 895.80 seconds. Peak sampled process RSS was 1,901.0 MiB.
+There were no cgroup OOM events. The final model and restart match the committed
+trace. [8,096-position results](race_8096_15_min_report.md)

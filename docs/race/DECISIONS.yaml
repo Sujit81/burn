@@ -1318,3 +1318,15 @@ decisions:
     refs:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI30, rel: governs}
       - {file: DECISIONS.yaml, id: RACEDEC079, rel: related}
+  - id: RACEDEC082
+    status: Accepted
+    level: Routine
+    title: Exercise 8,096 positions in a single experimental RACE trial
+    decision: Reuse the verified experimental route on CPU with an 8,096-position cap and full-width packs derived from the pinned TinyStories training split. Retain the tokenizer, model geometry, batch size, optimizer, and three-worker policy from I30.
+    rationale: The user requested one 15-minute run of our RACE implementation at 8,096. The original stories are too short to exercise that length directly.
+    consequences: Record the packing and length proof, absolute CPU and RSS measurements, workload and loss. The packed workload is a stress test with cross-story transitions. It differs from I30's per-story training workload.
+    sources:
+      - performance_analysis_plan.md#experimental-race-at-8096-positions
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI31, rel: governs}
+      - {file: DECISIONS.yaml, id: RACEDEC077, rel: related}

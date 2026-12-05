@@ -146,6 +146,8 @@ and a standalone switch between the supplied and experimental implementations.
 **RACEI30** verified the three 15-minute CPU trials and the same-data scorer.
 Burn native PaperRatio led useful throughput. Burn Exact led aggregate and all
 eight story-case accuracy comparisons at both checkpoint sets.
+**RACEI31** verified the experimental RACE-only 15-minute CPU run with every
+batch at 8,096 supervised positions per sequence. [Long-context results](race_8096_15_min_report.md)
 **RACEI14** remains queued for x86-v4 qualification after the trials.
 [Three-route results](three_route_15_min_report.md) ·
 [CPU optimization plan](cpu_optimization_plan.md)

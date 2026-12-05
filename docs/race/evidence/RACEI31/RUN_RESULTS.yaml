@@ -1,0 +1,128 @@
+schema_version: 1
+source_revision: 9980784fb487a7980fac7c525f4133675ccb003e
+source_fingerprint: b1a723cb76641eee62a9890752c00c33a2b2c0e9e051c005d4cfdb692fa62af7
+raw_run: target/race-performance/race8096.rQ9hna
+raw_summary_sha256: ea27bfe5dcc6fc046165332cfd40c43b203e89962eb05370b7e71bf58624fc05
+hardware:
+  cpu_model: AMD EPYC 9V45 96-Core Processor
+  cpu_quota: 400000 100000
+  memory_limit_bytes: 34359738368
+  kernel: 6.18.64
+logical_budget:
+  budget_bytes: 1073741824
+  checked_logical_bytes_per_layer: 541366968
+  forward_boundary_tape_bytes_per_layer: 26425344
+wall_budget_seconds: 900
+preflight:
+  updates: 1
+  targets: 64768
+  sampled_peak_rss_mib: 1781.01171875
+  child_rss_high_water_mib: 1828.89453125
+timed_result:
+  mode: timed
+  route: experimental-paper-ratio
+  worker_wait: spin
+  rayon_workers: 3
+  polling_workers: 2
+  trainer_sha256: 89e32aecc325b4a0ad534fb1406058294f8df20106bc167dfce36a63b2f4b38a
+  context: 8096
+  batch: 8
+  padding_positions: 0
+  dataset:
+    source_manifest_sha256: ec743747b590a8a493ca7000409d7a085459b0b44f131f570abb2356fd419417
+    source_train_sha256: 785a0eaee57dec4723b62c1f706ab9d7993db7c2ec30f7d6a77063d2fae74aec
+    source_story_count: 1000000
+    source_body_tokens: 229044083
+    separator_ids:
+    - 201
+    - 201
+    separator_tokens: 1999998
+    body_tokens_per_pack: 8095
+    supervised_targets_per_pack: 8096
+    packed_windows: 28541
+    supervised_targets: 231067936
+    remaining_unpacked_stream_tokens: 4686
+    packing: Source order, original token bodies separated by double newline, exact
+      full blocks with BOS/EOS
+    source_lineage_sha256: 84393e1b8d99d52b7b0fd6e0f38d24638180c6c9d6f801773672738cfcc4004e
+    tokenizer_sha256: 773799eedfe3bca48ad97c763dac99bf801a59c7d6d50868e81728697ef00d46
+  prepared_manifest_sha256: 37e4cdc45192995f42570fc919ed72469996fd5a2ef57d8050efa4fa6b63cf77
+  config:
+    schema_version: 1
+    model:
+      width: 64
+      heads: 4
+      kv_heads: 4
+      head_dim: 16
+      layers: 2
+      ffn_width: 128
+      vocab_size: 4096
+      max_positions: 8096
+      rotary_dim: 16
+      rotary_base: 10000
+    attention:
+      mode: race_paper_ratio
+      semantics_version: 1
+      tables: 3
+      planes_per_table: 3
+      beta:
+        kind: learned
+    execution:
+      device: flex
+      reference_budget_bytes: 1073741824
+  options:
+    step:
+      batch_size: 8
+      learning_rate: 0.003
+      data_seed: 29
+      weight_seed: 42
+      plane_seed: 99
+    accumulation_steps: 1
+    warmup_updates: 100
+  initial_shared_weights_sha256: 1469dfe0263152fc6dfd5dba599dc8ff8159ea9664d3efaea4c4b6fcc8039bb9
+  updates: 410
+  packed_sequences_consumed: 3280
+  targets: 26554880
+  wall_s: 895.80184146
+  trainer_wall_s: 895.666390189
+  setup_s: 4.223181035
+  training_loop_s: 891.39504812
+  checkpoint_io_s: 0.103921018
+  batch_receive_wait_s: 0.031495094
+  targets_per_wall_s: 29643.69883044692
+  targets_per_training_loop_s: 29790.248505424915
+  cpu_s: 2608.518867
+  targets_per_cpu_s: 10180.06054544669
+  busy_cores_whole_process: 2.911937379754178
+  sampled_busy_cores_during_training: 2.921429344749384
+  sampled_peak_rss_mib: 1901.0078125
+  child_rss_high_water_mib: 1916.6484375
+  median_update_ms: 2159.9769795
+  train_nll: 4.639417638490552
+  last_100_or_fewer_update_nll: 3.811464193737648
+  admissions:
+    experimental_paper_ratio_layers: 820
+    tiled_exact_layers: 0
+    supplied_native_paper_ratio_layers: 0
+    chunked_vocab_updates: 410
+    dense_vocab_small_updates: 0
+  resource_events:
+    cgroup_cpu_delta:
+      usage_usec: 2624682846
+      user_usec: 2585520490
+      system_usec: 39162355
+      nice_usec: 0
+      nr_periods: 8958
+      nr_throttled: 3
+      throttled_usec: 13257
+      nr_bursts: 0
+      burst_usec: 0
+    cgroup_memory_delta:
+      low: 0
+      high: 0
+      max: 0
+      oom: 0
+      oom_kill: 0
+      oom_group_kill: 0
+  checkpoint_boundary_sha256: a6ffc0fa3b0eedcd95b0939ad1321177bfaaf136a0b73cf104de68051af8b7e4
+  final_snapshot: /workspace/burn/target/race-performance/race8096.rQ9hna/timed/trial/snapshots/step-0000000410

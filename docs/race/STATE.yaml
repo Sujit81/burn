@@ -27,7 +27,7 @@ current:
   status: Active
   refs:
     - file: STATE.yaml
-      id: RACEST212
+      id: RACEST215
       rel: head
     - file: IMPLEMENTATION_TRACKER.yaml
       id: RACEI14
@@ -3014,4 +3014,46 @@ trail:
         rel: records
       - file: IMPLEMENTATION_TRACKER.yaml
         id: RACEI30
+        rel: records
+  - id: RACEST213
+    date: '2026-12-05'
+    status: Active
+    summary: Opened RACEW067 for 8,096-position experimental RACE stress run on the sequential branch.
+    changes:
+      - requirement_id: RACEI31
+        status: In progress
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW067
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI31
+        rel: records
+  - id: RACEST214
+    date: '2026-12-05'
+    status: Active
+    summary: Implemented RACEI31 and recorded its artifacts.
+    changes:
+      - requirement_id: RACEI31
+        status: Implemented
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW067
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI31
+        rel: records
+  - id: RACEST215
+    date: '2026-12-05'
+    status: Active
+    summary: Verified and closed RACEI31. RACEI14 is next.
+    changes:
+      - requirement_id: RACEI31
+        status: Verified
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW067
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI31
         rel: records
