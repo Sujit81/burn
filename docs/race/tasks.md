@@ -154,6 +154,9 @@ eight frozen story cohorts. [Inference pack replay](race_8096_inference_report.m
 training. [Optimizer comparison](race_8096_muon_report.md)
 **RACEI34** resolved the RepoBucketMean SIMD precision assertion and restored
 the fixture to the complete mixed release suite. [Release evidence](evidence/RACEI34/RACEI34-I1-a72f39b0e541.yaml)
+**RACEI35** reconciled experimental RACE perplexity against the saved
+checkpoints and audited training and scoring. Same-checkpoint parity at the
+full packed width remains open. [Investigation report](race_experimental_perplexity_investigation.md)
 **RACEI14** remains queued for x86-v4 qualification after the trials.
 [Three-route results](three_route_15_min_report.md) ·
 [CPU optimization plan](cpu_optimization_plan.md)

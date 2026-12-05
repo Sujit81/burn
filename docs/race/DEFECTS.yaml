@@ -2298,3 +2298,22 @@ defects:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI34, rel: affects}
       - {file: DECISIONS.yaml, id: RACEDEC085, rel: related}
       - {file: WORK_LOG.yaml, id: RACEW070, rel: related}
+  - id: RACEDEF107
+    summary: The draft perplexity audit replay could overwrite its original evidence or mask failure.
+    status: Verified
+    severity: Low
+    owner: main
+    reported_on: '2026-12-05'
+    affected_revision: 7ef0d29028777b37d0311762ef17b21d89cb7cef
+    steps_to_reproduce:
+      - Inspect the scorer replay block in draft report SHA f342ec97e15910b8e8a2a67489691acc0b7bbb24a7a0ae01004527cd991ed080.
+      - Trace Bash redirection and the exit status when the evaluator or comparison fails.
+    expected: Each reproduction writes to a fresh output directory and returns a failure as soon as a scorer or comparison command fails.
+    observed: The draft reused the original evidence directory and could return success from the last checksum command after an earlier failure.
+    fix_ref: race_experimental_perplexity_investigation.md#checkpoint-scorer-replay
+    verification:
+      - {result: Passed, ref: evidence/RACEI35/RACEI35-U2-de389d55dacc.yaml}
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI35, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW071, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF057, rel: related}

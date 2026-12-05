@@ -1,0 +1,25 @@
+schema_version: 1
+requirement_id: RACEI35
+stage: Q1
+argv:
+- bash
+- -ec
+- "\n python3 -B docs/race/workflow.py check\n git diff --check\n git diff --exit-code\
+  \ HEAD -- . \":(exclude)docs/race\"\n test -z \"$(git ls-files --others --exclude-standard\
+  \ -- . \":(exclude)docs/race\")\"\n"
+cwd: .
+started: '2026-12-05T12:25:27.303855+00:00'
+duration_seconds: 2.434
+candidate:
+  revision: 7ef0d29028777b37d0311762ef17b21d89cb7cef
+  fingerprint: 50dcc3c74aab810b68dc5bf86fbcc0b40ff5960929585f68ec57426e4da01901
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI35/RACEI35-Q1-33c361bf80e1.log
+log_sha256: 4047c51d01f7f81faf2b6c2bb4067b8a185addba84fbcf7a94c6ced704ce6d3a

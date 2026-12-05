@@ -1,0 +1,75 @@
+schema_version: 1
+requirement_id: RACEI35
+stage: I1
+argv:
+- python3
+- -B
+- -c
+- "from hashlib import sha256\nfrom math import exp, isclose\nfrom pathlib import\
+  \ Path\nimport json\nimport struct\nimport yaml\n\nroot = Path(\"docs/race/evidence\"\
+  )\ni30 = yaml.safe_load((root / \"RACEI30/THREE_WAY_RESULTS.yaml\").read_text())\n\
+  i32 = yaml.safe_load((root / \"RACEI32/INFERENCE_PACK_RESULTS.yaml\").read_text())\n\
+  i33 = yaml.safe_load((root / \"RACEI33/MUON_COMPARISON.yaml\").read_text())\nmatched_step\
+  \ = i30[\"matched_step\"]\nhistorical = Path(i30[\"run_path\"])\nmanifest_sha =\
+  \ i30[\"input\"][\"manifest_sha256\"]\ntokenizer_sha = i30[\"input\"][\"tokenizer_sha256\"\
+  ]\nassert i30[\"evaluator_sha256\"] == i32[\"scorer_sha256\"]\nassert i30[\"input\"\
+  ][\"validation_targets\"] == 2443888\nassert i32[\"tokenizer_sha256\"] == tokenizer_sha\n\
+  def verified_scores(node):\n    if not isinstance(node, dict):\n        return 0\n\
+  \    if \"perplexity\" in node:\n        assert isclose(exp(node[\"mean_nll\"]),\
+  \ node[\"perplexity\"], rel_tol=1e-12)\n        if \"supervised_count\" in node:\n\
+  \            count = node[\"supervised_count\"]\n            assert isclose(node[\"\
+  correct_count\"] / count, node[\"accuracy\"], rel_tol=1e-12)\n            assert\
+  \ isclose(node[\"nll_sum\"] / count, node[\"mean_nll\"], rel_tol=1e-12)\n      \
+  \  return 1\n    return sum(verified_scores(child) for child in node.values())\n\
+  \nprint(\"Scores reconciled:\", sum(verified_scores(record) for record in (i30,\
+  \ i32, i33)))\nprefixes = {}\ntensor_data_digests = {}\nfor route, evidence in i30[\"\
+  routes\"].items():\n    folder = historical / route\n    snapshot = folder / \"\
+  trial/snapshots\" / f\"step-{matched_step:010d}\" / \"model\"\n    receipt = json.loads((folder\
+  \ / \"matched-validation.json\").read_text())\n    assert sha256((snapshot / \"\
+  manifest.json\").read_bytes()).hexdigest() == receipt[\"model_manifest_sha256\"\
+  ]\n    assert receipt[\"dataset_manifest_sha256\"] == manifest_sha\n    assert receipt[\"\
+  tokenizer_sha256\"] == tokenizer_sha\n    assert receipt[\"validation\"] == evidence[\"\
+  matched_validation\"]\n    pack = (snapshot / \"model.bpk\").read_bytes()\n    magic,\
+  \ version, metadata_size = struct.unpack_from(\"<IHI\", pack)\n    assert (magic,\
+  \ version) == (0x4255524e, 1)\n    start = (10 + metadata_size + 255) // 256 * 256\n\
+  \    tensor_data_digests[route] = sha256(pack[start:]).hexdigest()\n    rows = [json.loads(line)\
+  \ for line in (folder / \"trial/steps.jsonl\").read_text().splitlines()]\n    prefixes[route]\
+  \ = rows[:matched_step]\n    assert sum(row[\"supervised_count\"] for row in prefixes[route])\
+  \ == 19338761\n    print(route, receipt[\"model_manifest_sha256\"], tensor_data_digests[route],\
+  \ len(rows), sum(row[\"supervised_count\"] for row in rows[:100]), evidence[\"matched_validation\"\
+  ][\"perplexity\"])\n\nexperimental = prefixes[\"experimental-paper-ratio\"]\nsupplied\
+  \ = prefixes[\"burn-native-paper-ratio\"]\nexact = prefixes[\"burn-exact\"]\nfor\
+  \ left,right,control in zip(experimental, supplied, exact, strict=True):\n    assert\
+  \ left[\"nll_sum\"] == right[\"nll_sum\"]\n    for field in (\"step\",\"selected_windows\"\
+  ,\"supervised_count\",\"applied_learning_rate\"):\n        assert left[field] ==\
+  \ right[field] == control[field]\nassert tensor_data_digests[\"experimental-paper-ratio\"\
+  ] == tensor_data_digests[\"burn-native-paper-ratio\"]\nprint(\"Matched PaperRatio\
+  \ prefix and aligned Burnpack data bytes agree.\")\n\nreplays = Path(i32[\"raw_receipts\"\
+  ])\nfor name, score in i32[\"scores\"].items():\n    raw = (replays / (name + \"\
+  .json\")).read_bytes()\n    assert sha256(raw).hexdigest() == score[\"output_sha256\"\
+  ]\n    receipt = json.loads(raw)\n    assert receipt[\"model_manifest_sha256\"]\
+  \ == i32[\"model_manifest_sha256\"]\n    assert receipt[\"dataset_manifest_sha256\"\
+  ] == score[\"manifest_sha256\"]\n    assert receipt[\"tokenizer_sha256\"] == tokenizer_sha\n\
+  \    assert receipt[\"validation\"] == score[\"current_step_410\"]\nprint(\"Verified\
+  \ I32 raw replay receipts:\", len(i32[\"scores\"]))\n\nfor folder in (Path(\"target/race-performance/race8096.rQ9hna\"\
+  ), Path(i33[\"raw_run\"])):\n    rows = [json.loads(line) for line in (folder /\
+  \ \"timed/trial/steps.jsonl\").read_text().splitlines()]\n    assert len(rows) ==\
+  \ 410\n    assert sum(row[\"supervised_count\"] for row in rows) == 26554880\n \
+  \   assert sum(row[\"supervised_count\"] for row in rows[:100]) == 6476800\n   \
+  \ print(folder.name, \"updates\", len(rows), \"warm-up targets\", 6476800)\n"
+cwd: .
+started: '2026-12-05T12:26:18.050671+00:00'
+duration_seconds: 0.874
+candidate:
+  revision: 7ef0d29028777b37d0311762ef17b21d89cb7cef
+  fingerprint: 50dcc3c74aab810b68dc5bf86fbcc0b40ff5960929585f68ec57426e4da01901
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI35/RACEI35-I1-7d55840b8616.log
+log_sha256: 56ee9de3ca588197b4627c11728e515ee9fe58f8f944a6aebf87f2d4992db0fe

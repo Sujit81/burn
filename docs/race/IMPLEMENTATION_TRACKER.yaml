@@ -2800,6 +2800,39 @@ phases:
             command: python3 -B docs/race/workflow.py gate RACEI34
             result: Passed
             scope: Independent review and closure gate.
+      - id: RACEI35
+        requirement: Diagnose experimental RACE validation perplexity
+        acceptance_evidence_required: Reconcile reported scores and matched-work comparisons against pinned evidence, audit experimental training and evaluation routes, run bounded discriminating checks where practical, and review the living report with reproducible results and remaining uncertainties.
+        status: Verified
+        sources:
+          - performance_analysis_plan.md#experimental-race-perplexity-investigation
+        refs:
+          - {file: WORK_LOG.yaml, id: RACEW071, rel: related}
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI30, rel: depends_on}
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI32, rel: depends_on}
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI33, rel: depends_on}
+          - {file: DECISIONS.yaml, id: RACEDEC077, rel: related}
+          - {file: DEFECTS.yaml, id: RACEDEF107, rel: defect}
+        implementation:
+          - ref: race_experimental_perplexity_investigation.md
+            summary: Living audit of metrics, source paths, tests and limitations.
+        verification:
+          - ref: evidence/RACEI35/RACEI35-U1-19ed2cf83e2f.yaml
+            command: Run focused experimental and supplied-native release parity fixtures.
+            result: Passed
+            scope: Eight CPU tests.
+          - ref: evidence/RACEI35/RACEI35-I2-11701ddd29f2.yaml
+            command: Repeat historical score, trace and matched model reconciliation.
+            result: Passed
+            scope: 44 scores and nine raw replays; matched PaperRatio model payloads agree.
+          - ref: evidence/RACEI35/RACEI35-U2-de389d55dacc.yaml
+            command: Check fail-fast and output isolation on the report replay block.
+            result: Passed
+            scope: Simulated success, evaluator failure and comparison failure.
+          - ref: WORK_LOG.yaml
+            command: python3 -B docs/race/workflow.py gate RACEI35
+            result: Passed
+            scope: Independent review and closure gate.
   - id: J
     title: CUDA source implementation and host validation
     former_anchor: '#phase-j-cuda-source-implementation'

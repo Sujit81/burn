@@ -1,0 +1,33 @@
+schema_version: 1
+requirement_id: RACEI35
+stage: U1
+argv:
+- env
+- -u
+- BURN_DEVICE
+- RAYON_NUM_THREADS=3
+- OMP_NUM_THREADS=3
+- bash
+- -ec
+- "\n  cargo +stable test --release --locked --offline --no-default-features -p race-language-model\
+  \ --features tinystories-trial,native-swiglu --lib paper_ratio_boundary_experiment\
+  \ -- --test-threads=3 --nocapture\n  cargo +stable test --release --locked --offline\
+  \ --no-default-features -p race-language-model --features tinystories-trial,native-swiglu\
+  \ --lib native_training_matches_masked_decoder_logits_and_gradients_with_native_budget\
+  \ -- --test-threads=3 --nocapture\n"
+cwd: .
+started: '2026-12-05T12:25:32.310667+00:00'
+duration_seconds: 0.817
+candidate:
+  revision: 7ef0d29028777b37d0311762ef17b21d89cb7cef
+  fingerprint: 50dcc3c74aab810b68dc5bf86fbcc0b40ff5960929585f68ec57426e4da01901
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI35/RACEI35-U1-19ed2cf83e2f.log
+log_sha256: 6d5f891d93adce788b95fa4ee5117a6b0902625c2da11a8487446855e430a6c1

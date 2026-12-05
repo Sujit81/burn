@@ -1,0 +1,49 @@
+schema_version: 1
+requirement_id: RACEI35
+stage: U2
+argv:
+- python3
+- -B
+- -c
+- "from pathlib import Path\nimport os\nimport re\nimport subprocess\nimport tempfile\n\
+  \nreport = Path(\"docs/race/race_experimental_perplexity_investigation.md\").read_text()\n\
+  blocks = re.findall(r\"(?ms)^```bash\\n(.*?)^```\", report)\nassert len(blocks)\
+  \ == 1\nignored = Path(\"target/race-workflow\").resolve()\nfor mode in (\"success\"\
+  , \"scorer failure\", \"comparison failure\"):\n    with tempfile.TemporaryDirectory(dir=ignored,\
+  \ prefix=\"RACEI35-replay-test.\") as directory:\n        fixture = Path(directory)\n\
+  \        evaluator = fixture / \"target/race-performance/tinystories-three-way.dMPWN6/bin/race-quality-eval\"\
+  \n        evaluator.parent.mkdir(parents=True)\n        evaluator.write_text(\"\
+  #!/usr/bin/env bash\\nprintf 'call\\\\n' >> scorer.calls\\nif [[ $REPLAY_FAIL ==\
+  \ yes ]]; then exit 23; fi\\nprintf 'mock output\\\\n'\\n\")\n        evaluator.chmod(0o700)\n\
+  \        reference = fixture / \"target/race-performance/race8096-inference.zKEg0o/longer_stories.json\"\
+  \n        reference.parent.mkdir(parents=True)\n        reference.write_text(\"\
+  different output\\n\" if mode == \"comparison failure\" else \"mock output\\n\"\
+  )\n        archive = fixture / \"target/race-workflow/RACEI35-cohort/packed410-b8.json\"\
+  \n        archive.parent.mkdir(parents=True)\n        archive.write_text(\"archived\
+  \ bytes\\n\")\n        prior = archive.read_bytes()\n        env = os.environ |\
+  \ {\"REPLAY_FAIL\": \"yes\" if mode == \"scorer failure\" else \"no\"}\n       \
+  \ result = subprocess.run([\"bash\", \"-c\", blocks[0]], cwd=fixture, env=env, check=False,\
+  \ capture_output=True, text=True)\n        expected = {\"success\": 0, \"scorer\
+  \ failure\": 23, \"comparison failure\": 1}[mode]\n        assert result.returncode\
+  \ == expected, result\n        assert (fixture / \"scorer.calls\").read_text().count(\"\
+  call\\n\") == (1 if mode == \"scorer failure\" else 4)\n        fresh = list(archive.parent.parent.glob(\"\
+  RACEI35-replay.*\"))\n        assert len(fresh) == 1 and fresh[0].name in result.stdout\n\
+  \        assert archive.read_bytes() == prior\n        assert (\"packed256-b8.json\"\
+  \ in result.stdout) == (mode == \"success\")\n        print(mode, \"exit\", result.returncode,\
+  \ \"original evidence preserved\")"
+cwd: .
+started: '2026-12-05T12:36:46.876456+00:00'
+duration_seconds: 0.115
+candidate:
+  revision: 7ef0d29028777b37d0311762ef17b21d89cb7cef
+  fingerprint: 50dcc3c74aab810b68dc5bf86fbcc0b40ff5960929585f68ec57426e4da01901
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI35/RACEI35-U2-de389d55dacc.log
+log_sha256: 74cea035a500aeb59b7442b3ffd23782de04f18418ac5380d6ff8f8fcf06ef82

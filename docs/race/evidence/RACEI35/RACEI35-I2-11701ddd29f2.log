@@ -1,0 +1,8 @@
+Scores reconciled: 44
+experimental-paper-ratio 353111061a1807abb14349da8d33550ae1428e06da709e38cde6854e68b1f8d9 88bcc4f3c5a4d0433b0e9300903cc9c4174bb6f945397acaa5e5ca7bf32350a0 12929 186676 19.352657520984238
+burn-exact 51ea6059fa5dc2b9af8c92e24c3025da5722ab4cf0fefb9b13d13d58a4cf1ddf 90a0dbb0f154a23fab4ddb83042d8942f1b49c09aea48a5172a3857b867acbb6 10627 186676 15.94439118176452
+burn-native-paper-ratio 3646feae1e9bdd921991b1d676efec8553625f18597cceb431b5d89044ef929f 88bcc4f3c5a4d0433b0e9300903cc9c4174bb6f945397acaa5e5ca7bf32350a0 13194 186676 19.352657520984238
+Matched PaperRatio prefix and aligned Burnpack data bytes agree.
+Verified I32 raw replay receipts: 9
+race8096.rQ9hna updates 410 warm-up targets 6476800
+race8096-muon.36CS3o updates 410 warm-up targets 6476800

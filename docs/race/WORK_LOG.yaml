@@ -7879,3 +7879,108 @@ cards:
             summary: Closed after checking the baseline reproduction, both feature profiles and the complete mixed release suite
               against the independently reviewed candidate.
             fingerprint: 4aae0418d98278b729b5e6a579d1bd1b09af7b8a67fcdb1a0938f068023cf0c0
+  - id: RACEW071
+    requirement_id: RACEI35
+    owner: main
+    base_revision: 7ef0d29028777b37d0311762ef17b21d89cb7cef
+    brief:
+      goal: Determine which observed quality changes can be attributed to implementation, architecture or comparison setup.
+      context: dev/01_race at 7ef0d2902. Brief refreshed from current sources.
+      inputs:
+        - docs/race/three_route_15_min_report.md
+        - docs/race/race_8096_inference_report.md
+        - docs/race/race_8096_muon_report.md
+        - examples/race-language-model/src
+      scope:
+        - docs/race/race_experimental_perplexity_investigation.md
+        - docs/race/evidence/RACEI35
+      acceptance: Reconcile measured scores and exercise discriminating checks. Keep a living audit and evidence log. Independently
+        review attribution and remaining uncertainty.
+      constraints: CPU release diagnostics with three Rayon workers. Preserve supplied PaperRatio source and all runtime
+        behavior. No full training or GPU runs.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI35
+        rel: related
+      - file: STATE.yaml
+        id: RACEST225
+        rel: related
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-05'
+            summary: Opened the living audit, located the original artifacts, scoped the source trace and selected bounded numerical
+              parity checks.
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Workflow validation, documentation whitespace and production-source scope checks passed.
+            receipt: docs/race/evidence/RACEI35/RACEI35-Q1-33c361bf80e1.yaml
+          - stage: U1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Release experimental attention and native masked decoder parity checks passed.
+            receipt: docs/race/evidence/RACEI35/RACEI35-U1-19ed2cf83e2f.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Independently reconciled saved scoring artifacts, matched work, PaperRatio checkpoint tensors and packed warm-up
+              exposures.
+            receipt: docs/race/evidence/RACEI35/RACEI35-I1-7d55840b8616.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-05'
+            summary: Numerical attribution and evidence verified in report SHA f342ec97e15910b8e8a2a67489691acc0b7bbb24a7a0ae01004527cd991ed080.
+              Replay instructions need fresh output and fail-fast handling before publication.
+            fingerprint: 50dcc3c74aab810b68dc5bf86fbcc0b40ff5960929585f68ec57426e4da01901
+            findings:
+              - RACEDEF107
+          - stage: FX
+            result: Passed
+            actor: coder
+            date: '2026-12-05'
+            summary: Repaired RACEDEF107 in report SHA 1add38213ca33bd1ee8efce607946c63252b2c1eae8c909f199addf5058f1591. Fresh replay
+              outputs are isolated and command failures terminate the replay.
+            findings:
+              - RACEDEF107
+          - stage: RV2
+            result: Passed
+            actor: reviewer
+            date: '2026-12-05'
+            summary: Re-reviewed the repaired report SHA 1add38213ca33bd1ee8efce607946c63252b2c1eae8c909f199addf5058f1591. The replay
+              isolates output and propagates failures. The numerical conclusions and limits are unchanged.
+            fingerprint: 50dcc3c74aab810b68dc5bf86fbcc0b40ff5960929585f68ec57426e4da01901
+          - stage: Q2
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Rechecked tracked document syntax, production scope and whitespace after the replay instructions repair.
+            receipt: docs/race/evidence/RACEI35/RACEI35-Q2-ec194f797e48.yaml
+          - stage: U2
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Exercised exact replay instructions with a mock scorer, including success, evaluator failure and comparison
+              failure, and verified the archived evidence was preserved.
+            receipt: docs/race/evidence/RACEI35/RACEI35-U2-de389d55dacc.yaml
+          - stage: I2
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Rechecked historical metrics, checkpoint tensors, trace prefixes and raw score receipts after the report repair.
+            receipt: docs/race/evidence/RACEI35/RACEI35-I2-11701ddd29f2.yaml
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Completed quantitative and source audit, independent re-review, replay isolation validation, and scope checks.
+              Same-checkpoint 8,096-position parity remains a proposed follow-up.
+            fingerprint: 50dcc3c74aab810b68dc5bf86fbcc0b40ff5960929585f68ec57426e4da01901

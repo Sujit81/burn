@@ -768,3 +768,21 @@ dtype, device and autodiff context. The mixed release suite passed all 184
 tests with this fixture included. The change is confined to the test.
 [Targeted release evidence](evidence/RACEI34/RACEI34-U1-33953fe2e067.yaml) ·
 [Mixed suite evidence](evidence/RACEI34/RACEI34-I1-a72f39b0e541.yaml)
+
+## Experimental RACE perplexity investigation
+
+Reconcile next-token NLL, perplexity and accuracy for I30 through I33. Separate
+matched supervised work from wall-time, optimizer and sequence-packing
+comparisons. Audit experimental RACE from training input and attention
+through gradient flow, checkpoint export and held-out scoring. Use bounded
+CPU release probes to distinguish implementation error, architectural
+behavior and workload effects. Profile only to test a specific diagnosis.
+Preserve the supplied PaperRatio path and record unresolved attribution.
+
+Both PaperRatio routes reached identical checkpoint tensor values and
+validation perplexity of 19.353 at matched work. Exact reached 15.944 under
+the same training and scoring comparison. The packed 8,096-position run also
+changed training targets per update, warm-up exposure, and story boundaries.
+Its higher perplexity remains unresolved by cause. The audit records the tests
+and a same-checkpoint full-width parity check for follow-up.
+[Investigation report](race_experimental_perplexity_investigation.md)
