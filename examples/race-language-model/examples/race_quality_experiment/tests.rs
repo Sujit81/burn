@@ -479,3 +479,56 @@ fn nested_l6_admits_only_registered_capacity_profile_without_development_calibra
         "each measured source model requires a development capture",
     );
 }
+
+#[test]
+fn positive_f48_requires_the_exact_captures_and_isolated_feature_draws() {
+    let registered: Value = serde_json::from_str(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../docs/race/experiments/RACEEXP11-softmax-features/positive-f48-spec.json"
+    )))
+    .unwrap();
+    let spec = checked(registered.clone()).unwrap();
+    assert!(probe::available(&spec));
+    assert_eq!(spec.captures.len(), 9);
+    assert!(
+        spec.captures
+            .iter()
+            .all(|capture| capture.input.role == InputRole::Validation)
+    );
+    let draws = spec.feature_draws.as_ref().unwrap();
+    assert_eq!(draws.len(), 8);
+    for (i, draw) in draws.iter().enumerate() {
+        let digest = Sha256::digest(format!("RACEEXP11-positive-gaussian-f48-v1-draw-{}", i + 1));
+        assert_eq!(
+            draw.seed,
+            u64::from(u32::from_le_bytes(digest[..4].try_into().unwrap()))
+        );
+        assert_eq!(draw.features, 48);
+    }
+
+    let expected = "requires the registered captures, eight 48-feature draws and no plane draws";
+    let mut changed = registered.clone();
+    changed["captures"][0]["input"]["query_rows"][0] = 1.into();
+    rejected(changed, expected);
+    let mut changed = registered.clone();
+    changed["feature_draws"][0]["features"] = 24.into();
+    rejected(changed, expected);
+    let mut changed = registered.clone();
+    changed["plane_draws"] = serde_json::json!([{"seed": 1, "tables": 6}]);
+    rejected(changed, expected);
+
+    let mut legacy = example();
+    legacy["feature_draws"] = serde_json::json!([]);
+    rejected(
+        legacy.clone(),
+        "feature_draws requires RACEEXP11 positive-gaussian-f48-v1",
+    );
+    legacy["feature_draws"] = Value::Null;
+    rejected(legacy, "invalid type: null");
+    let mut selector = registered;
+    selector["treatment"] = "query-norm-sharpness-v1".into();
+    rejected(
+        selector,
+        "feature_draws requires RACEEXP11 positive-gaussian-f48-v1",
+    );
+}

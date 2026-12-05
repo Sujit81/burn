@@ -33,6 +33,10 @@ const NESTED_L6_CAPTURE_SHA256: &str =
     "2314bd095d191203096be4672321402f7d3e02ce95f8a664279ff133a68c5668";
 const NESTED_L6_DRAW_SHA256: &str =
     "849566110a20e746ddd98c239b7b2efb137afed9746c3830dab3edcc72ab6ca5";
+const POSITIVE_F48_CAPTURE_SHA256: &str =
+    "d85d4210ab5c2d3c880f2b3d9fc403038bd67fc563cc725eeae8e7f239a62c85";
+const POSITIVE_F48_DRAW_SHA256: &str =
+    "1e826aca6d0fd17b2d1221eb02f4296c30f6717c3ef2d8434ec66766adb8b6f6";
 
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(crate = "burn::serde", deny_unknown_fields)]
@@ -50,6 +54,12 @@ pub(super) struct ProbeSpec {
     plane_draws: Vec<PlaneDraw>,
     #[serde(default, skip_serializing_if = "Treatment::is_off")]
     treatment: Treatment,
+    #[serde(
+        default,
+        deserialize_with = "feature_draws",
+        skip_serializing_if = "Option::is_none"
+    )]
+    feature_draws: Option<Vec<FeatureDraw>>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -61,6 +71,8 @@ enum ExperimentId {
     SketchCapacity,
     #[serde(rename = "RACEEXP05")]
     NormInformation,
+    #[serde(rename = "RACEEXP11")]
+    SoftmaxFeatures,
 }
 
 impl ExperimentId {
@@ -69,6 +81,7 @@ impl ExperimentId {
             Self::FrozenOperators => "RACEEXP01",
             Self::SketchCapacity => "RACEEXP03",
             Self::NormInformation => "RACEEXP05",
+            Self::SoftmaxFeatures => "RACEEXP11",
         }
     }
 }
@@ -84,6 +97,8 @@ enum Treatment {
     QueryNormSharpness,
     #[serde(rename = "nested-p3-l6-v1")]
     NestedL6,
+    #[serde(rename = "positive-gaussian-f48-v1")]
+    PositiveF48,
 }
 
 impl Treatment {
@@ -354,6 +369,19 @@ struct PlaneDraw {
     tables: usize,
 }
 
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(crate = "burn::serde", deny_unknown_fields)]
+struct FeatureDraw {
+    seed: u64,
+    features: usize,
+}
+
+fn feature_draws<'de, D: burn::serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<Option<Vec<FeatureDraw>>, D::Error> {
+    Vec::deserialize(deserializer).map(Some)
+}
+
 #[derive(Serialize)]
 #[serde(crate = "burn::serde")]
 pub(super) struct VerifiedModel {
@@ -415,6 +443,13 @@ impl ProbeSpec {
             )
             .into());
         }
+        if !matches!(
+            (&self.experiment_id, &self.treatment),
+            (ExperimentId::SoftmaxFeatures, Treatment::PositiveF48)
+        ) && self.feature_draws.is_some()
+        {
+            return Err("feature_draws requires RACEEXP11 positive-gaussian-f48-v1".into());
+        }
         match (&self.experiment_id, &self.treatment) {
             (ExperimentId::FrozenOperators, Treatment::Off) => {}
             (ExperimentId::NormInformation, Treatment::KeyNormWeight) => {
@@ -443,6 +478,17 @@ impl ProbeSpec {
             }
             (ExperimentId::SketchCapacity, _) => {
                 return Err("RACEEXP03 requires the nested-p3-l6-v1 treatment".into());
+            }
+            (ExperimentId::SoftmaxFeatures, Treatment::PositiveF48) => {
+                if sha256(&serde_json::to_vec(&self.captures)?) != POSITIVE_F48_CAPTURE_SHA256
+                    || sha256(&serde_json::to_vec(&self.feature_draws)?) != POSITIVE_F48_DRAW_SHA256
+                    || !self.plane_draws.is_empty()
+                {
+                    return Err("RACEEXP11 requires the registered captures, eight 48-feature draws and no plane draws".into());
+                }
+            }
+            (ExperimentId::SoftmaxFeatures, _) => {
+                return Err("RACEEXP11 requires the positive-gaussian-f48-v1 treatment".into());
             }
             _ => {
                 return Err(
@@ -549,7 +595,7 @@ impl ProbeSpec {
                 development_sources.insert(&capture.source.manifest_sha256);
             }
         }
-        if !matches!(self.treatment, Treatment::NestedL6)
+        if !matches!(self.treatment, Treatment::NestedL6 | Treatment::PositiveF48)
             && self.captures.iter().any(|capture| {
                 capture.input.role != InputRole::Development
                     && !development_sources.contains(&capture.source.manifest_sha256)

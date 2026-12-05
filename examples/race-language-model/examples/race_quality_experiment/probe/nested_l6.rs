@@ -2,9 +2,7 @@
 
 use std::collections::btree_map::Entry;
 
-use burn::tensor::{Distribution, TensorData};
 use race_language_model::model::quality_probe::SketchBank;
-use rand::{SeedableRng, rngs::StdRng};
 
 use super::*;
 use oracle::nested_l6::{BITS_PER_TABLE, NestedRow, NestedSketch, PREFIX_TABLES, TOTAL_TABLES};
@@ -12,44 +10,16 @@ use oracle::nested_l6::{BITS_PER_TABLE, NestedRow, NestedSketch, PREFIX_TABLES, 
 const LAYER_SEED_DOMAIN: &str = "RACEEXP03-nested-p3-l6-v1-layer\n";
 const MEASURED_ROWS: usize = 640;
 
-#[derive(Debug)]
-struct TailBank {
-    layer_seed: u64,
-    planes: Vec<f32>,
-    sha256: String,
-}
+type TailBanks = BTreeMap<(u64, usize, usize), gaussian::Bank>;
 
-type TailBanks = BTreeMap<(u64, usize, usize), TailBank>;
-
-fn plane_sha256(planes: &[f32]) -> String {
-    sha256(
-        &planes
-            .iter()
-            .flat_map(|x| x.to_le_bytes())
-            .collect::<Vec<_>>(),
-    )
-}
-
-fn tail_bank(seed: u64, layer: usize, width: usize) -> Result<TailBank, Box<dyn Error>> {
-    let mut hash = Sha256::new();
-    hash.update(LAYER_SEED_DOMAIN.as_bytes());
-    for value in [seed, u64::try_from(layer)?, u64::try_from(width)?] {
-        hash.update(value.to_le_bytes());
-    }
-    let layer_seed = u64::from_le_bytes(hash.finalize()[..8].try_into()?);
-    let mut rng = StdRng::seed_from_u64(layer_seed);
-    let planes = TensorData::random::<f32, _, _>(
+fn tail_bank(seed: u64, layer: usize, width: usize) -> Result<gaussian::Bank, Box<dyn Error>> {
+    gaussian::sample(
+        LAYER_SEED_DOMAIN,
+        seed,
+        layer,
+        width,
         [TOTAL_TABLES - PREFIX_TABLES, BITS_PER_TABLE, width],
-        Distribution::Normal(0.0, 1.0),
-        &mut rng,
     )
-    .try_to_vec()?;
-    let sha256 = plane_sha256(&planes);
-    Ok(TailBank {
-        layer_seed,
-        planes,
-        sha256,
-    })
 }
 
 struct LayerSketch {
@@ -89,7 +59,7 @@ fn load_layer_sketch(
         "layer": layer,
         "saved_beta": prefix.beta,
         "saved_beta_f32_bits": prefix.beta.to_bits(),
-        "prefix_planes_sha256": plane_sha256(&prefix.planes),
+        "prefix_planes_sha256": gaussian::fp32_sha256(&prefix.planes),
         "draws": receipts,
     });
     Ok(LayerSketch {

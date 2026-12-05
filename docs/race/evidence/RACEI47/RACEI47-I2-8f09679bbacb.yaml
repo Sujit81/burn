@@ -1,0 +1,78 @@
+schema_version: 1
+requirement_id: RACEI47
+stage: I2
+argv:
+- env
+- -u
+- BURN_DEVICE
+- RAYON_NUM_THREADS=3
+- OMP_NUM_THREADS=3
+- bash
+- -ec
+- 'binary="$1/race-quality-experiment"
+
+  old="target/race-quality-experiments"
+
+  current="$old/exp11-positive-per-child"
+
+  historic="$old/exp11-historical-per-child"
+
+  sup="race/scripts/race-frozen-probe-supervise.py"
+
+  exp01="docs/race/experiments/RACEEXP01-frozen-operators/probe-spec.json"
+
+  exp05="docs/race/experiments/RACEEXP05-norm-information/probe-spec.json"
+
+  query="docs/race/experiments/RACEEXP05-norm-information/query-norm-spec.json"
+
+  nested="docs/race/experiments/RACEEXP03-sketch-capacity/nested-l6-spec.json"
+
+  positive="docs/race/experiments/RACEEXP11-softmax-features/positive-f48-spec.json"
+
+  python3 -B "$sup" "$binary" "$exp01" "$current"
+
+  cmp "$current/RACEEXP01-operators-seed29-1/probe.jsonl" "$old/RACEEXP01-operators-seed29-1/probe.jsonl"
+
+  python3 -B "$sup" "$binary" "$exp05" "$current"
+
+  cmp "$current/RACEEXP05-key-norm-seed29-1/probe.jsonl" "$old/RACEEXP05-key-norm-seed29-1/probe.jsonl"
+
+  python3 -B "$sup" "$binary" "$query" "$current"
+
+  cmp "$current/RACEEXP05-query-norm-seeds3-1/probe.jsonl" "$old/exp05-query-runs/RACEEXP05-query-norm-seeds3-1/probe.jsonl"
+
+  python3 -B "$sup" "$binary" "$nested" "$current"
+
+  cmp "$current/RACEEXP03-nested-l6-seeds3-1/probe.jsonl" "$old/exp03-nested-runs/RACEEXP03-nested-l6-seeds3-1/probe.jsonl"
+
+  python3 -B "$sup" "$binary" "$positive" "$current"
+
+  cmp "$current/RACEEXP11-positive-f48-seeds3-1/probe.jsonl" "$old/exp11-positive-runs/RACEEXP11-positive-f48-seeds3-1/probe.jsonl"
+
+  python3 -B "$sup" "$old/exp05-query-release-tools/race-quality-experiment" "$query"
+  "$historic"
+
+  cmp "$historic/RACEEXP05-query-norm-seeds3-1/probe.jsonl" "$old/exp05-query-runs/RACEEXP05-query-norm-seeds3-1/probe.jsonl"
+
+  python3 -B "$sup" "$old/exp03-nested-release-tools/race-quality-experiment" "$nested"
+  "$historic"
+
+  cmp "$historic/RACEEXP03-nested-l6-seeds3-1/probe.jsonl" "$old/exp03-nested-runs/RACEEXP03-nested-l6-seeds3-1/probe.jsonl"'
+- _
+- target/race-quality-experiments/exp11-positive-release-tools
+cwd: .
+started: '2026-12-05T16:51:45.914403+00:00'
+duration_seconds: 29.128
+candidate:
+  revision: 052a4b5e2c9294b53b7e6cc18d9c4c1cb859a49b
+  fingerprint: e0786c43291ac9b64e4b31999274003478199c1fa8f1f1bd335e1d6239450fba
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI47/RACEI47-I2-8f09679bbacb.log
+log_sha256: 66fab4cabe16282f6f4bf9e7ffb124d4ad3c874d25e25d5cb089ca28cb9b959f

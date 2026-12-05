@@ -39,8 +39,9 @@ contexts matched the previous query screen exactly on the shared 576
 rows. The three prior complete probe outputs also replayed byte for
 byte. Logical FP32 A/U state at B1, four heads and head dimension 16
 increased from 6,528 to 13,056 bytes per layer. The frozen CPU probe took
-5.38 seconds at 916 MiB observed peak RSS, including the prepared input
-load and the FP64 reference work.
+5.38 wall seconds. A byte-identical repeat on its original binary
+measured 4.23 wall seconds, 4.21 CPU seconds and 916 MiB peak RSS for the
+selected process. [Telemetry correction](../../evidence/RACEI47/FROZEN_TELEMETRY.yaml)
 
 ### Decision
 

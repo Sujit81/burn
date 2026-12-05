@@ -102,6 +102,7 @@ experiments:
     training_progression_gate_passed: false
     wall_seconds: 5.378390779005713
     evidence: RACEEXP03-sketch-capacity/evidence/NESTED_L6_RESULTS.yaml
+    resource_correction: ../evidence/RACEI47/FROZEN_TELEMETRY.yaml
 - id: RACEEXP04
   title: Assignment sharpness and beta
   status: conditional
@@ -169,6 +170,7 @@ experiments:
     training_progression_gate_passed: false
     wall_seconds: 3.625833476005937
     evidence: RACEEXP05-norm-information/evidence/QUERY_NORM_RESULTS.yaml
+    resource_correction: ../evidence/RACEI47/FROZEN_TELEMETRY.yaml
 - id: RACEEXP06
   title: Plane geometry and position sensitivity
   status: conditional
@@ -206,11 +208,26 @@ experiments:
   runs: []
 - id: RACEEXP11
   title: Positive features for dot-product softmax
-  status: conditional
+  status: positive-f48-screen-complete
   plan: RACEEXP11-softmax-features/PLAN.md
   analysis: RACEEXP11-softmax-features/ANALYSIS.md
   evidence: RACEEXP11-softmax-features/evidence/README.md
-  runs: []
+  runs:
+  - run_id: RACEEXP11-positive-f48-seeds3-1
+    requirement: RACEI47
+    status: completed-gate-missed
+    kind: frozen_positive_feature_screen
+    profile: positive-gaussian-f48-v1
+    measured_stories: 3
+    registered_draws: 8
+    primary_validation_rows: 576
+    primary_validation_comparisons: 4608
+    pooled_validation_relative_reduction: -0.17543268689178007
+    pooled_validation_positive_draws: 0
+    training_progression_gate_passed: false
+    repeat_wall_seconds: 0.6537201540049864
+    evidence: RACEEXP11-softmax-features/evidence/POSITIVE_F48_RESULTS.yaml
+    resource_correction: ../evidence/RACEI47/FROZEN_TELEMETRY.yaml
 - id: RACEEXP12
   title: Exact initialization and teacher supervision
   status: conditional

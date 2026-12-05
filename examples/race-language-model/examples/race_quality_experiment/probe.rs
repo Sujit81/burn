@@ -15,9 +15,11 @@ use serde_json::{Value, json};
 
 use super::*;
 
+mod gaussian;
 mod key_norm;
 mod nested_l6;
 mod oracle;
+mod positive_f48;
 mod query_norm;
 
 pub(crate) fn available(spec: &ProbeSpec) -> bool {
@@ -373,6 +375,9 @@ pub(crate) fn run(spec: &ProbeSpec, digest: &str) -> Result<(), Box<dyn Error>> 
     }
     if matches!(spec.treatment, Treatment::NestedL6) {
         return nested_l6::run(&mut out, spec, digest, start);
+    }
+    if matches!(spec.treatment, Treatment::PositiveF48) {
+        return positive_f48::run(&mut out, spec, digest, start);
     }
     let mut start_receipt = json!({
             "event": "probe_start",

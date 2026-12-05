@@ -174,7 +174,9 @@ controls. Against the unchanged arm, 287 rows improved, 217 worsened and
 72 tied. Against the entropy-matched arm, 291 improved, 213 worsened and
 72 tied. The first visible key returned the same value in all four arms.
 The prior EXP01 and EXP05 key-norm probes replayed byte for byte.
-The new run took 3.63 wall seconds at 913 MiB observed peak RSS.
+The original run took 3.63 wall seconds. A byte-identical repeat on its
+original binary measured 4.88 wall seconds, 4.84 CPU seconds and 913 MiB
+peak RSS for the selected process. [Telemetry correction](../../evidence/RACEI47/FROZEN_TELEMETRY.yaml)
 
 The pooled reduction of 0.326% missed the preregistered 1% floor. Keep
 query sharpness available as a frozen diagnostic. Advance to the frozen

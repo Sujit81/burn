@@ -1,0 +1,83 @@
+schema_version: 1
+defect: RACEDEF112
+requirement: RACEI47
+work_card: RACEW083
+scope: Repeat measurements on the same release executables and registered inputs. The original scientific output and
+  wall receipts remain archived.
+supervisor: ../../../../race/scripts/race-frozen-probe-supervise.py
+supervisor_sha256: 36499fa69e9dd6b89774e020ee5555be50ca1590e450a12abac9097f6e5cd24d
+verification:
+  regression: RACEI47-U2-26b6dfa49d6c.yaml
+  replays: RACEI47-I2-8f09679bbacb.yaml
+  regression_result_sha256: 494def51f521eb84b8810f1804db11d4178eb4ce1a1953b820b1bc4bec683b77
+regression_measured_prior_cpu_seconds: 1.0903939999999999
+regression_measured_prior_peak_rss_bytes: 142835712
+regression_selected_child_cpu_seconds: 0.007626
+regression_selected_child_peak_rss_bytes: 12582912
+confirmed_short_rss_cutoff: RSS limit
+confirmed_deadline_cutoff: wall limit
+confirmed_child_exit_code: 23
+results:
+  RACEI45:
+    run_id: RACEEXP05-query-norm-seeds3-1
+    binary_sha256: d7bc277e4da5dbcb13827fb900332cc7e1bb3dce5a27cc710ca666dd36b4302e
+    spec_sha256: fd84e306c7c4582018afa3666aab68aae7bad3f6e11dd974ab3eec704ea78b7e
+    exact_output_sha256: 7efe125d27d6cb3ee59f6d868f5eea622e75c97a3bd24cf180cee357719eaeee
+    original_runtime: target/race-quality-experiments/exp05-query-runs/RACEEXP05-query-norm-seeds3-1/runtime.json
+    original_runtime_sha256: fb0bf62dc293f69128bb0609416a28aba2443fa1f5ef0e3931b1a9e3bed0e3d8
+    old_inherited_account:
+      wall_seconds: 3.625833476005937
+      cpu_seconds: 15.137923
+      peak_rss_bytes: 957124608
+    repeat_runtime: target/race-quality-experiments/exp11-historical-per-child/RACEEXP05-query-norm-seeds3-1/runtime.json
+    repeat_runtime_sha256: d51e12fd6a3780ce92ec48388aafcf05e8dc13bba3ba0f484ba5f52903fac118
+    per_child_repeat:
+      wall_seconds: 4.882410830003209
+      cpu_seconds: 4.835011
+      peak_rss_bytes: 956825600
+      cpu_user_seconds: 3.193261
+      cpu_system_seconds: 1.64175
+      wait4_peak_rss_bytes: 956825600
+      sampled_vm_hwm_peak_bytes: 956825600
+  RACEI46:
+    run_id: RACEEXP03-nested-l6-seeds3-1
+    binary_sha256: 02e4c2357e6e28dfc7cb6fe457b709a51156e1032b1c1cf5e382a4247f335d19
+    spec_sha256: 33a011c30b491ef31245b5270a14c7f9b3af13fac1f625bef39e881af6745e84
+    exact_output_sha256: 40aef669238d0b7ed6707b1a95cd38d82b245aae00d52f4ae72243d68781721d
+    original_runtime: target/race-quality-experiments/exp03-nested-runs/RACEEXP03-nested-l6-seeds3-1/runtime.json
+    original_runtime_sha256: d9f3d9ec97937bbab56cdaa96af64096db0d38cf458ead03f33405e08a7da21c
+    old_inherited_account:
+      wall_seconds: 5.378390779005713
+      cpu_seconds: 19.930101
+      peak_rss_bytes: 960503808
+    repeat_runtime: target/race-quality-experiments/exp11-historical-per-child/RACEEXP03-nested-l6-seeds3-1/runtime.json
+    repeat_runtime_sha256: 6098a923fe79fd0b6ffb9aa3bcc52f9ea824393ceff169a33b5ba3042aa6f26e
+    per_child_repeat:
+      wall_seconds: 4.2323880740004824
+      cpu_seconds: 4.214878000000001
+      peak_rss_bytes: 960454656
+      cpu_user_seconds: 3.51921
+      cpu_system_seconds: 0.695668
+      wait4_peak_rss_bytes: 960454656
+      sampled_vm_hwm_peak_bytes: 960454656
+  RACEI47:
+    run_id: RACEEXP11-positive-f48-seeds3-1
+    binary_sha256: 92668cca76c68a26333d3af7ce1fa0795d73b6cfa9f10d2a59108e3535973497
+    spec_sha256: 01e872779779cfd773f203da18923a3c6377add70fe4d5cfb738b031fc142cdc
+    exact_output_sha256: 3baad54b1a4950aefc872fb50e33f9217f18ad6e126c10bcbfd30e48973d74f2
+    original_runtime: target/race-quality-experiments/exp11-positive-runs/RACEEXP11-positive-f48-seeds3-1/runtime.json
+    original_runtime_sha256: d69bbeeb64436a68adabe00d1f25e42ace4a9c54e23200e7b3ae76b8719cd245
+    old_inherited_account:
+      wall_seconds: 0.6592856560018845
+      cpu_seconds: 20.069416
+      peak_rss_bytes: 960466944
+    repeat_runtime: target/race-quality-experiments/exp11-positive-per-child/RACEEXP11-positive-f48-seeds3-1/runtime.json
+    repeat_runtime_sha256: f60bdcbae9c2fc4add6f09d42c2ac38e8c992c43a31c012c9f5e27bd2d586258
+    per_child_repeat:
+      wall_seconds: 0.6537201540049864
+      cpu_seconds: 0.621423
+      peak_rss_bytes: 94093312
+      cpu_user_seconds: 0.5489189999999999
+      cpu_system_seconds: 0.072504
+      wait4_peak_rss_bytes: 94093312
+      sampled_vm_hwm_peak_bytes: 94093312

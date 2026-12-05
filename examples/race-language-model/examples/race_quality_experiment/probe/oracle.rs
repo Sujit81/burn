@@ -7,6 +7,7 @@ use super::super::Arm;
 use super::key_norm;
 
 pub(super) mod nested_l6;
+pub(super) mod positive_f48;
 pub(super) mod query_norm;
 
 const TABLES: usize = 3;

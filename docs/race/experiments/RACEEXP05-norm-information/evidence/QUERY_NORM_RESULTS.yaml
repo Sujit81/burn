@@ -1,4 +1,6 @@
 schema_version: 1
+resource_accounting: Original CPU and RSS values are retained for provenance. Use the per-child repeat for resource interpretation.
+resource_correction: ../../../evidence/RACEI47/FROZEN_TELEMETRY.yaml
 requirement: RACEI45
 work_card: RACEW081
 run_id: RACEEXP05-query-norm-seeds3-1

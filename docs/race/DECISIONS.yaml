@@ -1468,3 +1468,32 @@ decisions:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI47, rel: governs}
       - {file: WORK_LOG.yaml, id: RACEW082, rel: related}
       - {file: DECISIONS.yaml, id: RACEDEC091, rel: related}
+  - id: RACEDEC093
+    status: Accepted
+    level: Routine
+    title: Freeze feature width and draws for the positive softmax kernel comparison
+    decision: Compare one 48-feature Gaussian exponential kernel approximation with the saved P3/L3 control and raw softmax on the same nine frozen validation captures. Use eight registered banks, log-domain arithmetic and no training-time or corpus adaptation.
+    rationale: A separable estimator of scaled exponential dot products tests a different mechanism from the angular sketch. The fixed feature width matches the logical capacity of the previous P3/L6 diagnostic and the fixed draws expose estimator variance.
+    consequences: Require finite unchanged causal support and the registered three-story, pooled and draw progression gates. Preserve all draws and retain fixed story provenance when interpreting the outcome.
+    sources:
+      - experiments/RACEEXP11-softmax-features/POSITIVE_F48_REGISTRATION.md
+      - experiments/RACEEXP11-softmax-features/positive-f48-spec.json
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI47, rel: governs}
+      - {file: WORK_LOG.yaml, id: RACEW083, rel: related}
+      - {file: DECISIONS.yaml, id: RACEDEC092, rel: related}
+  - id: RACEDEC094
+    status: Accepted
+    level: Routine
+    title: Keep the F48 result and isolate symmetric assignment temperature next
+    decision: Retain the positive F48 probe for reproduction and withhold training qualification at this width and draw policy. Next use a frozen half-beta and double-beta comparison at fixed P3/L3 for both query and key assignments.
+    rationale: The positive feature map had a mean effective key count closer to raw softmax but worsened pooled held-out context error by 17.54 percent. The earlier query-only intervention did not test a joint temperature change. That change can address assignment sharpness while keeping the original summary shape.
+    consequences: Report all eight feature draws, and keep held-out NLL and serving cost unmeasured for this profile. Register the symmetric controls, fixed seeds, support bounds and decision gate before the next run.
+    sources:
+      - experiments/RACEEXP11-softmax-features/evidence/POSITIVE_F48_RESULTS.yaml
+      - experiments/RACEEXP04-temperature/PLAN.md
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI47, rel: governs}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI48, rel: governs}
+      - {file: WORK_LOG.yaml, id: RACEW083, rel: related}
+      - {file: DECISIONS.yaml, id: RACEDEC093, rel: related}

@@ -9081,3 +9081,123 @@ cards:
             summary: Closed the reviewed nested-L6 screen. The profile missed the validation gate; keep the distinct packed 8096
               result descriptive. Advance to frozen positive softmax features after publication.
             fingerprint: 766764d8191effaaf43ccc5679728647c3a2d2fa5b7aa947d2eccfed0c51cc56
+  - id: RACEW083
+    requirement_id: RACEI47
+    owner: main
+    base_revision: 052a4b5e2c9294b53b7e6cc18d9c4c1cb859a49b
+    brief:
+      goal: Test a fixed-capacity estimator of the raw exponential dot-product kernel on frozen held-out contexts.
+      context: dev/01_race at 052a4b5e2. Brief refreshed from current sources.
+      inputs:
+        - experiments/RACEEXP11-softmax-features/POSITIVE_F48_REGISTRATION.md
+        - experiments/RACEEXP11-softmax-features/positive-f48-spec.json
+        - experiments/RACEEXP11-softmax-features/PLAN.md
+        - experiments/RACEEXP03-sketch-capacity/evidence/NESTED_L6_RESULTS.yaml
+        - ../../examples/race-language-model/examples/race_quality_experiment/probe/oracle.rs
+        - ../../examples/race-language-model/examples/race_quality_experiment/spec.rs
+      scope:
+        - Standalone frozen FP64 positive log feature oracle at width 48 over eight registered Gaussian draws
+        - Reuse identical nine held-out model/story captures and causal rows with unchanged P3/L3 and raw softmax anchors
+        - Context error, draw sensitivity, support, ESS and logical bytes
+      acceptance: Stable exact log-domain normalization, independent numerical oracle, bit-identical prior replays, verified
+        matched comparison and explicit progression rule before training.
+      constraints: CPU-only Flex release, batch one and three workers, 600 seconds and 8 GiB cap. Freeze one width and eight
+        draws; no model or training changes.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI47
+        rel: related
+      - file: STATE.yaml
+        id: RACEST261
+        rel: related
+      - file: DECISIONS.yaml
+        id: RACEDEC093
+        rel: related
+      - file: DEFECTS.yaml
+        id: RACEDEF112
+        rel: related
+      - file: DECISIONS.yaml
+        id: RACEDEC094
+        rel: related
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-05'
+            summary: Implemented the explicit fixed 48-feature Gaussian screen using log-domain affinities, one causal row normalizer
+              and independent mathematical oracles.
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Format and strictly release-lint the campaign-only positive feature probe; build exact standalone CPU entry
+              point.
+            receipt: docs/race/evidence/RACEI47/RACEI47-Q1-892bfbb310d6.yaml
+          - stage: U1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Run mixed release tests including independent positive products, overflow-safe normalization, causal masking
+              and registry checks.
+            receipt: docs/race/evidence/RACEI47/RACEI47-U1-180abb6b65b9.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Replay four prior probes byte-for-byte and run the registered fixed-width positive kernel screen at the CPU
+              caps.
+            receipt: docs/race/evidence/RACEI47/RACEI47-I1-b6dbade0139e.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-05'
+            summary: Independently verified the exact source, four legacy replays and 4608 scientific comparisons. Accepted medium
+              RACEDEF112 for inherited CPU/RSS telemetry and routed it for correction before publication.
+            fingerprint: 68630b6ee3d163ae350234bc65bd3f3bfea7523b3f7f226d969a00498ca04f30
+            findings:
+              - RACEDEF112
+          - stage: FX
+            result: Passed
+            actor: coder
+            date: '2026-12-05'
+            summary: 'RACEDEF112: replace inherited cumulative child telemetry with checked selected-PID wait4 and live VmHWM observation.
+              Preserve bounded stops, isolated reap and fresh receipt paths.'
+            findings:
+              - RACEDEF112
+          - stage: RV2
+            result: Passed
+            actor: reviewer
+            date: '2026-12-05'
+            summary: Verified exact per-child CPU/RSS, bounded stop and atomic receipts. Independently checked the inherited-usage
+              regression and confirmed I45/I46 correction scope.
+            fingerprint: e0786c43291ac9b64e4b31999274003478199c1fa8f1f1bd335e1d6239450fba
+          - stage: Q2
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Recheck release source isolation, build and verify the corrected supervisor CLI.
+            receipt: docs/race/evidence/RACEI47/RACEI47-Q2-ad68a92bf0a8.yaml
+          - stage: U2
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Verify the complete mixed release suite and deliberately inherited CPU/RSS, short spike, deadline cleanup and
+              nonzero exit regressions.
+            receipt: docs/race/evidence/RACEI47/RACEI47-U2-26b6dfa49d6c.yaml
+          - stage: I2
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Replay all four prior captures and EXP11 byte-for-byte under the per-child supervisor, including original-binary
+              resource remeasurements for I45 and I46.
+            receipt: docs/race/evidence/RACEI47/RACEI47-I2-8f09679bbacb.yaml
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Closed reviewed negative fixed-F48 screen and verified RACEDEF112 per-child telemetry fix. All seven supervised
+              reruns preserved scientific outputs byte for byte. Advance to symmetric frozen assignment temperature after publication.
+            fingerprint: e0786c43291ac9b64e4b31999274003478199c1fa8f1f1bd335e1d6239450fba

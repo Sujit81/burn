@@ -2386,3 +2386,26 @@ defects:
     refs:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI39, rel: affects}
       - {file: WORK_LOG.yaml, id: RACEW075, rel: related}
+  - id: RACEDEF112
+    summary: The final frozen probe inherited reaped-child CPU time and peak RSS from earlier shell commands.
+    status: Verified
+    severity: Medium
+    owner: coder
+    reported_on: '2026-12-05'
+    affected_revision: 052a4b5e2c9294b53b7e6cc18d9c4c1cb859a49b
+    steps_to_reproduce:
+      - Run a CPU-burning child in bash and make a Python process the final external command of the same noninteractive script.
+      - Read getrusage(RUSAGE_CHILDREN) in the final Python process before spawning any child. With final-command exec optimization it already includes the earlier child.
+      - Run the batched frozen probe receipt and compare its final child CPU seconds with elapsed wall time and the configured CPU quota.
+    expected: Each frozen probe receipt attributes CPU time and maximum RSS to its exact supervised child, including a sample or reaped peak for short executions.
+    observed: The final inline supervisor reported 20.069 CPU seconds and 960466944 RSS bytes for a 0.659-second positive-feature execution after four earlier probes. The I45 and I46 final child receipts use the same inherited account. Child output, status and wall clock are independent of this accounting.
+    fix_ref: ../../race/scripts/race-frozen-probe-supervise.py
+    verification:
+      - {result: Passed, ref: evidence/RACEI47/RACEI47-U2-26b6dfa49d6c.yaml}
+      - {result: Passed, ref: evidence/RACEI47/RACEI47-I2-8f09679bbacb.yaml}
+      - {result: Passed, ref: evidence/RACEI47/FROZEN_TELEMETRY.yaml}
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI45, rel: affects}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI46, rel: affects}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI47, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW083, rel: related}

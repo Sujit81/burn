@@ -3130,6 +3130,7 @@ phases:
           - {file: DECISIONS.yaml, id: RACEDEC088, rel: governs}
           - {file: DECISIONS.yaml, id: RACEDEC089, rel: governs}
           - {file: DECISIONS.yaml, id: RACEDEC090, rel: related}
+          - {file: DEFECTS.yaml, id: RACEDEF112, rel: defect}
         implementation:
           - ref: ../../examples/race-language-model/examples/race_quality_experiment/probe/query_norm.rs
             summary: Freeze per-layer query scales, solve the development entropy control and run nine matched validation captures.
@@ -3171,6 +3172,7 @@ phases:
           - {file: DECISIONS.yaml, id: RACEDEC090, rel: governs}
           - {file: DECISIONS.yaml, id: RACEDEC091, rel: governs}
           - {file: DECISIONS.yaml, id: RACEDEC092, rel: related}
+          - {file: DEFECTS.yaml, id: RACEDEF112, rel: defect}
         implementation:
           - ref: ../../examples/race-language-model/examples/race_quality_experiment/probe/nested_l6.rs
             summary: Bind the exact saved beta, deterministic FP32 tail banks and projected-state evidence.
@@ -3201,13 +3203,60 @@ phases:
       - id: RACEI47
         requirement: Screen EXP11 fixed-capacity positive softmax features on frozen projections
         acceptance_evidence_required: Preregister a distinct bounded positive Gaussian feature estimator with stable log-domain normalization, fixed width and draws. Verify it against an independent direct feature oracle with causal support, compare against raw softmax and the unchanged P3/L3 on the same held-out inputs, and publish context, concentration, resource and progression evidence.
-        status: Planned
+        status: Verified
         sources:
           - experiments/RACEEXP11-softmax-features/PLAN.md
           - experiments/RACEEXP03-sketch-capacity/ANALYSIS.md#2026-12-05--nested-six-table-frozen-result
         refs:
+          - {file: WORK_LOG.yaml, id: RACEW083, rel: related}
           - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI46, rel: depends_on}
           - {file: DECISIONS.yaml, id: RACEDEC092, rel: governs}
+          - {file: DECISIONS.yaml, id: RACEDEC093, rel: governs}
+          - {file: DEFECTS.yaml, id: RACEDEF112, rel: defect}
+          - {file: DECISIONS.yaml, id: RACEDEC094, rel: related}
+        implementation:
+          - ref: ../../examples/race-language-model/examples/race_quality_experiment/probe/positive_f48.rs
+            summary: Bind the nine held-out captures, record 48-feature Gaussian banks and monitor fixed source and state memory
+              identities.
+          - ref: ../../examples/race-language-model/examples/race_quality_experiment/probe/oracle/positive_f48.rs
+            summary: Score the positive feature estimator in log space with shared causal support and concentration diagnostics.
+          - ref: experiments/RACEEXP11-softmax-features/POSITIVE_F48_REGISTRATION.md
+            summary: Freeze the feature equation, draws, controls, numerical guarantees and progression gate.
+          - ref: experiments/RACEEXP11-softmax-features/positive-f48-spec.json
+            summary: Pin three sources and stories, nine captures and eight added feature draws at the explicit selector.
+          - ref: ../../race/scripts/race-frozen-probe-supervise.py
+            summary: Attribute each frozen probe's CPU and RSS to its own supervised child and preserve bounded cutoff evidence.
+        verification:
+          - ref: evidence/RACEI47/RACEI47-Q2-ad68a92bf0a8.yaml
+            command: Format, strict release lint, CPU example build and supervisor CLI
+            result: Passed
+            scope: Stable final source and no production model changes.
+          - ref: evidence/RACEI47/RACEI47-U2-26b6dfa49d6c.yaml
+            command: Verify mixed release suite and inherited-resource, RSS spike, deadline and nonzero regressions
+            result: Passed
+            scope: 215 release tests, one optional historical fixture ignored, selected PID measurements and cleanup passed.
+          - ref: evidence/RACEI47/RACEI47-I2-8f09679bbacb.yaml
+            command: Remeasure per child and independently verify seven full byte-identical probe outputs
+            result: Passed
+            scope: Four earlier scientific outputs, new 4608 comparisons, two original-binary historical resource corrections.
+          - ref: experiments/RACEEXP11-softmax-features/evidence/POSITIVE_F48_RESULTS.yaml
+            command: Independently verify F48 context, ESS and gate outcomes
+            result: Passed
+            scope: Context L2 increased 17.54 percent in pooled held-out data, zero of eight draws improved; no training progression.
+          - ref: evidence/RACEI47/FROZEN_TELEMETRY.yaml
+            command: Verify per-child accounting and historical targeted corrections
+            result: Passed
+            scope: New resource receipts bind exact probe, original binary and scientific bytes.
+      - id: RACEI48
+        requirement: Screen EXP04 symmetric query and key assignment temperature on frozen P3/L3
+        acceptance_evidence_required: Preregister saved beta and fixed half and double beta controls on the same verified held-out captures with unchanged planes and capacity. Verify causal FP64 reference agreement and finite support, report context error, entropy, mass and concentration across stories, and review the progression decision before training.
+        status: Planned
+        sources:
+          - experiments/RACEEXP04-temperature/PLAN.md
+          - experiments/RACEEXP11-softmax-features/ANALYSIS.md#progression-decision
+        refs:
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI47, rel: depends_on}
+          - {file: DECISIONS.yaml, id: RACEDEC094, rel: governs}
         implementation: []
         verification: []
   - id: J

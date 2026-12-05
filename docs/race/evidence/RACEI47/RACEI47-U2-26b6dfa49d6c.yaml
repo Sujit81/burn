@@ -1,0 +1,59 @@
+schema_version: 1
+requirement_id: RACEI47
+stage: U2
+argv:
+- env
+- -u
+- BURN_DEVICE
+- RAYON_NUM_THREADS=3
+- OMP_NUM_THREADS=3
+- bash
+- -ec
+- 'cargo +stable test --release --locked --offline --no-default-features -p race-language-model
+  --features tinystories-trial,native-swiglu,race-quality-experiments,key-norm-gate-v1
+  --all-targets -- --test-threads=3
+
+  bash -ec ''python3 -B -c "$1"; exec python3 -B -c "$2"'' _ "$1" "$2"'
+- _
+- "from time import process_time\ndata = bytearray(72 * 1024**2)\nfor offset in range(0,\
+  \ len(data), 4096):\n    data[offset] = 1\ndeadline = process_time() + 0.35\nwhile\
+  \ process_time() < deadline:\n    pass\n"
+- "from pathlib import Path\nfrom resource import getrusage, RUSAGE_CHILDREN\nimport\
+  \ json\nimport os\nimport runpy\nimport sys\n\nnamespace = runpy.run_path(\"race/scripts/race-frozen-probe-supervise.py\"\
+  )\nobserve = namespace[\"supervise\"]\noutput = Path(\"target/race-quality-experiments/exp11-telemetry-regression-1\"\
+  )\noutput.mkdir(parents=True)\ninherited = getrusage(RUSAGE_CHILDREN)\nassert inherited.ru_utime\
+  \ + inherited.ru_stime >= 0.3 and inherited.ru_maxrss * 1024 > 64 * 1024**2\ndef\
+  \ probe(label, code, wall, rss):\n    result = observe([sys.executable, \"-B\",\
+  \ \"-c\", code], output / (label + \".out\"), output / (label + \".err\"),\n   \
+  \                  {\"wall_seconds\": wall, \"max_rss_bytes\": rss}, os.environ.copy())\n\
+  \    assert not Path(f\"/proc/{result['child_pid']}\").exists(), f\"Unreaped child\
+  \ {label}\"\n    return result\nfresh = probe(\"fresh\", \"print('fresh child')\"\
+  , 3, 60 * 1024**2)\nassert fresh[\"exit_code\"] == 0 and fresh[\"cutoff\"] is None\n\
+  assert fresh[\"cpu_seconds\"] < 0.15 and fresh[\"peak_rss_bytes\"] < 60 * 1024**2\n\
+  spike = probe(\"spike\", \"a=bytearray(44*1024**2); a[0]=5\", 3, 24 * 1024**2)\n\
+  assert spike[\"cutoff\"] == \"RSS limit\" and spike[\"peak_rss_bytes\"] >= 24 *\
+  \ 1024**2\nlate = probe(\"deadline\", \"from time import sleep; sleep(30)\", 0.15,\
+  \ 60 * 1024**2)\nassert late[\"cutoff\"] == \"wall limit\" and late[\"exit_code\"\
+  ] == -9\nbad = probe(\"nonzero\", \"raise SystemExit(23)\", 3, 60 * 1024**2)\nassert\
+  \ bad[\"cutoff\"] is None and bad[\"exit_code\"] == 23\nsummary = {\"prior_cpu_seconds\"\
+  : inherited.ru_utime + inherited.ru_stime,\n           \"prior_peak_rss_bytes\"\
+  : inherited.ru_maxrss * 1024,\n           \"fresh_child\": fresh, \"rss_limit\"\
+  : spike, \"wall_limit\": late, \"child_exit\": bad}\n(output / \"summary.json\"\
+  ).write_text(json.dumps(summary, indent=2) + \"\\n\")\nprint(json.dumps(summary,\
+  \ sort_keys=True))\n"
+cwd: .
+started: '2026-12-05T16:51:36.205141+00:00'
+duration_seconds: 1.318
+candidate:
+  revision: 052a4b5e2c9294b53b7e6cc18d9c4c1cb859a49b
+  fingerprint: e0786c43291ac9b64e4b31999274003478199c1fa8f1f1bd335e1d6239450fba
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI47/RACEI47-U2-26b6dfa49d6c.log
+log_sha256: 2f57eabae9a412d380634b7bfd58aaddbe3d7fdfccb6d1979af5ca93b10dd3ec

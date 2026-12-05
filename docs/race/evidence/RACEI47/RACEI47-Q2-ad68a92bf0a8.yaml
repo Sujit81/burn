@@ -1,0 +1,46 @@
+schema_version: 1
+requirement_id: RACEI47
+stage: Q2
+argv:
+- env
+- -u
+- BURN_DEVICE
+- RAYON_NUM_THREADS=3
+- OMP_NUM_THREADS=3
+- bash
+- -ec
+- 'cargo +stable fmt --check -p race-language-model
+
+  cargo +stable clippy --release --locked --offline --no-default-features -p race-language-model
+  --features race-quality-experiments --all-targets --no-deps -- -D warnings
+
+  cargo +stable build --release --locked --offline --no-default-features -p race-language-model
+  --features race-quality-experiments --example race-quality-experiment
+
+  mkdir -p "$1"
+
+  install -m 700 target/release/examples/race-quality-experiment "$1/race-quality-experiment"
+
+  sha256sum "$1/race-quality-experiment"
+
+  git diff --check
+
+  python3 -B race/scripts/race-frozen-probe-supervise.py --help'
+- _
+- target/race-quality-experiments/exp11-positive-release-tools
+cwd: .
+started: '2026-12-05T16:51:31.971069+00:00'
+duration_seconds: 1.422
+candidate:
+  revision: 052a4b5e2c9294b53b7e6cc18d9c4c1cb859a49b
+  fingerprint: e0786c43291ac9b64e4b31999274003478199c1fa8f1f1bd335e1d6239450fba
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI47/RACEI47-Q2-ad68a92bf0a8.log
+log_sha256: dac06f3f9d43bae40d52410bc0297c52955422a1d6d75013e480694bd7595613

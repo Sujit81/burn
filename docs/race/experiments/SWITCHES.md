@@ -41,6 +41,14 @@ primary comparison uses only the three held-out stories. The packed
 8,096-position training fixture is a separate numerical diagnostic.
 [Nested L6 spec](RACEEXP03-sketch-capacity/nested-l6-spec.json)
 
+## EXP11 positive Gaussian features
+
+The `positive-gaussian-f48-v1` frozen probe requires the registered
+`feature_draws` and exact held-out captures. It compares raw softmax,
+saved P3/L3 and eight positive feature banks at a fixed width of 48.
+Each bank uses stable log-domain affinity computation and one causal
+row normalization. [Positive F48 spec](RACEEXP11-softmax-features/positive-f48-spec.json)
+
 ## Two levels of opt-in
 
 | Level | Proposed switch | Required behavior |
