@@ -1,4 +1,4 @@
-//! Checked logits and generation from verified Flex model bundles.
+//! Checked logits and generation from verified model bundles.
 
 use burn::{
     serde::Serialize,
@@ -125,8 +125,43 @@ pub fn generate_model_bundle_with_readout(
     policy: SamplingPolicy,
     readout: CacheReadoutPreference,
 ) -> Result<GenerationReport, Box<dyn Error>> {
+    generate_with_loader(prompt, max_new_tokens, policy, || {
+        VerifiedRaceModel::load_with_preference(directory, readout)
+    })
+}
+
+/// Generate one completion on an explicitly selected CUDA device.
+///
+/// This uses the bundle's original attention mode and tokenizer. CUDA support requires
+/// the `native-cubecl-cuda` feature and remains pending device verification.
+pub fn generate_model_bundle_cuda(
+    directory: &Path,
+    device_index: usize,
+    prompt: GenerationPrompt<'_>,
+    max_new_tokens: usize,
+    policy: SamplingPolicy,
+) -> Result<GenerationReport, Box<dyn Error>> {
+    generate_with_loader(prompt, max_new_tokens, policy, || {
+        #[cfg(feature = "native-cubecl-cuda")]
+        {
+            VerifiedRaceModel::load_cuda(directory, device_index)
+        }
+        #[cfg(not(feature = "native-cubecl-cuda"))]
+        {
+            let _ = (directory, device_index);
+            Err("CUDA generation requires the native-cubecl-cuda feature".into())
+        }
+    })
+}
+
+fn generate_with_loader(
+    prompt: GenerationPrompt<'_>,
+    max_new_tokens: usize,
+    policy: SamplingPolicy,
+    load: impl FnOnce() -> Result<VerifiedRaceModel, Box<dyn Error>>,
+) -> Result<GenerationReport, Box<dyn Error>> {
     let sampler = generation_sampler(max_new_tokens, policy)?;
-    let model = VerifiedRaceModel::load_with_preference(directory, readout)?;
+    let model = load()?;
     let (mut cursor, tokens) =
         GenerationCursor::with_sampler(&model, prompt, max_new_tokens, sampler, Vec::new())?;
     let mut session = model.open_session(SessionId(0))?;
@@ -853,32 +888,41 @@ mod tests {
         ];
         let model = Path::new("no-generation-bundle");
         for (temperature, top_k, top_p, reason) in options {
-            let error = generate_model_bundle(
+            let policy = SamplingPolicy::Temperature {
+                temperature,
+                top_k,
+                top_p,
+                seed: 1,
+            };
+            for result in [
+                generate_model_bundle(model, GenerationPrompt::Text("red"), 1, policy),
+                generate_model_bundle_cuda(model, 0, GenerationPrompt::Text("red"), 1, policy),
+            ] {
+                let error = result.unwrap_err();
+                assert!(error.to_string().contains(reason), "{error}");
+            }
+        }
+        for result in [
+            generate_model_bundle(
                 model,
                 GenerationPrompt::Text("red"),
-                1,
-                SamplingPolicy::Temperature {
-                    temperature,
-                    top_k,
-                    top_p,
-                    seed: 1,
-                },
-            )
-            .unwrap_err();
-            assert!(error.to_string().contains(reason), "{error}");
+                0,
+                SamplingPolicy::Greedy,
+            ),
+            generate_model_bundle_cuda(
+                model,
+                0,
+                GenerationPrompt::Text("red"),
+                0,
+                SamplingPolicy::Greedy,
+            ),
+        ] {
+            let error = result.unwrap_err();
+            assert!(error.to_string().contains("max-new-tokens"));
         }
-        let error = generate_model_bundle(
-            model,
-            GenerationPrompt::Text("red"),
-            0,
-            SamplingPolicy::Greedy,
-        )
-        .unwrap_err();
-        assert!(error.to_string().contains("max-new-tokens"));
     }
 
-    #[test]
-    fn artifact_generation_uses_verified_tokenizer_and_omits_terminal_decode() {
+    fn zero_head_fixture() -> (Decoder, serde_json::Value) {
         struct ZeroHead;
         impl ModuleMapper for ZeroHead {
             fn map_float<const D: usize>(
@@ -894,7 +938,6 @@ mod tests {
             }
         }
 
-        let scratch = Scratch::create("e05");
         let source = Decoder::init(&model_config(), &Device::flex(), 23, 56)
             .unwrap()
             .map(&mut ZeroHead);
@@ -902,6 +945,13 @@ mod tests {
             serde_json::from_slice(include_bytes!("../fixtures/tokenizer.json")).unwrap();
         tokenizer["vocabulary"].as_array_mut().unwrap().swap(2, 63);
         tokenizer["special_ids"]["eos"] = 63.into();
+        (source, tokenizer)
+    }
+
+    #[test]
+    fn artifact_generation_uses_verified_tokenizer_and_omits_terminal_decode() {
+        let scratch = Scratch::create("e05");
+        let (source, mut tokenizer) = zero_head_fixture();
         let output = scratch.0.join("repeat");
         save_model_bundle(&output, &source, &serde_json::to_vec(&tokenizer).unwrap()).unwrap();
         let generate = |prompt, budget| {
@@ -979,6 +1029,57 @@ mod tests {
         assert!(eos.text.is_empty());
         assert_eq!(eos.stop_reason, StopReason::Eos);
         assert_eq!(eos.committed_position, 7);
+    }
+
+    #[cfg(feature = "native-cubecl-cuda")]
+    #[test]
+    #[ignore = "Requires a CUDA device and authorization for deferred runtime validation"]
+    fn cuda_generation_matches_the_stable_flex_completion_report() {
+        use crate::{model::ModelError, race::ReferenceInputError};
+
+        let scratch = Scratch::create("j03-cuda");
+        let (source, tokenizer) = zero_head_fixture();
+        let output = scratch.0.join("model");
+        save_model_bundle(&output, &source, &serde_json::to_vec(&tokenizer).unwrap()).unwrap();
+        let flex = generate_model_bundle(
+            &output,
+            GenerationPrompt::Text("red\tblue"),
+            3,
+            SamplingPolicy::Greedy,
+        )
+        .unwrap();
+        let unavailable = generate_model_bundle_cuda(
+            &output,
+            usize::from(u16::MAX) + 1,
+            GenerationPrompt::Text("red\tblue"),
+            3,
+            SamplingPolicy::Greedy,
+        )
+        .unwrap_err();
+        assert!(matches!(
+            unavailable.downcast_ref::<ModelError>(),
+            Some(ModelError::Reference(
+                ReferenceInputError::UnsupportedCudaDevice {
+                    tensor: "model",
+                    ..
+                }
+            ))
+        ));
+        let cuda = generate_model_bundle_cuda(
+            &output,
+            0,
+            GenerationPrompt::Text("red\tblue"),
+            3,
+            SamplingPolicy::Greedy,
+        )
+        .unwrap();
+        assert_eq!(cuda.generated_ids, [2; 3]);
+        assert_eq!(cuda.stop_reason, StopReason::TokenLimit);
+        assert_eq!(cuda.committed_position, 5);
+        assert_eq!(
+            serde_json::to_value(cuda).unwrap(),
+            serde_json::to_value(flex).unwrap()
+        );
     }
 
     #[test]

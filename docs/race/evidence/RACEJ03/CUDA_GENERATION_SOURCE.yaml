@@ -1,0 +1,38 @@
+schema_version: 1
+requirement_id: RACEJ03
+source_base_revision: 850aec6243394854178efd78f02f2bbed554c169
+reviewed_fingerprint: a45177e83c5af551de8c7274e85bb70f5fe044c046f1d3711fa4d2e319ed430a
+status: Implemented
+features: [flex, native-cubecl-cuda]
+scope:
+  library: generate_model_bundle_cuda selects the explicit verified CUDA loader after existing sampler validation.
+  cli: generate --cuda-device <INDEX> selects CUDA, rejects any explicit Flex readout in the same request and reports the required feature on CPU builds.
+  shared_generation: Use the same tokenizer, one-shot prefill, host sampling, per-token decode and report fields for both devices.
+  service: The HTTP service continues to use its Flex readout options.
+source_sha256:
+  examples/race-language-model/src/inference.rs: be974b0645c8489ec8d35befba7a9c6b52ade0a058a4436c9dbd1bf65f9e7dfc
+  examples/race-language-model/src/main.rs: 71a4609d16f27f0ef56b793d1faa7448090d97bb9c40eb774f4eae9f87b2257c
+cpu_release_binary_sha256:
+  composed: 0eca09143929a1545f4c2581e4814e58b5923d6d170415a91e0da6e165c37bc7
+  native: 6ce8357353ef3613fbe95f7a22d5b0d1b590d90e80c7a309cbcedd41bf9d085c
+verification:
+  static_review: Passed
+  source_gate: Passed
+  formatting_strict_release_clippy_and_whitespace: RACEJ03-Q1-361558b48f7c.yaml
+  no_default_release_check_and_cpu_tests: RACEJ03-U1-2bed74a8500a.yaml
+  cpu_tests_executed: 141
+  cpu_cli_generation_dispatch_and_service: RACEJ03-I1-b49e649c3721.yaml
+  initial_quality_failure: RACEJ03-Q1-a9a4b739cf51.yaml
+  initial_smoke_assertion_failure: RACEJ03-I1-334b11323dc8.yaml
+  cuda_feature_compilation: Deferred
+  cuda_device_execution_and_parity: Deferred
+  deferred_fixture: cuda_generation_matches_the_stable_flex_completion_report
+  fixture_scope: The valid export tests out-of-range CUDA rejection, then a three-token greedy completion with two decode calls and full report equality against Flex.
+refs:
+  - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ03, rel: records}
+  - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ02, rel: related}
+  - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH04, rel: related}
+  - {file: WORK_LOG.yaml, id: RACEW047, rel: records}
+  - {file: DECISIONS.yaml, id: RACEDEC050, rel: related}
+  - {file: DEFECTS.yaml, id: RACEDEF065, rel: related}
+  - {file: DEFECTS.yaml, id: RACEDEF066, rel: related}

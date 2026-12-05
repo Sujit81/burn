@@ -129,7 +129,7 @@ At 2,048 training positions, native PaperRatio took 91.83 ms per median AdamW st
 
 **RACEW045** covers **RACEJ01**, the reviewed projected CUDA context and carried summaries. **RACEW046** covers **RACEJ02**, the reviewed loader and single-request cache source. CPU formatting, tests and CLI/service regressions passed. All five CUDA cache fixtures remain deferred, including the unavailable-index and oversized-summary regressions. [Operator source](evidence/RACEJ01/CUDA_SOURCE.yaml) · [Cache source](evidence/RACEJ02/CUDA_CACHE_SOURCE.yaml)
 
-**RACEJ03** adds an explicit CUDA option to single-request generation and reuses the CPU generation loop with the selected verified handle. Keep service on Flex. H04 still needs same-device RACE and Exact parity and a matched measurement workload. [Hardware qualification](evidence/RACEH04/HARDWARE.yaml)
+**RACEW047** covers **RACEJ03**, the explicit single-request CUDA library and CLI selector. The selected verified loader feeds the shared generation loop, and the service uses Flex. A stable-output CUDA generation fixture is deferred. H04 still needs same-device RACE and Exact parity and a matched measurement workload. [Generation source](evidence/RACEJ03/CUDA_GENERATION_SOURCE.yaml) · [Hardware qualification](evidence/RACEH04/HARDWARE.yaml)
 
 ## Keep the plan and trackers aligned
 

@@ -1457,3 +1457,46 @@ defects:
     refs:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ02, rel: affects}
       - {file: WORK_LOG.yaml, id: RACEW046, rel: related}
+  - id: RACEDEF065
+    summary: The generation CLI test module preceded the binary entry point and failed strict Clippy.
+    status: Verified
+    severity: Low
+    owner: main
+    reported_on: '2026-12-05'
+    affected_revision: 850aec6243394854178efd78f02f2bbed554c169
+    steps_to_reproduce:
+      - Run the RACEJ03 strict release Clippy command on candidate a93e236de6093fa9bac94c74e8011d040729886a5a952f8154b0f19e1b978385.
+    expected: The CPU all-target build passes strict Clippy with its test module after production items.
+    observed: Clippy returned exit 101 for items_after_test_module in main.rs.
+    diagnosis: The new tests appeared immediately before main.
+    fix_ref: examples/race-language-model/src/main.rs
+    regression_test: Repeat strict release Clippy with native-flex,autodiff,service and run CLI tests on both CPU feature sets.
+    resolution: Move the unchanged binary entry point before the CLI tests. Strict release Clippy and the plain and native Flex test targets passed.
+    verification:
+      - {ref: evidence/RACEJ03/RACEJ03-Q1-a9a4b739cf51.yaml, result: Failed}
+      - {ref: evidence/RACEJ03/RACEJ03-Q1-361558b48f7c.yaml, result: Passed}
+      - {ref: evidence/RACEJ03/RACEJ03-U1-2bed74a8500a.yaml, result: Passed}
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ03, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW047, rel: related}
+  - id: RACEDEF066
+    summary: The release smoke assertion expected the wrong text for a rejected service flag.
+    status: Verified
+    severity: Low
+    owner: main
+    reported_on: '2026-12-05'
+    affected_revision: 850aec6243394854178efd78f02f2bbed554c169
+    steps_to_reproduce:
+      - Run the original RACEJ03 I1 smoke receipt against the two CPU feature builds.
+    expected: The smoke check confirms the service rejects the generation-only flag with a parser error and empty stdout.
+    observed: The composed build exited 2 with Clap's unexpected argument diagnostic. The inline check expected the word unknown and raised an assertion.
+    diagnosis: The smoke assertion used the unit test's structured UnknownArgument variant as a description of the formatted stderr.
+    fix_ref: evidence/RACEJ03/RACEJ03-I1-b49e649c3721.yaml
+    regression_test: Rerun the same CPU release and smoke suite with exit 2, empty stdout and the unexpected argument diagnostic for both binaries.
+    resolution: Correct the smoke assertion to check Clap's formatted parser error and the flag. Both CPU builds passed on the same source fingerprint.
+    verification:
+      - {ref: evidence/RACEJ03/RACEJ03-I1-334b11323dc8.yaml, result: Failed}
+      - {ref: evidence/RACEJ03/RACEJ03-I1-b49e649c3721.yaml, result: Passed}
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ03, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW047, rel: related}

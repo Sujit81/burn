@@ -9,8 +9,8 @@ use race_language_model::data::{DEFAULT_SEED, DEFAULT_WINDOW, PrepareOptions, pr
 #[cfg(feature = "autodiff")]
 use race_language_model::inference::export_checkpoint;
 use race_language_model::inference::{
-    BosPolicy, GenerationPrompt, InferenceMode, SamplingPolicy, generate_model_bundle_with_readout,
-    score_model_bundle,
+    BosPolicy, GenerationPrompt, InferenceMode, SamplingPolicy, generate_model_bundle_cuda,
+    generate_model_bundle_with_readout, score_model_bundle,
 };
 #[cfg(feature = "autodiff")]
 use race_language_model::training::{
@@ -173,6 +173,9 @@ enum Command {
         /// Cache readout for the model.
         #[arg(long, value_enum, default_value_t = ReadoutArg::Composed)]
         readout: ReadoutArg,
+        /// CUDA hardware index for this request. Requires the native-cubecl-cuda feature.
+        #[arg(long, value_name = "INDEX", conflicts_with = "readout")]
+        cuda_device: Option<usize>,
         /// Comma-separated prompt token IDs.
         #[arg(
             long,
@@ -448,6 +451,7 @@ fn run(args: Args) -> Result<String, Box<dyn Error>> {
         Some(Command::Generate {
             model,
             readout,
+            cuda_device,
             tokens,
             prompt,
             max_new_tokens,
@@ -480,13 +484,18 @@ fn run(args: Args) -> Result<String, Box<dyn Error>> {
                 },
                 _ => SamplingPolicy::Greedy,
             };
-            let report = generate_model_bundle_with_readout(
-                &model,
-                prompt,
-                max_new_tokens,
-                policy,
-                readout.into(),
-            )?;
+            let report = match cuda_device {
+                Some(index) => {
+                    generate_model_bundle_cuda(&model, index, prompt, max_new_tokens, policy)?
+                }
+                None => generate_model_bundle_with_readout(
+                    &model,
+                    prompt,
+                    max_new_tokens,
+                    policy,
+                    readout.into(),
+                )?,
+            };
             Ok(serde_json::to_string(&report)?)
         }
         #[cfg(feature = "service")]
@@ -541,5 +550,85 @@ fn main() -> ExitCode {
             eprintln!("{error}");
             ExitCode::FAILURE
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use clap::error::ErrorKind;
+
+    use super::*;
+
+    const GENERATE: [&str; 8] = [
+        "race-language-model",
+        "generate",
+        "--model",
+        "missing-generation-bundle",
+        "--tokens",
+        "1",
+        "--max-new-tokens",
+        "1",
+    ];
+
+    #[test]
+    fn generate_cuda_accepts_the_default_and_conflicts_with_each_explicit_cpu_readout() {
+        let default = Args::try_parse_from(GENERATE).unwrap();
+        assert!(matches!(
+            default.command,
+            Some(Command::Generate {
+                cuda_device: None,
+                readout: ReadoutArg::Composed,
+                ..
+            })
+        ));
+        let cuda =
+            Args::try_parse_from(GENERATE.into_iter().chain(["--cuda-device", "2"])).unwrap();
+        assert!(matches!(
+            cuda.command,
+            Some(Command::Generate {
+                cuda_device: Some(2),
+                readout: ReadoutArg::Composed,
+                ..
+            })
+        ));
+        for readout in ["composed", "native-flex", "auto"] {
+            let Err(error) = Args::try_parse_from(GENERATE.into_iter().chain([
+                "--cuda-device",
+                "2",
+                "--readout",
+                readout,
+            ])) else {
+                panic!("accepted CUDA with an explicit {readout} readout");
+            };
+            assert_eq!(error.kind(), ErrorKind::ArgumentConflict);
+        }
+    }
+
+    #[cfg(not(feature = "native-cubecl-cuda"))]
+    #[test]
+    fn generate_cuda_with_no_feature_fails_before_opening_the_model() {
+        let parsed =
+            Args::try_parse_from(GENERATE.into_iter().chain(["--cuda-device", "0"])).unwrap();
+        let error = run(parsed).unwrap_err();
+        assert_eq!(
+            error.to_string(),
+            "CUDA generation requires the native-cubecl-cuda feature"
+        );
+    }
+
+    #[cfg(feature = "service")]
+    #[test]
+    fn serve_rejects_the_generate_cuda_selector() {
+        let Err(error) = Args::try_parse_from([
+            "race-language-model",
+            "serve",
+            "--model",
+            "missing-generation-bundle",
+            "--cuda-device",
+            "0",
+        ]) else {
+            panic!("accepted the CUDA generation selector on serve");
+        };
+        assert_eq!(error.kind(), ErrorKind::UnknownArgument);
     }
 }

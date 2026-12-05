@@ -2158,15 +2158,28 @@ phases:
       - id: RACEJ03
         requirement: Explicit single-request CUDA generation source
         acceptance_evidence_required: Route a verified CUDA model through the shared generation loop on explicit library and CLI selection. Keep CPU behavior and report contracts, validate option compatibility, and add deferred stable-output GPU generation fixtures. GPU acceptance remains pending.
-        status: Planned
+        status: Implemented
         sources:
           - tasks.md#phase-j
           - race_feasabilty.md#113-engine-compatibility-progression
         refs:
+          - {file: WORK_LOG.yaml, id: RACEW047, rel: related}
           - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEE05, rel: depends_on}
           - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH03, rel: depends_on}
           - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ02, rel: related}
           - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH04, rel: related}
           - {file: DECISIONS.yaml, id: RACEDEC047, rel: related}
-        implementation: []
-        verification: []
+          - {file: DECISIONS.yaml, id: RACEDEC050, rel: related}
+          - {file: DEFECTS.yaml, id: RACEDEF065, rel: defect}
+          - {file: DEFECTS.yaml, id: RACEDEF066, rel: defect}
+        implementation:
+          - ref: examples/race-language-model/src/inference.rs
+            summary: Explicit CUDA library entry using a shared lazy-loader generation loop and a deferred stable-output CUDA
+              test.
+          - ref: examples/race-language-model/src/main.rs
+            summary: Generate-only CUDA selection with CPU readout conflicts, feature error and CLI tests.
+        verification:
+          - {ref: evidence/RACEJ03/CUDA_GENERATION_SOURCE.yaml, command: Independent static review and source gate, result: Passed, scope: CUDA compiler and device acceptance are deferred.}
+          - {ref: evidence/RACEJ03/RACEJ03-Q1-361558b48f7c.yaml, command: Formatting and strict release Clippy, result: Passed, scope: CPU feature set.}
+          - {ref: evidence/RACEJ03/RACEJ03-U1-2bed74a8500a.yaml, command: No-default release check and 141 test executions, result: Passed, scope: CPU feature sets.}
+          - {ref: evidence/RACEJ03/RACEJ03-I1-b49e649c3721.yaml, command: Release CLI generation dispatch and service integration, result: Passed, scope: CPU and explicit option rejection.}

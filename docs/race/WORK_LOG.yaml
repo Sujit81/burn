@@ -5195,3 +5195,125 @@ cards:
             actor: main
             date: '2026-12-05'
             summary: The reviewed candidate already passed CPU I1. CUDA verification is deferred.
+  - id: RACEW047
+    requirement_id: RACEJ03
+    owner: main
+    base_revision: 850aec6243394854178efd78f02f2bbed554c169
+    brief:
+      goal: Use the verified single-request CUDA model in the current host generation path through an explicit library and
+        generate-only CLI selector.
+      context: dev/01_race at 850aec624. Brief refreshed from current sources.
+      inputs:
+        - examples/race-language-model/src/inference.rs
+        - examples/race-language-model/src/main.rs
+        - examples/race-language-model/src/cache.rs
+        - docs/race/evidence/RACEJ02/CUDA_CACHE_SOURCE.yaml
+        - docs/race/evidence/RACEH03/RACEH03-I1-3f3be7270e61.yaml
+        - race/scripts/race-e05-generate-smoke.py
+        - race/scripts/race-h03-dispatch-smoke.py
+      scope:
+        - examples/race-language-model/src/inference.rs
+        - examples/race-language-model/src/main.rs
+        - docs/race/evidence/RACEJ03/
+      acceptance: One reusable generation loop validates sampler settings before lazy model loading. Explicit generate-only
+        CUDA option rejects explicit Flex readout, and plain builds give a clear error. Preserve CPU and report behavior
+        with focused parser/regression tests and an ignored stable-output CUDA fixture.
+      constraints: CUDA feature compilation and runtime deferred. Release offline locked CPU runs using four workers. Keep
+        serve, Exact cache, GPU benchmarks and sampling changes outside this card.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+      analysis:
+        agent: step_analysis
+        revision: 850aec6243394854178efd78f02f2bbed554c169
+        accepted:
+          - Keep the implicit Composed default. The pinned Clap conflict validator distinguishes an explicit readout from that default.
+          - Reuse one generation loop through a lazy loader and preserve sampler-validation precedence.
+          - Test CPU option handling and use a deferred stable-logit CUDA fixture covering repeated decode and terminal conditions.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEJ03
+        rel: related
+      - file: STATE.yaml
+        id: RACEST145
+        rel: related
+      - {file: DECISIONS.yaml, id: RACEDEC050, rel: related}
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-05'
+            summary: Implemented one lazy-loader generation loop, explicit device selection, CPU boundary tests and a deferred stable-output
+              CUDA fixture. Author formatting and source inspection passed.
+          - stage: Q1
+            result: Failed
+            actor: runner
+            date: '2026-12-05'
+            summary: Release Clippy rejected a production item following the CLI test module.
+            receipt: docs/race/evidence/RACEJ03/RACEJ03-Q1-a9a4b739cf51.yaml
+            findings:
+              - RACEDEF065
+          - stage: Q1
+            result: Passed
+            actor: runner
+            date: '2026-12-05'
+            summary: The repaired candidate passed formatting, strict release Clippy and whitespace checks.
+            receipt: docs/race/evidence/RACEJ03/RACEJ03-Q1-361558b48f7c.yaml
+          - stage: U1
+            result: Passed
+            actor: runner
+            date: '2026-12-05'
+            summary: No-default release check and 141 CPU test executions passed, including the plain and native CLI boundary tests.
+            receipt: docs/race/evidence/RACEJ03/RACEJ03-U1-2bed74a8500a.yaml
+          - stage: I1
+            result: Failed
+            actor: runner
+            date: '2026-12-05'
+            summary: Both builds and existing smoke scripts passed. The inline service assertion expected the wrong stderr text
+              for a correct parser rejection.
+            receipt: docs/race/evidence/RACEJ03/RACEJ03-I1-334b11323dc8.yaml
+            findings:
+              - RACEDEF066
+          - stage: I1
+            result: Passed
+            actor: runner
+            date: '2026-12-05'
+            summary: Both CPU release binaries passed generation and dispatch smoke tests across all profiles, plus actual feature-required,
+              conflict and service option rejections.
+            receipt: docs/race/evidence/RACEJ03/RACEJ03-I1-b49e649c3721.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-05'
+            summary: Independent source review approved the selected lazy loader, shared generation behavior, command constraints
+              and ignored CUDA fixture. Verified current CPU receipts.
+            fingerprint: a45177e83c5af551de8c7274e85bb70f5fe044c046f1d3711fa4d2e319ed430a
+            findings:
+              - RACEDEF065
+              - RACEDEF066
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Code layout was repaired before the reviewed candidate. The corrected smoke assertion did not change production
+              code.
+          - stage: RV2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: No post-review changes to code or test commands.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The repaired and reviewed candidate passed final Q1.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The reviewed candidate passed U1. CUDA checks are deferred.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The corrected I1 smoke suite passed on the reviewed source. CUDA checks are deferred.

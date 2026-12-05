@@ -121,7 +121,7 @@ The loopback service also covers request limits, seeded sampling, cross-token st
 
 The RACE config requires one KV head per query head. Supported artifacts keep the native Burn model topology and tokenizer. RACEDEC044 records what must be verified before expanding precision, model families, devices or visibility. [Capability evidence](evidence/RACEH03/CAPABILITIES.yaml) · [Expansion checks](evidence/RACEI03/EXPANSION.yaml)
 
-CUDA source covers the projected operator and an explicit single-request library cache loader with `flex,native-cubecl-cuda`. The loader accepts verified RACE bundles and dispatches prefill, chunked append and decode through the same session transaction. CUDA feature compilation, device parity and performance remain deferred. [Operator source](evidence/RACEJ01/CUDA_SOURCE.yaml) · [Cache source](evidence/RACEJ02/CUDA_CACHE_SOURCE.yaml)
+CUDA source covers the projected operator, an explicit single-request library cache loader and `generate --cuda-device <INDEX>` with `flex,native-cubecl-cuda`. The loader accepts verified RACE bundles. Generation uses the verified tokenizer, one-shot prefill and host sampling through the shared generation loop. CUDA feature compilation, device parity and performance remain deferred. [Operator source](evidence/RACEJ01/CUDA_SOURCE.yaml) · [Cache source](evidence/RACEJ02/CUDA_CACHE_SOURCE.yaml) · [Generation source](evidence/RACEJ03/CUDA_GENERATION_SOURCE.yaml)
 
 ## Measurements and remaining work
 

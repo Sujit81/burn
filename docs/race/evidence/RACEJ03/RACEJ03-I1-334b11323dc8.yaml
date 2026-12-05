@@ -1,0 +1,48 @@
+schema_version: 1
+requirement_id: RACEJ03
+stage: I1
+argv:
+- bash
+- -euc
+- "cargo build --release --offline --locked -p race-language-model --no-default-features\
+  \ --features flex,service --bin race-language-model && install -D -m 0755 target/release/race-language-model\
+  \ target/race-j03-release/composed && cargo build --release --offline --locked -p\
+  \ race-language-model --no-default-features --features native-flex,autodiff,service\
+  \ --bin race-language-model && install -D -m 0755 target/release/race-language-model\
+  \ target/race-j03-release/native && python3 -B race/scripts/race-h03-dispatch-smoke.py\
+  \ target/race-j03-release/native target/race-j03-release/composed target/race-j03-release/native\
+  \ && python3 -B race/scripts/race-e05-generate-smoke.py target/race-j03-release/native\
+  \ target/race-j03-release/composed paper-ratio-fixed paper-ratio-learned repo-bucket-mean\
+  \ && python3 -B -c 'import subprocess, sys\nbins = [\"target/race-j03-release/composed\"\
+  , \"target/race-j03-release/native\"]\nfor binary in bins:\n    base = [binary,\
+  \ \"generate\", \"--model\", \"target/race-j03-release/missing-bundle\", \"--tokens\"\
+  , \"1\", \"--max-new-tokens\", \"1\", \"--cuda-device\", \"0\"]\n    p = subprocess.run(base,\
+  \ capture_output=True, text=True, timeout=10)\n    assert p.returncode != 0 and\
+  \ p.stdout == \"\" and \"requires\" in p.stderr.lower(), (binary, p.returncode,\
+  \ p.stdout, p.stderr)\n    print(binary, \"feature-required rejection passed\")\n\
+  \    for readout in (\"composed\", \"native-flex\", \"auto\"):\n        p = subprocess.run(base\
+  \ + [\"--readout\", readout], capture_output=True, text=True, timeout=10)\n    \
+  \    assert p.returncode != 0 and p.stdout == \"\" and \"cannot be used with\" in\
+  \ p.stderr.lower(), (binary, readout, p.returncode, p.stdout, p.stderr)\n      \
+  \  print(binary, readout, \"conflict rejection passed\")\n    p = subprocess.run([binary,\
+  \ \"serve\", \"--model\", \"target/race-j03-release/missing-bundle\", \"--cuda-device\"\
+  , \"0\"], capture_output=True, text=True, timeout=10)\n    assert p.returncode !=\
+  \ 0 and p.stdout == \"\" and \"unknown\" in p.stderr.lower(), (binary, p.returncode,\
+  \ p.stdout, p.stderr)\n    print(binary, \"serve unknown-flag rejection passed\"\
+  )' && sha256sum target/race-j03-release/composed target/race-j03-release/native"
+cwd: .
+started: '2026-12-05T00:06:07.295190+00:00'
+duration_seconds: 10.674
+candidate:
+  revision: 850aec6243394854178efd78f02f2bbed554c169
+  fingerprint: a45177e83c5af551de8c7274e85bb70f5fe044c046f1d3711fa4d2e319ed430a
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 1
+result: Failed
+log: docs/race/evidence/RACEJ03/RACEJ03-I1-334b11323dc8.log
+log_sha256: ad6f10992f76d0ab055bdc477d552fa6c3111ad29ef0e029dc17a295827a206f

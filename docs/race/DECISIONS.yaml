@@ -883,3 +883,19 @@ decisions:
       - {file: DEFECTS.yaml, id: RACEDEF063, rel: related}
       - {file: DEFECTS.yaml, id: RACEDEF064, rel: related}
       - {file: WORK_LOG.yaml, id: RACEW046, rel: related}
+  - id: RACEDEC050
+    status: Accepted
+    level: Routine
+    title: Select CUDA explicitly for one-shot generation
+    decision: Expose a generation-only CUDA device selector with a clear error when the build lacks CUDA. Reject a simultaneously selected Flex readout. Reuse host sampling and the existing generation loop with the selected verified loader.
+    rationale: Explicit selection preserves the current CPU defaults and validation order. Sharing generation preserves tokenizer, BOS, terminal handling and report behavior on the selected cache route.
+    alternatives:
+      - Add CUDA to the CPU readout preference shared with the service.
+      - Duplicate the generation loop for CUDA.
+    consequences: Start with one-shot prompt prefill, host sampling and decode on the selected verified CUDA cache. The service uses the existing Flex options. CUDA compilation, parity and runtime timings remain deferred.
+    sources:
+      - tasks.md#phase-j
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ03, rel: governs}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ02, rel: related}
+      - {file: WORK_LOG.yaml, id: RACEW047, rel: related}
