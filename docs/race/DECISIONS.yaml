@@ -1081,3 +1081,16 @@ decisions:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH04, rel: related}
       - {file: WORK_LOG.yaml, id: RACEW053, rel: related}
       - {file: DEFECTS.yaml, id: RACEDEF075, rel: related}
+  - id: RACEDEC064
+    status: Accepted
+    level: Routine
+    title: Review the performance specification before rendering a one-hour campaign plan
+    decision: Review the report blueprint first, then produce the grand plan and an offline HTML report from archived data. Generate numeric tables and charts in Python and keep the interpretation editable separately. Require at least 3,600 measured training seconds per compared route and identified use case for future formal runs.
+    rationale: The user requested a reviewed structure, a chart-friendly report with fewer transcription errors, and a minimum one-hour training period for each use case.
+    consequences: Historical short samples retain their original scope. Future fixed-time performance and matched-work quality use distinct result sections. RACEDEC061 governs the transition to performance execution.
+    sources:
+      - performance_reporting.md#one-hour-training-requirement
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI06, rel: governs}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI07, rel: related}
+      - {file: DECISIONS.yaml, id: RACEDEC061, rel: related}

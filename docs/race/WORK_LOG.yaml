@@ -6065,3 +6065,121 @@ cards:
             summary: Closed source and host acceptance. RACEJ09 remains Implemented and RACEDEF075 remains Fixed pending verification
               until actual CUDA upload and parity can run.
             fingerprint: 2ca98b7fb2a0f92819b6c639c3b74bb61af2597fbe52ddf580715b2014f448c8
+  - id: RACEW054
+    requirement_id: RACEI06
+    owner: main
+    base_revision: f71eb19aee82bedf5116d2e85416adf92c723aba
+    brief:
+      goal: Review the comparison rules, minimum training duration, report layout and evidence pipeline before implementing
+        the plan and report.
+      context: dev/01_race at f71eb19ae. Brief refreshed from current sources.
+      inputs:
+        - AGENTS.md
+        - docs/race/evidence/RACEI02/FLEX_TRAINING.yaml
+        - docs/race/evidence/RACEI02/FLEX_CACHE.yaml
+        - docs/race/evidence/RACEI01/FLEX_QUALITY.yaml
+        - docs/race/evidence/RACEF05/FLEX_SERVING.yaml
+        - docs/race/DECISIONS.yaml
+      scope:
+        - docs/race/performance_reporting.md
+        - docs/race
+      acceptance: Complete and independently review the blueprint, including report structure, evidence and at least 3600s
+        measured training per formal route and use case.
+      constraints: Documentation and static evidence only. No performance execution in this card.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI06
+        rel: related
+      - file: STATE.yaml
+        id: RACEST165
+        rel: related
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Drafted the reporting architecture, comparison strata, one-hour protocol, source inventory and independent
+              review criteria.
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Whitespace, source references and the one-hour specification passed the static check.
+            receipt: docs/race/evidence/RACEI06/RACEI06-Q1-492d8f20bbbe.yaml
+          - stage: U1
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The specification defines checks for the renderer and future measurements. It introduces no numerical code.
+          - stage: I1
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The renderer and end-to-end evidence report belong to the subsequent RACEI07 card.
+      - number: 2
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Tightened complete-device timing, independent one-hour repeats, equal-target quality and serving throughput
+              after independent review.
+            findings:
+              - RACEDEF079
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Static checks passed for the final specification hash and its comparison evidence references.
+            receipt: docs/race/evidence/RACEI06/RACEI06-Q1-e9ab977bd6cc.yaml
+          - stage: U1
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Numerical code belongs to the second document delivery card.
+          - stage: I1
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: End-to-end evidence report rendering is the acceptance check for RACEI07.
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-05'
+            summary: Deep independent review covered the comparison rules, per-repeat one-hour clock, equal-target quality, source
+              links and report plan.
+            fingerprint: 109da6414fc2792b4865d4b30dead8a4b32a63624f64b8ef5fec662f4aba37e6
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final independently reviewed blueprint required no further repairs.
+          - stage: RV2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final independently reviewed blueprint required no further repairs.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final independently reviewed blueprint required no further repairs.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final independently reviewed blueprint required no further repairs.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final independently reviewed blueprint required no further repairs.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Closed the independently verified blueprint before drafting the other deliverables.
+            fingerprint: 109da6414fc2792b4865d4b30dead8a4b32a63624f64b8ef5fec662f4aba37e6

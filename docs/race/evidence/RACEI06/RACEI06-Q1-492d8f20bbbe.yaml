@@ -1,0 +1,30 @@
+schema_version: 1
+requirement_id: RACEI06
+stage: Q1
+argv:
+- bash
+- -euc
+- "git diff --check\npython3 -B docs/race/workflow.py check\npython3 -B - <<'PY'\n\
+  from pathlib import Path\nimport re\npath = Path(\"docs/race/performance_reporting.md\"\
+  )\ntext = path.read_text()\ntargets = re.findall(r\"\\]\\(([^)]+)\\)\", text)\n\
+  assert len(targets) >= 15\nfor target in targets:\n    file, _, anchor = target.partition(\"\
+  #\")\n    dest = path.parent / file\n    assert dest.is_file(), (target, dest)\n\
+  \    if anchor.startswith(\"L\"):\n        assert 0 < int(anchor[1:]) <= len(dest.read_text().splitlines()),\
+  \ target\nassert \"3,600 seconds\" in text and \"RACEDEC061\" in text\nprint(f\"\
+  {len(targets)} source references and the one-hour protocol checked.\")\nPY"
+cwd: .
+started: '2026-12-05T03:43:41.675244+00:00'
+duration_seconds: 1.517
+candidate:
+  revision: f71eb19aee82bedf5116d2e85416adf92c723aba
+  fingerprint: 109da6414fc2792b4865d4b30dead8a4b32a63624f64b8ef5fec662f4aba37e6
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI06/RACEI06-Q1-492d8f20bbbe.log
+log_sha256: 22f790eb7baf92872dcf9e86906e69ad66df66e034813cc6748b853c3a66d241

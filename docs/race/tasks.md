@@ -21,7 +21,7 @@ All 26 Phase A–E requirements are verified. The single-request Flex CLI trains
 | F. Batched inference and serving | Add the exact cached comparator, mixed-length batching, slot lifecycle, service transport, and runtime measurements. | RACEF01–RACEF05 | After single-request parity. Require request isolation, cancellation and slot-reuse checks, and measured latency and throughput. |
 | G. Streaming training kernels | Optimize Flex forward and backward, measure peak memory and throughput, and bring up CubeCL when justified. | RACEG01–RACEG04 | After the reference gradients and model path are stable. This can proceed independently of serving. Require numerical parity and measured memory improvement. |
 | H. Native inference and backend coverage | Port prefill and decode, validate execution capabilities, and measure the target device. | RACEH01–RACEH04 | After cache correctness and a qualifying native backend. Require cache and logit parity before making speed or capacity claims. |
-| I. Quality and release scope | Compare matched model quality, measure performance crossover, decide on features, and verify CPU follow-through. | RACEI01–RACEI05 | Begin quality evaluation after runnable training and reproducible artifacts. Cite serving and kernel results only for configurations that passed those gates. |
+| I. Quality and release scope | Compare matched model quality, measure performance crossover, decide on features, and verify CPU follow-through. | RACEI01–RACEI07 | Begin quality evaluation after runnable training and reproducible artifacts. Cite serving and kernel results only for configurations that passed those gates. |
 | J. CUDA implementation and host validation | Implement projected CUDA context, compact summaries, single-request generation and a matched Exact comparison workload. Qualify CUDA-enabled release binaries on the host. | RACEJ01–RACEJ09 | Separate source review, host build and regression evidence from CUDA device execution and measurements. |
 
 Phase summaries show delivery order. Use each requirement's dependencies in the tracker to choose work that is ready. Deliver one requirement at a time on `dev/01_race`. Agents may work on disjoint subtasks of that requirement in the same checkout.
@@ -124,6 +124,11 @@ At 2,048 training positions, native PaperRatio took 91.83 ms per median AdamW st
 **RACEW043** covers **RACEI04**, runnable preparation, training, resume, model export, generation and loopback commands for the verified CPU release scope. It links the capability matrix, experiment artifacts and remaining defect records. [Release handoff](release.md)
 
 **RACEW044** covers **RACEI05**, the parallel composed Flex FP32 scan. The repaired kernel preserved ordered prefixes and matched training losses. At 1,024 and 2,048 positions its median composed training steps were 14% and 12% shorter than the pre-change release. The evidence includes the short-shape timings, the slower 256-position aggregate throughput, and the initial regression. [CPU scan measurements](evidence/RACEI05/FLEX_SCAN.yaml)
+
+**RACEI06** reviews the [performance reporting specification](performance_reporting.md), including the
+one-hour measured training minimum. **RACEI07** follows with the grand measurement plan and a
+reproducible historical evidence report. Actual performance execution follows the established
+advance notice. [Performance notice decision](DECISIONS.yaml)
 
 ## Phase J
 

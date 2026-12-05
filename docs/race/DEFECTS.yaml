@@ -1779,3 +1779,23 @@ defects:
     refs:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ09, rel: affects}
       - {file: WORK_LOG.yaml, id: RACEW053, rel: related}
+  - id: RACEDEF079
+    summary: Initial one-hour specification left completion timing and equal-work controls underspecified
+    status: Verified
+    severity: Medium
+    owner: main
+    reported_on: '2026-12-05'
+    affected_revision: f71eb19aee82bedf5116d2e85416adf92c723aba
+    steps_to_reproduce:
+      - Analyze an asynchronous run or equal-update comparison with different supervised counts using the draft rules.
+    expected: Measured time settles required device work, and each scored repeat and quality comparison qualifies independently.
+    observed: The draft did not specify asynchronous completion and allowed the update count without requiring matching target counts per group.
+    diagnosis: The initial timing and quality wording omitted the start and end completion, warm-up state, and matched target-order conditions.
+    regression_test: Independently review the revised protocol for synchronization boundaries, repeat duration, warm-up, interruption accounting, and matched target order.
+    fix_ref: performance_reporting.md#one-hour-training-requirement
+    resolution: Explicitly require the elapsed threshold per scored repeat, completed training groups, equivalent asynchronous device completion, disclosed warm-up state and the common ordered supervised target prefix. Independent review verified the exact blueprint.
+    verification:
+      - {ref: evidence/RACEI06/RACEI06-Q1-e9ab977bd6cc.yaml, result: Passed}
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI06, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW054, rel: related}

@@ -1,0 +1,34 @@
+schema_version: 1
+requirement_id: RACEI06
+stage: Q1
+argv:
+- bash
+- -euc
+- "git diff --check\npython3 -B docs/race/workflow.py check\npython3 -B - <<'PY'\n\
+  from hashlib import sha256\nfrom pathlib import Path\nimport re\npath = Path(\"\
+  docs/race/performance_reporting.md\")\ndata = path.read_bytes()\ntext = data.decode()\n\
+  targets = re.findall(r\"\\]\\(([^)]+)\\)\", text)\nassert len(targets) >= 15\nfor\
+  \ target in targets:\n    file, _, anchor = target.partition(\"#\")\n    dest =\
+  \ path.parent / file\n    assert dest.is_file(), (target, dest)\n    if anchor.startswith(\"\
+  L\"):\n        assert 0 < int(anchor[1:]) <= len(dest.read_text().splitlines()),\
+  \ target\nfor phrase in (\"3,600 seconds\", \"complete successful optimizer group\"\
+  , \"ordered supervised-target prefix\", \"concurrent-round wall time\", \"RACEDEC061\"\
+  ):\n    assert phrase in text, phrase\nprint(f\"{len(targets)} source references,\
+  \ timing and matched-work rules checked.\")\nprint(f\"Reviewed document SHA-256\
+  \ {sha256(data).hexdigest()}\")\nPY"
+cwd: .
+started: '2026-12-05T03:46:08.302315+00:00'
+duration_seconds: 1.721
+candidate:
+  revision: f71eb19aee82bedf5116d2e85416adf92c723aba
+  fingerprint: 109da6414fc2792b4865d4b30dead8a4b32a63624f64b8ef5fec662f4aba37e6
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI06/RACEI06-Q1-e9ab977bd6cc.log
+log_sha256: b1a54cde703d5316b3ba4611dbc1649bfdd6cbc561206a648e305e227239bb97
