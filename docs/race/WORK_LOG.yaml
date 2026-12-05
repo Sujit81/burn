@@ -7396,3 +7396,112 @@ cards:
             summary: Closed the separate projected experiment and standalone runtime switch after verification of both paths and
               preservation of the supplied code. The next performance requirement is I14. Timing and the full scored pair stay held.
             fingerprint: 4bb563edde1e9dd3d8f7443882368d989a1804992e3a06bb1ec77ebcfb5467e8
+  - id: RACEW066
+    requirement_id: RACEI30
+    owner: main
+    base_revision: 1ab41416e2a291dc1207be7f710e39f4ab74eccc
+    brief:
+      goal: Train and compare experimental RACE, Burn Exact and supplied native PaperRatio for 900 seconds each in that
+        order.
+      context: dev/01_race at 1ab41416e. Brief refreshed from current sources.
+      inputs:
+        - docs/race/performance_analysis_plan.md#three-route-15-minute-cpu-comparison
+        - docs/race/evidence/RACEI30/RAYON_PREFLIGHT.yaml
+        - docs/race/evidence/RACEI30/VOCAB_RAYON_AB.yaml
+        - examples/race-language-model/src/model.rs
+        - examples/race-language-model/src/training.rs
+        - race/scripts/race-performance-evaluate.py
+      scope:
+        - examples/race-language-model
+        - race/scripts
+        - docs/race
+      acceptance: Verify strict selected attention paths, stop/export and matched seeded batches in release. Run all three
+        serially and report equal-wall and matched-update validation and CPU metrics.
+      constraints: RACEDEC077 protects supplied PaperRatio and defaults. Add a standalone opt-in trainer. Preserve GELU,
+        three Rayon workers, pinned TinyStories, no GPU, AMX, debug or full scored campaign. Hold 15-minute trials during
+        the CPU investigation. Compare worker parking and scoped polling by useful throughput on matched updates.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI30
+        rel: related
+      - file: STATE.yaml
+        id: RACEST210
+        rel: related
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-05'
+            summary: Added isolated strict CPU trial routes, deterministic vocabulary row sharing, worker wait selection and verified
+              snapshot and data timing instrumentation. The three full-corpus short probes use identical ordered work and all selected
+              paths.
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Strict Clippy and format passed, locked release trial and portable scorer hashes recorded, protected source
+              guard clean.
+            receipt: docs/race/evidence/RACEI30/RACEI30-Q1-773c8cdc0623.yaml
+          - stage: U1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Portable and trial-feature all-target release checks passed with the independently reproduced pre-existing
+              SIMD RepoBucketMean 1-ULP fixture excluded from the trial run. Reviewed six short strict route probes and a three-route
+              checkpoint scoring smoke.
+            receipt: docs/race/evidence/RACEI30/RACEI30-U1-f0ae1d14d032.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Three serial TinyStories trials completed within their 900-second caps. Shared initialization and 19,338,761
+              targets match at update 10,496. All six full validation and all 48 story-case evaluations passed artifact and score
+              checks.
+            receipt: docs/race/evidence/RACEI30/RACEI30-I1-cb1d314fd9b1.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-05'
+            summary: Independent exact source review verified strict dispatch, deterministic row scheduling, wait-worker lifecycle,
+              data counters and checked snapshot repair. The supplied PaperRatio source and dispatch are preserved.
+            fingerprint: 796447663eb37767d990176c7388b2b6f1e444efde49311ba3f502bb543d2c77
+            findings:
+              - RACEDEF103
+              - RACEDEF104
+              - RACEDEF105
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Trial and row-scheduling findings were repaired before the final reviewed release artifact. The independently
+              reproduced protected SIMD RepoBucketMean assertion remains separately tracked.
+          - stage: RV2
+            result: Skipped
+            actor: reviewer
+            date: '2026-12-05'
+            summary: The final exact source already passed independent review at RV.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: No source change after the release artifact build and source guard.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: No source change after the portable and trial release tests.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: No source change after the three timed trials, six aggregate validation scores and 48 story-case passes.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Verified end-to-end wall and matched-work comparison, CPU and loader diagnostics and eight held-out case groups.
+              Results are recorded and the full scored pair remains deferred.
+            fingerprint: 796447663eb37767d990176c7388b2b6f1e444efde49311ba3f502bb543d2c77

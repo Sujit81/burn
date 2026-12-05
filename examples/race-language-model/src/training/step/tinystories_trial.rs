@@ -1,0 +1,840 @@
+//! A wall-bounded training loop for the standalone TinyStories comparison.
+
+mod worker_wait;
+
+use std::{
+    fs,
+    io::{BufRead, BufReader, Read},
+};
+
+use super::{
+    measured::{InitialParameters, initial_parameters, write_json_new},
+    *,
+};
+use crate::{
+    artifact::{MANIFEST_FILE, ModelManifest, load_model_bundle, save_model_bundle},
+    checkpoint::RestoredCheckpoint,
+    data::sha256,
+};
+
+pub use crate::model::tinystories_trial::TrialRoute;
+pub use worker_wait::WorkerWait;
+
+const SCHEMA: u32 = 1;
+const BATCH: usize = 8;
+const BUCKET: NonZeroUsize = NonZeroUsize::new(256).unwrap();
+const PREFETCH: usize = 2;
+const TRACE: &str = "steps.jsonl";
+const SNAPSHOTS: &str = "snapshots";
+const BOUNDARY: &str = "boundary.json";
+const MODEL: &str = "model";
+const RESTART: &str = "restart";
+
+const OPTIONS: EpochOptions = EpochOptions {
+    step: PreparedStepOptions {
+        batch_size: BATCH,
+        learning_rate: 0.003,
+        data_seed: 29,
+        weight_seed: 42,
+        plane_seed: 99,
+    },
+    accumulation_steps: 1,
+    warmup_updates: 100,
+};
+
+pub struct TrialOptions<'a> {
+    pub route: TrialRoute,
+    pub seconds: NonZeroU64,
+    pub max_updates: Option<NonZeroUsize>,
+    pub snapshot_every: NonZeroUsize,
+    pub final_save_seconds: NonZeroU64,
+    pub resume_snapshot: Option<&'a Path>,
+    pub worker_wait: WorkerWait,
+}
+
+#[derive(Serialize)]
+#[serde(crate = "burn::serde")]
+pub struct TrialReport {
+    schema_version: u32,
+    route: TrialRoute,
+    config: RunConfig,
+    options: EpochOptions,
+    length_aware: bool,
+    length_bucket_size: usize,
+    prefetch_batches: usize,
+    worker_wait: WorkerWait,
+    rayon_workers: usize,
+    polling_workers: usize,
+    worker_wait_scope: &'static str,
+    shared_kernel_features: [&'static str; 4],
+    initial_step: usize,
+    #[serde(flatten)]
+    initial_parameters: InitialParameters,
+    manifest_sha256: String,
+    tokenizer_sha256: String,
+    progress: EpochProgress,
+    stop_reason: StopReason,
+    requested_ns: u64,
+    final_save_allowance_ns: u64,
+    setup_ns: u64,
+    training_ns: u64,
+    deadline_elapsed_ns: u64,
+    deadline_overshoot_ns: u64,
+    final_save_ns: u64,
+    wall_ns: u64,
+    #[serde(flatten)]
+    training_timings: TrainingTimings,
+    prefetch: PrefetchTimings,
+    admissions: Admissions,
+    final_snapshot: SnapshotRef,
+}
+
+#[derive(Clone, Copy, Serialize)]
+#[serde(crate = "burn::serde", rename_all = "snake_case")]
+enum StopReason {
+    Deadline,
+    MaxUpdates,
+}
+
+#[derive(Default, Serialize)]
+#[serde(crate = "burn::serde")]
+struct TrainingTimings {
+    /// All receive calls, including a timeout or a batch received after the deadline.
+    batch_receive_wait_ns: u64,
+    /// Receive time associated with a committed trace row.
+    committed_batch_receive_wait_ns: u64,
+    /// Committed updates through AdamW and trace row construction, before writes.
+    update_ns: u64,
+    periodic_snapshot_ns: u64,
+}
+
+#[derive(Default, Serialize)]
+#[serde(crate = "burn::serde")]
+struct PrefetchTimings {
+    /// Iterator results, including an unsent final batch when the receiver stops.
+    batches_collated: usize,
+    batches_sent: usize,
+    /// Ordered window selection, optional order fingerprinting, and tensor collation.
+    selection_collation_ns: u64,
+    /// Wall time inside queue send, including backpressure and a final abandoned send.
+    send_wait_ns: u64,
+}
+
+#[derive(Clone, Copy, Default, Serialize)]
+#[serde(crate = "burn::serde")]
+struct Admissions {
+    experimental_paper_ratio_layers: usize,
+    tiled_exact_layers: usize,
+    supplied_native_paper_ratio_layers: usize,
+    chunked_vocab_updates: usize,
+    dense_vocab_small_updates: usize,
+}
+
+impl Admissions {
+    fn accepted(route: TrialRoute, layers: usize, chunked: bool) -> Self {
+        let mut output = Self::default();
+        match route {
+            TrialRoute::ExperimentalPaperRatio => output.experimental_paper_ratio_layers = layers,
+            TrialRoute::BurnExact => output.tiled_exact_layers = layers,
+            TrialRoute::BurnNativePaperRatio => output.supplied_native_paper_ratio_layers = layers,
+        }
+        output.chunked_vocab_updates = usize::from(chunked);
+        output.dense_vocab_small_updates = usize::from(!chunked);
+        output
+    }
+
+    fn add(&mut self, rhs: Self) -> Result<(), &'static str> {
+        self.experimental_paper_ratio_layers = add_count(
+            self.experimental_paper_ratio_layers,
+            rhs.experimental_paper_ratio_layers,
+        )?;
+        self.tiled_exact_layers = add_count(self.tiled_exact_layers, rhs.tiled_exact_layers)?;
+        self.supplied_native_paper_ratio_layers = add_count(
+            self.supplied_native_paper_ratio_layers,
+            rhs.supplied_native_paper_ratio_layers,
+        )?;
+        self.chunked_vocab_updates =
+            add_count(self.chunked_vocab_updates, rhs.chunked_vocab_updates)?;
+        self.dense_vocab_small_updates = add_count(
+            self.dense_vocab_small_updates,
+            rhs.dense_vocab_small_updates,
+        )?;
+        Ok(())
+    }
+}
+
+#[derive(Serialize)]
+#[serde(crate = "burn::serde")]
+struct TraceStep {
+    step: usize,
+    epoch: usize,
+    epoch_completed: bool,
+    selected_windows: Vec<SelectedWindow>,
+    input_count: usize,
+    scheduled_positions: usize,
+    padded_positions: usize,
+    applied_learning_rate: f64,
+    batch_receive_wait_ns: u64,
+    elapsed_ns: u64,
+    #[serde(flatten)]
+    metrics: StepMetrics,
+    admissions: Admissions,
+}
+
+struct TraceFile {
+    file: File,
+    digest: Sha256,
+    bytes: u64,
+    initial_step: usize,
+}
+
+impl TraceFile {
+    fn append(&mut self, row: &TraceStep) -> Result<(), Box<dyn Error>> {
+        let mut bytes = serde_json::to_vec(row)?;
+        bytes.push(b'\n');
+        let total = self
+            .bytes
+            .checked_add(bytes.len() as u64)
+            .ok_or("step trace length overflow")?;
+        self.file.write_all(&bytes)?;
+        self.digest.update(&bytes);
+        self.bytes = total;
+        Ok(())
+    }
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(crate = "burn::serde", deny_unknown_fields)]
+struct Boundary {
+    schema_version: u32,
+    route: TrialRoute,
+    initial_step: usize,
+    step: usize,
+    epoch: usize,
+    epoch_completed: bool,
+    trace_bytes: u64,
+    trace_sha256: String,
+    model_manifest_sha256: String,
+    restart_manifest_sha256: String,
+}
+
+#[derive(Serialize)]
+#[serde(crate = "burn::serde")]
+struct SnapshotRef {
+    step: usize,
+    directory: String,
+    model_directory: String,
+    restart_directory: String,
+    boundary_sha256: String,
+}
+
+fn nanos(elapsed: Duration) -> Result<u64, &'static str> {
+    elapsed
+        .as_nanos()
+        .try_into()
+        .map_err(|_| "trial duration exceeds nanosecond report range")
+}
+
+fn add_nanos(total: &mut u64, elapsed: u64) -> Result<(), &'static str> {
+    *total = total
+        .checked_add(elapsed)
+        .ok_or("trial cumulative duration overflow")?;
+    Ok(())
+}
+
+/// Run one strict training route. `started` should precede config loading and CLI setup.
+/// A deadline stops new updates and never interrupts an in-flight optimizer update.
+/// Final filesystem operations are cooperative; use a process supervisor for a hard bound.
+pub fn run_tinystories_trial(
+    config: &RunConfig,
+    data: &Path,
+    output: &Path,
+    options: TrialOptions<'_>,
+    started: Instant,
+) -> Result<TrialReport, Box<dyn Error>> {
+    options.route.check_config(config)?;
+    config.validate()?;
+    let duration = Duration::from_secs(options.seconds.get());
+    let final_allowance = Duration::from_secs(options.final_save_seconds.get());
+    let requested_ns = nanos(duration)?;
+    let final_save_allowance_ns = nanos(final_allowance)?;
+    let deadline = started
+        .checked_add(duration)
+        .ok_or("trial deadline overflow")?;
+    let hard_bound = deadline
+        .checked_add(final_allowance)
+        .ok_or("trial final allowance overflow")?;
+    let max_updates = options
+        .max_updates
+        .map_or(i32::MAX as usize, NonZeroUsize::get);
+    if max_updates > i32::MAX as usize {
+        return Err("trial exceeds the AdamW update range".into());
+    }
+    fs::create_dir(output)?;
+    let result = worker_wait::on_pool(|| {
+        sync_directory(output.parent().unwrap_or_else(|| Path::new(".")))
+            .map_err(|error| format!("cannot sync trial output parent: {error}"))?;
+        run_trial(
+            config,
+            data,
+            output,
+            options,
+            Limits {
+                started,
+                deadline,
+                hard_bound,
+                requested_ns,
+                final_allowance,
+                final_save_allowance_ns,
+                max_updates,
+            },
+        )
+        .map_err(|error| error.to_string())
+    });
+    let result = result
+        .map_err(|error| error.to_string())
+        .and_then(|result| result);
+    match result {
+        Ok(report) => {
+            write_json_new(&output.join("result.json"), &report)?;
+            Ok(report)
+        }
+        Err(error) => {
+            let _ = write_json_new(
+                &output.join("failure.json"),
+                &serde_json::json!({
+                    "schema_version": SCHEMA, "elapsed_ns": nanos(started.elapsed()).ok(), "error": error.to_string(),
+                }),
+            );
+            Err(error.into())
+        }
+    }
+}
+
+struct Limits {
+    started: Instant,
+    deadline: Instant,
+    hard_bound: Instant,
+    requested_ns: u64,
+    final_allowance: Duration,
+    final_save_allowance_ns: u64,
+    max_updates: usize,
+}
+
+fn run_trial(
+    config: &RunConfig,
+    data: &Path,
+    output: &Path,
+    options: TrialOptions<'_>,
+    limits: Limits,
+) -> Result<TrialReport, Box<dyn Error>> {
+    let (train, batcher, tokenizer) = load_training(config, data)?;
+    let initial_model = init_decoder(config, OPTIONS.step)?;
+    let initial_parameters = initial_parameters(&initial_model)?;
+    let execution = EpochExecutionOptions {
+        length_aware: true,
+        length_bucket_size: Some(BUCKET),
+        prefetch_batches: PREFETCH,
+        ..EpochExecutionOptions::default()
+    };
+    let (model, optimizer, progress, cursor) = if let Some(snapshot) = options.resume_snapshot {
+        let (restored, cursor) =
+            load_snapshot(snapshot, config, &train, &tokenizer, options.route)?;
+        (
+            restored.model,
+            restored.optimizer,
+            restored.progress,
+            Some(cursor),
+        )
+    } else {
+        (
+            initial_model,
+            AdamWConfig::new().init(),
+            expected_progress(&train, OPTIONS, 0)?,
+            None,
+        )
+    };
+    let order = verify_resume_order(&train, &progress, cursor, execution)?;
+    let initial_step = progress.optimizer_steps;
+    let updates = limits
+        .max_updates
+        .checked_sub(initial_step)
+        .filter(|&n| n > 0)
+        .ok_or("trial update limit must exceed the restored step")?;
+    let batches = OrderedBatches {
+        order,
+        train: &train,
+        batcher: &batcher,
+        device: model.device(),
+        accumulation_steps: 1,
+        updates_remaining: updates,
+        batches_in_update: 0,
+        length_aware: true,
+        fingerprint_order: true,
+        order_fingerprint: None,
+    };
+    prepare_restart_directory(&output.join(SNAPSHOTS))?;
+    let trace = TraceFile {
+        file: File::create_new(output.join(TRACE))?,
+        digest: Sha256::new(),
+        bytes: 0,
+        initial_step,
+    };
+    let mut runner = TrialRunner {
+        model,
+        optimizer,
+        progress,
+        cursor,
+        trace,
+        output,
+        tokenizer: &tokenizer,
+        route: options.route,
+        snapshot_every: options.snapshot_every,
+        admissions: Admissions::default(),
+        timings: TrainingTimings::default(),
+        last_snapshot: None,
+        epoch: 0,
+    };
+    let training_start = Instant::now();
+    let setup_ns = nanos(training_start.duration_since(limits.started))?;
+    if training_start >= limits.deadline {
+        return Err("trial reached its deadline during setup before any update".into());
+    }
+    let (outcome, polling_workers) = worker_wait::during_training(options.worker_wait, || {
+        thread::scope(|scope| {
+            let (sender, receiver) = mpsc::sync_channel(PREFETCH);
+            let prefetch = thread::Builder::new()
+                .name("trial-prefetch".into())
+                .spawn_scoped(scope, move || prefetch_batches(batches, sender))?;
+            let result = runner.train(&receiver, limits.deadline, limits.max_updates);
+            drop(receiver);
+            let timings = prefetch
+                .join()
+                .map_err(|_| "trial prefetch worker panicked")??;
+            Ok::<_, Box<dyn Error>>((result?, timings))
+        })
+    });
+    let (stop_reason, prefetch) = outcome?;
+    let stopped = Instant::now();
+    let deadline_elapsed_ns = nanos(stopped.duration_since(limits.started))?;
+    let training_ns = nanos(stopped.duration_since(training_start))?;
+    if runner.progress.optimizer_steps == initial_step {
+        return Err("trial reached its stopping boundary before committing any update".into());
+    }
+    let save_deadline = stopped
+        .checked_add(limits.final_allowance)
+        .ok_or("trial final deadline overflow")?
+        .min(limits.hard_bound);
+    if Instant::now() >= save_deadline {
+        return Err("trial exhausted its wall and final-save allowance".into());
+    }
+    let final_snapshot = match runner.last_snapshot.take() {
+        Some(snapshot) if snapshot.step == runner.progress.optimizer_steps => snapshot,
+        _ => runner.publish()?,
+    };
+    let finished = Instant::now();
+    if finished > save_deadline {
+        return Err(
+            "final snapshot exceeded the trial allowance; durable snapshots were retained".into(),
+        );
+    }
+    Ok(TrialReport {
+        schema_version: SCHEMA,
+        route: options.route,
+        config: config.clone(),
+        options: OPTIONS,
+        length_aware: true,
+        length_bucket_size: BUCKET.get(),
+        prefetch_batches: PREFETCH,
+        worker_wait: options.worker_wait,
+        rayon_workers: worker_wait::WORKERS,
+        polling_workers,
+        worker_wait_scope: "training_prefetch_and_periodic_snapshots",
+        shared_kernel_features: [
+            "simd",
+            "direct-rope",
+            "native-rmsnorm",
+            "chunked-vocab-loss",
+        ],
+        initial_step,
+        initial_parameters,
+        manifest_sha256: train.manifest_sha256,
+        tokenizer_sha256: train.tokenizer_sha256,
+        progress: runner.progress,
+        stop_reason,
+        requested_ns: limits.requested_ns,
+        final_save_allowance_ns: limits.final_save_allowance_ns,
+        setup_ns,
+        training_ns,
+        deadline_elapsed_ns,
+        deadline_overshoot_ns: deadline_elapsed_ns.saturating_sub(limits.requested_ns),
+        final_save_ns: nanos(finished.duration_since(stopped))?,
+        wall_ns: nanos(finished.duration_since(limits.started))?,
+        training_timings: runner.timings,
+        prefetch,
+        admissions: runner.admissions,
+        final_snapshot,
+    })
+}
+
+fn prefetch_batches<'a>(
+    mut batches: impl Iterator<Item = Result<OrderedBatch<'a>, BatchError>>,
+    sender: mpsc::SyncSender<Result<OrderedBatch<'a>, BatchError>>,
+) -> Result<PrefetchTimings, &'static str> {
+    let mut timings = PrefetchTimings::default();
+    loop {
+        let started = Instant::now();
+        let Some(batch) = batches.next() else { break };
+        add_nanos(
+            &mut timings.selection_collation_ns,
+            nanos(started.elapsed())?,
+        )?;
+        timings.batches_collated = add_count(timings.batches_collated, 1)?;
+        let failed = batch.is_err();
+        let started = Instant::now();
+        let sent = sender.send(batch).is_ok();
+        add_nanos(&mut timings.send_wait_ns, nanos(started.elapsed())?)?;
+        if !sent {
+            break;
+        }
+        timings.batches_sent = add_count(timings.batches_sent, 1)?;
+        if failed {
+            break;
+        }
+    }
+    Ok(timings)
+}
+
+struct TrialRunner<'a> {
+    model: Decoder,
+    optimizer: ModuleOptimizer,
+    progress: EpochProgress,
+    cursor: Option<RestartCursor>,
+    trace: TraceFile,
+    output: &'a Path,
+    tokenizer: &'a [u8],
+    route: TrialRoute,
+    snapshot_every: NonZeroUsize,
+    admissions: Admissions,
+    timings: TrainingTimings,
+    last_snapshot: Option<SnapshotRef>,
+    epoch: usize,
+}
+
+impl TrialRunner<'_> {
+    fn train(
+        &mut self,
+        receiver: &mpsc::Receiver<Result<OrderedBatch<'_>, BatchError>>,
+        deadline: Instant,
+        max_updates: usize,
+    ) -> Result<StopReason, Box<dyn Error>> {
+        loop {
+            let now = Instant::now();
+            if self.progress.optimizer_steps == max_updates {
+                return Ok(StopReason::MaxUpdates);
+            }
+            let Some(remaining) = deadline.checked_duration_since(now) else {
+                return Ok(StopReason::Deadline);
+            };
+            let waiting = Instant::now();
+            let next = receiver.recv_timeout(remaining);
+            let wait_ns = nanos(waiting.elapsed())?;
+            add_nanos(&mut self.timings.batch_receive_wait_ns, wait_ns)?;
+            let batch = match next {
+                Ok(batch) => batch?,
+                Err(mpsc::RecvTimeoutError::Timeout) => return Ok(StopReason::Deadline),
+                Err(mpsc::RecvTimeoutError::Disconnected) => {
+                    return Err("trial prefetch ended before the expected update".into());
+                }
+            };
+            if Instant::now() >= deadline {
+                return Ok(StopReason::Deadline);
+            }
+            self.update(batch, wait_ns)?;
+            let step = self.progress.optimizer_steps;
+            if step == 1 || step.is_multiple_of(self.snapshot_every.get()) {
+                let started = Instant::now();
+                if started < deadline && step < max_updates {
+                    self.last_snapshot = Some(self.publish()?);
+                    add_nanos(
+                        &mut self.timings.periodic_snapshot_ns,
+                        nanos(started.elapsed())?,
+                    )?;
+                }
+            }
+        }
+    }
+
+    fn update(
+        &mut self,
+        batch: OrderedBatch<'_>,
+        batch_receive_wait_ns: u64,
+    ) -> Result<(), Box<dyn Error>> {
+        let started = Instant::now();
+        let cursor = batch
+            .cursor
+            .ok_or("trial update has no verified order cursor")?;
+        let step = add_count(self.progress.optimizer_steps, 1)?;
+        let learning_rate = warmup_lr(OPTIONS.step.learning_rate, step, OPTIONS.warmup_updates);
+        let tokens = batch.tokens;
+        let [rows, time] = tokens.inputs.dims();
+        let scheduled_positions = rows
+            .checked_mul(time)
+            .ok_or("trial position count overflow")?;
+        let padded_positions = scheduled_positions
+            .checked_sub(tokens.input_count)
+            .ok_or("invalid trial input count")?;
+        let (hidden, weight, layers) = self.model.trial_vocabulary(
+            self.route,
+            tokens.inputs.clone(),
+            &tokens.input_validity,
+        )?;
+        if layers != self.model.run_config().model.layers {
+            return Err("trial did not execute the selected attention in every layer".into());
+        }
+        let chunked = scheduled_positions > chunked_vocab_loss::TILE_ROWS;
+        let nll = if chunked {
+            chunked_vocab_loss::try_nll(&hidden, &weight, &tokens)?
+                .ok_or("required chunked vocabulary loss did not admit trial data")?
+        } else {
+            let invalid = tokens
+                .input_validity
+                .clone()
+                .bool_not()
+                .unsqueeze_dim::<3>(2);
+            let logits = burn::tensor::module::linear(hidden, weight, None).mask_fill(invalid, 0.0);
+            next_token_nll(logits, &tokens)?
+        };
+        let (gradients, metrics) =
+            gradients_from_nll(&self.model, &tokens, tokens.supervised_count, nll)?;
+        let mut progress = self.progress.clone();
+        progress.optimizer_steps = step;
+        progress.schedule_step = step;
+        progress.trained_microbatches = add_count(progress.trained_microbatches, 1)?;
+        progress.trained_windows = add_count(progress.trained_windows, batch.windows.len())?;
+        progress.trained_input_count = add_count(progress.trained_input_count, tokens.input_count)?;
+        progress.trained_supervised_count =
+            add_count(progress.trained_supervised_count, metrics.supervised_count)?;
+        if batch.completes_epoch {
+            progress.completed_epochs = batch.epoch;
+        }
+        let admissions = Admissions::accepted(self.route, layers, chunked);
+        self.admissions.add(admissions)?;
+        self.model = self
+            .optimizer
+            .step(learning_rate, self.model.clone(), gradients);
+        self.progress = progress;
+        self.cursor = Some(cursor);
+        self.epoch = batch.epoch;
+        let row = TraceStep {
+            step,
+            epoch: batch.epoch,
+            epoch_completed: batch.completes_epoch,
+            selected_windows: batch.windows.into_iter().map(window_identity).collect(),
+            input_count: tokens.input_count,
+            scheduled_positions,
+            padded_positions,
+            applied_learning_rate: learning_rate,
+            batch_receive_wait_ns,
+            elapsed_ns: nanos(started.elapsed())?,
+            metrics,
+            admissions,
+        };
+        self.trace.append(&row)?;
+        add_nanos(
+            &mut self.timings.committed_batch_receive_wait_ns,
+            row.batch_receive_wait_ns,
+        )?;
+        add_nanos(&mut self.timings.update_ns, row.elapsed_ns)?;
+        Ok(())
+    }
+
+    fn publish(&self) -> Result<SnapshotRef, Box<dyn Error>> {
+        self.trace.file.sync_data()?;
+        sync_directory(self.output)?;
+        let step = self.progress.optimizer_steps;
+        let directory = format!("{SNAPSHOTS}/step-{step:010}");
+        let parent = self.output.join(&directory);
+        fs::create_dir(&parent)?;
+        sync_directory(&self.output.join(SNAPSHOTS))?;
+        let restart = save_restart(
+            &parent.join(RESTART),
+            &self.model,
+            &self.optimizer,
+            self.tokenizer,
+            &self.progress,
+            self.cursor
+                .ok_or("cannot publish a trial without its committed cursor")?,
+        )?;
+        let model = save_model_bundle(&parent.join(MODEL), &self.model, self.tokenizer)?;
+        let boundary = Boundary {
+            schema_version: SCHEMA,
+            route: self.route,
+            initial_step: self.trace.initial_step,
+            step,
+            epoch: self.epoch,
+            epoch_completed: self.progress.completed_epochs == self.epoch,
+            trace_bytes: self.trace.bytes,
+            trace_sha256: format!("{:x}", self.trace.digest.clone().finalize()),
+            model_manifest_sha256: sha256(&fs::read(model)?),
+            restart_manifest_sha256: sha256(&fs::read(restart)?),
+        };
+        let path = parent.join(BOUNDARY);
+        write_json_new(&path, &boundary)?;
+        Ok(SnapshotRef {
+            step,
+            model_directory: format!("{directory}/{MODEL}"),
+            restart_directory: format!("{directory}/{RESTART}"),
+            directory,
+            boundary_sha256: sha256(&fs::read(path)?),
+        })
+    }
+}
+
+fn load_snapshot(
+    snapshot: &Path,
+    config: &RunConfig,
+    train: &PreparedSplit,
+    tokenizer: &[u8],
+    route: TrialRoute,
+) -> Result<(RestoredCheckpoint, RestartCursor), Box<dyn Error>> {
+    let boundary: Boundary = serde_json::from_slice(&fs::read(snapshot.join(BOUNDARY))?)?;
+    if boundary.schema_version != SCHEMA
+        || boundary.route != route
+        || boundary.initial_step >= boundary.step
+    {
+        return Err("snapshot schema, route, or initial step does not match the trial".into());
+    }
+    let named = format!("step-{:010}", boundary.step);
+    if snapshot.file_name().and_then(|name| name.to_str()) != Some(named.as_str()) {
+        return Err("snapshot directory does not match the committed step".into());
+    }
+    let trace = snapshot
+        .parent()
+        .and_then(Path::parent)
+        .ok_or("snapshot is missing its trace root")?
+        .join(TRACE);
+    verify_trace_prefix(&trace, &boundary)?;
+    let restart = snapshot.join(RESTART);
+    let restart_manifest = fs::read(restart.join(MANIFEST_FILE))?;
+    if sha256(&restart_manifest) != boundary.restart_manifest_sha256 {
+        return Err("snapshot restart manifest checksum differs from its boundary".into());
+    }
+    let model = load_model_bundle(&snapshot.join(MODEL))?;
+    #[derive(Deserialize)]
+    #[serde(crate = "burn::serde")]
+    struct RestartModel {
+        model: ModelManifest,
+    }
+    let restart_model: RestartModel = serde_json::from_slice(&restart_manifest)?;
+    if model.manifest_sha256 != boundary.model_manifest_sha256
+        || model.decoder.run_config() != config
+        || model.tokenizer_bytes != tokenizer
+        || model.manifest.model_record != restart_model.model.model_record
+    {
+        return Err(
+            "snapshot model record, config, or tokenizer differs from the trial restart".into(),
+        );
+    }
+    let (restored, cursor) = load_training_checkpoint(&restart, true)?;
+    if restored.model.run_config() != config
+        || restored.tokenizer_bytes != tokenizer
+        || restored.progress.manifest_sha256 != train.manifest_sha256
+        || restored.progress.tokenizer_sha256 != train.tokenizer_sha256
+        || restored.progress.options != OPTIONS
+        || restored.progress.optimizer_steps != boundary.step
+    {
+        return Err("snapshot does not match config, data, settings and committed update".into());
+    }
+    let cursor = cursor.ok_or("trial snapshot requires an update restart cursor")?;
+    let epoch = if boundary.epoch_completed {
+        restored.progress.completed_epochs
+    } else {
+        add_count(restored.progress.completed_epochs, 1)?
+    };
+    if epoch != boundary.epoch || (cursor.windows_in_epoch == 0) != boundary.epoch_completed {
+        return Err("snapshot epoch metadata differs from its committed cursor".into());
+    }
+    Ok((restored, cursor))
+}
+
+fn sync_directory(directory: &Path) -> std::io::Result<()> {
+    #[cfg(unix)]
+    {
+        let directory = if directory.as_os_str().is_empty() {
+            Path::new(".")
+        } else {
+            directory
+        };
+        File::open(directory)?.sync_all()
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = directory;
+        Ok(())
+    }
+}
+
+fn verify_trace_prefix(path: &Path, boundary: &Boundary) -> Result<(), Box<dyn Error>> {
+    let mut reader = BufReader::new(File::open(path)?.take(boundary.trace_bytes));
+    let mut digest = Sha256::new();
+    let mut line = Vec::new();
+    let mut count = boundary.initial_step;
+    let mut bytes = 0u64;
+    loop {
+        line.clear();
+        let read = reader.read_until(b'\n', &mut line)?;
+        if read == 0 {
+            break;
+        }
+        count = add_count(count, 1)?;
+        bytes = bytes
+            .checked_add(read as u64)
+            .ok_or("trace prefix overflow")?;
+        if line.last() != Some(&b'\n') {
+            return Err("snapshot trace prefix contains a partial record".into());
+        }
+        let row: serde_json::Value = serde_json::from_slice(&line)?;
+        if row["step"].as_u64() != Some(count as u64)
+            || (count == boundary.step
+                && (row["epoch"].as_u64() != Some(boundary.epoch as u64)
+                    || row["epoch_completed"].as_bool() != Some(boundary.epoch_completed)))
+        {
+            return Err("snapshot trace records do not match its committed boundary".into());
+        }
+        digest.update(&line);
+    }
+    if bytes != boundary.trace_bytes
+        || count != boundary.step
+        || format!("{:x}", digest.finalize()) != boundary.trace_sha256
+    {
+        return Err("snapshot trace prefix length, step count or checksum mismatch".into());
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod prefetch_tests {
+    use super::*;
+
+    #[test]
+    fn producer_distinguishes_queued_and_abandoned_batches() {
+        let (sender, receiver) = mpsc::sync_channel(1);
+        let timings =
+            prefetch_batches(std::iter::once(Err(BatchError::InvalidShape)), sender).unwrap();
+        assert_eq!((timings.batches_collated, timings.batches_sent), (1, 1));
+        assert!(matches!(
+            receiver.recv().unwrap(),
+            Err(BatchError::InvalidShape)
+        ));
+
+        let (sender, receiver) = mpsc::sync_channel(1);
+        drop(receiver);
+        let timings = prefetch_batches(
+            std::iter::repeat_with(|| Err(BatchError::InvalidShape)),
+            sender,
+        )
+        .unwrap();
+        assert_eq!((timings.batches_collated, timings.batches_sent), (1, 0));
+    }
+}

@@ -1,0 +1,59 @@
+schema_version: 1
+requirement_id: RACEI30
+stage: Q1
+argv:
+- env
+- -u
+- BURN_DEVICE
+- RAYON_NUM_THREADS=3
+- OMP_NUM_THREADS=3
+- bash
+- -ec
+- '
+
+  trial_root=$1
+
+  mkdir "$trial_root/bin"
+
+  cargo +stable fmt --check -p race-language-model
+
+  cargo +stable clippy --release --locked --offline --no-default-features -p race-language-model
+  --features tinystories-trial,native-swiglu --all-targets --no-deps -- -D warnings
+
+  cargo +stable build --release --locked --offline --no-default-features -p race-language-model
+  --features tinystories-trial,native-swiglu --example tinystories-trial
+
+  install -m 700 target/release/examples/tinystories-trial "$trial_root/bin/"
+
+  cargo +stable build --release --locked --offline --no-default-features -p race-language-model
+  --features flex,autodiff --example race-quality-eval
+
+  install -m 700 target/release/examples/race-quality-eval "$trial_root/bin/"
+
+  sha256sum "$trial_root/bin/"*
+
+  git diff --exit-code 1ab41416e2a291dc1207be7f710e39f4ab74eccc -- Cargo.lock crates
+  examples/race-language-model/src/race.rs examples/race-language-model/src/race examples/race-language-model/src/cache.rs
+  examples/race-language-model/src/main.rs
+
+  git diff --check
+
+  '
+- _
+- target/race-performance/tinystories-three-way.dMPWN6
+cwd: .
+started: '2026-12-05T09:38:31.558845+00:00'
+duration_seconds: 19.736
+candidate:
+  revision: 1ab41416e2a291dc1207be7f710e39f4ab74eccc
+  fingerprint: 796447663eb37767d990176c7388b2b6f1e444efde49311ba3f502bb543d2c77
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI30/RACEI30-Q1-773c8cdc0623.log
+log_sha256: 6c542d474eef131072d9f23e4c495e778755715c6a89bf949bc46cc970e8d31d

@@ -1,0 +1,289 @@
+candidate_fingerprint: 796447663eb37767d990176c7388b2b6f1e444efde49311ba3f502bb543d2c77
+trainer_sha256: 1fe6d024251e3f6b53e4471e46e9098f31f2127d7233bd33c0fa27e6d3a40902
+manifest_sha256: ec743747b590a8a493ca7000409d7a085459b0b44f131f570abb2356fd419417
+raw_receipts: target/race-performance/i30-full-prefix.amgGCR/summary.json
+scope: All six capped 128-update routes on the pinned one-million-row corpus. Spin
+  includes training, prefetch and periodic saves.
+runs:
+  experimental-paper-ratio:
+    spin_training_throughput_delta_pct: 6.119667121169647
+    park:
+      wall_s: 19.253359284
+      training_loop_s: 9.295614105
+      setup_s: 9.733210097
+      average_wall_cores: 1.510983333914915
+      total_cpu_s: 29.091505
+      targets: 236481
+      updates: 128
+      wall_targets_per_s: 12282.583860392682
+      training_targets_per_s: 25440.062090443244
+      wall_targets_per_cpu_s: 8128.867860222425
+      data_receive_wait_pct: 0.08173867712422643
+      data_receive_wait_ms_per_step: 0.05936025
+      prefetch_collation_ms_per_batch: 0.067355453125
+      nll: 6.412196709249368
+      peak_rss_mib: 1508.4921875
+      cgroup:
+        usage_usec: 30279641
+        user_usec: 23002471
+        system_usec: 7277171
+        nice_usec: 0
+        nr_periods: 193
+        nr_throttled: 0
+        throttled_usec: 0
+        nr_bursts: 0
+        burst_usec: 0
+      memory_events:
+        low: 0
+        high: 0
+        max: 0
+        oom: 0
+        oom_kill: 0
+        oom_group_kill: 0
+      sampled_training_cores: 2.085803661997253
+      producer:
+        batches_collated: 128
+        batches_sent: 128
+        selection_collation_ns: 8621498
+        send_wait_ns: 9135757497
+      admissions:
+        experimental_paper_ratio_layers: 256
+        tiled_exact_layers: 0
+        supplied_native_paper_ratio_layers: 0
+        chunked_vocab_updates: 128
+        dense_vocab_small_updates: 0
+      work_sha256: 994baca7fbc1527dd02f59ac706925e3a5a33b3b77130408425f224e7a4bd31d
+    spin:
+      wall_s: 13.292242232
+      training_loop_s: 8.759558296
+      setup_s: 4.328622946
+      average_wall_cores: 2.2683103026375844
+      total_cpu_s: 30.15093
+      targets: 236481
+      updates: 128
+      wall_targets_per_s: 17790.903586656816
+      training_targets_per_s: 26996.90920579724
+      wall_targets_per_cpu_s: 7843.240656258364
+      data_receive_wait_pct: 0.07907248020899524
+      data_receive_wait_ms_per_step: 0.0541125
+      prefetch_collation_ms_per_batch: 0.068873171875
+      nll: 6.412196709249368
+      peak_rss_mib: 1508.37890625
+      cgroup:
+        usage_usec: 31256232
+        user_usec: 29639490
+        system_usec: 1616742
+        nice_usec: 0
+        nr_periods: 133
+        nr_throttled: 0
+        throttled_usec: 0
+        nr_bursts: 0
+        burst_usec: 0
+      memory_events:
+        low: 0
+        high: 0
+        max: 0
+        oom: 0
+        oom_kill: 0
+        oom_group_kill: 0
+      sampled_training_cores: 2.928958085809437
+      producer:
+        batches_collated: 128
+        batches_sent: 128
+        selection_collation_ns: 8815766
+        send_wait_ns: 8592846038
+      admissions:
+        experimental_paper_ratio_layers: 256
+        tiled_exact_layers: 0
+        supplied_native_paper_ratio_layers: 0
+        chunked_vocab_updates: 128
+        dense_vocab_small_updates: 0
+      work_sha256: 994baca7fbc1527dd02f59ac706925e3a5a33b3b77130408425f224e7a4bd31d
+  burn-exact:
+    spin_training_throughput_delta_pct: 0.2575480900593785
+    park:
+      wall_s: 16.217512283
+      training_loop_s: 10.940089405
+      setup_s: 5.032506703
+      average_wall_cores: 1.5739771645961762
+      total_cpu_s: 25.525994
+      targets: 236481
+      updates: 128
+      wall_targets_per_s: 14581.82956012872
+      training_targets_per_s: 21616.002506516994
+      wall_targets_per_cpu_s: 9264.320911459903
+      data_receive_wait_pct: 0.06265958847527353
+      data_receive_wait_ms_per_step: 0.0535548046875
+      prefetch_collation_ms_per_batch: 0.0766758828125
+      nll: 6.405073824535587
+      peak_rss_mib: 1456.828125
+      cgroup:
+        usage_usec: 26157445
+        user_usec: 23597111
+        system_usec: 2560334
+        nice_usec: 0
+        nr_periods: 162
+        nr_throttled: 0
+        throttled_usec: 0
+        nr_bursts: 0
+        burst_usec: 0
+      memory_events:
+        low: 0
+        high: 0
+        max: 0
+        oom: 0
+        oom_kill: 0
+        oom_group_kill: 0
+      sampled_training_cores: 1.8544391967365847
+      producer:
+        batches_collated: 128
+        batches_sent: 128
+        selection_collation_ns: 9814513
+        send_wait_ns: 10756784484
+      admissions:
+        experimental_paper_ratio_layers: 0
+        tiled_exact_layers: 256
+        supplied_native_paper_ratio_layers: 0
+        chunked_vocab_updates: 128
+        dense_vocab_small_updates: 0
+      work_sha256: 994baca7fbc1527dd02f59ac706925e3a5a33b3b77130408425f224e7a4bd31d
+    spin:
+      wall_s: 15.796792477
+      training_loop_s: 10.911985794
+      setup_s: 4.655215312
+      average_wall_cores: 2.3383419801065224
+      total_cpu_s: 36.938303
+      targets: 236481
+      updates: 128
+      wall_targets_per_s: 14970.190964039972
+      training_targets_per_s: 21671.674108119718
+      wall_targets_per_cpu_s: 6402.053716436297
+      data_receive_wait_pct: 0.1116637267498994
+      data_receive_wait_ms_per_step: 0.095193203125
+      prefetch_collation_ms_per_batch: 0.1001820859375
+      nll: 6.405073824535587
+      peak_rss_mib: 1464.0234375
+      cgroup:
+        usage_usec: 37022659
+        user_usec: 35721339
+        system_usec: 1301320
+        nice_usec: 0
+        nr_periods: 158
+        nr_throttled: 0
+        throttled_usec: 0
+        nr_bursts: 0
+        burst_usec: 0
+      memory_events:
+        low: 0
+        high: 0
+        max: 0
+        oom: 0
+        oom_kill: 0
+        oom_group_kill: 0
+      sampled_training_cores: 2.940746198073404
+      producer:
+        batches_collated: 128
+        batches_sent: 128
+        selection_collation_ns: 12823307
+        send_wait_ns: 10715551396
+      admissions:
+        experimental_paper_ratio_layers: 0
+        tiled_exact_layers: 256
+        supplied_native_paper_ratio_layers: 0
+        chunked_vocab_updates: 128
+        dense_vocab_small_updates: 0
+      work_sha256: 994baca7fbc1527dd02f59ac706925e3a5a33b3b77130408425f224e7a4bd31d
+  burn-native-paper-ratio:
+    spin_training_throughput_delta_pct: 5.133357222032786
+    park:
+      wall_s: 13.815118755
+      training_loop_s: 9.182175737
+      setup_s: 4.417285206
+      average_wall_cores: 1.6962516512222336
+      total_cpu_s: 23.433918
+      targets: 236481
+      updates: 128
+      wall_targets_per_s: 17117.551010150546
+      training_targets_per_s: 25754.353518533622
+      wall_targets_per_cpu_s: 10091.398288583241
+      data_receive_wait_pct: 0.07736237252981254
+      data_receive_wait_ms_per_step: 0.0554964765625
+      prefetch_collation_ms_per_batch: 0.10370578125
+      nll: 6.412196709249368
+      peak_rss_mib: 1530.44921875
+      cgroup:
+        usage_usec: 23545152
+        user_usec: 21465601
+        system_usec: 2079550
+        nice_usec: 0
+        nr_periods: 138
+        nr_throttled: 0
+        throttled_usec: 0
+        nr_bursts: 0
+        burst_usec: 0
+      memory_events:
+        low: 0
+        high: 0
+        max: 0
+        oom: 0
+        oom_kill: 0
+        oom_group_kill: 0
+      sampled_training_cores: 2.054924802634595
+      producer:
+        batches_collated: 128
+        batches_sent: 128
+        selection_collation_ns: 13274340
+        send_wait_ns: 8991641440
+      admissions:
+        experimental_paper_ratio_layers: 0
+        tiled_exact_layers: 0
+        supplied_native_paper_ratio_layers: 256
+        chunked_vocab_updates: 128
+        dense_vocab_small_updates: 0
+      work_sha256: 994baca7fbc1527dd02f59ac706925e3a5a33b3b77130408425f224e7a4bd31d
+    spin:
+      wall_s: 13.307616834
+      training_loop_s: 8.7338367
+      setup_s: 4.349887683
+      average_wall_cores: 2.248479451523709
+      total_cpu_s: 29.921903
+      targets: 236481
+      updates: 128
+      wall_targets_per_s: 17770.3493382683
+      training_targets_per_s: 27076.416484865123
+      wall_targets_per_cpu_s: 7903.274066492362
+      data_receive_wait_pct: 0.08574366864450306
+      data_receive_wait_ms_per_step: 0.0585055625
+      prefetch_collation_ms_per_batch: 0.069529609375
+      nll: 6.412196709249368
+      peak_rss_mib: 1507.33203125
+      cgroup:
+        usage_usec: 30022184
+        user_usec: 28750934
+        system_usec: 1271249
+        nice_usec: 0
+        nr_periods: 133
+        nr_throttled: 0
+        throttled_usec: 0
+        nr_bursts: 0
+        burst_usec: 0
+      memory_events:
+        low: 0
+        high: 0
+        max: 0
+        oom: 0
+        oom_kill: 0
+        oom_group_kill: 0
+      sampled_training_cores: 2.905191997014669
+      producer:
+        batches_collated: 128
+        batches_sent: 128
+        selection_collation_ns: 8899790
+        send_wait_ns: 8497330701
+      admissions:
+        experimental_paper_ratio_layers: 0
+        tiled_exact_layers: 0
+        supplied_native_paper_ratio_layers: 256
+        chunked_vocab_updates: 128
+        dense_vocab_small_updates: 0
+      work_sha256: 994baca7fbc1527dd02f59ac706925e3a5a33b3b77130408425f224e7a4bd31d

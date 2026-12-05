@@ -17,6 +17,8 @@ use std::{fmt, ops::Range};
 mod native_rmsnorm;
 #[cfg(feature = "tiled-exact-attention")]
 mod tiled_exact_attention;
+#[cfg(feature = "tinystories-trial")]
+pub(crate) mod tinystories_trial;
 
 #[cfg(all(feature = "native-flex", feature = "autodiff"))]
 use crate::race::{
@@ -97,6 +99,8 @@ pub enum ModelError {
     NativeTrainingRequiresRace,
     #[cfg(all(feature = "native-flex", feature = "autodiff"))]
     NativeTrainingRequiresAutodiff,
+    #[cfg(feature = "tinystories-trial")]
+    TrialAttention(String),
 }
 
 impl fmt::Display for ModelError {
@@ -147,6 +151,8 @@ impl fmt::Display for ModelError {
             Self::NativeTrainingRequiresAutodiff => {
                 f.write_str("native training requires a Flex autodiff decoder")
             }
+            #[cfg(feature = "tinystories-trial")]
+            Self::TrialAttention(error) => f.write_str(error),
         }
     }
 }

@@ -1,0 +1,46 @@
+schema_version: 1
+source: Pinned TinyStories official validation partition
+manifest_sha256: ec743747b590a8a493ca7000409d7a085459b0b44f131f570abb2356fd419417
+documents_per_case: 160
+selection: Rank eligible documents by SHA-256 of the source manifest digest, case ID and document ID. Select in the order below and exclude documents selected for earlier cases. Score the unchanged token windows with the original tokenizer.
+metrics: [top_1_token_accuracy, mean_next_token_nll, perplexity, supervised_tokens]
+cases:
+  - id: short_stories
+    label: Short stories
+    target_tokens: [1, 140]
+  - id: longer_stories
+    label: Longer stories
+    target_tokens: [400, 4096]
+  - id: dialogue
+    label: Dialogue
+    target_tokens: [141, 399]
+    all_patterns:
+      - '["“”]'
+      - '\b(?:said|asked|replied|answered|whispered)\b'
+  - id: everyday_places
+    label: Everyday settings
+    target_tokens: [141, 399]
+    all_patterns:
+      - '\b(?:school|classroom|teacher|kitchen|bedroom|breakfast|lunch|garden|playground)\b'
+  - id: animal_stories
+    label: Animal stories
+    target_tokens: [141, 399]
+    all_patterns:
+      - '\b(?:dog|puppy|cat|kitten|rabbit|bunny|bird|fox|bear|duck|mouse|frog|squirrel|horse|pig)\b'
+  - id: fantasy
+    label: Fantasy and magic
+    target_tokens: [141, 399]
+    all_patterns:
+      - '\b(?:magic|magical|fairy|fairies|unicorn|dragon|wizard|witch|spell|enchanted|princess|castle)\b'
+  - id: friendship_and_feelings
+    label: Friendship and feelings
+    target_tokens: [141, 399]
+    all_patterns:
+      - '\b(?:friend|friends|friendship|sister|brother|together)\b'
+      - '\b(?:afraid|scared|happy|sad|worried|lonely|brave|proud|angry|excited)\b'
+  - id: cause_and_consequence
+    label: Cause and consequence
+    target_tokens: [141, 399]
+    all_patterns:
+      - '\b(?:because|so that|as a result|therefore)\b'
+      - '\b(?:decided|finally|learned|realized|remembered|understood)\b'

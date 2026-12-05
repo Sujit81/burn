@@ -10,7 +10,7 @@ workspace = true
 
 [features]
 autodiff = ["burn/optim"]
-chunked-vocab-loss = ["flex", "autodiff", "burn/extension"]
+chunked-vocab-loss = ["flex", "autodiff", "burn/extension", "dep:rayon"]
 direct-rope = ["flex"]
 flex = ["burn/flex", "burn/rayon", "dep:burn-pack", "dep:clap", "dep:rand", "dep:serde_json", "dep:sha2"]
 native-cubecl-cpu = ["flex", "autodiff", "burn/cpu", "burn/extension", "dep:burn-cubecl", "burn-cubecl/cpu", "dep:cubecl", "cubecl/cpu"]
@@ -22,6 +22,7 @@ paper-ratio-boundary-experiment = ["flex", "autodiff", "burn/extension", "dep:ra
 service = ["flex", "dep:axum", "dep:futures-util", "dep:tokio"]
 simd = ["flex", "burn/simd"]
 tiled-exact-attention = ["flex", "autodiff", "burn/extension"]
+tinystories-trial = ["simd", "direct-rope", "native-rmsnorm", "chunked-vocab-loss", "tiled-exact-attention", "paper-ratio-boundary-experiment", "native-flex"]
 
 [[bin]]
 name = "race-language-model"
@@ -47,6 +48,11 @@ required-features = ["native-flex", "autodiff"]
 name = "race-quality-eval"
 path = "examples/race-quality-eval.rs"
 required-features = ["flex"]
+
+[[example]]
+name = "tinystories-trial"
+path = "examples/tinystories-trial.rs"
+required-features = ["tinystories-trial"]
 
 [dependencies]
 axum = { workspace = true, optional = true }

@@ -1,0 +1,442 @@
+scope: Three serial CPU trials, one 900-second wall budget per route, followed by
+  common portable validation
+run_path: target/race-performance/tinystories-three-way.dMPWN6
+launch_revision: 1ab41416e2a291dc1207be7f710e39f4ab74eccc
+trial_binary_sha256: 89e32aecc325b4a0ad534fb1406058294f8df20106bc167dfce36a63b2f4b38a
+evaluator_sha256: ac2d93c26b881aa8641bc7b8e2b71be7ce15a62cc725fdb26bf06ad8efc97fe9
+input:
+  manifest: /workspace/burn/target/race-performance/tinystories-data/manifest.json
+  manifest_sha256: ec743747b590a8a493ca7000409d7a085459b0b44f131f570abb2356fd419417
+  tokenizer_sha256: 773799eedfe3bca48ad97c763dac99bf801a59c7d6d50868e81728697ef00d46
+  training_rows: 1000000
+  validation_targets: 2443888
+initial_shared_parameters_sha256: 1469dfe0263152fc6dfd5dba599dc8ff8159ea9664d3efaea4c4b6fcc8039bb9
+matched_step: 10496
+matched_work_sha256: 1305b3eaea66d608bf4f4172cf7f561e475fbe87d1bf64970164da656a57f0d0
+hardware:
+  cpu: AMD EPYC 9V45 96-Core Processor
+  system: Linux 6.18.64 (x86_64)
+  cpu_quota: 400000 100000
+  memory_bytes: '34359738368'
+  cpu_affinity:
+  - 0
+  - 1
+  - 2
+  - 3
+  - 4
+  platform:
+    os: Debian GNU/Linux 13 (trixie)
+    kernel: 6.18.64
+    architecture: x86_64
+    python: 3.12.14
+    libc:
+    - glibc
+    - '2.41'
+    clock: clock_gettime(CLOCK_MONOTONIC)
+    clock_resolution_seconds: 1.0e-09
+    virtualization: null
+    toolchain:
+      rustc: null
+      cargo: null
+  trainer_features:
+  - tinystories-trial
+  - native-swiglu
+  evaluator_features:
+  - flex
+  - autodiff
+  rayon_workers: 3
+  worker_wait: spin
+routes:
+  experimental-paper-ratio:
+    config:
+      schema_version: 1
+      model:
+        width: 64
+        heads: 4
+        kv_heads: 4
+        head_dim: 16
+        layers: 2
+        ffn_width: 128
+        vocab_size: 4096
+        max_positions: 4096
+        rotary_dim: 16
+        rotary_base: 10000.0
+      attention:
+        mode: race_paper_ratio
+        semantics_version: 1
+        tables: 3
+        planes_per_table: 3
+        beta:
+          kind: learned
+      execution:
+        device: flex
+        reference_budget_bytes: 1073741824
+    options:
+      step:
+        batch_size: 8
+        learning_rate: 0.003
+        data_seed: 29
+        weight_seed: 42
+        plane_seed: 99
+      accumulation_steps: 1
+      warmup_updates: 100
+    kernel_admissions:
+      experimental_paper_ratio_layers: 25858
+      tiled_exact_layers: 0
+      supplied_native_paper_ratio_layers: 0
+      chunked_vocab_updates: 12929
+      dense_vocab_small_updates: 0
+    parameters:
+      initial_shared_tensor_count: 19
+      initial_shared_parameter_count: 590144
+      initial_route_trainable_parameter_count: 2
+      initial_route_frozen_parameter_count: 288
+    stop_reason: deadline
+    final_snapshot:
+      step: 12929
+      directory: snapshots/step-0000012929
+      model_directory: snapshots/step-0000012929/model
+      restart_directory: snapshots/step-0000012929/restart
+      boundary_sha256: 8480511d20313eb3f8b169650d523ad13f8150bea85f1eb583aeba631f00f4e2
+    iterations:
+      updates: 12929
+      stories: 103432
+      input_tokens: 23824359
+      targets: 23824359
+      scheduled_positions: 25113712
+      padded_positions: 1289353
+      padding_fraction: 0.051340598315374485
+      train_nll: 3.222236026425727
+      last_100_update_train_nll: 2.9222377778656083
+      group_median_ms: 57.110025
+      group_p95_ms: 141.344556
+      group_total_s: 883.734541952
+    matched_iterations:
+      updates: 10496
+      stories: 83968
+      input_tokens: 19338761
+      targets: 19338761
+      scheduled_positions: 20379536
+      padded_positions: 1040775
+      padding_fraction: 0.051069612183515856
+      train_nll: 3.2855845577697558
+      last_100_update_train_nll: 2.9554001218823704
+      group_median_ms: 57.11426
+      group_p95_ms: 141.344556
+      group_total_s: 718.265125387
+    cpu_and_time:
+      wall_s: 895.700982996
+      cpu_s: 2606.819111
+      cpu_core_equivalents: 2.9103675897290393
+      tokens_per_s: 26598.562971663498
+      training_tokens_per_s: 26852.044719701797
+      tokens_per_cpu_s: 9139.245181788143
+      peak_rss_mib: 1525.8984375
+      peak_threads: 5
+      sampled_training_cores: 2.928701780116177
+      setup_s: 7.798358588
+      training_loop_s: 887.245617557
+      projected_million_story_epoch_hours: 2.4055014754621395
+      validation_scorer_s: 94.385368363
+      matched_scorer_s: 95.041877249
+      checkpoint_io_s: 1.597334773
+      batch_receive_wait_s: 0.434332532
+      prefetch_collation_s: 0.963054453
+      prefetch_send_wait_s: 886.274938651
+      major_faults: 0
+      minor_faults: 7116071
+      voluntary_context_switches: 1456638
+      involuntary_context_switches: 43620
+      memory_events:
+        low: 0
+        high: 0
+        max: 0
+        oom: 0
+        oom_kill: 0
+        oom_group_kill: 0
+      cgroup_cpu:
+        usage_usec: 2616278208
+        user_usec: 2572710875
+        system_usec: 43567333
+        nice_usec: 0
+        nr_periods: 8957
+        nr_throttled: 0
+        throttled_usec: 0
+        nr_bursts: 0
+        burst_usec: 0
+    final_validation:
+      accuracy: 0.38408347682054167
+      batch_count: 1375
+      correct_count: 938657
+      mean_nll: 2.9248871345405387
+      nll_sum: 7148096.569458008
+      perplexity: 18.632123008096798
+      supervised_count: 2443888
+    matched_validation:
+      accuracy: 0.38050843573846266
+      batch_count: 1375
+      correct_count: 929920
+      mean_nll: 2.962829749631322
+      nll_sum: 7240824.071166992
+      perplexity: 19.352657520984238
+      supervised_count: 2443888
+  burn-exact:
+    config:
+      schema_version: 1
+      model:
+        width: 64
+        heads: 4
+        kv_heads: 4
+        head_dim: 16
+        layers: 2
+        ffn_width: 128
+        vocab_size: 4096
+        max_positions: 4096
+        rotary_dim: 16
+        rotary_base: 10000.0
+      attention:
+        mode: exact
+      execution:
+        device: flex
+    options:
+      step:
+        batch_size: 8
+        learning_rate: 0.003
+        data_seed: 29
+        weight_seed: 42
+        plane_seed: 99
+      accumulation_steps: 1
+      warmup_updates: 100
+    kernel_admissions:
+      experimental_paper_ratio_layers: 0
+      tiled_exact_layers: 21254
+      supplied_native_paper_ratio_layers: 0
+      chunked_vocab_updates: 10627
+      dense_vocab_small_updates: 0
+    parameters:
+      initial_shared_tensor_count: 19
+      initial_shared_parameter_count: 590144
+      initial_route_trainable_parameter_count: 0
+      initial_route_frozen_parameter_count: 0
+    stop_reason: deadline
+    final_snapshot:
+      step: 10627
+      directory: snapshots/step-0000010627
+      model_directory: snapshots/step-0000010627/model
+      restart_directory: snapshots/step-0000010627/restart
+      boundary_sha256: 184f951916186c9b1ced5980d6ee74cb5b04729a38b71a40dd69429021d9807f
+    iterations:
+      updates: 10627
+      stories: 85016
+      input_tokens: 19575446
+      targets: 19575446
+      scheduled_positions: 20628168
+      padded_positions: 1052722
+      padding_fraction: 0.05103322796285157
+      train_nll: 3.0641300460076364
+      last_100_update_train_nll: 2.764269645519482
+      group_median_ms: 62.89296
+      group_p95_ms: 204.012421
+      group_total_s: 887.037929953
+    matched_iterations:
+      updates: 10496
+      stories: 83968
+      input_tokens: 19338761
+      targets: 19338761
+      scheduled_positions: 20379536
+      padded_positions: 1040775
+      padding_fraction: 0.051069612183515856
+      train_nll: 3.067702349628293
+      last_100_update_train_nll: 2.740231006663958
+      group_median_ms: 62.9007055
+      group_p95_ms: 204.119346
+      group_total_s: 876.478162669
+    cpu_and_time:
+      wall_s: 895.385032746
+      cpu_s: 2623.488236
+      cpu_core_equivalents: 2.930011268955646
+      tokens_per_s: 21862.601321316815
+      training_tokens_per_s: 22019.306815810607
+      tokens_per_cpu_s: 7461.6099784180615
+      peak_rss_mib: 1479.71484375
+      peak_threads: 5
+      sampled_training_cores: 2.9441609417494856
+      setup_s: 6.021653361
+      training_loop_s: 889.012817876
+      projected_million_story_epoch_hours: 2.925544187584298
+      validation_scorer_s: 89.27664574
+      matched_scorer_s: 90.503770329
+      checkpoint_io_s: 1.196513758
+      batch_receive_wait_s: 0.275417418
+      prefetch_collation_s: 0.55785554
+      prefetch_send_wait_s: 888.437869496
+      major_faults: 1
+      minor_faults: 797865
+      voluntary_context_switches: 1354814
+      involuntary_context_switches: 30218
+      memory_events:
+        low: 0
+        high: 0
+        max: 0
+        oom: 0
+        oom_kill: 0
+        oom_group_kill: 0
+      cgroup_cpu:
+        usage_usec: 2640010175
+        user_usec: 2612663684
+        system_usec: 27346491
+        nice_usec: 0
+        nr_periods: 8953
+        nr_throttled: 3
+        throttled_usec: 1451
+        nr_bursts: 0
+        burst_usec: 0
+    final_validation:
+      accuracy: 0.41621997407409833
+      batch_count: 1375
+      correct_count: 1017195
+      mean_nll: 2.764064167175275
+      nll_sum: 6755063.249389648
+      perplexity: 15.86418681489418
+      supervised_count: 2443888
+    matched_validation:
+      accuracy: 0.41649167228612766
+      batch_count: 1375
+      correct_count: 1017859
+      mean_nll: 2.769107117341366
+      nll_sum: 6767387.654785156
+      perplexity: 15.94439118176452
+      supervised_count: 2443888
+  burn-native-paper-ratio:
+    config:
+      schema_version: 1
+      model:
+        width: 64
+        heads: 4
+        kv_heads: 4
+        head_dim: 16
+        layers: 2
+        ffn_width: 128
+        vocab_size: 4096
+        max_positions: 4096
+        rotary_dim: 16
+        rotary_base: 10000.0
+      attention:
+        mode: race_paper_ratio
+        semantics_version: 1
+        tables: 3
+        planes_per_table: 3
+        beta:
+          kind: learned
+      execution:
+        device: flex
+        reference_budget_bytes: 1073741824
+    options:
+      step:
+        batch_size: 8
+        learning_rate: 0.003
+        data_seed: 29
+        weight_seed: 42
+        plane_seed: 99
+      accumulation_steps: 1
+      warmup_updates: 100
+    kernel_admissions:
+      experimental_paper_ratio_layers: 0
+      tiled_exact_layers: 0
+      supplied_native_paper_ratio_layers: 26388
+      chunked_vocab_updates: 13194
+      dense_vocab_small_updates: 0
+    parameters:
+      initial_shared_tensor_count: 19
+      initial_shared_parameter_count: 590144
+      initial_route_trainable_parameter_count: 2
+      initial_route_frozen_parameter_count: 288
+    stop_reason: deadline
+    final_snapshot:
+      step: 13194
+      directory: snapshots/step-0000013194
+      model_directory: snapshots/step-0000013194/model
+      restart_directory: snapshots/step-0000013194/restart
+      boundary_sha256: 5331fa088e95293b7e012de549c36494047755c227460ec485f91143a9ab6fe9
+    iterations:
+      updates: 13194
+      stories: 105552
+      input_tokens: 24311361
+      targets: 24311361
+      scheduled_positions: 25629032
+      padded_positions: 1317671
+      padding_fraction: 0.05141321763537538
+      train_nll: 3.2161665717645342
+      last_100_update_train_nll: 2.9216593896839247
+      group_median_ms: 56.2875495
+      group_p95_ms: 139.479844
+      group_total_s: 886.519069811
+    matched_iterations:
+      updates: 10496
+      stories: 83968
+      input_tokens: 19338761
+      targets: 19338761
+      scheduled_positions: 20379536
+      padded_positions: 1040775
+      padding_fraction: 0.051069612183515856
+      train_nll: 3.2855845577697558
+      last_100_update_train_nll: 2.9554001218823704
+      group_median_ms: 56.2401245
+      group_p95_ms: 138.905243
+      group_total_s: 704.482323294
+    cpu_and_time:
+      wall_s: 895.644751933
+      cpu_s: 2609.799536
+      cpu_core_equivalents: 2.9138779972388313
+      tokens_per_s: 27143.97750618277
+      training_tokens_per_s: 27322.756155168903
+      tokens_per_cpu_s: 9315.413181987784
+      peak_rss_mib: 1530.328125
+      peak_threads: 5
+      sampled_training_cores: 2.926614664510633
+      setup_s: 5.260792088
+      training_loop_s: 889.784356378
+      projected_million_story_epoch_hours: 2.3570392685148343
+      validation_scorer_s: 93.652255315
+      matched_scorer_s: 94.831128798
+      checkpoint_io_s: 1.468706185
+      batch_receive_wait_s: 0.347377102
+      prefetch_collation_s: 0.705918856
+      prefetch_send_wait_s: 889.072575132
+      major_faults: 1
+      minor_faults: 6067704
+      voluntary_context_switches: 1463474
+      involuntary_context_switches: 62588
+      memory_events:
+        low: 0
+        high: 0
+        max: 0
+        oom: 0
+        oom_kill: 0
+        oom_group_kill: 0
+      cgroup_cpu:
+        usage_usec: 2624051325
+        user_usec: 2581870744
+        system_usec: 42180582
+        nice_usec: 0
+        nr_periods: 8956
+        nr_throttled: 0
+        throttled_usec: 0
+        nr_bursts: 0
+        burst_usec: 0
+    final_validation:
+      accuracy: 0.38781932723594537
+      batch_count: 1375
+      correct_count: 947787
+      mean_nll: 2.9089324318914582
+      nll_sum: 7109105.063110352
+      perplexity: 18.33721189120832
+      supervised_count: 2443888
+    matched_validation:
+      accuracy: 0.38050843573846266
+      batch_count: 1375
+      correct_count: 929920
+      mean_nll: 2.962829749631322
+      nll_sum: 7240824.071166992
+      perplexity: 19.352657520984238
+      supervised_count: 2443888

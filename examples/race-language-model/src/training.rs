@@ -184,6 +184,12 @@ mod step {
     pub use measured::{
         PreparedMeasurementOptions, PreparedMeasurementReport, train_prepared_measured,
     };
+    #[cfg(feature = "tinystories-trial")]
+    mod tinystories_trial;
+    #[cfg(feature = "tinystories-trial")]
+    pub use tinystories_trial::{
+        TrialOptions, TrialReport, TrialRoute, WorkerWait, run_tinystories_trial,
+    };
 
     /// Metrics observed before a successful optimizer update.
     #[derive(Clone, Copy, Debug, Serialize)]
@@ -318,6 +324,15 @@ mod step {
         group_target_count: usize,
     ) -> Result<(GradientsParams, StepMetrics), TrainingError> {
         let nll = batch_nll(model, batch)?;
+        gradients_from_nll(model, batch, group_target_count, nll)
+    }
+
+    fn gradients_from_nll(
+        model: &Decoder,
+        batch: &TokenBatch,
+        group_target_count: usize,
+        nll: NextTokenNll,
+    ) -> Result<(GradientsParams, StepMetrics), TrainingError> {
         let objective = if nll.supervised_count == group_target_count {
             nll.mean.clone()
         } else {
@@ -2208,6 +2223,8 @@ pub use step::{
     train_prepared_epochs, train_prepared_epochs_with_execution, train_prepared_measured,
     train_prepared_smoke, train_prepared_step, train_step,
 };
+#[cfg(feature = "tinystories-trial")]
+pub use step::{TrialOptions, TrialReport, TrialRoute, WorkerWait, run_tinystories_trial};
 
 #[cfg(test)]
 mod tests {

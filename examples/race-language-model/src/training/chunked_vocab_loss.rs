@@ -16,11 +16,13 @@ use burn::{
     },
     tensor::{BoolStore, DType, Device, GradientCheckpointingStrategy, Int, Tensor, TensorData},
 };
+use rayon::prelude::*;
 
 use super::{NextTokenNll, TrainingError, check_nll_targets};
 use crate::batch::TokenBatch;
 
-const TILE_ROWS: usize = 256;
+pub(super) const TILE_ROWS: usize = 256;
+const MIN_LOGITS_PER_TASK: usize = 8_192;
 type NativeAutodiff = Autodiff<Flex, NoCheckpointing>;
 
 pub(super) fn eligible_batch(inputs: &Tensor<2, Int>, device: &Device) -> bool {
@@ -132,14 +134,7 @@ fn native_sum(
     for tile in tiles(&active) {
         let packed = pack(hidden_rows, tile, width);
         let mut logits = Flex::float_matmul(packed, weight.primitive().clone());
-        for (logits, row) in logits
-            .storage_mut::<f32>()
-            .chunks_exact_mut(vocab)
-            .zip(tile)
-        {
-            let (shifted_target, partition) = exp_row(logits, row.target);
-            sum += f64::from(partition.ln() - shifted_target);
-        }
+        add_tile_losses(&mut sum, logits.storage_mut::<f32>(), tile, vocab);
     }
     let result = FlexTensor::from_data(TensorData::new(vec![sum as f32], [1]));
     let result = match VocabLossBackward
@@ -278,6 +273,60 @@ fn exp_row(logits: &mut [f32], target: usize) -> (f32, f32) {
     (shifted_target, partition)
 }
 
+fn rows_per_task(rows: usize, vocab: usize) -> Option<usize> {
+    let grain = MIN_LOGITS_PER_TASK.div_ceil(vocab);
+    (rows >= 2 * grain && rayon::current_num_threads() > 1).then_some(grain)
+}
+
+fn add_tile_losses(sum: &mut f64, logits: &mut [f32], rows: &[ActiveRow], vocab: usize) {
+    let row_loss = |logits: &mut [f32], row: &ActiveRow| {
+        let (shifted, partition) = exp_row(logits, row.target);
+        partition.ln() - shifted
+    };
+    if let Some(grain) = rows_per_task(rows.len(), vocab) {
+        let mut scratch = [0.0; TILE_ROWS];
+        let losses = &mut scratch[..rows.len()];
+        logits
+            .par_chunks_exact_mut(vocab)
+            .zip(rows)
+            .zip(losses.par_iter_mut())
+            .with_min_len(grain)
+            .for_each(|((logits, row), loss)| *loss = row_loss(logits, row));
+        // Use the same global f64 addition order, including the initial zero-logit targets.
+        for &loss in losses.iter() {
+            *sum += f64::from(loss);
+        }
+    } else {
+        for (logits, row) in logits.chunks_exact_mut(vocab).zip(rows) {
+            *sum += f64::from(row_loss(logits, row));
+        }
+    }
+}
+
+fn differentiate_tile(logits: &mut [f32], rows: &[ActiveRow], vocab: usize, upstream: f32) {
+    let derivative = |logits: &mut [f32], row: &ActiveRow| {
+        let (_, partition) = exp_row(logits, row.target);
+        for probability in logits.iter_mut() {
+            *probability /= partition;
+        }
+        logits[row.target] -= 1.0;
+        for gradient in logits {
+            *gradient *= upstream;
+        }
+    };
+    if let Some(grain) = rows_per_task(rows.len(), vocab) {
+        logits
+            .par_chunks_exact_mut(vocab)
+            .zip(rows)
+            .with_min_len(grain)
+            .for_each(|(logits, row)| derivative(logits, row));
+    } else {
+        for (logits, row) in logits.chunks_exact_mut(vocab).zip(rows) {
+            derivative(logits, row);
+        }
+    }
+}
+
 #[derive(Clone, Debug)]
 struct LossTape {
     hidden: FlexTensor,
@@ -308,20 +357,7 @@ impl Backward<Flex, 2> for VocabLossBackward {
         for tile in tiles(&tape.active) {
             let packed = pack(hidden_rows, tile, width);
             let mut d_logits = Flex::float_matmul(packed.clone(), tape.weight.clone());
-            for (d_logits, row) in d_logits
-                .storage_mut::<f32>()
-                .chunks_exact_mut(tape.vocab)
-                .zip(tile)
-            {
-                let (_, partition) = exp_row(d_logits, row.target);
-                for probability in d_logits.iter_mut() {
-                    *probability /= partition;
-                }
-                d_logits[row.target] -= 1.0;
-                for gradient in d_logits {
-                    *gradient *= upstream;
-                }
-            }
+            differentiate_tile(d_logits.storage_mut::<f32>(), tile, tape.vocab, upstream);
             if let Some(dx) = &mut dx {
                 let tile_dx = Flex::float_matmul(d_logits.clone(), tape.weight.transpose(0, 1));
                 for (values, row) in tile_dx.storage::<f32>().chunks_exact(width).zip(tile) {
@@ -392,6 +428,95 @@ mod tests {
                 "entry {index}: {actual} vs {expected}"
             );
         }
+    }
+
+    #[test]
+    fn wide_head_loss_and_both_gradients_are_bitwise_equal_at_one_and_three_workers() {
+        const VOCAB: usize = 4096;
+        let run = |workers| {
+            rayon::ThreadPoolBuilder::new()
+                .num_threads(workers)
+                .build()
+                .unwrap()
+                .install(|| {
+                    assert_eq!(rayon::current_num_threads(), workers);
+                    assert_eq!(rows_per_task(TILE_ROWS, VOCAB), (workers == 3).then_some(2));
+                    let device = Device::flex().autodiff();
+                    let batch = batch(&device, VOCAB, 129);
+                    assert_eq!(batch.supervised_count, TILE_ROWS + 2);
+                    let input = (0..2 * TIME * 3)
+                        .map(|i| ((i * 7) % 23) as f32 / 16.0 - 0.625)
+                        .collect::<Vec<_>>();
+                    let matrix = (0..3 * VOCAB)
+                        .map(|i| ((i * 5) % 29) as f32 / 16.0 - 0.875)
+                        .collect::<Vec<_>>();
+                    let hidden =
+                        Tensor::<3>::from_data(TensorData::new(input, [2, TIME, 3]), &device)
+                            .require_grad();
+                    let weight =
+                        Tensor::<2>::from_data(TensorData::new(matrix, [3, VOCAB]), &device)
+                            .require_grad();
+                    let nll = try_nll(&hidden, &weight, &batch).unwrap().unwrap();
+                    let upstream = (nll.sum.clone() * -0.125).backward();
+                    let dx = values(hidden.grad(&upstream).unwrap());
+                    let dw = values(weight.grad(&upstream).unwrap());
+                    assert!(dx.iter().any(|&x| x != 0.0) && dw.iter().any(|&x| x != 0.0));
+                    assert_eq!(&dx[258 * 3..], &[0.0; 6]);
+                    values(nll.sum)
+                        .into_iter()
+                        .chain(values(nll.mean))
+                        .chain(dx)
+                        .chain(dw)
+                        .map(f32::to_bits)
+                        .collect::<Vec<_>>()
+                })
+        };
+        assert_eq!(run(1), run(3));
+    }
+
+    #[test]
+    fn parallel_tile_keeps_ieee_row_classification() {
+        const VOCAB: usize = 4096;
+        let run = |workers| {
+            rayon::ThreadPoolBuilder::new()
+                .num_threads(workers)
+                .build()
+                .unwrap()
+                .install(|| {
+                    let logits = [0.0, f32::NEG_INFINITY, f32::INFINITY, f32::NAN];
+                    let rows: Vec<_> = (0..8)
+                        .map(|position| ActiveRow {
+                            position,
+                            target: 0,
+                        })
+                        .collect();
+                    let mut data = vec![0.0; rows.len() * VOCAB];
+                    let (entries, remainder) = data.as_chunks_mut::<VOCAB>();
+                    assert!(remainder.is_empty());
+                    for (i, row) in entries.iter_mut().enumerate() {
+                        row[0] = logits[i % logits.len()];
+                        row[1] = f32::NEG_INFINITY;
+                    }
+                    let mut sum = 2.0;
+                    add_tile_losses(&mut sum, &mut data.clone(), &rows, VOCAB);
+                    assert!(sum.is_nan());
+                    differentiate_tile(&mut data, &rows, VOCAB, -0.125);
+                    assert!(data[0].is_finite() && data[0] > 0.0);
+                    assert_eq!(data[1].to_bits(), (-0.0f32).to_bits());
+                    assert_eq!(data[VOCAB], 0.125);
+                    assert!(data[2 * VOCAB..4 * VOCAB].iter().all(|x| x.is_nan()));
+                    data.into_iter()
+                        .map(|x| {
+                            if x.is_nan() {
+                                f32::NAN.to_bits()
+                            } else {
+                                x.to_bits()
+                            }
+                        })
+                        .collect::<Vec<_>>()
+                })
+        };
+        assert_eq!(run(1), run(3));
     }
 
     #[test]

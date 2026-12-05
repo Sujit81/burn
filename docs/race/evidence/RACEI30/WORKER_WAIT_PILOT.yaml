@@ -1,0 +1,248 @@
+candidate_fingerprint: c8bbd6f187d4821e30198a5766d8cae6a7587ccb6b287abdca5f85c84916b4a9
+trainer_sha256: 92ffada57875f90413cb3957bb5c70c50005a2a92dcd71ce92175cc5c7b62323
+manifest_sha256: 4a81405eacb2646479f7896d2989f16c7b0b7ba296aad121a5cae72d793232dd
+raw_receipts: target/race-performance/i30-worker-wait.JSPayZ/summary.json
+scope: 128 matched updates per mode and route. Spin polls during training, prefetch
+  and periodic snapshots. Queue wait is bounded above by elapsed training less measured
+  updates and snapshots.
+runs:
+  experimental-paper-ratio:
+    spin_training_throughput_delta_pct: 9.291236953143622
+    park:
+      wall_s: 9.79042516
+      training_loop_s: 9.741518127
+      average_wall_cores: 2.0546041332488976
+      total_cpu_s: 20.115448
+      targets: 242057
+      updates: 128
+      wall_targets_per_s: 24723.849684174493
+      training_targets_per_s: 24847.975114792906
+      wall_targets_per_cpu_s: 12033.388468404979
+      nll: 6.391116402748113
+      peak_rss_mib: 135.94140625
+      cgroup:
+        usage_usec: 20980948
+        user_usec: 19823639
+        system_usec: 1157308
+        nice_usec: 0
+        nr_periods: 98
+        nr_throttled: 0
+        throttled_usec: 0
+        nr_bursts: 0
+        burst_usec: 0
+      memory_events:
+        low: 0
+        high: 0
+        max: 0
+        oom: 0
+        oom_kill: 0
+        oom_group_kill: 0
+      queue_and_other_upper_bound_ns: 30469103
+      queue_and_other_upper_bound_pct: 0.312775715271222
+      selected_windows_sha256: 35f8b8c39a151a9a8efda17a47c7855f7711e7084c946494e1c44a524ed89a03
+      polling_workers: 0
+      kernel_admissions:
+        experimental_paper_ratio_layers: 256
+        tiled_exact_layers: 0
+        supplied_native_paper_ratio_layers: 0
+        chunked_vocab_updates: 128
+        dense_vocab_small_updates: 0
+    spin:
+      wall_s: 8.989594921
+      training_loop_s: 8.913357007
+      average_wall_cores: 2.9017537752522276
+      total_cpu_s: 26.085591
+      targets: 242057
+      updates: 128
+      wall_targets_per_s: 26926.35231366728
+      training_targets_per_s: 27156.659360766476
+      wall_targets_per_cpu_s: 9279.337393582533
+      nll: 6.391116402748113
+      peak_rss_mib: 137.6640625
+      cgroup:
+        usage_usec: 26140927
+        user_usec: 25673542
+        system_usec: 467386
+        nice_usec: 0
+        nr_periods: 90
+        nr_throttled: 0
+        throttled_usec: 0
+        nr_bursts: 0
+        burst_usec: 0
+      memory_events:
+        low: 0
+        high: 0
+        max: 0
+        oom: 0
+        oom_kill: 0
+        oom_group_kill: 0
+      queue_and_other_upper_bound_ns: 24567395
+      queue_and_other_upper_bound_pct: 0.27562449232883063
+      selected_windows_sha256: 35f8b8c39a151a9a8efda17a47c7855f7711e7084c946494e1c44a524ed89a03
+      polling_workers: 2
+      kernel_admissions:
+        experimental_paper_ratio_layers: 256
+        tiled_exact_layers: 0
+        supplied_native_paper_ratio_layers: 0
+        chunked_vocab_updates: 128
+        dense_vocab_small_updates: 0
+  burn-exact:
+    spin_training_throughput_delta_pct: 5.196459157123057
+    park:
+      wall_s: 11.950411199
+      training_loop_s: 11.870324415
+      average_wall_cores: 1.8037888103635955
+      total_cpu_s: 21.556018
+      targets: 242057
+      updates: 128
+      wall_targets_per_s: 20255.118921786987
+      training_targets_per_s: 20391.77629333562
+      wall_targets_per_cpu_s: 11229.207546588614
+      nll: 6.385440176074231
+      peak_rss_mib: 94.51171875
+      cgroup:
+        usage_usec: 22002614
+        user_usec: 20439777
+        system_usec: 1562838
+        nice_usec: 0
+        nr_periods: 120
+        nr_throttled: 0
+        throttled_usec: 0
+        nr_bursts: 0
+        burst_usec: 0
+      memory_events:
+        low: 0
+        high: 0
+        max: 0
+        oom: 0
+        oom_kill: 0
+        oom_group_kill: 0
+      queue_and_other_upper_bound_ns: 64211302
+      queue_and_other_upper_bound_pct: 0.5409397397670028
+      selected_windows_sha256: 35f8b8c39a151a9a8efda17a47c7855f7711e7084c946494e1c44a524ed89a03
+      polling_workers: 0
+      kernel_admissions:
+        experimental_paper_ratio_layers: 0
+        tiled_exact_layers: 256
+        supplied_native_paper_ratio_layers: 0
+        chunked_vocab_updates: 128
+        dense_vocab_small_updates: 0
+    spin:
+      wall_s: 11.343488774
+      training_loop_s: 11.283958139
+      average_wall_cores: 2.9260262571138327
+      total_cpu_s: 33.191346
+      targets: 242057
+      updates: 128
+      wall_targets_per_s: 21338.84952174591
+      training_targets_per_s: 21451.42661983071
+      wall_targets_per_cpu_s: 7292.7744478937375
+      nll: 6.385440176074231
+      peak_rss_mib: 99.64453125
+      cgroup:
+        usage_usec: 34229763
+        user_usec: 33288120
+        system_usec: 941643
+        nice_usec: 0
+        nr_periods: 113
+        nr_throttled: 0
+        throttled_usec: 0
+        nr_bursts: 0
+        burst_usec: 0
+      memory_events:
+        low: 0
+        high: 0
+        max: 0
+        oom: 0
+        oom_kill: 0
+        oom_group_kill: 0
+      queue_and_other_upper_bound_ns: 48454254
+      queue_and_other_upper_bound_pct: 0.42940831048044
+      selected_windows_sha256: 35f8b8c39a151a9a8efda17a47c7855f7711e7084c946494e1c44a524ed89a03
+      polling_workers: 2
+      kernel_admissions:
+        experimental_paper_ratio_layers: 0
+        tiled_exact_layers: 256
+        supplied_native_paper_ratio_layers: 0
+        chunked_vocab_updates: 128
+        dense_vocab_small_updates: 0
+  burn-native-paper-ratio:
+    spin_training_throughput_delta_pct: -2.248655239247277
+    park:
+      wall_s: 9.189957525
+      training_loop_s: 9.111889162
+      average_wall_cores: 2.0521477872662963
+      total_cpu_s: 18.859151
+      targets: 242057
+      updates: 128
+      wall_targets_per_s: 26339.294750984172
+      training_targets_per_s: 26564.963170257666
+      wall_targets_per_cpu_s: 12834.989231487674
+      nll: 6.391116402748113
+      peak_rss_mib: 117.0234375
+      cgroup:
+        usage_usec: 19047838
+        user_usec: 17817006
+        system_usec: 1230831
+        nice_usec: 0
+        nr_periods: 92
+        nr_throttled: 0
+        throttled_usec: 0
+        nr_bursts: 0
+        burst_usec: 0
+      memory_events:
+        low: 0
+        high: 0
+        max: 0
+        oom: 0
+        oom_kill: 0
+        oom_group_kill: 0
+      queue_and_other_upper_bound_ns: 32355867
+      queue_and_other_upper_bound_pct: 0.35509504587628343
+      selected_windows_sha256: 35f8b8c39a151a9a8efda17a47c7855f7711e7084c946494e1c44a524ed89a03
+      polling_workers: 0
+      kernel_admissions:
+        experimental_paper_ratio_layers: 0
+        tiled_exact_layers: 0
+        supplied_native_paper_ratio_layers: 256
+        chunked_vocab_updates: 128
+        dense_vocab_small_updates: 0
+    spin:
+      wall_s: 9.43603897
+      training_loop_s: 9.321497504
+      average_wall_cores: 2.8837897010084093
+      total_cpu_s: 27.211552
+      targets: 242057
+      updates: 128
+      wall_targets_per_s: 25652.39511722788
+      training_targets_per_s: 25967.60873412556
+      wall_targets_per_cpu_s: 8895.376493042366
+      nll: 6.391116402748113
+      peak_rss_mib: 129.390625
+      cgroup:
+        usage_usec: 27517121
+        user_usec: 26816650
+        system_usec: 700472
+        nice_usec: 0
+        nr_periods: 94
+        nr_throttled: 0
+        throttled_usec: 0
+        nr_bursts: 0
+        burst_usec: 0
+      memory_events:
+        low: 0
+        high: 0
+        max: 0
+        oom: 0
+        oom_kill: 0
+        oom_group_kill: 0
+      queue_and_other_upper_bound_ns: 21982234
+      queue_and_other_upper_bound_pct: 0.23582298864068868
+      selected_windows_sha256: 35f8b8c39a151a9a8efda17a47c7855f7711e7084c946494e1c44a524ed89a03
+      polling_workers: 2
+      kernel_admissions:
+        experimental_paper_ratio_layers: 0
+        tiled_exact_layers: 0
+        supplied_native_paper_ratio_layers: 256
+        chunked_vocab_updates: 128
+        dense_vocab_small_updates: 0

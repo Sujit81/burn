@@ -1,0 +1,37 @@
+schema_version: 1
+requirement_id: RACEI30
+stage: U1
+argv:
+- env
+- -u
+- BURN_DEVICE
+- RAYON_NUM_THREADS=3
+- OMP_NUM_THREADS=3
+- bash
+- -ec
+- '
+
+  cargo +stable test --release --locked --offline --no-default-features -p race-language-model
+  --features flex,autodiff,native-flex --all-targets -- --test-threads=3
+
+  cargo +stable test --release --locked --offline --no-default-features -p race-language-model
+  --features tinystories-trial,native-swiglu --all-targets -- --test-threads=3 --skip
+  race::gradients::native_flex_autodiff_tests::native_training_untracked_preserves_default_autodiff_context_and_plain_results
+
+  '
+cwd: .
+started: '2026-12-05T09:39:29.570560+00:00'
+duration_seconds: 33.209
+candidate:
+  revision: 1ab41416e2a291dc1207be7f710e39f4ab74eccc
+  fingerprint: 796447663eb37767d990176c7388b2b6f1e444efde49311ba3f502bb543d2c77
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI30/RACEI30-U1-f0ae1d14d032.log
+log_sha256: ed755818b4be666aad4479455592388d61afae77c047ee2b2790f8043148f509

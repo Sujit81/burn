@@ -635,3 +635,78 @@ samples describe different intervals and appear with their respective scopes. Li
 `VmHWM` readings are approximate. Preserve the raw snapshots and their maximum without
 requiring the snapshots to be monotonic.
 The separate [historical report](performance_report.html) is unchanged by campaign generation.
+
+## Three-route 15-minute CPU comparison
+
+Run the standalone trial trainer serially with experimental RACE, Burn Exact,
+then supplied native PaperRatio. Allow up to 900 wall seconds per route and
+publish only committed updates. Use the pinned million-story TinyStories corpus,
+the shared 4,096-token vocabulary and context limit, B8, 256-window buckets, two
+prefetched batches, LR 0.003 with 100 warm-up updates, and the same seeds and
+model dimensions. Keep the full scored campaign deferred.
+
+Build one locked Flex FP32 release with SIMD, direct RoPE, native RMSNorm and
+chunked vocabulary loss. Use tiled Exact, the separate RACE boundary replay,
+or the supplied native PaperRatio context as selected. Preserve GELU and track
+kernel eligibility. The standalone SwiGLU kernel has no call site in this
+decoder. Leave the production trainer and supplied PaperRatio dispatch intact.
+
+The precheck consumed identical 128 updates and 242,057 supervised targets in
+each configuration. Three Rayon workers improved throughput by 14.7% for
+composed RACE and 20.5% for Exact. Average process CPU use reached 1.25 and
+1.36 cores, respectively. Retain the three-worker setting for all three trials.
+[CPU precheck](evidence/RACEI30/RAYON_PREFLIGHT.yaml)
+
+The CPU preflight traced vocabulary row processing and worker scheduling. The
+reference trainer shares vocabulary normalization rows across workers. The
+baseline chunked head ran those independent rows serially in forward and backward.
+The row-parallel build improved composed RACE throughput by 15.5% and Exact
+throughput by 25.3% with identical within-route NLL and committed work. Average
+CPU use rose from 1.23 to 1.52 cores for composed RACE and from 1.35 to 1.80
+for Exact. The original profiles had no cgroup throttling or OOM events. The
+reference trainer's worker polling is a separate experiment. Compare it on all
+three actual routes before running the 15-minute jobs.
+[Vocabulary scheduling A/B](evidence/RACEI30/VOCAB_RAYON_AB.yaml)
+
+The 128-update worker-wait pilot held each route's data order, loss, and kernel
+admissions fixed. Polling moved measured usage near three busy cores. Training
+throughput improved by 9.3% for experimental RACE and 5.2% for Exact, and declined
+by 2.2% for supplied native PaperRatio. Treat useful throughput and CPU cost as
+separate measurements. Both repositories have one bounded prefetch producer.
+The reference packs fixed token blocks and often uses larger model and batch
+dimensions. This trial uses whole-story windows and seeded length buckets. The
+worker pilot left under 0.6% of loop time outside updates and snapshot writes.
+Confirm receive wait directly on a prefix of the full prepared corpus.
+[Worker policy pilot](evidence/RACEI30/WORKER_WAIT_PILOT.yaml)
+
+The full prepared corpus probes committed the same 128 updates and 236,481
+targets. Batch receipt took 0.06–0.11% of training wall time. Corpus setup took
+4.3–9.7 seconds. Polling averaged 2.91–2.94 busy cores during training, improved
+experimental and supplied native throughput by 6.1% and 5.1%, and changed Exact
+by 0.3%. Use the same polling setting for all three runs. Each 900-second wall
+cap includes loading and final publication, with five seconds reserved for the
+final checkpoint. [Full-corpus CPU evidence](evidence/RACEI30/FULL_CORPUS_CPU_PREFIX.yaml)
+
+Report both final time-limited checkpoints and the largest saved update shared
+by all three runs. Score both sets on the official validation split using one
+portable evaluator. Show accuracy, NLL and perplexity alongside updates,
+supervised targets, work rate, process CPU time, peak RSS, system events, and
+checkpoint overhead. Keep raw traces and model artifacts under the ignored
+`target/race-performance/` directory.
+
+Score eight fixed story cases in addition to the full validation split. The
+cases cover short and longer stories, dialogue, everyday settings, animals,
+fantasy, friendship and feelings, and cause and consequence. Select 160 disjoint
+held-out stories per case using the pinned manifest and the frozen length and
+keyword rules. Every route sees the same unchanged token windows. Show
+per-case accuracy, NLL and perplexity for both checkpoint sets. These cases
+measure next-token prediction within each cohort.
+[Story scoring protocol](evidence/RACEI30/STORY_SCORE_PROTOCOL.yaml)
+
+The three routes reached 12,929, 10,627 and 13,194 committed updates in the
+declared order. Update 10,496 consumed the same 19,338,761 targets and ordered
+windows in all three. The supplied native route led wall throughput at 27,144
+targets/s. Exact led whole-validation and story-case accuracy. During active
+training all routes averaged 2.93–2.94 busy cores. The largest training receive
+wait was 0.434 seconds over a training loop longer than 887 seconds.
+[Head-to-head report](three_route_15_min_report.md)

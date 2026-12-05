@@ -1,0 +1,594 @@
+schema_version: 1
+protocol_sha256: b67f0db171265e484f503b71173cf1d7c91ee0fe9ac832c46703ac18ec7badb7
+source_manifest_sha256: ec743747b590a8a493ca7000409d7a085459b0b44f131f570abb2356fd419417
+evaluator_sha256: ac2d93c26b881aa8641bc7b8e2b71be7ce15a62cc725fdb26bf06ad8efc97fe9
+raw_receipts: /workspace/burn/target/race-performance/tinystories-three-way.dMPWN6/story-cases
+cases:
+  short_stories:
+    label: Short stories
+    documents: 160
+    targets: 19288
+    minimum_targets_per_story: 68
+    median_targets_per_story: 127.0
+    maximum_targets_per_story: 140
+    document_ids_sha256: 6cdb531294e61f551090477d89cd6302c8cbbdad669e45ac298ce205f78bf5e5
+    manifest_sha256: a20a435b499d807770c9a6a17c7066384dcfed556e763da19c6387ef77a7b763
+    validation_artifact_sha256: bc84634c8b697b740c1b36d442c497e279f74e13cef0cde7c00aafb5eebfbc10
+  longer_stories:
+    label: Longer stories
+    documents: 160
+    targets: 85082
+    minimum_targets_per_story: 400
+    median_targets_per_story: 494.5
+    maximum_targets_per_story: 1039
+    document_ids_sha256: 959f1de32ecafe45f8df5f16fb2fcf7ef02e1a692dd28f62b5e997af99763263
+    manifest_sha256: 108f413123545c7980fcb61d4c40256c000ce01cf18a44e9d440e64f2b06e7e1
+    validation_artifact_sha256: 21e84b41d8a7d137dd0180c675f8928dac92682d9bd01390d65a8f2f8825908c
+  dialogue:
+    label: Dialogue
+    documents: 160
+    targets: 33783
+    minimum_targets_per_story: 141
+    median_targets_per_story: 202.0
+    maximum_targets_per_story: 386
+    document_ids_sha256: 92c3a48d3d1ed3352671e300052a4e259d0b7d3a43fa3ebb1154677cf3d8ce85
+    manifest_sha256: 44d78b6ba845a7ca75d235d78c3ca4f0404a0b2c436fab1970b682139977b28c
+    validation_artifact_sha256: d2d7f023cf54d47559540c02bc926d5671da653618ebb99683e9c94ab0cdfe9e
+  everyday_places:
+    label: Everyday settings
+    documents: 160
+    targets: 35543
+    minimum_targets_per_story: 142
+    median_targets_per_story: 206.5
+    maximum_targets_per_story: 393
+    document_ids_sha256: 19afb1fd7d40db745da946300c85dcf5388af3ce25194728e5914e75fbc2ed62
+    manifest_sha256: b12e24488646b8118d2f271c8b37746eaa35d6dc7aae31e0a6e152c66366a502
+    validation_artifact_sha256: 4342d1aa7e28079f5e5cb7ecaf31702ad2e2af7ca448371aa333e7ed23c9b736
+  animal_stories:
+    label: Animal stories
+    documents: 160
+    targets: 32873
+    minimum_targets_per_story: 142
+    median_targets_per_story: 192.0
+    maximum_targets_per_story: 372
+    document_ids_sha256: f8f4579ba4d36475d02ef86bc7f52d9bc1934f4cf4bfc05b41042db8bff15bf3
+    manifest_sha256: 1d88a68f177b2033a5cf3adb03a5b20eaa262c576ded685669737d2c3bb4424f
+    validation_artifact_sha256: e42af7d756fdc02e3e8eeec04f40e90ad344f7025d6e2ea1f15c6dc8c1ab5d83
+  fantasy:
+    label: Fantasy and magic
+    documents: 160
+    targets: 36093
+    minimum_targets_per_story: 142
+    median_targets_per_story: 211.0
+    maximum_targets_per_story: 383
+    document_ids_sha256: 97709110847d479a4b4e476f4ae61f2821450d18226278c906d7aec8f25cdf3f
+    manifest_sha256: 595594f79650673039713f8660bfa8fc693501c676d4a85ae3cfffd68ba17c28
+    validation_artifact_sha256: c5e12d9dab92a4bdc0069016aa72bd81e616434706411e8128c2a38e7a511230
+  friendship_and_feelings:
+    label: Friendship and feelings
+    documents: 160
+    targets: 34144
+    minimum_targets_per_story: 141
+    median_targets_per_story: 197.5
+    maximum_targets_per_story: 398
+    document_ids_sha256: 557bbcf1f68039b8474523472b72ad61c41d77914a9867165b076c7be4f7fd12
+    manifest_sha256: 2dd94193601462db8c7865add1f317be18fe0e378d574b446725dfa3ed64e8a2
+    validation_artifact_sha256: 7df0b8d55b195f9af3a9f1f048e8781c2b9c464dcfbb57afdcd586093997d7ea
+  cause_and_consequence:
+    label: Cause and consequence
+    documents: 160
+    targets: 31927
+    minimum_targets_per_story: 141
+    median_targets_per_story: 191.0
+    maximum_targets_per_story: 396
+    document_ids_sha256: 4333f4144b25198596708dc3b9fee8e4217c04725a15f7b7f59388f35d80c05b
+    manifest_sha256: 545b359e95809bcdf88c986b58df12ef49b83c21fc8cb3da164ee3ffd1affb62
+    validation_artifact_sha256: ec48d407b2ac12bccd2b47b9bae59d670a0d120bc071a7b39f66d922e6034c08
+ratings:
+  experimental-paper-ratio:
+    final:
+      step: 12929
+      model_manifest_sha256: a4ad86c12e74bd1e84ed9b738b22279fe142f96a0c739401969c8d5788975cbd
+      cases:
+        short_stories:
+          accuracy: 0.4389257569473248
+          batch_count: 20
+          correct_count: 8466
+          mean_nll: 2.6359084076725168
+          nll_sum: 50841.4013671875
+          perplexity: 13.955984429969222
+          supervised_count: 19288
+          score_wall_s: 0.821891562
+          score_output_sha256: 38cf89f058e765cc6a9f4acb98c0a487f3ccdcc0fa5b9ec4c8e4a245054de84b
+        longer_stories:
+          accuracy: 0.33850873275193344
+          batch_count: 20
+          correct_count: 28801
+          mean_nll: 3.1212358119409807
+          nll_sum: 265560.9853515625
+          perplexity: 22.67438360981255
+          supervised_count: 85082
+          score_wall_s: 4.835724214
+          score_output_sha256: dae5ea109faca554b6bcb6e3e47ff6910404b9a3e8cdb78f2a45770a45cce891
+        dialogue:
+          accuracy: 0.3945475535032413
+          batch_count: 20
+          correct_count: 13329
+          mean_nll: 2.849200739543095
+          nll_sum: 96254.54858398438
+          perplexity: 17.273969920550897
+          supervised_count: 33783
+          score_wall_s: 1.876839607
+          score_output_sha256: 6dd80c9f3efbb812a0b2ee477ecf4ab8a2a1f11ed9f206a40cb3bef95c64cf44
+        everyday_places:
+          accuracy: 0.37050896097684494
+          batch_count: 20
+          correct_count: 13169
+          mean_nll: 3.028562152049982
+          nll_sum: 107644.1845703125
+          perplexity: 20.667494500488278
+          supervised_count: 35543
+          score_wall_s: 1.898745605
+          score_output_sha256: 1b88b6b77f7c40f26779bc161bc034a8f27801b6dd1619f2e3d9d755ae544646
+        animal_stories:
+          accuracy: 0.3990813129315852
+          batch_count: 20
+          correct_count: 13119
+          mean_nll: 2.837021795408656
+          nll_sum: 93261.41748046875
+          perplexity: 17.06486711621538
+          supervised_count: 32873
+          score_wall_s: 1.482611312
+          score_output_sha256: 71e997da10084522d8b9eeb4bbe2903b996b7634d070741fc6fe6c7d4f7bc69e
+        fantasy:
+          accuracy: 0.3705704707283961
+          batch_count: 20
+          correct_count: 13375
+          mean_nll: 3.042978774558952
+          nll_sum: 109830.23291015625
+          perplexity: 20.967608081084347
+          supervised_count: 36093
+          score_wall_s: 1.579440193
+          score_output_sha256: 1495b8a429ab354b0dfcdbf07c9d725e2dc33f1b27ca690870c66c82188911b2
+        friendship_and_feelings:
+          accuracy: 0.39274835988753515
+          batch_count: 20
+          correct_count: 13410
+          mean_nll: 2.8642859847722146
+          nll_sum: 97798.1806640625
+          perplexity: 17.536527385710166
+          supervised_count: 34144
+          score_wall_s: 1.47752331
+          score_output_sha256: 7d7d832f6fabecb29d5661f58f437e2cea91718bdd42c77dd415b0a8b3403dbd
+        cause_and_consequence:
+          accuracy: 0.3953706893851599
+          batch_count: 20
+          correct_count: 12623
+          mean_nll: 2.871207902010837
+          nll_sum: 91669.0546875
+          perplexity: 17.658334861213348
+          supervised_count: 31927
+          score_wall_s: 1.275142789
+          score_output_sha256: b0d451882e4e48470fa3d7c0320608751587a31c3314d81434fa8f492bf55ba1
+    matched:
+      step: 10496
+      model_manifest_sha256: 353111061a1807abb14349da8d33550ae1428e06da709e38cde6854e68b1f8d9
+      cases:
+        short_stories:
+          accuracy: 0.4389776026545002
+          batch_count: 20
+          correct_count: 8467
+          mean_nll: 2.660374176645615
+          nll_sum: 51313.297119140625
+          perplexity: 14.301639437100706
+          supervised_count: 19288
+          score_wall_s: 0.726854546
+          score_output_sha256: 446931a1e17f422fa3da6b73a8b0bdad9eba9f60c7da829047f15080aecc944d
+        longer_stories:
+          accuracy: 0.33768599703815144
+          batch_count: 20
+          correct_count: 28731
+          mean_nll: 3.142155462891681
+          nll_sum: 267340.87109375
+          perplexity: 23.153720095489838
+          supervised_count: 85082
+          score_wall_s: 4.082293275
+          score_output_sha256: 6082515a397c0f577c5801b585bfd530b1a2e41bc8745550e8e2a34fc1544047
+        dialogue:
+          accuracy: 0.38921942989077346
+          batch_count: 20
+          correct_count: 13149
+          mean_nll: 2.898212011565543
+          nll_sum: 97910.29638671875
+          perplexity: 18.14167924089679
+          supervised_count: 33783
+          score_wall_s: 1.474654249
+          score_output_sha256: 5f31e49b78339380e93f9162d8d44e87b71162007a6dc79bfab09c8fdc3ecd1a
+        everyday_places:
+          accuracy: 0.36285625861632387
+          batch_count: 20
+          correct_count: 12897
+          mean_nll: 3.0744315204470642
+          nll_sum: 109274.51953125
+          perplexity: 21.637577893944446
+          supervised_count: 35543
+          score_wall_s: 1.777834937
+          score_output_sha256: 0081ca2f93219ce26c52b04e0cb27e89c32622238daa9f7a2821b2d28cfae3b5
+        animal_stories:
+          accuracy: 0.39436619718309857
+          batch_count: 20
+          correct_count: 12964
+          mean_nll: 2.882091433675623
+          nll_sum: 94742.99169921875
+          perplexity: 17.85156953828222
+          supervised_count: 32873
+          score_wall_s: 1.578862678
+          score_output_sha256: a72d1646c52decbf91eaf233bff035354d83bf6bb036c6dea11cb453493f1468
+        fantasy:
+          accuracy: 0.36724572631812263
+          batch_count: 20
+          correct_count: 13255
+          mean_nll: 3.0896904730054997
+          nll_sum: 111516.1982421875
+          perplexity: 21.97027652953959
+          supervised_count: 36093
+          score_wall_s: 1.67868629
+          score_output_sha256: fd684af76f7f772172cc9f8b34550686a528c3c9948b3342d87fdc1c96d62512
+        friendship_and_feelings:
+          accuracy: 0.3873008434864105
+          batch_count: 20
+          correct_count: 13224
+          mean_nll: 2.9061865551849335
+          nll_sum: 99228.83374023438
+          perplexity: 18.286929234794727
+          supervised_count: 34144
+          score_wall_s: 1.374095451
+          score_output_sha256: f2ae8dc66971800969a2a74031184159d255312fc95947c60a87086a40c1041d
+        cause_and_consequence:
+          accuracy: 0.3916434365897203
+          batch_count: 20
+          correct_count: 12504
+          mean_nll: 2.919052651177393
+          nll_sum: 93196.59399414062
+          perplexity: 18.52373071039823
+          supervised_count: 31927
+          score_wall_s: 1.276765896
+          score_output_sha256: f4786e401b09a39a8429dbd48b97cfbaa2e3fa83ba8630532dcc842ceb2967ef
+  burn-exact:
+    final:
+      step: 10627
+      model_manifest_sha256: cc54a7c83c9623f07251e7df41f7fed4e9287b80b1117d064f8573b01ba2598b
+      cases:
+        short_stories:
+          accuracy: 0.45256117793446704
+          batch_count: 20
+          correct_count: 8729
+          mean_nll: 2.5608335959372406
+          nll_sum: 49393.3583984375
+          perplexity: 12.946605055985819
+          supervised_count: 19288
+          score_wall_s: 0.623200698
+          score_output_sha256: c4f4dd4fcf40c06295ee682a6d2c99436373d032f7978f4bdf0deb684649949d
+        longer_stories:
+          accuracy: 0.41207305893138385
+          batch_count: 20
+          correct_count: 35060
+          mean_nll: 2.7308942701048693
+          nll_sum: 232349.9462890625
+          perplexity: 15.34660489521913
+          supervised_count: 85082
+          score_wall_s: 4.172275574
+          score_output_sha256: b3ba596fd1e492c1100432ecc96745f9ccf60e0dff4d7e70c7540c2134f0c741
+        dialogue:
+          accuracy: 0.4220465914809224
+          batch_count: 20
+          correct_count: 14258
+          mean_nll: 2.7310819886411988
+          nll_sum: 92264.14282226562
+          perplexity: 15.34948600783835
+          supervised_count: 33783
+          score_wall_s: 1.42173456
+          score_output_sha256: 52060c137da4e69899ab9f2d76d234d3d7ec064e5fbcbe9cccbc0fc05aceb405
+        everyday_places:
+          accuracy: 0.3984750865149256
+          batch_count: 20
+          correct_count: 14163
+          mean_nll: 2.9008740293447373
+          nll_sum: 103105.765625
+          perplexity: 18.190037049697242
+          supervised_count: 35543
+          score_wall_s: 1.633403174
+          score_output_sha256: f4e80be8e94e438f6fe44ba5ba7a6762c5de2c27788e0fc1e2b73748d038c55a
+        animal_stories:
+          accuracy: 0.42423873695738146
+          batch_count: 20
+          correct_count: 13946
+          mean_nll: 2.726846292217397
+          nll_sum: 89639.6181640625
+          perplexity: 15.284607744161526
+          supervised_count: 32873
+          score_wall_s: 1.223399293
+          score_output_sha256: 1595dbe74f9a56c497cf4ce2ac9551948c34917dfbd039767c823cad5cd59fa1
+        fantasy:
+          accuracy: 0.39594935306015017
+          batch_count: 20
+          correct_count: 14291
+          mean_nll: 2.9255555689035964
+          nll_sum: 105592.0771484375
+          perplexity: 18.644581522757907
+          supervised_count: 36093
+          score_wall_s: 1.476133295
+          score_output_sha256: 5415158401b459f4bb094a01db3eb36f1ff94ed9fe3c6fb507d3a2fb18f81a81
+        friendship_and_feelings:
+          accuracy: 0.4220946579194002
+          batch_count: 20
+          correct_count: 14412
+          mean_nll: 2.7265422216842636
+          nll_sum: 93095.0576171875
+          perplexity: 15.279960851863336
+          supervised_count: 34144
+          score_wall_s: 1.434184867
+          score_output_sha256: c2c17105a4ca0e31c86fb6eef23e10cbd5debd68dbd020c878f16c2f3833da84
+        cause_and_consequence:
+          accuracy: 0.416011526294359
+          batch_count: 20
+          correct_count: 13282
+          mean_nll: 2.777754675827865
+          nll_sum: 88685.37353515625
+          perplexity: 16.082869122134287
+          supervised_count: 31927
+          score_wall_s: 1.173946078
+          score_output_sha256: 9753e66a73e949e7819fe4ae613e6de916513ca94f995a62abd975883e4b170e
+    matched:
+      step: 10496
+      model_manifest_sha256: 51ea6059fa5dc2b9af8c92e24c3025da5722ab4cf0fefb9b13d13d58a4cf1ddf
+      cases:
+        short_stories:
+          accuracy: 0.4544276233927831
+          batch_count: 20
+          correct_count: 8765
+          mean_nll: 2.5616273947248613
+          nll_sum: 49408.669189453125
+          perplexity: 12.956886135397394
+          supervised_count: 19288
+          score_wall_s: 0.625433255
+          score_output_sha256: 0a8487205a793a5d9efc633583758cf681b0957c02da969ee6f5dc12fe87b159
+        longer_stories:
+          accuracy: 0.40960485179003786
+          batch_count: 20
+          correct_count: 34850
+          mean_nll: 2.737763080304148
+          nll_sum: 232934.3583984375
+          perplexity: 15.452380672436757
+          supervised_count: 85082
+          score_wall_s: 3.777042061
+          score_output_sha256: c30fc94b173c8363f17b495e8a83deb1a541a51a05d7e9fca1d7d7489b39e51c
+        dialogue:
+          accuracy: 0.4175472870970606
+          batch_count: 20
+          correct_count: 14106
+          mean_nll: 2.7419961795457404
+          nll_sum: 92632.85693359375
+          perplexity: 15.51793077550447
+          supervised_count: 33783
+          score_wall_s: 1.692991582
+          score_output_sha256: d580056157054a57875b322bc017fe1decf87be614984c6917349392ab6a2fc2
+        everyday_places:
+          accuracy: 0.39661818079509326
+          batch_count: 20
+          correct_count: 14097
+          mean_nll: 2.9071403580478226
+          nll_sum: 103328.48974609375
+          perplexity: 18.304379681072184
+          supervised_count: 35543
+          score_wall_s: 1.675127667
+          score_output_sha256: 818ed309d86ad9e7e5a56b6c7fd69fa1ff80c7cc394e619d760bff0f5a1de432
+        animal_stories:
+          accuracy: 0.42177470872752715
+          batch_count: 20
+          correct_count: 13865
+          mean_nll: 2.730880364573035
+          nll_sum: 89772.23022460938
+          perplexity: 15.346391493999942
+          supervised_count: 32873
+          score_wall_s: 1.476702808
+          score_output_sha256: 6ec0ab73863255cf1326a377e819d3194b0ce04598f1c4188234e1c82c9cefb0
+        fantasy:
+          accuracy: 0.3962818275011775
+          batch_count: 20
+          correct_count: 14303
+          mean_nll: 2.9327914064881
+          nll_sum: 105853.240234375
+          perplexity: 18.77997995626662
+          supervised_count: 36093
+          score_wall_s: 1.425179749
+          score_output_sha256: e007bb5820fde632704b72a659ee1cc1db3e609263f9af10301415e57fb28aa8
+        friendship_and_feelings:
+          accuracy: 0.4227389878163074
+          batch_count: 20
+          correct_count: 14434
+          mean_nll: 2.7312069207346092
+          nll_sum: 93254.3291015625
+          perplexity: 15.351403771050675
+          supervised_count: 34144
+          score_wall_s: 1.586730945
+          score_output_sha256: 0360aaf4cfe476a98b6655b1fdb4d40674b2678676b88705a76127fdf0e1feb1
+        cause_and_consequence:
+          accuracy: 0.41892442133617314
+          batch_count: 20
+          correct_count: 13375
+          mean_nll: 2.7808089532737768
+          nll_sum: 88782.88745117188
+          perplexity: 16.132065758403176
+          supervised_count: 31927
+          score_wall_s: 1.388671035
+          score_output_sha256: 225870cf966c3bbac2fc44654169eefd8cf65383765f8e1ac664f1cf3c0fbc21
+  burn-native-paper-ratio:
+    final:
+      step: 13194
+      model_manifest_sha256: 20f159b72671114bcf601dae86ffd3d6e3dfc382909b039638ab9d052c7943b6
+      cases:
+        short_stories:
+          accuracy: 0.443488179178764
+          batch_count: 20
+          correct_count: 8554
+          mean_nll: 2.616110283920054
+          nll_sum: 50459.53515625
+          perplexity: 13.682399295585041
+          supervised_count: 19288
+          score_wall_s: 0.623158288
+          score_output_sha256: 86da74f28ac6aecee64fa2fcac68df8315c469b5a647941ccaf759ddd97601ba
+        longer_stories:
+          accuracy: 0.34458522366658045
+          batch_count: 20
+          correct_count: 29318
+          mean_nll: 3.088073777815078
+          nll_sum: 262739.4931640625
+          perplexity: 21.93478598556807
+          supervised_count: 85082
+          score_wall_s: 4.572892129
+          score_output_sha256: 3725693145ca702661f586a88b67150a5b103f274d38c813e8538eba47be1e88
+        dialogue:
+          accuracy: 0.39706361187579553
+          batch_count: 20
+          correct_count: 13414
+          mean_nll: 2.8455141026459314
+          nll_sum: 96130.0029296875
+          perplexity: 17.210404309340024
+          supervised_count: 33783
+          score_wall_s: 1.584109016
+          score_output_sha256: f1b787ca7fa11bab8e09c05ef5db5a89de3a4b6695a71651cac50a47971739d2
+        everyday_places:
+          accuracy: 0.3752074951467237
+          batch_count: 20
+          correct_count: 13336
+          mean_nll: 3.0101403911283517
+          nll_sum: 106989.419921875
+          perplexity: 20.290248296146082
+          supervised_count: 35543
+          score_wall_s: 1.676533585
+          score_output_sha256: e275b1156e5642f11f7c59f2b628c2ae07eadb0e7d272fbd219cc959d1dbc568
+        animal_stories:
+          accuracy: 0.4054999543698476
+          batch_count: 20
+          correct_count: 13330
+          mean_nll: 2.823776826727101
+          nll_sum: 92826.015625
+          perplexity: 16.840333736960552
+          supervised_count: 32873
+          score_wall_s: 1.476915134
+          score_output_sha256: 02af730c2f04d504be1aa6f1bb8adc385ab5be67f0d99e6372371b656dabaec1
+        fantasy:
+          accuracy: 0.37359044690106114
+          batch_count: 20
+          correct_count: 13484
+          mean_nll: 3.0353169135116227
+          nll_sum: 109553.693359375
+          perplexity: 20.80757105510187
+          supervised_count: 36093
+          score_wall_s: 1.729043877
+          score_output_sha256: 9c6c73f13cc000612897994dcf649bf464c216544fa0c14c25db203788dc8d18
+        friendship_and_feelings:
+          accuracy: 0.3959407216494845
+          batch_count: 20
+          correct_count: 13519
+          mean_nll: 2.8412010099916896
+          nll_sum: 97009.96728515625
+          perplexity: 17.136334091618743
+          supervised_count: 34144
+          score_wall_s: 1.525001862
+          score_output_sha256: 31044e0b67b6dd8f4c7e26d17fe7dc7b6021441bb5af37444f4e42d901e3e039
+        cause_and_consequence:
+          accuracy: 0.3985341560434742
+          batch_count: 20
+          correct_count: 12724
+          mean_nll: 2.867996757312091
+          nll_sum: 91566.53247070312
+          perplexity: 17.601722336985034
+          supervised_count: 31927
+          score_wall_s: 1.223366362
+          score_output_sha256: 2d7e1df76ba6dab3847c2774c56fbeb697e8cbf6c3acbe3de9aa28dd98146ed8
+    matched:
+      step: 10496
+      model_manifest_sha256: 3646feae1e9bdd921991b1d676efec8553625f18597cceb431b5d89044ef929f
+      cases:
+        short_stories:
+          accuracy: 0.4389776026545002
+          batch_count: 20
+          correct_count: 8467
+          mean_nll: 2.660374176645615
+          nll_sum: 51313.297119140625
+          perplexity: 14.301639437100706
+          supervised_count: 19288
+          score_wall_s: 0.775685138
+          score_output_sha256: 001a93d80656b3c114715fabb4e8d6dfe643790b90c747b2353937f9f87d79af
+        longer_stories:
+          accuracy: 0.33768599703815144
+          batch_count: 20
+          correct_count: 28731
+          mean_nll: 3.142155462891681
+          nll_sum: 267340.87109375
+          perplexity: 23.153720095489838
+          supervised_count: 85082
+          score_wall_s: 4.196467166
+          score_output_sha256: 95e16636ece020f3c5d44a0e89478d82d13a9bcdbb2c808f1e2a546b9a990f48
+        dialogue:
+          accuracy: 0.38921942989077346
+          batch_count: 20
+          correct_count: 13149
+          mean_nll: 2.898212011565543
+          nll_sum: 97910.29638671875
+          perplexity: 18.14167924089679
+          supervised_count: 33783
+          score_wall_s: 1.42402237
+          score_output_sha256: 381e7b80c90296f87c950e392603b0eb2398a85d951b5e1b7b2afb628e4959a2
+        everyday_places:
+          accuracy: 0.36285625861632387
+          batch_count: 20
+          correct_count: 12897
+          mean_nll: 3.0744315204470642
+          nll_sum: 109274.51953125
+          perplexity: 21.637577893944446
+          supervised_count: 35543
+          score_wall_s: 1.679798549
+          score_output_sha256: a2e7a2e40898fb22fe059e7df19257cd7291cb8ee00b0a592a5994df2a6b34ca
+        animal_stories:
+          accuracy: 0.39436619718309857
+          batch_count: 20
+          correct_count: 12964
+          mean_nll: 2.882091433675623
+          nll_sum: 94742.99169921875
+          perplexity: 17.85156953828222
+          supervised_count: 32873
+          score_wall_s: 1.541723795
+          score_output_sha256: 603632ae993e3e78c8ba1738a5769a7aaef0ee64c3122f4d20b03fab97e0b217
+        fantasy:
+          accuracy: 0.36724572631812263
+          batch_count: 20
+          correct_count: 13255
+          mean_nll: 3.0896904730054997
+          nll_sum: 111516.1982421875
+          perplexity: 21.97027652953959
+          supervised_count: 36093
+          score_wall_s: 1.62671168
+          score_output_sha256: e2188016e5e0d04681efe626ba9bf43dc10182373ae5a1160a81749e7ee85a5c
+        friendship_and_feelings:
+          accuracy: 0.3873008434864105
+          batch_count: 20
+          correct_count: 13224
+          mean_nll: 2.9061865551849335
+          nll_sum: 99228.83374023438
+          perplexity: 18.286929234794727
+          supervised_count: 34144
+          score_wall_s: 1.377545491
+          score_output_sha256: 0bca085e185c56ab247460511002f11c6756ee8640c196a2d347b59220d6173d
+        cause_and_consequence:
+          accuracy: 0.3916434365897203
+          batch_count: 20
+          correct_count: 12504
+          mean_nll: 2.919052651177393
+          nll_sum: 93196.59399414062
+          perplexity: 18.52373071039823
+          supervised_count: 31927
+          score_wall_s: 1.328106297
+          score_output_sha256: 2fa1f62a5f7ee9e4d36734794e5009402173282b7cf44daaae4ff61281d84d39

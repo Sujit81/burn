@@ -1,0 +1,58 @@
+revision: 1ab41416e2a291dc1207be7f710e39f4ab74eccc
+manifest_digest: 4a81405eacb2646479f7896d2989f16c7b0b7ba296aad121a5cae72d793232dd
+binary_digest: 14a1c7067a40678c5feaa762c5c7399fdba144ec1402e122a65c8ff12d87b237
+features: flex,autodiff,native-flex,simd,direct-rope,native-rmsnorm,chunked-vocab-loss,tiled-exact-attention,native-swiglu,paper-ratio-boundary-experiment
+runs:
+  composed-race/1:
+    steps: 128
+    targets: 242057
+    train_mean_nll: 6.391116390354342
+    ordered_windows_sha256: 754a753ba147886f993c56a6d9c3c7f910fe112896f70d08fef731dafbc39f70
+    wall_s: 27.002103128
+    average_cpu_cores: 0.9940808637296751
+    rss_mib: 262.65234375
+    peak_threads: 3
+    targets_per_second: 8964.375806305157
+  composed-race/3:
+    steps: 128
+    targets: 242057
+    train_mean_nll: 6.391116390354342
+    ordered_windows_sha256: 754a753ba147886f993c56a6d9c3c7f910fe112896f70d08fef731dafbc39f70
+    wall_s: 23.543769312
+    average_cpu_cores: 1.2471079974876709
+    rss_mib: 268.08984375
+    peak_threads: 5
+    targets_per_second: 10281.14898648052
+  burn-exact/1:
+    steps: 128
+    targets: 242057
+    train_mean_nll: 6.385440176074227
+    ordered_windows_sha256: 754a753ba147886f993c56a6d9c3c7f910fe112896f70d08fef731dafbc39f70
+    wall_s: 18.976976289
+    average_cpu_cores: 0.9904891439894659
+    rss_mib: 83.8515625
+    peak_threads: 3
+    targets_per_second: 12755.298647883556
+  burn-exact/3:
+    steps: 128
+    targets: 242057
+    train_mean_nll: 6.385440176074227
+    ordered_windows_sha256: 754a753ba147886f993c56a6d9c3c7f910fe112896f70d08fef731dafbc39f70
+    wall_s: 15.748975949
+    average_cpu_cores: 1.3611726927147394
+    rss_mib: 86.15234375
+    peak_threads: 5
+    targets_per_second: 15369.697736783304
+method:
+  build: Locked offline release Flex FP32, four Cargo build jobs
+  comparison: Fixed TinyStories pilot, B8, context/vocabulary cap 4096, bucket pool
+    256, prefetch 2, one and three Rayon workers, OMP unchanged at three
+  cpu: Process user plus system CPU seconds divided by elapsed wall seconds
+  rss: Process RSS sampled at 100 ms
+  routes: Existing composed learned RACE and Exact, with applicable opt-in shared
+    kernels. Experimental and supplied-native PaperRatio were not selected in this
+    precheck.
+  correction: The initial ad hoc reader looked for CPU time at the wrong receipt level.
+    The corrected run read the nested resources block and reran every arm on the same
+    binary.
+  raw_receipts: target/race-performance/rayon-first-1ab41416.wO9qAb/summary.json

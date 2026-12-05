@@ -1,0 +1,184 @@
+schema_version: 1
+requirement_id: RACEI30
+stage: I1
+argv:
+- env
+- -u
+- BURN_DEVICE
+- RAYON_NUM_THREADS=3
+- OMP_NUM_THREADS=3
+- python3
+- -B
+- -c
+- "import fcntl\nimport hashlib\nimport json\nimport math\nimport os\nfrom pathlib\
+  \ import Path\nimport runpy\nimport statistics\nimport sys\n\nroot = Path.cwd()\n\
+  artifact_root = Path(sys.argv[1]).resolve()\ntrainer = artifact_root / \"bin/tinystories-trial\"\
+  \nevaluator = artifact_root / \"bin/race-quality-eval\"\nduration = int(sys.argv[2])\n\
+  manifest = Path(sys.argv[3]).resolve()\nsnapshot_every = int(sys.argv[4])\nmax_updates\
+  \ = int(sys.argv[5]) if len(sys.argv) > 5 else None\nsupport = runpy.run_path(\"\
+  race/scripts/race-performance-evaluate.py\")\nread = support[\"read_json\"]\nwrite\
+  \ = support[\"write_json\"]\ndigest = support[\"digest\"]\nrequire = support[\"\
+  require\"]\nspec = read(manifest)\nsplits = {s[\"name\"]: s for s in spec[\"splits\"\
+  ]}\nvalidation_targets = splits[\"validation\"][\"target_tokens\"]\nmanifest_sha\
+  \ = digest(manifest)\ntokenizer_sha = spec[\"tokenizer\"][\"artifact\"][\"sha256\"\
+  ]\nhost = support[\"capture_host\"](trainer, evaluator)\nhost.update(features=[\"\
+  tinystories-trial\", \"native-swiglu\"], evaluator_features=[\"flex\", \"autodiff\"\
+  ])\nrequire(host[\"worker_count\"] >= 4, \"four effective CPU quota required for\
+  \ this comparison\")\nenvironment = support[\"worker_environment\"](host)\nenvironment.update(RAYON_NUM_THREADS=\"\
+  3\", OMP_NUM_THREADS=\"3\")\nmemory = support[\"fit_memory_budget\"]()[\"process_address_limit_bytes\"\
+  ]\npaths = ((\"experimental-paper-ratio\", \"race.json\"), (\"burn-exact\", \"exact.json\"\
+  ),\n         (\"burn-native-paper-ratio\", \"race.json\"))\nfor name, config in\
+  \ paths:\n    assert (Path(\"race/configs/tinystories\") / config).is_file()\nif\
+  \ duration == 900:\n    require(manifest_sha == \"ec743747b590a8a493ca7000409d7a085459b0b44f131f570abb2356fd419417\"\
+  ,\n            \"The planned million-row manifest changed\")\nwrite(artifact_root\
+  \ / \"settings.json\", {\"host\": host, \"duration_s\": duration, \"snapshot_every\"\
+  : snapshot_every,\n      \"cpu_workers\": 3, \"memory_address_limit_bytes\": memory,\n\
+  \      \"inputs\": {\"manifest\": str(manifest), \"manifest_sha256\": manifest_sha,\
+  \ \"tokenizer_sha256\": tokenizer_sha,\n                 \"training_rows\": len(splits[\"\
+  train\"][\"document_ids\"]),\n                 \"validation_targets\": validation_targets},\n\
+  \      \"routes\": [name for name, _ in paths]})\n\ndef summarize_trace(rows):\n\
+  \    total = sum(row[\"supervised_count\"] for row in rows)\n    nll = math.fsum(row[\"\
+  nll_sum\"] for row in rows)\n    last = rows[-100:]\n    positions = sum(row[\"\
+  scheduled_positions\"] for row in rows)\n    padded = sum(row[\"padded_positions\"\
+  ] for row in rows)\n    group_ms = sorted(row[\"elapsed_ns\"] / 1e6 for row in rows)\n\
+  \    return {\n        \"updates\": len(rows), \"stories\": sum(len(row[\"selected_windows\"\
+  ]) for row in rows),\n        \"input_tokens\": sum(row[\"input_count\"] for row\
+  \ in rows), \"targets\": total,\n        \"scheduled_positions\": positions, \"\
+  padded_positions\": padded, \"padding_fraction\": padded / positions,\n        \"\
+  train_nll\": nll / total,\n        \"last_100_update_train_nll\": math.fsum(row[\"\
+  nll_sum\"] for row in last) / sum(row[\"supervised_count\"] for row in last),\n\
+  \        \"group_median_ms\": statistics.median(group_ms), \"group_p95_ms\": group_ms[math.ceil(len(group_ms)\
+  \ * .95) - 1],\n        \"group_total_s\": sum(row[\"elapsed_ns\"] for row in rows)\
+  \ / 1e9,\n    }\n\ndef checked_score(arm, output_name, model, config):\n    path\
+  \ = arm / f\"{output_name}.json\"\n    receipt = support[\"call\"](evaluator, [\"\
+  --model\", model, \"--data\", manifest, \"--split\", \"validation\",\n         \
+  \                     \"--length-aware\", \"--batch-size\", 8], path, environment,\n\
+  \                              timeout=360, memory_limit=memory, sample_interval=5)\n\
+  \    score = read(path)\n    require(score[\"model_manifest_sha256\"] == digest(model\
+  \ / \"manifest.json\")\n            and score[\"dataset_manifest_sha256\"] == manifest_sha\
+  \ and score[\"tokenizer_sha256\"] == tokenizer_sha\n            and score[\"config\"\
+  ] == config, f\"evaluation identity mismatch in {path}\")\n    stats = score[\"\
+  validation\"]\n    require(stats[\"supervised_count\"] == validation_targets and\n\
+  \            0 <= stats[\"correct_count\"] <= validation_targets and\n         \
+  \   math.isclose(stats[\"accuracy\"], stats[\"correct_count\"] / validation_targets)\
+  \ and\n            math.isclose(stats[\"mean_nll\"], stats[\"nll_sum\"] / validation_targets)\
+  \ and\n            math.isclose(stats[\"perplexity\"], math.exp(stats[\"mean_nll\"\
+  ])),\n            f\"incorrect score arithmetic in {path}\")\n    return {\"score\"\
+  : stats, \"invocation\": receipt}\n\ndef run_training(name, config_name):\n    arm\
+  \ = artifact_root / name\n    arm.mkdir()\n    config = Path(\"race/configs/tinystories\"\
+  ) / config_name\n    trial = arm / \"trial\"\n    reserve = min(5, max(1, duration\
+  \ // 4))\n    args = [\"--route\", name, \"--worker-wait\", \"spin\", \"--config\"\
+  , config, \"--data\", manifest,\n            \"--output\", trial, \"--seconds\"\
+  , duration - reserve, \"--snapshot-every\", snapshot_every,\n            \"--final-save-seconds\"\
+  , reserve]\n    if max_updates is not None:\n        args += [\"--max-updates\"\
+  , max_updates]\n    print(f\"{name} starting, wall budget {duration}s\", flush=True)\n\
+  \    call = support[\"call\"](trainer, args, arm / \"train.json\", environment,\n\
+  \                           timeout=duration + 2, memory_limit=memory, sample_interval=2)\n\
+  \    write(arm / \"train-invocation.json\", call)\n    result = read(trial / \"\
+  result.json\")\n    require(result[\"route\"] == name and result[\"config\"] ==\
+  \ read(config)\n            and result[\"manifest_sha256\"] == manifest_sha and\
+  \ result[\"tokenizer_sha256\"] == tokenizer_sha\n            and result[\"worker_wait\"\
+  ] == \"spin\" and result[\"rayon_workers\"] == 3\n            and result[\"initial_step\"\
+  ] == 0 and result[\"wall_ns\"] <= duration * 10**9\n            and result[\"stop_reason\"\
+  ] == (\"deadline\" if max_updates is None else \"max_updates\"),\n            f\"\
+  wrong training identity, stop reason or time budget in {trial}\")\n    with (trial\
+  \ / \"steps.jsonl\").open(\"rb\") as stream:\n        raw = stream.readlines()\n\
+  \    rows = [json.loads(line) for line in raw]\n    require(bool(rows) and all(row[\"\
+  step\"] == step and math.isclose(row[\"applied_learning_rate\"],\n             \
+  \   .003 * min(step, 100) / 100) and math.isfinite(row[\"nll_sum\"])\n         \
+  \       and row[\"gradient_tensors\"] > 0 for step, row in enumerate(rows, 1)),\n\
+  \            f\"invalid committed steps in {trial}\")\n    require(result[\"progress\"\
+  ][\"optimizer_steps\"] == len(rows), f\"result/trace frontier mismatch in {trial}\"\
+  )\n    snapshots = {}\n    for entry in sorted((trial / \"snapshots\").glob(\"step-*\"\
+  )):\n        boundary_path = entry / \"boundary.json\"\n        if boundary_path.is_file():\n\
+  \            boundary = read(boundary_path)\n            count = int(entry.name.removeprefix(\"\
+  step-\"))\n            require(1 <= count <= len(rows), f\"snapshot step outside\
+  \ trace in {entry}\")\n            snapshots[count] = entry\n    require(len(rows)\
+  \ in snapshots, f\"missing final model at step {len(rows)}\")\n    require(result[\"\
+  final_snapshot\"][\"step\"] == len(rows)\n            and digest(snapshots[len(rows)]\
+  \ / \"boundary.json\") == result[\"final_snapshot\"][\"boundary_sha256\"],\n   \
+  \         f\"invalid final snapshot in {trial}\")\n    admission_fields = {\"experimental-paper-ratio\"\
+  : \"experimental_paper_ratio_layers\",\n                        \"burn-exact\":\
+  \ \"tiled_exact_layers\",\n                        \"burn-native-paper-ratio\":\
+  \ \"supplied_native_paper_ratio_layers\"}\n    admissions = result[\"admissions\"\
+  ]\n    require(admissions[admission_fields[name]] == len(rows) * result[\"config\"\
+  ][\"model\"][\"layers\"]\n            and sum(admissions[key] for key in admission_fields.values())\
+  \ == admissions[admission_fields[name]]\n            and admissions[\"chunked_vocab_updates\"\
+  ] + admissions[\"dense_vocab_small_updates\"] == len(rows),\n            f\"update\
+  \ accounting for selected kernels failed in {trial}\")\n    require(sum(row[\"batch_receive_wait_ns\"\
+  ] for row in rows) == result[\"committed_batch_receive_wait_ns\"]\n            and\
+  \ sum(row[\"elapsed_ns\"] for row in rows) == result[\"update_ns\"],\n         \
+  \   f\"training phase totals mismatch in {trial}\")\n    print(f\"{name} completed,\
+  \ {len(rows)} updates\", flush=True)\n    return {\"arm\": arm, \"trial\": trial,\
+  \ \"result\": result, \"config\": read(config),\n            \"raw\": raw, \"rows\"\
+  : rows, \"snapshots\": snapshots, \"call\": call}\n\ndef verify_snapshot(run, step):\n\
+  \    path = run[\"snapshots\"][step]\n    boundary = read(path / \"boundary.json\"\
+  )\n    trace = b\"\".join(run[\"raw\"][:step])\n    require(boundary[\"route\"]\
+  \ == run[\"result\"][\"route\"] and boundary[\"step\"] == step\n            and\
+  \ boundary[\"initial_step\"] == 0 and boundary[\"trace_bytes\"] == len(trace)\n\
+  \            and boundary[\"trace_sha256\"] == hashlib.sha256(trace).hexdigest()\n\
+  \            and boundary[\"model_manifest_sha256\"] == digest(path / \"model/manifest.json\"\
+  )\n            and boundary[\"restart_manifest_sha256\"] == digest(path / \"restart/manifest.json\"\
+  ),\n            f\"snapshot does not match committed work in {path}\")\n    restart\
+  \ = read(path / \"restart/manifest.json\")\n    require(restart[\"kind\"] == \"\
+  update_restart\", f\"invalid restart format in {path}\")\n    progress = read(support[\"\
+  read_member\"](path / \"restart\", restart[\"progress\"], \"progress.json\"))[\"\
+  progress\"]\n    require(progress[\"optimizer_steps\"] == step\n            and\
+  \ progress[\"trained_supervised_count\"] == sum(row[\"supervised_count\"] for row\
+  \ in run[\"rows\"][:step]),\n            f\"restart metadata differs in {path}\"\
+  )\n    return path / \"model\"\n\nwith (artifact_root.parent / \"tinystories-worker.lock\"\
+  ).open(\"a+\") as lock:\n    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)\n\
+  \    runs = {name: run_training(name, config) for name, config in paths}\n    common\
+  \ = max(set.intersection(*(set(run[\"snapshots\"]) for run in runs.values())))\n\
+  \    shared_digests = {r[\"result\"][\"initial_shared_weights_sha256\"] for r in\
+  \ runs.values()}\n    require(len(shared_digests) == 1, \"Different initial shared\
+  \ parameters\")\n    prefix = lambda run: [[row[\"selected_windows\"], row[\"input_count\"\
+  ], row[\"supervised_count\"],\n                           row[\"applied_learning_rate\"\
+  ]] for row in run[\"rows\"][:common]]\n    require(all(prefix(run) == prefix(next(iter(runs.values())))\
+  \ for run in runs.values()),\n            \"The common checkpoint consumed different\
+  \ ordered windows\")\n    totals = {}\n    for name, run in runs.items():\n    \
+  \    rows, trial = run[\"rows\"], run[\"trial\"]\n        final = len(rows)\n  \
+  \      print(f\"{name} validating update {final} and common update {common}\", flush=True)\n\
+  \        last = checked_score(run[\"arm\"], \"final-validation\", verify_snapshot(run,\
+  \ final), run[\"config\"])\n        equal = last if final == common else checked_score(run[\"\
+  arm\"], \"matched-validation\",\n                        verify_snapshot(run, common),\
+  \ run[\"config\"])\n        usage = run[\"call\"][\"resources\"]\n        wall_s\
+  \ = run[\"call\"][\"wall_ns\"] / 1e9\n        cpu_s = (usage[\"user_cpu_ns\"] +\
+  \ usage[\"system_cpu_ns\"]) / 1e9\n        work = summarize_trace(rows)\n      \
+  \  totals[name] = {\"work\": work, \"matched_work\": summarize_trace(rows[:common]),\n\
+  \                        \"wall_s\": wall_s, \"cpu_s\": cpu_s, \"cpu_core_equivalents\"\
+  : cpu_s / wall_s,\n                        \"training_tokens_per_s\": work[\"targets\"\
+  ] * 1e9 / run[\"result\"][\"training_ns\"],\n                        \"tokens_per_s\"\
+  : work[\"targets\"] / wall_s, \"tokens_per_cpu_s\": work[\"targets\"] / cpu_s,\n\
+  \                        \"peak_rss_mib\": usage[\"sampled_rss_peak_bytes\"] / 2**20,\n\
+  \                        \"peak_threads\": usage[\"sampled_threads_peak\"], \"resources\"\
+  : usage,\n                        \"final_validation\": last, \"matched_validation\"\
+  : equal, \"result\": run[\"result\"]}\n        print(name, json.dumps({\"updates\"\
+  : final, \"targets_per_s\": totals[name][\"tokens_per_s\"],\n                  \
+  \             \"validation\": last[\"score\"]}, sort_keys=True), flush=True)\n \
+  \   require(digest(trainer) == host[\"binary_sha256\"] and digest(evaluator) ==\
+  \ host[\"evaluator_sha256\"],\n            \"An executable was replaced during evaluation\"\
+  )\n    write(artifact_root / \"summary.json\", {\"matched_step\": common, \"runs\"\
+  : totals, \"host\": host,\n          \"matched_prefix_sha256\": hashlib.sha256(json.dumps(prefix(next(iter(runs.values()))),\n\
+  \                                                    separators=(\",\", \":\")).encode()).hexdigest(),\n\
+  \          \"shared_initial_parameters_sha256\": shared_digests.pop()})\n"
+- target/race-performance/tinystories-three-way.dMPWN6
+- '900'
+- target/race-performance/tinystories-data/manifest.json
+- '256'
+cwd: .
+started: '2026-12-05T09:40:34.327220+00:00'
+duration_seconds: 3245.926
+candidate:
+  revision: 1ab41416e2a291dc1207be7f710e39f4ab74eccc
+  fingerprint: 796447663eb37767d990176c7388b2b6f1e444efde49311ba3f502bb543d2c77
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI30/RACEI30-I1-cb1d314fd9b1.log
+log_sha256: 09fb455190fa8b689e849aa97103cdd4f53e4ea676c0a8f961d0d3a261a208bc

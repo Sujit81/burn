@@ -186,7 +186,7 @@ struct ArtifactIdentity {
 
 #[derive(Serialize)]
 #[serde(crate = "burn::serde")]
-struct InitialParameters {
+pub(super) struct InitialParameters {
     initial_shared_weights_sha256: String,
     initial_shared_tensor_count: usize,
     initial_shared_parameter_count: usize,
@@ -492,7 +492,7 @@ fn sync_trace(trace: &mut BufWriter<File>, timing: &mut RunTimings) -> Result<()
     Ok(())
 }
 
-fn write_json_new(path: &Path, record: &impl Serialize) -> Result<(), Box<dyn Error>> {
+pub(super) fn write_json_new(path: &Path, record: &impl Serialize) -> Result<(), Box<dyn Error>> {
     let (output, mut file) = AtomicFile::create(path)?;
     serde_json::to_writer(&mut file, record)?;
     file.write_all(b"\n")?;
@@ -511,7 +511,7 @@ fn artifact_identity(
     })
 }
 
-fn initial_parameters(model: &Decoder) -> Result<InitialParameters, Box<dyn Error>> {
+pub(super) fn initial_parameters(model: &Decoder) -> Result<InitialParameters, Box<dyn Error>> {
     let packed = model.clone().into_record().into_bytes()?;
     let mut tensors = Reader::from_bytes(packed)?.into_tensors()?;
     tensors.sort_unstable_by(|a, b| a.name.cmp(&b.name));

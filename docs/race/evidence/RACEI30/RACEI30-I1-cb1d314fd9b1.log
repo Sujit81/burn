@@ -1,0 +1,12 @@
+experimental-paper-ratio starting, wall budget 900s
+experimental-paper-ratio completed, 12929 updates
+burn-exact starting, wall budget 900s
+burn-exact completed, 10627 updates
+burn-native-paper-ratio starting, wall budget 900s
+burn-native-paper-ratio completed, 13194 updates
+experimental-paper-ratio validating update 12929 and common update 10496
+experimental-paper-ratio {"targets_per_s": 26598.562971663498, "updates": 12929, "validation": {"accuracy": 0.38408347682054167, "batch_count": 1375, "correct_count": 938657, "mean_nll": 2.9248871345405387, "nll_sum": 7148096.569458008, "perplexity": 18.632123008096798, "supervised_count": 2443888}}
+burn-exact validating update 10627 and common update 10496
+burn-exact {"targets_per_s": 21862.601321316815, "updates": 10627, "validation": {"accuracy": 0.41621997407409833, "batch_count": 1375, "correct_count": 1017195, "mean_nll": 2.764064167175275, "nll_sum": 6755063.249389648, "perplexity": 15.86418681489418, "supervised_count": 2443888}}
+burn-native-paper-ratio validating update 13194 and common update 10496
+burn-native-paper-ratio {"targets_per_s": 27143.97750618277, "updates": 13194, "validation": {"accuracy": 0.38781932723594537, "batch_count": 1375, "correct_count": 947787, "mean_nll": 2.9089324318914582, "nll_sum": 7109105.063110352, "perplexity": 18.33721189120832, "supervised_count": 2443888}}

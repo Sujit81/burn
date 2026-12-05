@@ -2222,3 +2222,73 @@ defects:
     refs:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI29, rel: affects}
       - {file: WORK_LOG.yaml, id: RACEW065, rel: related}
+  - id: RACEDEF103
+    summary: The shared chunked vocabulary head normalizes independent rows serially.
+    status: Verified
+    severity: Medium
+    owner: coder
+    reported_on: '2026-12-05'
+    affected_revision: 1ab41416e2a291dc1207be7f710e39f4ab74eccc
+    steps_to_reproduce:
+      - Run the matched TinyStories CPU precheck with native chunked vocabulary loss and three Rayon workers.
+      - Inspect the per-row exponentiation and normalization loops in native_sum and VocabLossBackward.
+    expected: Large eligible vocabulary tiles distribute independent rows across the available workers while preserving the loss and gradient reduction order.
+    observed: The projected GEMMs can use Rayon but the following row transforms are serial in forward and backward. Measured average process utilization was 1.25 cores in composed RACE and 1.36 in Exact with three Rayon workers configured.
+    fix_ref: ../../examples/race-language-model/src/training/chunked_vocab_loss.rs
+    verification:
+      - {result: Passed, ref: evidence/RACEI30/VOCAB_RAYON_AB.yaml}
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI20, rel: related}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI30, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW066, rel: related}
+  - id: RACEDEF104
+    summary: Strict release Clippy rejected the row scheduling fixture's fixed-size chunk conversion.
+    status: Verified
+    severity: Low
+    owner: coder
+    reported_on: '2026-12-05'
+    affected_revision: 1ab41416e2a291dc1207be7f710e39f4ab74eccc
+    steps_to_reproduce:
+      - Run strict release Clippy on the new V4096 row scheduling fixtures before changing the fixed chunk conversion.
+    expected: The test asserts complete fixed-width rows and passes strict Clippy.
+    observed: Clippy reported a constant chunks_exact_mut conversion in the test.
+    fix_ref: ../../examples/race-language-model/src/training/chunked_vocab_loss.rs
+    verification:
+      - {result: Passed, ref: evidence/RACEI30/RACEI30-Q1-773c8cdc0623.yaml}
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI30, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW066, rel: related}
+  - id: RACEDEF105
+    summary: Trial snapshot verification omitted export members and parent-directory durability.
+    status: Verified
+    severity: Medium
+    owner: coder
+    reported_on: '2026-12-05'
+    affected_revision: 1ab41416e2a291dc1207be7f710e39f4ab74eccc
+    steps_to_reproduce:
+      - Keep a trial snapshot's model manifest and restart intact while corrupting one model bundle member.
+      - Resume from the snapshot and inspect how the new step directory is synced during publication.
+    expected: Resume rejects a corrupt export member, and a published snapshot has a durable step directory and verified artifacts.
+    observed: The draft compared the model manifest bytes only and did not explicitly sync the step directory entry in the parent snapshots directory.
+    fix_ref: ../../examples/race-language-model/src/training/step/tinystories_trial.rs
+    verification:
+      - {result: Passed, ref: evidence/RACEI30/RACEI30-I1-cb1d314fd9b1.yaml}
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI30, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW066, rel: related}
+  - id: RACEDEF106
+    summary: The existing RepoBucketMean SIMD assertion requires bitwise equality across plain and untracked autodiff.
+    status: Open
+    severity: Low
+    owner: main
+    reported_on: '2026-12-05'
+    affected_revision: 1ab41416e2a291dc1207be7f710e39f4ab74eccc
+    steps_to_reproduce:
+      - Run the native_training_untracked_preserves_default_autodiff_context_and_plain_results release test with simd, native-flex and autodiff only.
+    expected: Plain and untracked autodiff results meet the documented native RepoBucketMean numerical contract.
+    observed: The existing bitwise assertion differs by one FP32 ULP for one component. The same failure occurs with the standalone trial and shared chunked head disabled.
+    diagnosis: Plain Flex and untracked autodiff use different assignment dispatch. The tested difference precedes the trial changes and does not exercise the selected learned PaperRatio training routes.
+    verification: []
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEG02, rel: affects}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI30, rel: related}

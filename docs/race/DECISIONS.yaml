@@ -1281,3 +1281,40 @@ decisions:
     refs:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI29, rel: governs}
       - {file: DECISIONS.yaml, id: RACEDEC077, rel: related}
+  - id: RACEDEC079
+    status: Accepted
+    level: Routine
+    title: Compare three isolated CPU training routes for 15 minutes each
+    decision: Run experimental RACE, Burn Exact and supplied native PaperRatio serially on the pinned TinyStories corpus with three Rayon workers and one 900-second wall budget per route. Use the verified applicable kernels, fixed model geometry and a common validation scorer.
+    rationale: The user requested a short training comparison and a CPU scaling precheck. Verified training routes must stay separate and supplied PaperRatio code must remain intact.
+    consequences: Record actual work at the time limit and compare matched committed prefixes separately. Use standalone trial controls and keep the full scored campaign on hold.
+    sources:
+      - performance_analysis_plan.md#three-route-15-minute-cpu-comparison
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI30, rel: governs}
+      - {file: DECISIONS.yaml, id: RACEDEC077, rel: related}
+  - id: RACEDEC080
+    status: Accepted
+    level: Routine
+    title: Use the same three-worker polling policy for the bounded comparison
+    decision: Select spin for all three standalone trials with three Rayon workers. Polling includes the update loop, prefetch and periodic checkpoint publication. Keep park as the standalone default and leave the ordinary trainer unchanged.
+    rationale: Matched full-corpus prefix checks reached 2.91 to 2.94 busy training cores and improved experimental and supplied native throughput. Exact changed by less than one percent. Sharing the policy keeps the timed comparison controlled.
+    consequences: Report busy cores and useful tokens per CPU second together. Keep five seconds of each 900-second wall cap available for publishing the final checkpoint. Score after all three runs.
+    sources:
+      - performance_analysis_plan.md#three-route-15-minute-cpu-comparison
+      - evidence/RACEI30/FULL_CORPUS_CPU_PREFIX.yaml
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI30, rel: governs}
+      - {file: DECISIONS.yaml, id: RACEDEC079, rel: related}
+  - id: RACEDEC081
+    status: Accepted
+    level: Routine
+    title: Score diverse fixed story cohorts from official validation
+    decision: Add eight disjoint cohorts of 160 stories each using the frozen TinyStories length and keyword protocol. Score the same unchanged token windows across routes at final and matched-update checkpoints.
+    rationale: The user requested varied cases related to the training domain. A shared deterministic selection permits a head-to-head accuracy and loss breakdown without changing training or the aggregate validation score.
+    consequences: Bind cohort membership and tokenizer to the prepared validation manifest. Report story-level cohort metrics as next-token prediction rather than a separate reasoning or generation test.
+    sources:
+      - evidence/RACEI30/STORY_SCORE_PROTOCOL.yaml
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI30, rel: governs}
+      - {file: DECISIONS.yaml, id: RACEDEC079, rel: related}

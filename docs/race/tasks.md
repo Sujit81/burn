@@ -143,7 +143,12 @@ LR 0.003 with warm-up. [Saved checkpoint results](checkpoint_inference.md) ·
 the full pair stays deferred. **RACEI18–RACEI21** and **RACEI26** verified the five
 isolated kernels. **RACEI29** verified a separate opt-in RACE attention experiment
 and a standalone switch between the supplied and experimental implementations.
-**RACEI14** is the next performance requirement. [CPU optimization plan](cpu_optimization_plan.md)
+**RACEI30** verified the three 15-minute CPU trials and the same-data scorer.
+Burn native PaperRatio led useful throughput. Burn Exact led aggregate and all
+eight story-case accuracy comparisons at both checkpoint sets.
+**RACEI14** remains queued for x86-v4 qualification after the trials.
+[Three-route results](three_route_15_min_report.md) ·
+[CPU optimization plan](cpu_optimization_plan.md)
 
 ## Phase J
 

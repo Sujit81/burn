@@ -1,0 +1,203 @@
+baseline_executable_sha256: 14a1c7067a40678c5feaa762c5c7399fdba144ec1402e122a65c8ff12d87b237
+candidate_executable_sha256: f690d7e3381aa326cfc6e0c8bf36ee2015e53b7052636cd95e12397ab6c34722
+manifest_sha256: 4a81405eacb2646479f7896d2989f16c7b0b7ba296aad121a5cae72d793232dd
+rayon_workers: 3
+runs:
+  composed-race:
+    baseline:
+      steps: 128
+      targets: 242057
+      train_mean_nll: 6.391116390354342
+      ordered_windows_sha256: 754a753ba147886f993c56a6d9c3c7f910fe112896f70d08fef731dafbc39f70
+      wall_s: 23.608285762
+      cpu_seconds: 29.024357
+      cpu_cores: 1.2294139986528685
+      targets_per_second: 10253.05278156265
+      targets_per_cpu_second: 8339.788543808223
+      rss_mib: 244.30859375
+      steady_1s_cores_median: 1.2363695452436871
+      steady_1s_cores_peak: 1.2664818198888217
+      cgroup_cpu:
+        user_usec: 27128071
+        system_usec: 3721666
+        nice_usec: 0
+        nr_periods: 236
+        nr_throttled: 0
+        throttled_usec: 0
+        nr_bursts: 0
+        burst_usec: 0
+      cgroup_memory:
+        low: 0
+        high: 0
+        max: 0
+        oom: 0
+        oom_kill: 0
+        oom_group_kill: 0
+      thread_cpu_sampled:
+      - label: race-language-m
+        cpu_ns: 19110997917
+        runnable_wait_ns: 55703870
+      - label: race-language-m
+        cpu_ns: 3670644576
+        runnable_wait_ns: 194074131
+      - label: race-language-m
+        cpu_ns: 3154547818
+        runnable_wait_ns: 356953266
+      - label: race-language-m
+        cpu_ns: 3073851485
+        runnable_wait_ns: 280453600
+      - label: race-epoch-pref
+        cpu_ns: 5467110
+        runnable_wait_ns: 95818
+    candidate:
+      steps: 128
+      targets: 242057
+      train_mean_nll: 6.391116390354342
+      ordered_windows_sha256: 754a753ba147886f993c56a6d9c3c7f910fe112896f70d08fef731dafbc39f70
+      wall_s: 20.447736376
+      cpu_seconds: 31.143288
+      cpu_cores: 1.5230677580797465
+      targets_per_second: 11837.838455512763
+      targets_per_cpu_second: 7772.364947464764
+      rss_mib: 255.17578125
+      steady_1s_cores_median: 1.5416620411003479
+      steady_1s_cores_peak: 1.6257349510111552
+      cgroup_cpu:
+        user_usec: 27808132
+        system_usec: 3838822
+        nice_usec: 0
+        nr_periods: 205
+        nr_throttled: 0
+        throttled_usec: 0
+        nr_bursts: 0
+        burst_usec: 0
+      cgroup_memory:
+        low: 0
+        high: 0
+        max: 0
+        oom: 0
+        oom_kill: 0
+        oom_group_kill: 0
+      thread_cpu_sampled:
+      - label: race-language-m
+        cpu_ns: 13119843429
+        runnable_wait_ns: 67779616
+      - label: race-language-m
+        cpu_ns: 6307084266
+        runnable_wait_ns: 71516219
+      - label: race-language-m
+        cpu_ns: 5964421207
+        runnable_wait_ns: 88845463
+      - label: race-language-m
+        cpu_ns: 5683418895
+        runnable_wait_ns: 204494804
+      - label: race-epoch-pref
+        cpu_ns: 4501807
+        runnable_wait_ns: 1512488
+    speedup_percent: 15.456720137049551
+  burn-exact:
+    candidate:
+      steps: 128
+      targets: 242057
+      train_mean_nll: 6.385440176074227
+      ordered_windows_sha256: 754a753ba147886f993c56a6d9c3c7f910fe112896f70d08fef731dafbc39f70
+      wall_s: 13.475044448
+      cpu_seconds: 24.232622
+      cpu_cores: 1.7983333630930374
+      targets_per_second: 17963.35447605345
+      targets_per_cpu_second: 9988.89018282875
+      rss_mib: 84.91796875
+      steady_1s_cores_median: 1.7808000595594446
+      steady_1s_cores_peak: 1.9312626491170573
+      cgroup_cpu:
+        user_usec: 22306186
+        system_usec: 3144923
+        nice_usec: 0
+        nr_periods: 135
+        nr_throttled: 0
+        throttled_usec: 0
+        nr_bursts: 0
+        burst_usec: 0
+      cgroup_memory:
+        low: 0
+        high: 0
+        max: 0
+        oom: 0
+        oom_kill: 0
+        oom_group_kill: 0
+      thread_cpu_sampled:
+      - label: race-language-m
+        cpu_ns: 6499523534
+        runnable_wait_ns: 176366571
+      - label: race-language-m
+        cpu_ns: 5951427716
+        runnable_wait_ns: 299970357
+      - label: race-language-m
+        cpu_ns: 5787174203
+        runnable_wait_ns: 54392752
+      - label: race-language-m
+        cpu_ns: 5739944569
+        runnable_wait_ns: 294122499
+      - label: race-epoch-pref
+        cpu_ns: 5143296
+        runnable_wait_ns: 4459415
+    baseline:
+      steps: 128
+      targets: 242057
+      train_mean_nll: 6.385440176074227
+      ordered_windows_sha256: 754a753ba147886f993c56a6d9c3c7f910fe112896f70d08fef731dafbc39f70
+      wall_s: 16.880829905
+      cpu_seconds: 22.828944
+      cpu_cores: 1.3523591036977516
+      targets_per_second: 14339.164683384683
+      targets_per_cpu_second: 10603.074763335528
+      rss_mib: 84.48828125
+      steady_1s_cores_median: 1.3562107634015852
+      steady_1s_cores_peak: 1.3983482214939549
+      cgroup_cpu:
+        user_usec: 21110449
+        system_usec: 2765582
+        nice_usec: 0
+        nr_periods: 169
+        nr_throttled: 0
+        throttled_usec: 0
+        nr_bursts: 0
+        burst_usec: 0
+      cgroup_memory:
+        low: 0
+        high: 0
+        max: 0
+        oom: 0
+        oom_kill: 0
+        oom_group_kill: 0
+      thread_cpu_sampled:
+      - label: race-language-m
+        cpu_ns: 11847904898
+        runnable_wait_ns: 39252838
+      - label: race-language-m
+        cpu_ns: 4010615731
+        runnable_wait_ns: 207133461
+      - label: race-language-m
+        cpu_ns: 3563953010
+        runnable_wait_ns: 254622810
+      - label: race-language-m
+        cpu_ns: 3328479481
+        runnable_wait_ns: 386988916
+      - label: race-epoch-pref
+        cpu_ns: 4245534
+        runnable_wait_ns: 826604
+    speedup_percent: 25.274762321882307
+method:
+  baseline_revision: 1ab41416e2a291dc1207be7f710e39f4ab74eccc
+  candidate_fingerprint: 76efb7448fa25055a837e586cf5199c3c70ee4cd2026c2bb93af2243af79dbc2
+  matrix: Two existing routes at three Rayon workers, one checked release build per
+    variant
+  execution_order:
+  - composed baseline
+  - composed candidate
+  - exact candidate
+  - exact baseline
+  matched: 128 steps, 242057 targets, ordered windows and within-route NLL identical
+  scope: Vocabulary row parallelism; these are existing composed RACE and Burn Exact
+    entry points
+  raw_receipts: target/race-performance/i30-head-rayon.r50gcn/summary.json
