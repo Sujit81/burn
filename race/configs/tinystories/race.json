@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "model": {
+    "width": 64,
+    "heads": 4,
+    "kv_heads": 4,
+    "head_dim": 16,
+    "layers": 2,
+    "ffn_width": 128,
+    "vocab_size": 4096,
+    "max_positions": 4096,
+    "rotary_dim": 16,
+    "rotary_base": 10000
+  },
+  "attention": {
+    "mode": "race_paper_ratio",
+    "semantics_version": 1,
+    "tables": 3,
+    "planes_per_table": 3,
+    "beta": { "kind": "learned" }
+  },
+  "execution": { "device": "flex", "reference_budget_bytes": 1073741824 }
+}

@@ -1,6 +1,6 @@
 //! Supervised next-token objective and Flex training.
 
-use burn::tensor::{Bool, DType, Int, Tensor, activation::log_softmax};
+use burn::tensor::{Bool, DType, Int, Tensor};
 use std::fmt;
 
 use crate::{batch::TokenBatch, model::ModelError};
@@ -118,9 +118,12 @@ pub fn next_token_nll(
         .mask_fill(ignored.clone(), 0)
         .unsqueeze_dim(2);
     let logits = logits.mask_fill(ignored_rows, 0.0);
-    let picked = log_softmax(logits, 2)
-        .gather(2, safe_targets)
-        .squeeze_dim::<2>(2);
+    let max = logits.clone().detach().max_dim(2);
+    let shifted = logits - max;
+    // Normalize only the gathered target while summing over the full vocabulary.
+    let target_logits = shifted.clone().gather(2, safe_targets);
+    let log_normalizer = shifted.exp().sum_dim(2).log();
+    let picked = (target_logits - log_normalizer).squeeze_dim::<2>(2);
     let sum = picked.neg().mask_fill(ignored, 0.0).sum();
     let mean = sum.clone().div_scalar(count as f32);
     Ok(NextTokenNll {
@@ -139,14 +142,25 @@ mod step {
         serde::{Deserialize, Serialize},
         tensor::Device,
     };
-    use rand::{SeedableRng, rngs::StdRng, seq::SliceRandom};
-    use std::{error::Error, path::Path};
+    use rand::{RngExt, SeedableRng, rngs::StdRng, seq::SliceRandom};
+    use sha2::{Digest, Sha256};
+    use std::{
+        error::Error,
+        fs::File,
+        io::Write,
+        num::{NonZeroU64, NonZeroUsize},
+        ops::RangeInclusive,
+        path::Path,
+        sync::mpsc,
+        thread,
+        time::{Duration, Instant},
+    };
 
     use crate::{
-        batch::{InputMode, TokenBatcher},
+        batch::{BatchError, InputMode, TokenBatcher},
         checkpoint::{
-            EpochOptions, EpochProgress, VERSION, default_optimizer_config, load_checkpoint,
-            save_checkpoint,
+            EpochOptions, EpochProgress, RestartCursor, VERSION, default_optimizer_config,
+            load_training_checkpoint, prepare_restart_directory, save_checkpoint, save_restart,
         },
         config::RunConfig,
         data::{
@@ -574,9 +588,14 @@ mod step {
                 accumulation_steps: options.accumulation_steps,
                 warmup_updates: options.warmup_updates,
             },
-            0,
-            0,
+            TrainingOrder::new(
+                train.windows.len(),
+                step_options.batch_size,
+                step_options.data_seed,
+            ),
+            None,
             options.updates,
+            EpochExecutionOptions::default(),
         )?;
         let final_validation =
             evaluate_split(&model, &validation, &batcher, options.eval_batch_size)?;
@@ -587,7 +606,7 @@ mod step {
             options,
             optimizer: "adamw",
             optimizer_config,
-            optimizer_steps: run.steps.len(),
+            optimizer_steps: run.optimizer_steps,
             window_width: train.max_targets,
             trained_input_count: run.input_count,
             trained_supervised_count: run.supervised_count,
@@ -614,7 +633,53 @@ mod step {
         pub config: RunConfig,
         pub initial_progress: EpochProgress,
         pub progress: EpochProgress,
+        /// Steps executed by this command, empty when written to a JSONL step log.
         pub steps: Vec<SmokeStep>,
+    }
+
+    /// Runtime controls for completed-epoch training.
+    #[derive(Clone, Copy, Default)]
+    pub struct EpochExecutionOptions<'a> {
+        /// New JSONL file for the committed step records.
+        pub step_log: Option<&'a Path>,
+        /// Pad to the largest actual width in each planned batch.
+        /// Set this on both training and resume to use the same tensor shapes.
+        pub length_aware: bool,
+        /// Length-sort seeded pools of this many windows before shuffling their microbatches.
+        /// Requires length-aware padding and a multiple of the configured batch size.
+        pub length_bucket_size: Option<NonZeroUsize>,
+        /// Maximum number of collated microbatches queued ahead of training.
+        /// Zero collates inline. A worker can hold one additional batch while waiting.
+        pub prefetch_batches: usize,
+        /// Optional restart bundles published at committed update boundaries.
+        pub restart: Option<RestartOptions<'a>>,
+    }
+
+    /// Publication settings for distinct committed-update restart directories.
+    #[derive(Clone, Copy)]
+    pub struct RestartOptions<'a> {
+        /// Parent directory for immutable, step-numbered restart bundles.
+        pub directory: &'a Path,
+        /// Interval between restart publications.
+        pub cadence: RestartCadence,
+    }
+
+    /// Publish restarts by committed update count or monotonic wall time.
+    #[derive(Clone, Copy)]
+    pub enum RestartCadence {
+        /// Publish at global committed optimizer steps divisible by this interval.
+        Updates(NonZeroUsize),
+        /// Publish at the first committed group at or after the elapsed interval.
+        Seconds(NonZeroU64),
+    }
+
+    impl RestartCadence {
+        fn is_due(self, step: usize, elapsed: impl FnOnce() -> Duration) -> bool {
+            match self {
+                Self::Updates(every) => step.is_multiple_of(every.get()),
+                Self::Seconds(every) => elapsed() >= Duration::from_secs(every.get()),
+            }
+        }
     }
 
     /// Train from the configured seeds and save a new completed-epoch checkpoint.
@@ -625,9 +690,33 @@ mod step {
         save: &Path,
         options: EpochOptions,
     ) -> Result<EpochReport, Box<dyn Error>> {
+        train_prepared_epochs_with_execution(
+            config,
+            data,
+            epochs,
+            save,
+            options,
+            EpochExecutionOptions::default(),
+        )
+    }
+
+    /// Train complete epochs using the supplied runtime controls.
+    ///
+    /// With a log path, the returned report has an empty `steps` array. Each line records
+    /// one committed optimizer update. Successfully written lines remain on training or
+    /// checkpoint publication errors.
+    pub fn train_prepared_epochs_with_execution(
+        config: &RunConfig,
+        data: &Path,
+        epochs: usize,
+        save: &Path,
+        options: EpochOptions,
+        execution: EpochExecutionOptions<'_>,
+    ) -> Result<EpochReport, Box<dyn Error>> {
         let (train, batcher, tokenizer) = load_training(config, data)?;
         let initial = expected_progress(&train, options, 0)?;
         let target = advance_progress(&train, &initial, epochs)?;
+        let order = TrainingOrder::from_progress(&train, &initial, execution)?;
         let mut model = init_decoder(config, options.step)?;
         let mut optimizer = AdamWConfig::new().init();
         let report = UpdateLoop {
@@ -636,7 +725,7 @@ mod step {
             train: &train,
             batcher: &batcher,
         }
-        .complete_epochs(initial, target)?;
+        .complete_epochs(initial, target, execution, order, &tokenizer)?;
         save_checkpoint(save, &model, &optimizer, &tokenizer, &report.progress)?;
         Ok(report)
     }
@@ -648,7 +737,29 @@ mod step {
         epochs: usize,
         save: Option<&Path>,
     ) -> Result<EpochReport, Box<dyn Error>> {
-        let mut state = load_checkpoint(checkpoint)?;
+        resume_prepared_epochs_with_execution(
+            checkpoint,
+            data,
+            epochs,
+            save,
+            EpochExecutionOptions::default(),
+        )
+    }
+
+    /// Resume training from a completed epoch or a committed optimizer update.
+    ///
+    /// From an update restart, finishing an in-progress epoch counts toward the requested epochs.
+    /// With a log path, the returned report has an empty `steps` array. The recorded
+    /// step and epoch numbers continue from the checkpoint. Successfully written lines
+    /// remain on training or checkpoint publication errors.
+    pub fn resume_prepared_epochs_with_execution(
+        checkpoint: &Path,
+        data: &Path,
+        epochs: usize,
+        save: Option<&Path>,
+        execution: EpochExecutionOptions<'_>,
+    ) -> Result<EpochReport, Box<dyn Error>> {
+        let (mut state, cursor) = load_training_checkpoint(checkpoint, true)?;
         let (train, batcher, tokenizer) = load_training(state.model.run_config(), data)?;
         if state.tokenizer_bytes != tokenizer
             || state.progress.manifest_sha256 != train.manifest_sha256
@@ -658,14 +769,7 @@ mod step {
                     .into(),
             );
         }
-        let expected = expected_progress(
-            &train,
-            state.progress.options,
-            state.progress.completed_epochs,
-        )?;
-        if state.progress != expected {
-            return Err("checkpoint counters or policy do not describe a completed epoch of the verified dataset".into());
-        }
+        let order = verify_resume_order(&train, &state.progress, cursor, execution)?;
         let target = advance_progress(&train, &state.progress, epochs)?;
         let report = UpdateLoop {
             model: &mut state.model,
@@ -673,7 +777,7 @@ mod step {
             train: &train,
             batcher: &batcher,
         }
-        .complete_epochs(state.progress, target)?;
+        .complete_epochs(state.progress, target, execution, order, &tokenizer)?;
         if let Some(save) = save {
             save_checkpoint(
                 save,
@@ -684,6 +788,69 @@ mod step {
             )?;
         }
         Ok(report)
+    }
+
+    fn verify_resume_order<'a>(
+        train: &'a PreparedSplit,
+        progress: &EpochProgress,
+        cursor: Option<RestartCursor>,
+        execution: EpochExecutionOptions<'_>,
+    ) -> Result<TrainingOrder<'a>, Box<dyn Error>> {
+        let mut expected = expected_progress(train, progress.options, progress.completed_epochs)?;
+        if let Some(cursor) = cursor {
+            if cursor.length_aware != execution.length_aware {
+                return Err("update restart requires the saved length-aware setting".into());
+            }
+            if cursor.length_bucket_size != execution.length_bucket_size {
+                return Err("update restart requires the saved length-bucket size".into());
+            }
+        }
+        let mut order = TrainingOrder::from_progress(train, progress, execution)?;
+        if let Some(cursor) = cursor {
+            let offset = cursor.windows_in_epoch;
+            if offset != 0 {
+                let batch_size = progress.options.step.batch_size;
+                let microbatches = offset / batch_size;
+                let accumulation = progress.options.accumulation_steps;
+                if offset >= train.windows.len()
+                    || !offset.is_multiple_of(batch_size)
+                    || !microbatches.is_multiple_of(accumulation)
+                {
+                    return Err(
+                        "update restart cursor is outside a committed group boundary".into(),
+                    );
+                }
+                if progress.completed_epochs > 0 {
+                    order.reshuffle();
+                }
+                order.offset = offset;
+                let tokens = order.indices[..offset]
+                    .iter()
+                    .try_fold(0usize, |count, &index| {
+                        add_count(count, train.windows[index].tokens.len() - 1)
+                    })?;
+                expected.optimizer_steps =
+                    add_count(expected.optimizer_steps, microbatches / accumulation)?;
+                expected.schedule_step = expected.optimizer_steps;
+                expected.trained_windows = add_count(expected.trained_windows, offset)?;
+                expected.trained_input_count = add_count(expected.trained_input_count, tokens)?;
+                expected.trained_supervised_count =
+                    add_count(expected.trained_supervised_count, tokens)?;
+                expected.trained_microbatches =
+                    add_count(expected.trained_microbatches, microbatches)?;
+            }
+            if cursor.epoch_order_sha256 != order.fingerprint() {
+                return Err(
+                    "update restart shuffled order differs from the verified dataset".into(),
+                );
+            }
+        }
+        if *progress != expected {
+            return Err(
+                "checkpoint counters or policy differ from the verified training boundary".into(),
+            );
+        }
+        Ok(order)
     }
 
     fn advance_progress(
@@ -752,11 +919,54 @@ mod step {
 
     #[derive(Default)]
     struct UpdateReport {
+        completed_epochs: usize,
+        optimizer_steps: usize,
         windows: usize,
         input_count: usize,
         supervised_count: usize,
         microbatches: usize,
         steps: Vec<SmokeStep>,
+    }
+
+    struct RestartWriter<'a> {
+        options: RestartOptions<'a>,
+        initial: &'a EpochProgress,
+        tokenizer: &'a [u8],
+        last_saved: Instant,
+    }
+
+    impl RestartWriter<'_> {
+        fn publish(
+            &mut self,
+            model: &Decoder,
+            optimizer: &ModuleOptimizer,
+            step: usize,
+            run: &UpdateReport,
+            cursor: RestartCursor,
+        ) -> Result<(), Box<dyn Error>> {
+            let mut progress = self.initial.clone();
+            progress.completed_epochs = run.completed_epochs;
+            progress.optimizer_steps = step;
+            progress.schedule_step = step;
+            progress.trained_windows = add_count(progress.trained_windows, run.windows)?;
+            progress.trained_input_count =
+                add_count(progress.trained_input_count, run.input_count)?;
+            progress.trained_supervised_count =
+                add_count(progress.trained_supervised_count, run.supervised_count)?;
+            progress.trained_microbatches =
+                add_count(progress.trained_microbatches, run.microbatches)?;
+            let directory = self.options.directory.join(format!("step-{step:010}"));
+            save_restart(
+                &directory,
+                model,
+                optimizer,
+                self.tokenizer,
+                &progress,
+                cursor,
+            )?;
+            self.last_saved = Instant::now();
+            Ok(())
+        }
     }
 
     struct UpdateLoop<'a> {
@@ -766,19 +976,25 @@ mod step {
         batcher: &'a TokenBatcher,
     }
 
-    impl UpdateLoop<'_> {
+    impl<'a> UpdateLoop<'a> {
         fn complete_epochs(
             mut self,
             initial: EpochProgress,
             progress: EpochProgress,
+            execution: EpochExecutionOptions<'_>,
+            order: TrainingOrder<'a>,
+            tokenizer: &[u8],
         ) -> Result<EpochReport, Box<dyn Error>> {
             let run = self.run(
                 initial.options,
-                initial.completed_epochs,
-                initial.optimizer_steps,
+                order,
+                Some((&initial, tokenizer)),
                 progress.optimizer_steps - initial.optimizer_steps,
+                execution,
             )?;
-            if run.steps.last().map(|step| step.epoch) != Some(progress.completed_epochs)
+            if run.completed_epochs != progress.completed_epochs
+                || add_count(initial.optimizer_steps, run.optimizer_steps)?
+                    != progress.optimizer_steps
                 || add_count(initial.trained_windows, run.windows)? != progress.trained_windows
                 || add_count(initial.trained_input_count, run.input_count)?
                     != progress.trained_input_count
@@ -800,47 +1016,138 @@ mod step {
         fn run(
             &mut self,
             options: EpochOptions,
-            completed_epochs: usize,
-            completed_steps: usize,
+            order: TrainingOrder<'a>,
+            start: Option<(&EpochProgress, &[u8])>,
             updates: usize,
+            execution: EpochExecutionOptions<'_>,
         ) -> Result<UpdateReport, Box<dyn Error>> {
-            let step_options = options.step;
-            let mut report = UpdateReport::default();
-            report
-                .steps
-                .try_reserve_exact(updates)
-                .map_err(|error| format!("cannot reserve the optimizer step report: {error}"))?;
+            let log = execution
+                .step_log
+                .map(|path| {
+                    File::create_new(path)
+                        .map(|file| (path, file))
+                        .map_err(|error| {
+                            format!("cannot create step log {}: {error}", path.display())
+                        })
+                })
+                .transpose()?;
+            let completed_steps = start.map_or(0, |(progress, _)| progress.optimizer_steps);
             let end = add_count(completed_steps, updates)?;
             if end > i32::MAX as usize {
                 return Err("training plan exceeds the AdamW update range".into());
             }
-            let mut order = TrainingOrder::new(
-                self.train.windows.len(),
-                step_options.batch_size,
-                step_options.data_seed,
-            );
-            order.replay_completed_epochs(completed_epochs);
-            for step in completed_steps + 1..=end {
-                let (epoch, indices) = order.next_group(options.accumulation_steps);
-                let windows = select_windows(self.train, indices);
-                let chunks = windows.chunks(step_options.batch_size);
-                let batches = self.collate_windows(&windows, step_options.batch_size)?;
+            let batches = OrderedBatches {
+                order,
+                train: self.train,
+                batcher: self.batcher,
+                device: self.model.device(),
+                accumulation_steps: options.accumulation_steps,
+                updates_remaining: updates,
+                batches_in_update: 0,
+                length_aware: execution.length_aware,
+                fingerprint_order: execution.restart.is_some(),
+                order_fingerprint: None,
+            };
+            let mut report = UpdateReport {
+                completed_epochs: start.map_or(0, |(progress, _)| progress.completed_epochs),
+                ..Default::default()
+            };
+            if log.is_none() {
+                report.steps.try_reserve_exact(updates).map_err(|error| {
+                    format!("cannot reserve the optimizer step report: {error}")
+                })?;
+            }
+            let steps = completed_steps + 1..=end;
+            let restart = execution
+                .restart
+                .map(|options| {
+                    let (initial, tokenizer) =
+                        start.ok_or("restart publication requires epoch progress")?;
+                    prepare_restart_directory(options.directory)?;
+                    Ok::<_, Box<dyn Error>>(RestartWriter {
+                        options,
+                        initial,
+                        tokenizer,
+                        last_saved: Instant::now(),
+                    })
+                })
+                .transpose()?;
+            if execution.prefetch_batches == 0 {
+                return self.run_batches(options, steps, report, log, restart, batches);
+            }
+            thread::scope(|scope| {
+                let (sender, receiver) = mpsc::sync_channel(execution.prefetch_batches);
+                let worker = thread::Builder::new()
+                    .name("race-epoch-prefetch".into())
+                    .spawn_scoped(scope, move || {
+                        for batch in batches {
+                            let failed = batch.is_err();
+                            if sender.send(batch).is_err() || failed {
+                                break;
+                            }
+                        }
+                    })?;
+                let result =
+                    self.run_batches(options, steps, report, log, restart, receiver.iter());
+                // Release the sender even when training rejects an update with a full queue.
+                drop(receiver);
+                worker
+                    .join()
+                    .map_err(|_| "epoch prefetch worker panicked")?;
+                result
+            })
+        }
+
+        fn run_batches(
+            &mut self,
+            options: EpochOptions,
+            steps: RangeInclusive<usize>,
+            mut report: UpdateReport,
+            mut log: Option<(&Path, File)>,
+            mut restart: Option<RestartWriter<'_>>,
+            mut input: impl Iterator<Item = Result<OrderedBatch<'a>, BatchError>>,
+        ) -> Result<UpdateReport, Box<dyn Error>> {
+            let mut line = Vec::new();
+            for step in steps {
+                let mut windows = Vec::new();
+                let mut batches = Vec::new();
+                let (epoch, completes_epoch, cursor) = loop {
+                    let batch = input
+                        .next()
+                        .ok_or("batch input ended before the planned update")??;
+                    windows.extend(batch.windows);
+                    batches.push(batch.tokens);
+                    if batch.completes_update {
+                        break (batch.epoch, batch.completes_epoch, batch.cursor);
+                    }
+                };
+                let chunks = windows.chunks(options.step.batch_size);
                 let input_count = batches
                     .iter()
                     .try_fold(0usize, |count, batch| add_count(count, batch.input_count))?;
                 let applied_learning_rate =
-                    warmup_lr(step_options.learning_rate, step, options.warmup_updates);
+                    warmup_lr(options.step.learning_rate, step, options.warmup_updates);
                 let GroupMetrics {
                     metrics,
                     microbatches,
                 } = train_group(self.model, self.optimizer, &batches, applied_learning_rate)?;
                 let microbatch_count = microbatches.len();
+                if completes_epoch {
+                    report.completed_epochs = epoch;
+                }
+                report.optimizer_steps += 1;
                 report.windows = add_count(report.windows, windows.len())?;
                 report.microbatches = add_count(report.microbatches, microbatch_count)?;
                 report.input_count = add_count(report.input_count, input_count)?;
                 report.supervised_count =
                     add_count(report.supervised_count, metrics.supervised_count)?;
-                report.steps.push(SmokeStep {
+                let pending_restart = restart.as_mut().filter(|writer| {
+                    writer
+                        .options
+                        .cadence
+                        .is_due(step, || writer.last_saved.elapsed())
+                });
+                let record = SmokeStep {
                     step,
                     epoch,
                     input_count,
@@ -857,7 +1164,30 @@ mod step {
                             metrics,
                         })
                         .collect(),
-                });
+                };
+                if let Some((path, file)) = &mut log {
+                    line.clear();
+                    serde_json::to_writer(&mut line, &record)?;
+                    line.push(b'\n');
+                    file.write_all(&line).map_err(|error| {
+                        format!(
+                            "cannot write step {step} to log {}: {error}",
+                            path.display()
+                        )
+                    })?;
+                    if pending_restart.is_some() {
+                        // A published restart must never run ahead of its durable trace prefix.
+                        file.sync_data().map_err(|error| {
+                            format!("cannot sync step {step} in log {}: {error}", path.display())
+                        })?;
+                    }
+                } else {
+                    report.steps.push(record);
+                }
+                if let Some(restart) = pending_restart {
+                    let cursor = cursor.ok_or("committed update is missing its restart cursor")?;
+                    restart.publish(self.model, self.optimizer, step, &report, cursor)?;
+                }
             }
             Ok(report)
         }
@@ -866,12 +1196,100 @@ mod step {
             &self,
             windows: &[&PreparedWindow],
             batch_size: usize,
-        ) -> Result<Vec<TokenBatch>, crate::batch::BatchError> {
+        ) -> Result<Vec<TokenBatch>, BatchError> {
             let device = self.model.device();
             windows
                 .chunks(batch_size)
                 .map(|rows| self.batcher.collate(rows, &device))
                 .collect()
+        }
+    }
+
+    struct OrderedBatch<'a> {
+        windows: Vec<&'a PreparedWindow>,
+        tokens: TokenBatch,
+        epoch: usize,
+        completes_epoch: bool,
+        completes_update: bool,
+        cursor: Option<RestartCursor>,
+    }
+
+    struct OrderedBatches<'a> {
+        order: TrainingOrder<'a>,
+        train: &'a PreparedSplit,
+        batcher: &'a TokenBatcher,
+        device: Device,
+        accumulation_steps: usize,
+        updates_remaining: usize,
+        batches_in_update: usize,
+        length_aware: bool,
+        fingerprint_order: bool,
+        order_fingerprint: Option<(usize, [u8; 32])>,
+    }
+
+    impl<'a> Iterator for OrderedBatches<'a> {
+        type Item = Result<OrderedBatch<'a>, BatchError>;
+
+        fn next(&mut self) -> Option<Self::Item> {
+            if self.updates_remaining == 0 {
+                return None;
+            }
+            let (epoch, indices) = self.order.next_batch();
+            let windows = select_windows(self.train, indices);
+            let completes_epoch = self.order.offset == self.order.indices.len();
+            if self.fingerprint_order
+                && self
+                    .order_fingerprint
+                    .is_none_or(|(fingerprinted, _)| fingerprinted != epoch)
+            {
+                self.order_fingerprint = Some((epoch, self.order.fingerprint()));
+            }
+            let cursor = self
+                .order_fingerprint
+                .map(|(_, epoch_order_sha256)| RestartCursor {
+                    windows_in_epoch: if completes_epoch {
+                        0
+                    } else {
+                        self.order.offset
+                    },
+                    epoch_order_sha256,
+                    length_aware: self.length_aware,
+                    length_bucket_size: self.order.length_buckets.map(|buckets| buckets.size),
+                });
+            self.batches_in_update += 1;
+            let completes_update =
+                completes_epoch || self.batches_in_update == self.accumulation_steps;
+            if completes_update {
+                self.batches_in_update = 0;
+                self.updates_remaining -= 1;
+            }
+            let batcher = TokenBatcher {
+                width: if self.length_aware {
+                    windows
+                        .iter()
+                        .map(|window| window.tokens.len() - 1)
+                        .max()
+                        .unwrap_or(self.batcher.width)
+                        .min(self.batcher.width)
+                } else {
+                    self.batcher.width
+                },
+                vocab_size: self.batcher.vocab_size,
+                pad_id: self.batcher.pad_id,
+                input_mode: self.batcher.input_mode,
+            };
+            Some(
+                batcher
+                    .collate(&windows, &self.device)
+                    .map(|tokens| OrderedBatch {
+                        windows,
+                        tokens,
+                        epoch,
+                        completes_epoch,
+                        completes_update,
+                        cursor,
+                    }),
+            )
         }
     }
 
@@ -958,15 +1376,22 @@ mod step {
         }
     }
 
-    struct TrainingOrder {
+    #[derive(Clone, Copy)]
+    struct LengthBuckets<'a> {
+        windows: &'a [PreparedWindow],
+        size: NonZeroUsize,
+    }
+
+    struct TrainingOrder<'a> {
         rng: StdRng,
         indices: Vec<usize>,
         batch_size: usize,
         offset: usize,
         epoch: usize,
+        length_buckets: Option<LengthBuckets<'a>>,
     }
 
-    impl TrainingOrder {
+    impl<'a> TrainingOrder<'a> {
         fn new(windows: usize, batch_size: usize, seed: u64) -> Self {
             let mut rng = StdRng::seed_from_u64(seed);
             let mut indices: Vec<_> = (0..windows).collect();
@@ -977,7 +1402,43 @@ mod step {
                 batch_size,
                 offset: 0,
                 epoch: 1,
+                length_buckets: None,
             }
+        }
+
+        fn from_progress(
+            train: &'a PreparedSplit,
+            progress: &EpochProgress,
+            execution: EpochExecutionOptions<'_>,
+        ) -> Result<Self, &'static str> {
+            let mut order = Self::new(
+                train.windows.len(),
+                progress.options.step.batch_size,
+                progress.options.step.data_seed,
+            );
+            if let Some(size) = execution.length_bucket_size {
+                if !execution.length_aware {
+                    return Err("length bucketing requires length-aware padding");
+                }
+                if !size.get().is_multiple_of(order.batch_size) {
+                    return Err("length-bucket size must be a positive multiple of batch size");
+                }
+                order.length_buckets = Some(LengthBuckets {
+                    windows: &train.windows,
+                    size,
+                });
+                order.apply_length_buckets();
+            }
+            order.replay_completed_epochs(progress.completed_epochs);
+            Ok(order)
+        }
+
+        fn fingerprint(&self) -> [u8; 32] {
+            let mut hasher = Sha256::new();
+            for &index in &self.indices {
+                hasher.update((index as u64).to_le_bytes());
+            }
+            hasher.finalize().into()
         }
 
         fn next_batch(&mut self) -> (usize, &[usize]) {
@@ -1002,6 +1463,28 @@ mod step {
             self.indices.shuffle(&mut self.rng);
             self.offset = 0;
             self.epoch += 1;
+            self.apply_length_buckets();
+        }
+
+        fn apply_length_buckets(&mut self) {
+            let Some(buckets) = self.length_buckets else {
+                return;
+            };
+            let batch_size = self.batch_size;
+            for pool in self.indices.chunks_mut(buckets.size.get()) {
+                pool.sort_by_key(|&index| buckets.windows[index].tokens.len() - 1);
+                // A short final microbatch remains at the end of the epoch.
+                let full_batches = pool.len() / batch_size;
+                for batch in (1..full_batches).rev() {
+                    let other = self.rng.random_range(0..=batch);
+                    if other != batch {
+                        let (previous, current) = pool.split_at_mut(batch * batch_size);
+                        let offset = other * batch_size;
+                        previous[offset..offset + batch_size]
+                            .swap_with_slice(&mut current[..batch_size]);
+                    }
+                }
+            }
         }
 
         fn replay_completed_epochs(&mut self, completed: usize) {
@@ -1018,6 +1501,7 @@ mod step {
     mod tests {
         use super::*;
         use crate::{
+            checkpoint::load_checkpoint,
             config::{AttentionConfig, PaperBeta},
             data::{PrepareOptions, SpecialIds, prepare_data},
         };
@@ -1134,21 +1618,46 @@ mod step {
             let initial_tensors = tensor_bytes(staged.clone().into_record().into_bytes().unwrap());
             let mut staged_optimizer = AdamWConfig::new().init();
             let mut full_optimizer = AdamWConfig::new().init();
+            let order =
+                TrainingOrder::from_progress(&train, &initial, EpochExecutionOptions::default())
+                    .unwrap();
+            let restart_dir = root.0.join("restarts");
             let full = UpdateLoop {
                 model: &mut uninterrupted,
                 optimizer: &mut full_optimizer,
                 train: &train,
                 batcher: &batcher,
             }
-            .complete_epochs(initial.clone(), final_epoch.clone())
+            .complete_epochs(
+                initial.clone(),
+                final_epoch.clone(),
+                EpochExecutionOptions {
+                    restart: Some(RestartOptions {
+                        directory: &restart_dir,
+                        cadence: RestartCadence::Updates(NonZeroUsize::MIN),
+                    }),
+                    ..Default::default()
+                },
+                order,
+                &tokenizer,
+            )
             .unwrap();
+            let order =
+                TrainingOrder::from_progress(&train, &initial, EpochExecutionOptions::default())
+                    .unwrap();
             let partial = UpdateLoop {
                 model: &mut staged,
                 optimizer: &mut staged_optimizer,
                 train: &train,
                 batcher: &batcher,
             }
-            .complete_epochs(initial, first_epoch.clone())
+            .complete_epochs(
+                initial,
+                first_epoch.clone(),
+                EpochExecutionOptions::default(),
+                order,
+                &tokenizer,
+            )
             .unwrap();
             let output = root.0.join("checkpoint");
             save_checkpoint(
@@ -1168,20 +1677,41 @@ mod step {
             );
             assert_optimizer_state(&staged_optimizer, &restored.optimizer);
 
+            let step_log = root.0.join("resume.jsonl");
+            let order = TrainingOrder::from_progress(
+                &train,
+                &restored.progress,
+                EpochExecutionOptions::default(),
+            )
+            .unwrap();
             let resumed = UpdateLoop {
                 model: &mut restored.model,
                 optimizer: &mut restored.optimizer,
                 train: &train,
                 batcher: &batcher,
             }
-            .complete_epochs(restored.progress, final_epoch)
+            .complete_epochs(
+                restored.progress,
+                final_epoch,
+                EpochExecutionOptions {
+                    step_log: Some(&step_log),
+                    prefetch_batches: 2,
+                    ..Default::default()
+                },
+                order,
+                &tokenizer,
+            )
             .unwrap();
             assert_eq!(resumed.progress, full.progress);
-            assert_eq!(
-                serde_json::to_value(&resumed.steps).unwrap(),
-                serde_json::to_value(&full.steps[2..]).unwrap()
-            );
-            assert_eq!(resumed.steps[0].applied_learning_rate, 0.00075);
+            assert!(resumed.steps.is_empty());
+            let jsonl = fs::read_to_string(step_log).unwrap();
+            assert!(jsonl.ends_with('\n'));
+            let expected: Vec<String> = full.steps[2..]
+                .iter()
+                .map(|record| serde_json::to_string(record).unwrap())
+                .collect();
+            assert_eq!(jsonl.lines().collect::<Vec<_>>(), expected);
+            assert_eq!(full.steps[2].applied_learning_rate, 0.00075);
             let final_tensors =
                 tensor_bytes(uninterrupted.clone().into_record().into_bytes().unwrap());
             assert_eq!(
@@ -1201,6 +1731,47 @@ mod step {
             }
             assert_eq!((plane_count, theta_count), (2, 2));
             assert_optimizer_state(&full_optimizer, &restored.optimizer);
+            for (step, epochs) in [(1, 2), (3, 1)] {
+                let restart = restart_dir.join(format!("step-{step:010}"));
+                assert!(load_checkpoint(&restart).is_err());
+                let output = root.0.join(format!("resume-update-{step}"));
+                let resumed = resume_prepared_epochs_with_execution(
+                    &restart,
+                    &data,
+                    epochs,
+                    Some(&output),
+                    EpochExecutionOptions {
+                        prefetch_batches: 2,
+                        ..Default::default()
+                    },
+                )
+                .unwrap();
+                assert_eq!(resumed.initial_progress.optimizer_steps, step);
+                assert_eq!(resumed.progress, full.progress);
+                assert_eq!(
+                    serde_json::to_string(&resumed.steps).unwrap(),
+                    serde_json::to_string(&full.steps[step..]).unwrap()
+                );
+                let resumed = load_checkpoint(&output).unwrap();
+                assert_eq!(
+                    final_tensors,
+                    tensor_bytes(resumed.model.into_record().into_bytes().unwrap())
+                );
+                assert_optimizer_state(&full_optimizer, &resumed.optimizer);
+                let error = resume_prepared_epochs_with_execution(
+                    &restart,
+                    &data,
+                    epochs,
+                    None,
+                    EpochExecutionOptions {
+                        length_aware: true,
+                        ..Default::default()
+                    },
+                )
+                .err()
+                .unwrap();
+                assert!(error.to_string().contains("saved length-aware setting"));
+            }
             let validation = load_prepared_split(&data, DatasetSplit::Validation).unwrap();
             check_validation_identity(&train, &validation).unwrap();
             let logits = |model: &Decoder| {
@@ -1269,6 +1840,202 @@ mod step {
             );
         }
 
+        fn variable_length_split(
+            widths: impl Iterator<Item = usize>,
+            max_targets: usize,
+        ) -> PreparedSplit {
+            PreparedSplit {
+                manifest_sha256: String::new(),
+                tokenizer_sha256: String::new(),
+                vocab_size: 8,
+                special_ids: SpecialIds {
+                    pad: 0,
+                    bos: 1,
+                    eos: 2,
+                },
+                max_targets,
+                windows: widths
+                    .enumerate()
+                    .map(|(start, width)| PreparedWindow {
+                        document_id: "fixture".into(),
+                        start,
+                        tokens: vec![3; width + 1],
+                    })
+                    .collect(),
+            }
+        }
+
+        #[test]
+        fn length_aware_batches_keep_planned_groups_and_tail() {
+            let train = variable_length_split(1..6, 8);
+            let batcher = TokenBatcher {
+                width: train.max_targets,
+                vocab_size: train.vocab_size,
+                pad_id: train.special_ids.pad,
+                input_mode: InputMode::Paired,
+            };
+            let mut planned = TrainingOrder::new(train.windows.len(), 2, 29);
+            let batches = OrderedBatches {
+                order: TrainingOrder::new(train.windows.len(), 2, 29),
+                train: &train,
+                batcher: &batcher,
+                device: Device::flex().autodiff(),
+                accumulation_steps: 2,
+                updates_remaining: 4,
+                batches_in_update: 0,
+                length_aware: true,
+                fingerprint_order: false,
+                order_fingerprint: None,
+            };
+            let mut actual = batches.map(Result::unwrap);
+            for _ in 0..4 {
+                let (epoch, indices) = planned.next_group(2);
+                let mut expected = indices.chunks(2).peekable();
+                while let Some(indices) = expected.next() {
+                    let batch = actual.next().unwrap();
+                    assert_eq!(batch.epoch, epoch);
+                    assert_eq!(
+                        batch
+                            .windows
+                            .iter()
+                            .map(|row| row.start)
+                            .collect::<Vec<_>>(),
+                        indices
+                    );
+                    let width = indices
+                        .iter()
+                        .map(|&index| train.windows[index].tokens.len() - 1)
+                        .max()
+                        .unwrap();
+                    assert_eq!(batch.tokens.inputs.dims(), [indices.len(), width]);
+                    assert_eq!(batch.completes_update, expected.peek().is_none());
+                    assert_eq!(batch.completes_epoch, indices.len() == 1);
+                }
+            }
+            assert!(actual.next().is_none());
+        }
+
+        #[test]
+        fn length_buckets_reduce_padding_and_replay_a_committed_group() {
+            let train = variable_length_split(
+                (0usize..25).map(|index| if index.is_multiple_of(2) { 8 } else { 1 }),
+                8,
+            );
+            let options = EpochOptions {
+                step: PreparedStepOptions {
+                    batch_size: 2,
+                    learning_rate: 0.001,
+                    data_seed: 29,
+                    weight_seed: 42,
+                    plane_seed: 99,
+                },
+                accumulation_steps: 2,
+                warmup_updates: 4,
+            };
+            let initial = expected_progress(&train, options, 0).unwrap();
+            let execution = EpochExecutionOptions {
+                length_aware: true,
+                length_bucket_size: NonZeroUsize::new(8),
+                ..Default::default()
+            };
+            let baseline =
+                TrainingOrder::from_progress(&train, &initial, EpochExecutionOptions::default())
+                    .unwrap();
+            let mut bucketed = TrainingOrder::from_progress(&train, &initial, execution).unwrap();
+            let pairs = |index: usize| train.windows[index].tokens.len() - 1;
+            let padding = |order: &TrainingOrder<'_>| {
+                order
+                    .indices
+                    .chunks(2)
+                    .map(|batch| {
+                        let lengths = batch.iter().copied().map(pairs);
+                        lengths.clone().max().unwrap() * batch.len() - lengths.sum::<usize>()
+                    })
+                    .sum::<usize>()
+            };
+            assert!(padding(&bucketed) < padding(&baseline));
+            for epoch in 1..=2 {
+                let mut covered = Vec::new();
+                for batch in 0..13 {
+                    let (actual_epoch, rows) = bucketed.next_batch();
+                    assert_eq!(
+                        (actual_epoch, rows.len()),
+                        (epoch, if batch == 12 { 1 } else { 2 })
+                    );
+                    covered.extend_from_slice(rows);
+                }
+                covered.sort_unstable();
+                assert_eq!(covered, (0..25).collect::<Vec<_>>());
+            }
+
+            let (_, rows) = bucketed.next_group(options.accumulation_steps);
+            let tokens = rows.iter().copied().map(pairs).sum::<usize>();
+            let mut progress = expected_progress(&train, options, 2).unwrap();
+            progress.optimizer_steps += 1;
+            progress.schedule_step += 1;
+            progress.trained_windows += 4;
+            progress.trained_input_count += tokens;
+            progress.trained_supervised_count += tokens;
+            progress.trained_microbatches += 2;
+            let cursor = RestartCursor {
+                windows_in_epoch: 4,
+                epoch_order_sha256: bucketed.fingerprint(),
+                length_aware: true,
+                length_bucket_size: execution.length_bucket_size,
+            };
+            let mut resumed =
+                verify_resume_order(&train, &progress, Some(cursor), execution).unwrap();
+            for _ in 0..7 {
+                assert_eq!(
+                    resumed.next_group(options.accumulation_steps),
+                    bucketed.next_group(options.accumulation_steps)
+                );
+            }
+            assert!(
+                verify_resume_order(
+                    &train,
+                    &progress,
+                    Some(cursor),
+                    EpochExecutionOptions {
+                        length_bucket_size: NonZeroUsize::new(4),
+                        ..execution
+                    }
+                )
+                .is_err()
+            );
+            assert!(
+                TrainingOrder::from_progress(
+                    &train,
+                    &initial,
+                    EpochExecutionOptions {
+                        length_aware: false,
+                        ..execution
+                    }
+                )
+                .is_err()
+            );
+            assert!(
+                TrainingOrder::from_progress(
+                    &train,
+                    &initial,
+                    EpochExecutionOptions {
+                        length_bucket_size: NonZeroUsize::new(3),
+                        ..execution
+                    }
+                )
+                .is_err()
+            );
+        }
+
+        #[test]
+        fn hourly_restart_waits_for_elapsed_interval() {
+            let hourly = RestartCadence::Seconds(NonZeroU64::new(3600).unwrap());
+            assert!(!hourly.is_due(1, || Duration::from_secs(3599)));
+            assert!(hourly.is_due(2, || Duration::from_secs(3600)));
+            assert!(hourly.is_due(3, || Duration::from_secs(7200)));
+            assert!(!hourly.is_due(4, || Duration::ZERO));
+        }
+
         #[test]
         fn validation_identity_covers_provenance_and_batch_geometry() {
             let split = || PreparedSplit {
@@ -1311,11 +2078,12 @@ mod step {
 
 #[cfg(feature = "autodiff")]
 pub use step::{
-    EpochReport, GroupMetrics, PreparedMeasurementOptions, PreparedMeasurementReport,
-    PreparedSmokeOptions, PreparedSmokeReport, PreparedStepOptions, PreparedStepReport,
-    SelectedWindow, SmokeMicrobatch, SmokeStep, StepMetrics, resume_prepared_epochs, train_group,
-    train_prepared_epochs, train_prepared_measured, train_prepared_smoke, train_prepared_step,
-    train_step,
+    EpochExecutionOptions, EpochReport, GroupMetrics, PreparedMeasurementOptions,
+    PreparedMeasurementReport, PreparedSmokeOptions, PreparedSmokeReport, PreparedStepOptions,
+    PreparedStepReport, RestartCadence, RestartOptions, SelectedWindow, SmokeMicrobatch, SmokeStep,
+    StepMetrics, resume_prepared_epochs, resume_prepared_epochs_with_execution, train_group,
+    train_prepared_epochs, train_prepared_epochs_with_execution, train_prepared_measured,
+    train_prepared_smoke, train_prepared_step, train_step,
 };
 
 #[cfg(test)]
@@ -1371,6 +2139,69 @@ mod tests {
                 assert!((actual - expected).abs() < 1e-6);
             }
             assert_eq!(grad[6..], [0.0; 6]);
+        }
+    }
+
+    #[test]
+    fn next_token_nll_keeps_dense_extreme_logits_stable() {
+        let device = Device::flex();
+        #[cfg(feature = "autodiff")]
+        let device = device.autodiff();
+        let batch = TokenBatcher {
+            width: 1,
+            vocab_size: 3,
+            pad_id: 0,
+            input_mode: InputMode::Paired,
+        }
+        .collate(&[[2, 1], [2, 1]], &device)
+        .unwrap();
+        let logits = Tensor::from_data([[[1e20f32, 1e20, -1e20]], [[0.0, -1000.0, 0.0]]], &device);
+        #[cfg(feature = "autodiff")]
+        let logits = logits.require_grad();
+        let nll = next_token_nll(logits.clone(), &batch).unwrap();
+        let expected_mean = 500.0 + std::f32::consts::LN_2;
+        assert_eq!(nll.supervised_count, 2);
+        assert!((nll.sum.into_scalar::<f32>() - 2.0 * expected_mean).abs() < 1e-4);
+        assert!((nll.mean.clone().into_scalar::<f32>() - expected_mean).abs() < 1e-4);
+
+        #[cfg(feature = "autodiff")]
+        {
+            let gradients = nll.mean.backward();
+            let grad = logits
+                .grad(&gradients)
+                .unwrap()
+                .into_data()
+                .try_to_vec::<f32>()
+                .unwrap();
+            assert_eq!(grad, [0.25, -0.25, 0.0, 0.25, -0.5, 0.25]);
+        }
+    }
+
+    #[test]
+    fn next_token_nll_propagates_supervised_nonfinite_losses() {
+        let device = Device::flex();
+        let batch = TokenBatcher {
+            width: 1,
+            vocab_size: 3,
+            pad_id: 0,
+            input_mode: InputMode::Paired,
+        }
+        .collate(&[[2, 1]], &device)
+        .unwrap();
+        let loss = |row| {
+            let logits = Tensor::from_data([[row]], &device);
+            next_token_nll(logits, &batch)
+                .unwrap()
+                .sum
+                .into_scalar::<f32>()
+        };
+        assert_eq!(loss([0.0, f32::NEG_INFINITY, 0.0]), f32::INFINITY);
+        for row in [
+            [f32::NAN, 0.0, 0.0],
+            [f32::INFINITY, 0.0, 0.0],
+            [f32::NEG_INFINITY; 3],
+        ] {
+            assert!(loss(row).is_nan());
         }
     }
 

@@ -5,20 +5,23 @@
 //! documents form the test split when `N >= 3`. The same count immediately before test forms
 //! validation when `N >= 2`. The remaining documents form training. Rows within a split are
 //! ordered by document rank and then by zero-based token offset in the framed document.
+//! Manifest version 2 accepts externally split TinyStories windows and verifies its selected
+//! shard incrementally. The resulting typed windows remain in memory for batching.
 
-use burn::serde::{Deserialize, Serialize};
+use burn::serde::{Deserialize, Deserializer, Serialize};
 use burn_pack::AtomicFile;
 use sha2::{Digest, Sha256};
 use std::{
     collections::{HashMap, HashSet, hash_map::Entry},
     error::Error,
     fs::{self, File},
-    io::Write,
+    io::{BufRead, BufReader, Read, Write},
     path::{Path, PathBuf},
     sync::Arc,
 };
 
-const SCHEMA_VERSION: u32 = 1;
+const LOCAL_SCHEMA_VERSION: u32 = 1;
+const EXTERNAL_SCHEMA_VERSION: u32 = 2;
 pub(crate) const TOKENIZER_SCHEMA_VERSION: u32 = 1;
 pub(crate) const TOKENIZER_KIND: &str = "whitespace";
 const TOKENIZER_FILE: &str = "tokenizer.json";
@@ -26,12 +29,18 @@ const MANIFEST_FILE: &str = "manifest.json";
 const MANIFEST_CHECKSUM: &str = "manifest.sha256";
 const SPLIT_ALGORITHM: &str = "sha256_seed_le_u64_and_utf8_id_sorted_80_10_10_minimum_held_out_v1";
 const DEDUPLICATION: &str = "reject_identical_token_sequences";
+const EXTERNAL_SOURCE_FORMAT: &str = "tinystories-hf-parquet";
+const EXTERNAL_SPLIT_ALGORITHM: &str = "external-presplit-v1";
+const EXTERNAL_DUPLICATES: &str = "preserve-source-rows";
+const EXTERNAL_SOURCE_LINEAGE: &str = "source-lineage.json";
+const EXTERNAL_BYTE_BPE_CODEC: &str = "tinystories-bpe.json";
 const SPECIAL_TOKEN_PLACEMENT: &str = "bos_once_at_document_start_eos_once_at_document_end";
 const SPLITS: [(&str, &str); 3] = [
     ("train", "train.jsonl"),
     ("validation", "validation.jsonl"),
     ("test", "test.jsonl"),
 ];
+const EXTERNAL_ID_PREFIXES: [&str; 3] = ["0-train-", "1-validation-", "2-test-"];
 
 /// Default seed for document assignment.
 pub const DEFAULT_SEED: u64 = 0;
@@ -69,12 +78,19 @@ struct TokenizerFile {
     kind: String,
     vocabulary: Vec<String>,
     special_ids: SpecialIds,
+    #[serde(default, deserialize_with = "present_string")]
+    byte_bpe_sha256: Option<String>,
+}
+
+fn present_string<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Option<String>, D::Error> {
+    String::deserialize(deserializer).map(Some)
 }
 
 pub(crate) struct Tokenizer {
     ids: HashMap<Arc<str>, u32>,
     vocabulary: Vec<Arc<str>>,
     special_ids: SpecialIds,
+    byte_bpe_sha256: Option<String>,
 }
 
 impl Tokenizer {
@@ -82,6 +98,13 @@ impl Tokenizer {
         let file: TokenizerFile = serde_json::from_slice(bytes)?;
         if file.schema_version != TOKENIZER_SCHEMA_VERSION || file.kind != TOKENIZER_KIND {
             return Err("expected a whitespace tokenizer with schema_version 1".into());
+        }
+        if file
+            .byte_bpe_sha256
+            .as_deref()
+            .is_some_and(|digest| !is_sha256(digest))
+        {
+            return Err("tokenizer byte_bpe_sha256 must be a lowercase SHA-256 digest".into());
         }
         let size = u32::try_from(file.vocabulary.len())?;
         let special_ids = file.special_ids;
@@ -109,6 +132,7 @@ impl Tokenizer {
             ids,
             vocabulary,
             special_ids,
+            byte_bpe_sha256: file.byte_bpe_sha256,
         })
     }
 
@@ -410,6 +434,9 @@ pub fn prepare_data(
         .map_err(|error| format!("cannot read tokenizer '{}': {error}", tokenizer.display()))?;
     let tokenizer_data = Tokenizer::parse(&tokenizer_bytes)
         .map_err(|error| format!("invalid tokenizer '{}': {error}", tokenizer.display()))?;
+    if tokenizer_data.byte_bpe_sha256.is_some() {
+        return Err("prepare-data requires a local tokenizer without byte_bpe_sha256".into());
+    }
     let input_bytes = fs::read(input)
         .map_err(|error| format!("cannot read input '{}': {error}", input.display()))?;
     let documents = read_documents(&input_bytes, &tokenizer_data)
@@ -425,7 +452,7 @@ pub fn prepare_data(
         .map(|shard| (shard.manifest, shard.bytes))
         .unzip();
     let manifest = Manifest {
-        schema_version: SCHEMA_VERSION,
+        schema_version: LOCAL_SCHEMA_VERSION,
         source: Source {
             format: "utf8_jsonl".to_owned(),
             text_field: "text".to_owned(),
@@ -519,10 +546,13 @@ pub struct PreparedSplit {
     pub windows: Vec<PreparedWindow>,
 }
 
-/// Load one split from a local `manifest.json` produced by [`prepare_data`].
+/// Load one split from a local `manifest.json` produced by [`prepare_data`] or the external
+/// TinyStories corpus preparation script.
 ///
 /// Verifies the manifest checksum, all shard names and split assignments, and the exact
-/// tokenizer and selected shard bytes. The selected windows are validated before return.
+/// tokenizer and selected shard bytes. External manifests also verify the adjacent source lineage
+/// and byte-BPE codec. External shard lines are read incrementally, and validated windows are
+/// retained for batching.
 pub fn load_prepared_split(
     manifest_path: &Path,
     split: DatasetSplit,
@@ -544,6 +574,7 @@ pub(crate) fn load_prepared_split_with_tokenizer(
         return Err("manifest checksum mismatch".into());
     }
     let manifest: Manifest = serde_json::from_slice(&bytes)?;
+    drop(bytes);
     let max_tokens = validate_manifest(&manifest)?;
     let tokenizer_bytes = read_artifact(manifest_path, &manifest.tokenizer.artifact)?;
     let tokenizer = Tokenizer::parse(&tokenizer_bytes)?;
@@ -553,8 +584,33 @@ pub(crate) fn load_prepared_split_with_tokenizer(
         return Err("manifest tokenizer vocabulary or special IDs mismatch".into());
     }
     let shard = &manifest.splits[split as usize];
-    let shard_bytes = read_artifact(manifest_path, &shard.artifact)?;
-    let windows = read_windows(&shard_bytes, shard, max_tokens, &tokenizer)?;
+    let windows = if manifest.schema_version == EXTERNAL_SCHEMA_VERSION {
+        let byte_bpe_sha256 = tokenizer
+            .byte_bpe_sha256
+            .as_deref()
+            .ok_or("external manifest tokenizer requires byte_bpe_sha256")?;
+        verify_sidecar(
+            &manifest_path.with_file_name(EXTERNAL_SOURCE_LINEAGE),
+            &manifest.source.sha256,
+        )?;
+        verify_sidecar(
+            &manifest_path.with_file_name(EXTERNAL_BYTE_BPE_CODEC),
+            byte_bpe_sha256,
+        )?;
+        read_external_windows(manifest_path, shard, max_tokens, &tokenizer)?
+    } else {
+        if tokenizer.byte_bpe_sha256.is_some() {
+            return Err("local manifest tokenizer cannot contain byte_bpe_sha256".into());
+        }
+        let shard_bytes = read_artifact(manifest_path, &shard.artifact)?;
+        let mut lines = std::str::from_utf8(&shard_bytes)?.lines();
+        read_windows(shard, max_tokens, &tokenizer, |number| {
+            lines
+                .next()
+                .map(|line| parse_window(line.as_bytes(), &shard.artifact.file, number))
+                .transpose()
+        })?
+    };
     Ok((
         PreparedSplit {
             manifest_sha256,
@@ -580,6 +636,17 @@ fn read_artifact(manifest_path: &Path, artifact: &Artifact) -> Result<Vec<u8>, B
     Ok(bytes)
 }
 
+fn verify_sidecar(path: &Path, expected_sha256: &str) -> Result<(), Box<dyn Error>> {
+    let mut hash = Sha256::new();
+    File::open(path)
+        .and_then(|mut file| std::io::copy(&mut file, &mut hash))
+        .map_err(|error| format!("cannot read '{}': {error}", path.display()))?;
+    if format!("{:x}", hash.finalize()) != expected_sha256 {
+        return Err(format!("checksum mismatch for '{}'", path.display()).into());
+    }
+    Ok(())
+}
+
 fn is_sha256(hash: &str) -> bool {
     hash.len() == 64
         && hash
@@ -591,17 +658,23 @@ fn validate_manifest(manifest: &Manifest) -> Result<usize, Box<dyn Error>> {
     let source = &manifest.source;
     let tokenizer = &manifest.tokenizer;
     let window = &manifest.window;
-    if manifest.schema_version != SCHEMA_VERSION {
-        return Err("unsupported prepared manifest schema_version".into());
-    }
-    if source.format != "utf8_jsonl"
+    let (source_format, algorithm, duplicate_documents) = match manifest.schema_version {
+        LOCAL_SCHEMA_VERSION => ("utf8_jsonl", SPLIT_ALGORITHM, DEDUPLICATION),
+        EXTERNAL_SCHEMA_VERSION => (
+            EXTERNAL_SOURCE_FORMAT,
+            EXTERNAL_SPLIT_ALGORITHM,
+            EXTERNAL_DUPLICATES,
+        ),
+        _ => return Err("unsupported prepared manifest schema_version".into()),
+    };
+    if source.format != source_format
         || source.text_field != "text"
         || !is_sha256(&source.sha256)
         || source.documents == 0
         || source.invalid_rows != 0
         || source.excluded_documents != 0
-        || manifest.split.algorithm != SPLIT_ALGORITHM
-        || manifest.split.duplicate_documents != DEDUPLICATION
+        || manifest.split.algorithm != algorithm
+        || manifest.split.duplicate_documents != duplicate_documents
         || window.special_token_placement != SPECIAL_TOKEN_PLACEMENT
         || window.stride != window.max_targets
     {
@@ -620,19 +693,28 @@ fn validate_manifest(manifest: &Manifest) -> Result<usize, Box<dyn Error>> {
     if manifest.splits.len() != SPLITS.len() {
         return Err("prepared manifest must contain the train, validation and test shards".into());
     }
+    for (shard, (name, file)) in manifest.splits.iter().zip(SPLITS) {
+        if shard.name != name || shard.artifact.file != file || !is_sha256(&shard.artifact.sha256) {
+            return Err(format!("invalid prepared manifest {name} shard metadata").into());
+        }
+    }
+    if manifest.schema_version == EXTERNAL_SCHEMA_VERSION {
+        validate_external_ids(manifest)?;
+    } else {
+        validate_local_ids(manifest)?;
+    }
+    Ok(max_tokens)
+}
+
+fn validate_local_ids(manifest: &Manifest) -> Result<(), Box<dyn Error>> {
     let mut last_key = None;
-    for ((shard, (name, file)), document_count) in manifest
+    for (shard, document_count) in manifest
         .splits
         .iter()
-        .zip(SPLITS)
-        .zip(split_counts(source.documents))
+        .zip(split_counts(manifest.source.documents))
     {
-        if shard.name != name
-            || shard.artifact.file != file
-            || !is_sha256(&shard.artifact.sha256)
-            || shard.document_ids.len() != document_count
-        {
-            return Err(format!("invalid prepared manifest {name} shard metadata").into());
+        if shard.document_ids.len() != document_count {
+            return Err(format!("invalid prepared manifest {} shard metadata", shard.name).into());
         }
         for id in &shard.document_ids {
             let key = (split_key(manifest.split.seed, id), id);
@@ -645,23 +727,92 @@ fn validate_manifest(manifest: &Manifest) -> Result<usize, Box<dyn Error>> {
             last_key = Some(key);
         }
     }
-    Ok(max_tokens)
+    Ok(())
 }
 
-fn read_windows(
-    bytes: &[u8],
+fn validate_external_ids(manifest: &Manifest) -> Result<(), Box<dyn Error>> {
+    let mut remaining = manifest.source.documents;
+    let mut previous = None;
+    for (shard, prefix) in manifest.splits.iter().zip(EXTERNAL_ID_PREFIXES) {
+        if shard.document_ids.is_empty() {
+            return Err(format!("external manifest {} shard has no documents", shard.name).into());
+        }
+        remaining = remaining
+            .checked_sub(shard.document_ids.len())
+            .ok_or("external manifest document count mismatch")?;
+        for id in &shard.document_ids {
+            if id
+                .strip_prefix(prefix)
+                .is_none_or(|suffix| suffix.trim().is_empty())
+                || previous.is_some_and(|last| last >= id)
+            {
+                return Err(format!(
+                    "external manifest document IDs must have prefix {prefix:?} and be unique and sorted"
+                )
+                .into());
+            }
+            previous = Some(id);
+        }
+    }
+    if remaining != 0 {
+        return Err("external manifest document count mismatch".into());
+    }
+    Ok(())
+}
+
+fn read_external_windows(
+    manifest_path: &Path,
     shard: &ShardManifest,
     max_tokens: usize,
     tokenizer: &Tokenizer,
+) -> Result<Vec<PreparedWindow>, Box<dyn Error>> {
+    let artifact = &shard.artifact;
+    let path = manifest_path.with_file_name(&artifact.file);
+    let file =
+        File::open(&path).map_err(|error| format!("cannot read '{}': {error}", path.display()))?;
+    let limit = u64::try_from(artifact.bytes)?.saturating_add(1);
+    let mut reader = BufReader::new(file.take(limit));
+    let mut line = Vec::new();
+    let mut length = 0_usize;
+    let mut hash = Sha256::new();
+    let mismatch = || format!("artifact size or checksum mismatch for '{}'", artifact.file);
+    let windows = read_windows(shard, max_tokens, tokenizer, |number| {
+        line.clear();
+        let count = reader
+            .read_until(b'\n', &mut line)
+            .map_err(|error| format!("cannot read '{}': {error}", path.display()))?;
+        if count == 0 {
+            return Ok(None);
+        }
+        length = length
+            .checked_add(count)
+            .filter(|&length| length <= artifact.bytes)
+            .ok_or_else(mismatch)?;
+        hash.update(&line);
+        parse_window(&line, &artifact.file, number).map(Some)
+    })?;
+    if length != artifact.bytes || format!("{:x}", hash.finalize()) != artifact.sha256 {
+        return Err(mismatch().into());
+    }
+    Ok(windows)
+}
+
+fn parse_window(line: &[u8], file: &str, number: usize) -> Result<PreparedWindow, Box<dyn Error>> {
+    serde_json::from_slice(line).map_err(|error| format!("{file} line {number}: {error}").into())
+}
+
+fn read_windows(
+    shard: &ShardManifest,
+    max_tokens: usize,
+    tokenizer: &Tokenizer,
+    mut next_window: impl FnMut(usize) -> Result<Option<PreparedWindow>, Box<dyn Error>>,
 ) -> Result<Vec<PreparedWindow>, Box<dyn Error>> {
     let SpecialIds { pad, bos, eos } = tokenizer.special_ids;
     let mut documents = shard.document_ids.iter();
     let mut windows: Vec<PreparedWindow> = Vec::new();
     let mut stored_tokens = 0;
-    for (index, line) in std::str::from_utf8(bytes)?.lines().enumerate() {
-        let number = index + 1;
-        let row: PreparedWindow = serde_json::from_str(line)
-            .map_err(|error| format!("{} line {number}: {error}", shard.artifact.file))?;
+    let mut number = 1;
+    while let Some(row) = next_window(number)? {
         let tokens = &row.tokens;
         if !(2..=max_tokens).contains(&tokens.len())
             || tokens
@@ -710,6 +861,7 @@ fn read_windows(
         }
         stored_tokens += tokens.len();
         windows.push(row);
+        number += 1;
     }
     let target_tokens = stored_tokens - windows.len();
     if documents.next().is_some()
@@ -850,6 +1002,45 @@ mod tests {
         fn load_test(&self) -> Result<PreparedSplit, Box<dyn Error>> {
             load_prepared_split(&self.path(MANIFEST_FILE), DatasetSplit::Test)
         }
+
+        fn install_external(&self) -> Manifest {
+            let mut manifest: Manifest =
+                serde_json::from_slice(&fs::read(self.path(MANIFEST_FILE)).unwrap()).unwrap();
+            manifest.schema_version = EXTERNAL_SCHEMA_VERSION;
+            manifest.source.format = EXTERNAL_SOURCE_FORMAT.to_owned();
+            manifest.source.documents = 6;
+            let lineage = b"{\"revision\":\"test-fixture\"}\n";
+            fs::write(self.path(EXTERNAL_SOURCE_LINEAGE), lineage).unwrap();
+            manifest.source.sha256 = sha256(lineage);
+            manifest.split.algorithm = EXTERNAL_SPLIT_ALGORITHM.to_owned();
+            manifest.split.duplicate_documents = EXTERNAL_DUPLICATES.to_owned();
+            let mut tokenizer: serde_json::Value =
+                serde_json::from_slice(TOKENIZER_FIXTURE).unwrap();
+            let codec = b"{\"model\":{\"type\":\"BPE\"}}\n";
+            fs::write(self.path(EXTERNAL_BYTE_BPE_CODEC), codec).unwrap();
+            tokenizer["byte_bpe_sha256"] = serde_json::json!(sha256(codec));
+            let bytes = serde_json::to_vec(&tokenizer).unwrap();
+            fs::write(self.path(TOKENIZER_FILE), &bytes).unwrap();
+            manifest.tokenizer.artifact = Artifact::new(TOKENIZER_FILE, &bytes);
+            for ((shard, (name, file)), prefix) in manifest
+                .splits
+                .iter_mut()
+                .zip(SPLITS)
+                .zip(EXTERNAL_ID_PREFIXES)
+            {
+                let documents = (0..2)
+                    .map(|index| Document {
+                        id: format!("{prefix}{index:04}"),
+                        tokens: vec![1, 3, 4, 3, 4, 2],
+                    })
+                    .collect();
+                let built = Shard::build(name, file, documents, 4, 5).unwrap();
+                fs::write(self.path(file), built.bytes).unwrap();
+                *shard = built.manifest;
+            }
+            self.write_manifest(&serde_json::to_vec(&manifest).unwrap());
+            manifest
+        }
     }
 
     impl Drop for PreparedFixture {
@@ -961,7 +1152,12 @@ mod tests {
         let manifest: serde_json::Value =
             serde_json::from_slice(&fs::read(fixture.path(MANIFEST_FILE)).unwrap()).unwrap();
         for (key, value, error) in [
-            ("schema_version", serde_json::json!(2), "schema_version"),
+            ("schema_version", serde_json::json!(3), "schema_version"),
+            (
+                "schema_version",
+                serde_json::json!(2),
+                "source, split or window policy",
+            ),
             ("unexpected", serde_json::json!(true), "unknown field"),
         ] {
             let mut changed = manifest.clone();
@@ -1005,6 +1201,101 @@ mod tests {
     }
 
     #[test]
+    fn external_reader_validates_selected_bytes_and_windows() {
+        let fixture = PreparedFixture::create();
+        let mut manifest = fixture.install_external();
+        let split = fixture.load_test().unwrap();
+        assert_eq!(split.tokenizer_sha256, manifest.tokenizer.artifact.sha256);
+        assert_eq!(split.windows.len(), 4);
+        assert_eq!(split.windows[0].document_id, "2-test-0000");
+        assert_eq!(split.windows[2].document_id, "2-test-0001");
+        assert_eq!(split.windows[0].tokens, split.windows[2].tokens);
+        assert_eq!(split.windows[1].tokens, [4, 2]);
+
+        let original = fs::read_to_string(fixture.path("test.jsonl")).unwrap();
+        let changed = original.replacen("[1,3,4,3,4]", "[1,4,4,3,4]", 1);
+        assert_ne!(original, changed);
+        fs::write(fixture.path("test.jsonl"), &changed).unwrap();
+        assert!(
+            fixture
+                .load_test()
+                .unwrap_err()
+                .to_string()
+                .contains("checksum mismatch")
+        );
+
+        let invalid = original.replacen("[4,2]", "[3,2]", 1);
+        fs::write(fixture.path("test.jsonl"), &invalid).unwrap();
+        manifest.splits[2].artifact = Artifact::new("test.jsonl", invalid.as_bytes());
+        fixture.write_manifest(&serde_json::to_vec(&manifest).unwrap());
+        assert!(
+            fixture
+                .load_test()
+                .unwrap_err()
+                .to_string()
+                .contains("order, overlap or BOS/EOS")
+        );
+    }
+
+    #[test]
+    fn external_reader_checks_all_split_ids_and_requires_bound_byte_bpe() {
+        let fixture = PreparedFixture::create();
+        let mut manifest = fixture.install_external();
+        manifest.splits[0].document_ids.swap(0, 1);
+        fixture.write_manifest(&serde_json::to_vec(&manifest).unwrap());
+        assert!(
+            fixture
+                .load_test()
+                .unwrap_err()
+                .to_string()
+                .contains("unique and sorted")
+        );
+
+        manifest.splits[0].document_ids.swap(0, 1);
+        manifest.source.documents += 1;
+        fixture.write_manifest(&serde_json::to_vec(&manifest).unwrap());
+        assert!(
+            fixture
+                .load_test()
+                .unwrap_err()
+                .to_string()
+                .contains("document count mismatch")
+        );
+
+        manifest.source.documents -= 1;
+        fs::write(fixture.path(TOKENIZER_FILE), TOKENIZER_FIXTURE).unwrap();
+        manifest.tokenizer.artifact = Artifact::new(TOKENIZER_FILE, TOKENIZER_FIXTURE);
+        fixture.write_manifest(&serde_json::to_vec(&manifest).unwrap());
+        assert!(
+            fixture
+                .load_test()
+                .unwrap_err()
+                .to_string()
+                .contains("requires byte_bpe_sha256")
+        );
+    }
+
+    #[test]
+    fn external_reader_requires_matching_lineage_and_codec_sidecars() {
+        let fixture = PreparedFixture::create();
+        fixture.install_external();
+        for name in [EXTERNAL_SOURCE_LINEAGE, EXTERNAL_BYTE_BPE_CODEC] {
+            let path = fixture.path(name);
+            let original = fs::read(&path).unwrap();
+
+            fs::write(&path, [&original[..], b"\n"].concat()).unwrap();
+            let error = fixture.load_test().unwrap_err().to_string();
+            assert!(error.contains("checksum mismatch") && error.contains(name));
+
+            fs::remove_file(&path).unwrap();
+            let error = fixture.load_test().unwrap_err().to_string();
+            assert!(error.contains("cannot read") && error.contains(name));
+            fs::write(path, original).unwrap();
+        }
+        assert!(fixture.load_test().is_ok());
+    }
+
+    #[test]
     fn fixture_tokenizer_matches_smoke_config_and_special_ids() {
         let tokenizer = Tokenizer::parse(TOKENIZER_FIXTURE).unwrap();
         assert_eq!(
@@ -1020,6 +1311,15 @@ mod tests {
         assert!(tokenizer.encode_document("Red").is_err());
         for literal in ["<pad>", "<bos>", "<eos>"] {
             assert!(tokenizer.encode_document(literal).is_err());
+        }
+        let mut bridged: serde_json::Value = serde_json::from_slice(TOKENIZER_FIXTURE).unwrap();
+        for bad_digest in [
+            serde_json::json!("a".repeat(63)),
+            serde_json::json!("A".repeat(64)),
+            serde_json::Value::Null,
+        ] {
+            bridged["byte_bpe_sha256"] = bad_digest;
+            assert!(Tokenizer::parse(&serde_json::to_vec(&bridged).unwrap()).is_err());
         }
     }
 

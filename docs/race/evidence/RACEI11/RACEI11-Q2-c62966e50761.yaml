@@ -1,0 +1,31 @@
+schema_version: 1
+requirement_id: RACEI11
+stage: Q2
+argv:
+- env
+- RAYON_NUM_THREADS=3
+- OMP_NUM_THREADS=3
+- bash
+- -ec
+- cargo +stable clippy --release --locked --offline --no-default-features -p race-language-model
+  --features flex,autodiff --all-targets --no-deps -- -D warnings && cargo +stable
+  check --release --locked --offline --no-default-features -p race-language-model
+  --features flex,autodiff,native-flex,native-cubecl-cuda --all-targets && python3
+  -B race/scripts/race-tinystories-calibrate.py --help && python3 -B race/scripts/race-performance-report.py
+  --check && git diff --check
+cwd: .
+started: '2026-12-05T07:12:08.001520+00:00'
+duration_seconds: 2.173
+candidate:
+  revision: ba3f52233753565414d27344e7828a20cebef0f2
+  fingerprint: dd33defd14d840f65950582ca3c005497688e7ff0f918f9f1fb167b852fe0c7c
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI11/RACEI11-Q2-c62966e50761.log
+log_sha256: dc5a278244fcb806968f5936847529fc8a25a142dbf1b80c01b14b3ddd4b19c8

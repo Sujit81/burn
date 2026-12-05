@@ -9,10 +9,11 @@ from io import StringIO
 import json
 import math
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import re
 from statistics import median
 import sys
+from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parents[2]
 DOCS = ROOT / "docs/race"
@@ -28,6 +29,7 @@ SOURCES = {
     "j05": "RACEJ05/MATCHED_CACHE_SOURCE",
     "j09": "RACEJ09/FLEX_CUDA_HOST",
     "h04": "RACEH04/HARDWARE",
+    "tinystories": "RACEI11/TINYSTORIES_CPU_PREFLIGHT",
 }
 ROUTES = {
     "exact": "Burn Exact",
@@ -107,6 +109,7 @@ def load_archives():
         equal(evidence["schema_version"], 1, str(file))
         validate_metadata(evidence, study)
         archives[study] = evidence
+    archives["tinystories_plan"] = yaml.safe_load((DOCS / "tinystories_comparison.yaml").read_text(encoding="utf-8"))
     return archives
 
 
@@ -645,8 +648,10 @@ def render_summary():
         ("CubeCL CPU and CUDA-feature host", "Correctness and compatibility", "Device and API evidence within the recorded scope",
          evidence("g04") + " · " + evidence("j05") + " · " + evidence("j09")),
         ("CUDA comparison", "Deferred", "Same-device qualification and timing pending", evidence("h04")),
-        ("One-hour training protocol", "Planned", "At least 3,600 measured seconds per use case, route, seed and repeat",
-         '<a href="performance_analysis_plan.md">Grand performance plan</a>'),
+        ("TinyStories comparison", "Bounded preflight", "Training is on hold during CPU work",
+         '<a href="#tinystories">TinyStories readiness</a>'),
+        ("One-hour synthetic protocol", "Deferred", "The stopped timing campaign left partial Burn Exact evidence",
+         '<a href="checkpoint_inference.md">Saved checkpoint results</a>'),
     ]
     return table("Evidence status", ("Area", "Status", "Scope", "Evidence"), rows, markup_cols=(3,))
 
@@ -986,6 +991,365 @@ def render_capability(archives):
                  rows, markup_cols=(3,)) + note(h04["reopen_when"], "h04")
 
 
+def tinystories_preflight(archive, plan):
+    equal(plan["schema_version"], 1, "TinyStories plan schema")
+    equal(plan["status"], "preflight", "TinyStories plan status")
+    dataset, training = plan["dataset"], plan["training"]
+    revision = dataset["revision"]
+    require(isinstance(revision, str) and re.fullmatch(r"[0-9a-f]{40}", revision), "TinyStories pinned source revision")
+    equal((training["backend"], training["dtype"]), ("flex", "FP32"), "TinyStories backend and dtype")
+    for key in ("train_rows", "context_max", "vocabulary_size"):
+        require(type(dataset[key]) is int and dataset[key] > 0, f"TinyStories {key}")
+    for key in ("route_wall_limit_hours", "restart_every_seconds"):
+        require(type(training[key]) is int and training[key] > 0, f"TinyStories {key}")
+    configs = {}
+    equal(set(training["routes"]), {"exact", "composed"}, "TinyStories routes")
+    equal(training["route_order"], ["composed", "exact"], "TinyStories planned serial order")
+    require(isinstance(plan["launch_status"], str) and plan["launch_status"].strip(), "TinyStories launch status")
+    for route, relative in training["routes"].items():
+        path = (DOCS / relative).resolve()
+        require(path.is_relative_to(ROOT / "race/configs/tinystories"), "TinyStories config must be checked in")
+        raw = path.read_bytes()
+        config = json.loads(raw)
+        equal(config["schema_version"], 1, f"TinyStories {route} config schema")
+        equal(config["execution"]["device"], training["backend"], f"TinyStories {route} device")
+        configs[route] = {"config": config, "path": relative, "sha256": sha256(raw).hexdigest()}
+    exact, race = (configs[route]["config"] for route in ("exact", "composed"))
+    equal(exact["model"], race["model"], "TinyStories shared geometry")
+    model = exact["model"]
+    equal((model["vocab_size"], model["max_positions"]), (dataset["vocabulary_size"], dataset["context_max"]),
+          "TinyStories vocabulary and context")
+    equal(exact["attention"]["mode"], "exact", "TinyStories Exact attention")
+    attention = race["attention"]
+    equal((attention["mode"], attention["tables"], attention["planes_per_table"], attention["beta"]["kind"]),
+          ("race_paper_ratio", 3, 3, "learned"), "TinyStories RACE attention")
+    budget = race["execution"]["reference_budget_bytes"]
+    require(type(budget) is int and budget > 0, "TinyStories logical RACE workspace")
+
+    require(isinstance(archive["evidence_scope"], str) and archive["evidence_scope"].strip(), "TinyStories evidence scope")
+    equal(archive["worker_count"], training["rayon_threads"], "TinyStories Rayon workers")
+    workers = archive.get("effective_cpu_workers", training["effective_cpu_workers"])
+    equal(workers, training["effective_cpu_workers"], "TinyStories effective CPU workers")
+    require(type(archive["worker_count"]) is int and type(workers) is int and 0 < archive["worker_count"] <= workers,
+            "TinyStories CPU worker bound")
+    quota = archive["cpu_quota"]
+    require(isinstance(quota, str) and re.fullmatch(r"[1-9]\d* [1-9]\d*", quota), "TinyStories CPU quota")
+    limit = archive["cgroup_memory_limit_bytes"]
+    require(type(limit) is int and limit > 0, "TinyStories cgroup memory limit")
+    calibrated = {(context, batch, route) for context in (256, 2048) for batch in (2, 4, 8, 16) for route in configs}
+    extension = {(dataset["context_max"], training["batch_size_candidate"], route) for route in configs} - calibrated
+    cases = {}
+    for row in archive["cases"]:
+        context, batch, route = (row[key] for key in ("context", "batch_size", "route"))
+        require(isinstance(route, str) and route in configs, "TinyStories preflight route")
+        campaign_integers(row, ("context", "batch_size"), "TinyStories preflight shape")
+        key = (context, batch, route)
+        require(key not in cases, f"TinyStories duplicate shape {key}")
+        for field in ("context", "batch_size", "optimizer_updates", "supervised_targets", "wall_ns", "cpu_ns", "peak_rss_bytes"):
+            require(type(row[field]) is int and row[field] > 0, f"TinyStories {key} {field} must be a positive integer")
+        if key in calibrated:
+            equal(row["optimizer_updates"], 2, f"TinyStories {key} historical bounded updates")
+        equal(row["supervised_targets"], context * batch * row["optimizer_updates"], f"TinyStories {key} full-width targets")
+        require(type(row["oom_events"]) is int and row["oom_events"] >= 0, f"TinyStories {key} invalid OOM count")
+        campaign_integers(row, (field for field in ("memory_limit_events", "sampled_threads_peak") if field in row),
+                          f"TinyStories {key}")
+        require(re.fullmatch(r"[0-9a-f]{64}", row["raw_summary_sha256"]) is not None, f"TinyStories {key} raw summary SHA-256")
+        cases[key] = row
+    require(set(cases) in (calibrated, calibrated | extension), "TinyStories preflight shape pairs")
+    if extension and extension <= cases.keys():
+        require(len({cases[key]["optimizer_updates"] for key in extension}) == 1, "TinyStories extension update pairing")
+    phases = archive.get("phase_diagnostics", [])
+    if phases:
+        equal(sorted(row["route"] for row in phases), sorted(configs), "TinyStories phase diagnostic routes")
+        for row in phases:
+            equal((row["context"], row["batch_size"], row["groups"]),
+                  (2048, 16, 2), "TinyStories historical phase diagnostic shape")
+            campaign_integers(row, ("context", "batch_size", "groups", "setup_ns", "selection_collation_ns", "gradients_ns",
+                                    "optimizer_ns", "wall_ns"), "TinyStories phase diagnostic")
+            active = sum(row[f"{phase}_ns"] for phase in GROUP_PHASES)
+            require(0 < active <= row["wall_ns"] - row["setup_ns"], "TinyStories phase diagnostic timing bounds")
+    labels = set()
+    for row in archive["inference"]:
+        label = row["label"]
+        require(isinstance(label, str) and label.strip() and label not in labels, "TinyStories saved-checkpoint label")
+        labels.add(label)
+        for field in ("validation_perplexity", "test_perplexity"):
+            require(positive(row[field], label) >= 1, f"{label} invalid {field}")
+        accuracy = row["test_accuracy"]
+        require(type(accuracy) in (int, float) and 0 <= accuracy <= 1, f"{label} invalid test accuracy")
+        probes = row["probes"]
+        require(type(probes) is int and probes > 0, f"{label} invalid probe denominator")
+        for field in ("unrestricted_correct", "restricted_correct"):
+            require(type(row[field]) is int and 0 <= row[field] <= probes, f"{label} invalid {field}")
+        require(re.fullmatch(r"[0-9a-f]{64}", row["model_manifest_sha256"]) is not None, f"{label} model manifest SHA-256")
+    require(labels, "TinyStories checkpoint evidence is empty")
+    pilot = archive.get("real_pilot")
+    if pilot is not None:
+        validate_tinystories_pilot(pilot, dataset, training, configs)
+    corpus = archive.get("prepared_corpus")
+    if corpus is not None:
+        splits = corpus["splits"]
+        equal(set(splits), {"train", "validation", "test"}, "TinyStories audited splits")
+        equal(splits["train"]["rows"], dataset["train_rows"], "TinyStories audited training rows")
+        equal(corpus["train_scanned_rows"], dataset["train_rows"] + corpus["excluded_train_overlap"]
+              + sum(corpus["rejected_train_rows"].values()), "TinyStories audited source-row accounting")
+        equal(corpus["validation_scanned_rows"], splits["validation"]["rows"] + splits["test"]["rows"]
+              + corpus["rejected_validation_rows"] + corpus["validation_duplicate_rows"],
+              "TinyStories audited holdout accounting")
+        for name, split in splits.items():
+            campaign_integers(split, ("rows", "targets", "max_width"), f"TinyStories audited {name}")
+            widths = [split["width_quantiles"][f"p{p}"] for p in (50, 90, 95, 99)]
+            require(0 < split["rows"] <= split["targets"] <= split["rows"] * split["max_width"]
+                    and [1, *widths, split["max_width"], dataset["context_max"]]
+                    == sorted([1, *widths, split["max_width"], dataset["context_max"]]),
+                    f"TinyStories audited {name} width and target accounting")
+    for trial in archive.get("optimization_pilots", []):
+        equal(sorted(row["route"] for row in trial["runs"]), sorted(configs), "TinyStories optimization pilot routes")
+        campaign_integers(trial, ("rows", "batch_size", "bucket_size", "context_max"), "TinyStories optimization pilot")
+        require(0 < trial["rows"] < dataset["train_rows"] and 0 < trial["context_max"] <= dataset["context_max"],
+                "TinyStories optimization pilot scope")
+        for row in trial["runs"]:
+            for key in ("targets", "train_wall_ns", "train_cpu_ns", "peak_rss_bytes"):
+                require(type(row[key]) is int and row[key] > 0, f"TinyStories optimization pilot {key}")
+        source_matches(*trial["runs"], ("targets", "ordered_windows_sha256"), "TinyStories optimization pilot paired work")
+    return {"archive": archive, "plan": plan, "configs": configs, "cases": cases}
+
+
+def validate_tinystories_pilot(pilot, dataset, training, configs):
+    campaign_integers(pilot, ("train_rows", "context_max", "observed_max_context", "batch_size", "updates", "workers"),
+                      "TinyStories real-data pilot")
+    require(0 < pilot["train_rows"] < dataset["train_rows"] and 0 < pilot["observed_max_context"] <= pilot["context_max"]
+            <= dataset["context_max"] and pilot["workers"] == training["rayon_threads"] and pilot["batch_size"] > 0,
+            "TinyStories real-data pilot scope")
+    equal(pilot["updates"], math.ceil(pilot["train_rows"] / pilot["batch_size"]), "TinyStories real-data pilot updates")
+    require(isinstance(pilot["prompt"], str) and pilot["prompt"].strip(), "TinyStories real-data pilot prompt")
+    equal(sorted(row["route"] for row in pilot["runs"]), sorted(configs), "TinyStories real-data pilot routes")
+    for row in pilot["runs"]:
+        context = f'TinyStories {row["route"]} real-data pilot'
+        campaign_integers(row, ("targets", "validation_targets", "train_wall_ns", "train_cpu_ns", "train_peak_rss_bytes",
+                                "generated_tokens", "generation_wall_ns", "generation_cpu_ns", "generation_peak_rss_bytes"), context)
+        for key in ("targets", "validation_targets", "train_wall_ns", "train_cpu_ns", "train_peak_rss_bytes",
+                    "generation_wall_ns", "generation_peak_rss_bytes"):
+            require(row[key] > 0, f"{context}.{key} must be positive")
+        for key in ("train_loss", "validation_loss", "validation_perplexity", "validation_accuracy"):
+            require(type(row[key]) in (int, float) and math.isfinite(row[key]) and row[key] >= 0,
+                    f"{context}.{key} must be finite and nonnegative")
+        require(row["validation_accuracy"] <= 1 and row["validation_perplexity"] >= 1,
+                f"{context}: invalid validation accuracy or perplexity")
+        close(math.log(row["validation_perplexity"]), row["validation_loss"], f"{context} validation perplexity")
+        require(isinstance(row["continuation"], str), f"{context}: invalid continuation")
+    first, second = pilot["runs"]
+    source_matches(first, second, ("targets", "validation_targets"), "TinyStories real-data pilot paired work")
+
+
+def render_tinystories_pilot(pilot, route_labels, full_rows, wall_hours):
+    if pilot is None:
+        return ""
+    rates_rows, scores, generation = [], [], []
+    for run in pilot["runs"]:
+        route = route_labels[run["route"]]
+        wall_seconds = run["train_wall_ns"] / NANOSECONDS
+        rows_per_second = pilot["train_rows"] / wall_seconds
+        rates_rows.append((route, decimal(wall_seconds), f'{run["train_cpu_ns"] / run["train_wall_ns"]:.2f}',
+                           f'{run["train_peak_rss_bytes"] / MIB:,.1f}', f'{rows_per_second:.2f}',
+                           f'{full_rows / rows_per_second / 3600:.2f}'))
+        scores.append((route, amount(run["targets"]), f'{run["train_loss"]:.4f}', amount(run["validation_targets"]),
+                       f'{run["validation_loss"]:.4f}', f'{run["validation_perplexity"]:.2f}', pct(run["validation_accuracy"])))
+        generation.append((route, run["generated_tokens"], decimal(run["generation_wall_ns"] / 1e6),
+                           decimal(run["generation_cpu_ns"] / 1e6), f'{run["generation_peak_rss_bytes"] / MIB:.1f}',
+                           run["continuation"]))
+    provenance = [(label, f'<code>{escape(pilot[key])}</code>') for key, label in (
+        ("dataset_manifest_sha256", "Prepared data manifest"), ("pilot_summary_sha256", "Training and evaluation summary"),
+        ("inference_timing_sha256", "Generation timing summary")) if key in pilot]
+    return "\n".join([
+        "<h3>Earlier real-data pilot</h3>",
+        note(f'Both routes trained on the same {amount(pilot["train_rows"])} TinyStories rows, with batch {pilot["batch_size"]}, '
+             f'{pilot["updates"]} committed groups, and {pilot["workers"]} Rayon workers. The configured maximum was '
+             f'{amount(pilot["context_max"])} tokens and the longest observed window was {amount(pilot["observed_max_context"])} tokens.'),
+        table("Observed training and projected full-sample wall time", ("Route", "Pilot training wall (s)", "Average CPU cores",
+              "Sampled peak RSS (MiB)", "Pilot rows/s", f"Projected {amount(full_rows)}-row pass (h)"), rates_rows),
+        note(f'The projection scales the pilot wall time by the training-row count. It uses the earlier context cap, the pilot tokenizer '
+             f'and the pilot row-length distribution. Shared corpus preparation and full-corpus validation are outside the estimate. '
+             f'Admission requires a pilot at the final configuration and time for validation and hourly recovery under the {wall_hours}-hour route cap.'),
+        table("Real-data pilot training and validation scores", ("Route", "Training targets", "Train mean NLL", "Validation targets",
+              "Validation mean NLL", "Validation perplexity", "Validation token accuracy"), scores),
+        note(f'The exported pilot models used the shared prompt “{pilot["prompt"]}” for greedy continuation.'),
+        table("Recorded pilot generation", ("Route", "Generated tokens", "Wrapper wall (ms)", "Wrapper CPU (ms)",
+              "Peak RSS (MiB)", "Continuation"), generation),
+        details("Real-data pilot provenance", table("Pilot artifacts", ("Artifact", "SHA-256"), provenance, markup_cols=(1,))),
+    ])
+
+
+def render_tinystories_phases(phases, route_labels):
+    if not phases:
+        return ""
+    rows, shares = [], []
+    for row in phases:
+        active = sum(row[f"{phase}_ns"] for phase in GROUP_PHASES)
+        share = 100 * row["selection_collation_ns"] / active
+        shares.append(share)
+        rows.append((route_labels[row["route"]], row["groups"], decimal(row["setup_ns"] / NANOSECONDS),
+                     *(decimal(row[f"{phase}_ns"] / NANOSECONDS) for phase in GROUP_PHASES),
+                     f"{share:.4f}%", decimal(row["wall_ns"] / NANOSECONDS)))
+    return "\n".join([
+        table(f'Earlier full-width phase diagnostic at context {amount(phases[0]["context"])} and batch {phases[0]["batch_size"]}',
+              ("Route", "Updates", "Setup (s)", "Selection and collation (s)", "Gradients phase (s)", "AdamW (s)",
+               "Selection and collation share", "Trainer wall (s)"), rows),
+        note("Setup includes fixture loading and model initialization. The gradients phase includes decoder forward, masked loss, backward, "
+             f"gradient handling and finite checks. Selection and collation accounted for {min(shares):.4f}% to {max(shares):.4f}% of the "
+             "summed disjoint update phases on the small resident fixture. Explaining CPU use on one million stories requires measurement "
+             "of the real loader, queue waits and length buckets."),
+    ])
+
+
+def render_tinystories_optimization(trials, route_labels, full_rows, wall_hours):
+    if not trials:
+        return ""
+    result = []
+    for trial in trials:
+        for row in trial["runs"]:
+            rows_per_second = trial["rows"] * NANOSECONDS / row["train_wall_ns"]
+            hours = full_rows / rows_per_second / 3600
+            result.append((trial["label"], route_labels[row["route"]], f"{rows_per_second:.2f}", f"{hours:.2f}",
+                           f'{row["train_cpu_ns"] / row["train_wall_ns"]:.2f}',
+                           f'{row["peak_rss_bytes"] / MIB:,.1f}'))
+    minimum_rate = full_rows / (wall_hours * 3600)
+    return "\n".join([
+        "<h3>Speed tuning on the same TinyStories pilot rows</h3>",
+        table("Bounded one-epoch tuning runs", ("Configuration", "Route", "Rows/s", "Projected hours per pass",
+              "Average CPU cores", "Peak RSS (MiB)"), result),
+        note(f"The {wall_hours}-hour limit requires at least {minimum_rate:.2f} rows/s before full validation and "
+             "hourly checkpoint overhead. The tuning pilots preserve every selected row and target. Estimates scale "
+             "small-pilot process wall time to the full row count."),
+    ])
+
+
+def render_tinystories(data):
+    archive, plan, cases, configs = (data[key] for key in ("archive", "plan", "cases", "configs"))
+    dataset, settings = plan["dataset"], plan["training"]
+    model = configs["exact"]["config"]["model"]
+    quota_us, period_us = (int(value) for value in archive["cpu_quota"].split())
+    wall_hours = settings["route_wall_limit_hours"]
+    recovery_seconds = settings["restart_every_seconds"]
+    route_labels = {"exact": ROUTES["exact"], "composed": ROUTES["composed-race"]}
+    training_rows = [
+        ("Corpus", f'{dataset["name"]} at {dataset["revision"]}'),
+        ("Training sample", f'{amount(dataset["train_rows"])} stories in {dataset["row_order"]}'),
+        ("Held-out partitions", dataset["validation_and_test"]),
+        ("Tokenizer", f'{dataset["tokenizer"]}, {amount(model["vocab_size"])} tokens'),
+        ("Shared decoder", f'{model["layers"]} layers, width {model["width"]}, {model["heads"]} query and {model["kv_heads"]} KV heads, '
+                           f'FFN width {model["ffn_width"]}, {amount(settings["shared_trainable_parameters"])} trainable parameters'),
+        ("Maximum context", f'{amount(model["max_positions"])} tokens'),
+        ("Serial route order", " then ".join(route_labels[route] for route in settings["route_order"])),
+        ("Attention and backend", "Learned PaperRatio P3/L3 and Exact, Flex FP32"),
+        ("Launch status", plan["launch_status"]),
+        ("Composed RACE logical workspace budget",
+         f'{amount(configs["composed"]["config"]["execution"]["reference_budget_bytes"])} bytes'),
+        ("CPU settings", f'{settings["rayon_threads"]} Rayon workers on {settings["effective_cpu_workers"]} effective CPUs'),
+        ("Batch and prefetch candidates", f'{settings["batch_size_candidate"]} stories per batch, '
+                                          f'{settings["accumulation_steps"]} accumulation step, '
+                                          f'{settings["prefetched_batches_candidate"]} prefetched batches, '
+                                          f'{settings["length_bucket_size_candidate"]}-window length buckets'),
+        ("Optimizer and schedule", f'{settings["optimizer"]}, peak LR {settings["peak_lr"]}, '
+                                   f'{settings["warmup_updates"]} warm-up updates, {settings["warmup_schedule"]}'),
+        ("Seeds", ", ".join(f"{key} {value}" for key, value in settings["seeds"].items())),
+        ("Epochs", f'{settings["initial_epochs_candidate"]} initially, up to {settings["max_epochs"]} common epochs'),
+        ("Hard wall-time cap", f"{wall_hours} hours per route"),
+        ("Recovery checkpoints", f"Every {amount(recovery_seconds)} seconds at a committed optimizer-update boundary"),
+        ("Checkpoint selection", settings["checkpoint_selection"]),
+    ]
+    route_rows = [(route_labels[route], f'<a href="{escape(meta["path"])}">RunConfig JSON</a>',
+                   f'<code>{meta["sha256"]}</code>') for route, meta in configs.items()]
+    pairs = []
+    for context, batch in sorted({(context, batch) for context, batch, _ in cases}):
+        exact, race = (cases[context, batch, route] for route in route_labels)
+        pairs.append((amount(context), batch, exact["optimizer_updates"],
+                      *(speed(rates(row["supervised_targets"], row["wall_ns"], "TinyStories process wall")) for row in (exact, race)),
+                      *(f'{row["cpu_ns"] / row["wall_ns"]:.2f}' for row in (exact, race)),
+                      *(f'{row["peak_rss_bytes"] / MIB:,.1f}' for row in (exact, race)),
+                      f'{exact["oom_events"]} / {race["oom_events"]}'))
+    raw = [(f"{amount(context)} / {batch}", route_labels[route], row["optimizer_updates"], amount(row["supervised_targets"]),
+            decimal(row["wall_ns"] / NANOSECONDS), decimal(row["cpu_ns"] / NANOSECONDS), amount(row["peak_rss_bytes"]),
+            row.get("sampled_threads_peak", "—"), row.get("memory_limit_events", "—"),
+            f'<code>{row["raw_summary_sha256"]}</code>') for (context, batch, route), row in sorted(cases.items())]
+    build_rows = [(label, f'<code>{escape(archive[key])}</code>') for key, label in (
+        ("binary_sha256", "Earlier fixture matrix release binary"),
+        ("max_context_binary_sha256", "Planned-cap fixture release binary")) if key in archive]
+    core_units = [row["cpu_ns"] / row["wall_ns"] for row in cases.values()]
+    cap = dataset["context_max"]
+    candidate = settings["batch_size_candidate"]
+    fit_notes = []
+    for context, batch, description in ((2048, 16, "Historical long-context shape"),
+                                        (cap, candidate, "Planned-cap shape"), (2048, 2, "Earlier lower-batch shape")):
+        if (context, batch, "exact") not in cases:
+            fit_notes.append(f'{description} at {amount(context)} positions and batch {batch} is pending a bounded fixture result.')
+            continue
+        exact, race = (cases[context, batch, route] for route in route_labels)
+        fit_notes.append(f'{description} at {amount(context)} positions and batch {batch} sampled '
+                         f'{exact["peak_rss_bytes"] / MIB:,.1f} MiB for Exact and {race["peak_rss_bytes"] / MIB:,.1f} MiB for RACE. '
+                         f'The respective cgroup OOM event counts were {exact["oom_events"]} and {race["oom_events"]}.')
+    checkpoint_rows = [(row["label"], f'{row["validation_perplexity"]:.3f}', f'{row["test_perplexity"]:.3f}', pct(row["test_accuracy"]),
+                        f'{row["unrestricted_correct"]}/{row["probes"]}', f'{row["restricted_correct"]}/{row["probes"]}',
+                        f'<code>{row["model_manifest_sha256"]}</code>') for row in archive["inference"]]
+    logging = plan["logging"]
+    log_details = table("Planned records", ("When", "Fields"), [
+        (f'Every {logging["update_interval"]} updates', " / ".join(logging["update_fields"])),
+        ("Resource observations", " / ".join(logging["resource_fields"])),
+        ("Checkpoint evaluation", " / ".join(logging["evaluation_fields"])),
+        ("Local output root", logging["location"]),
+    ])
+    corpus = archive.get("prepared_corpus")
+    corpus_info = ""
+    if corpus:
+        corpus_info = table("Audited prepared corpus", ("Split", "Stories", "Supervised targets", "Median width", "p95 width", "Maximum width"), [
+            (name, amount(row["rows"]), amount(row["targets"]), amount(row["width_quantiles"]["p50"]),
+             amount(row["width_quantiles"]["p95"]), amount(row["max_width"])) for name, row in corpus["splits"].items()
+        ]) + note(f'Pinned source scan recorded {amount(sum(corpus["rejected_train_rows"].values()))} invalid training rows and excluded '
+                  f'{amount(corpus["excluded_train_overlap"])} training rows that duplicate held-out text. '
+                  'The shared bundle retains a million eligible training stories. Every retained story fits one window.', "tinystories")
+    return "\n".join([
+        '<p><a href="performance_analysis_plan.md#next-comparison-on-tinystories">Detailed comparison plan</a> · '
+        '<a href="tinystories_comparison.yaml">Shared configuration manifest</a></p>',
+        table("Planned matched training conditions", ("Control", "Setting"), training_rows),
+        note(f'Completing all {amount(dataset["train_rows"])} training stories once within {wall_hours} hours requires at least '
+             f'{dataset["train_rows"] / (wall_hours * 3600):.1f} rows/s before validation and checkpoint overhead.'),
+        table("Pinned model configuration files", ("Route", "Configuration", "SHA-256"), route_rows, markup_cols=(1, 2)),
+        details("Optimizer defaults and planned logs", metadata("AdamW defaults", settings["optimizer_defaults"]) + log_details),
+        corpus_info,
+        "<h3>Bounded CPU shape diagnostics</h3>",
+        note(archive["evidence_scope"], "tinystories"),
+        note(f'The release processes ran the routes serially with {archive["worker_count"]} Rayon workers. The CPU quota was '
+             f'{amount(quota_us)} µs per {amount(period_us)} µs, and the cgroup memory limit was '
+             f'{amount(archive["cgroup_memory_limit_bytes"])} bytes. Targets/s uses full subprocess wall time, including startup '
+             'and checkpoint work. The rates are short-process diagnostics.'),
+        table("Full-width fixture results per route and shape", ("Context", "Batch", "Updates per route", "Exact process targets/s", "RACE process targets/s",
+              "Exact avg. cores", "RACE avg. cores", "Exact peak RSS (MiB)", "RACE peak RSS (MiB)",
+              "OOM events Exact / RACE"), pairs),
+        note(f'Average process CPU use ranged from {min(core_units):.2f} to {max(core_units):.2f} cores, calculated as process CPU seconds '
+             'divided by wall seconds.'),
+        *(note(text) for text in fit_notes),
+        details("Diagnostic timing, target counts and provenance",
+                table("Fixture build identities", ("Artifact", "SHA-256"), build_rows, markup_cols=(1,))
+                + table("Per-process fixture records", ("Context / batch", "Route", "Updates", "Targets", "Wall (s)", "CPU (s)",
+                        "Peak RSS (bytes)", "Peak sampled threads", "Memory-limit events", "Raw summary SHA-256"), raw, markup_cols=(9,))),
+        render_tinystories_phases(archive.get("phase_diagnostics", []), route_labels),
+        render_tinystories_pilot(archive.get("real_pilot"), route_labels, dataset["train_rows"], wall_hours),
+        render_tinystories_optimization(archive.get("optimization_pilots", []), route_labels,
+                                      dataset["train_rows"], wall_hours),
+        "<h3>Saved checkpoint inference</h3>",
+        note("These saved checkpoints use the historical synthetic data. Whole-vocabulary and four-value top-1 use the same probe prompts "
+             "with different candidate sets. The learned variant is the working choice for the TinyStories language-model comparison."),
+        table("Saved synthetic checkpoint rescoring", ("Checkpoint", "Validation perplexity", "Test perplexity", "Test token accuracy",
+              "Whole-vocabulary top-1", "Four-value top-1", "Model manifest SHA-256"), checkpoint_rows, markup_cols=(6,)),
+        details("Raw inference evidence identity",
+                f'<p>Saved inference results SHA-256 <code>{escape(archive["inference_sha256"])}</code></p>')
+        if archive.get("inference_sha256") else "",
+        '<p><a href="checkpoint_inference.md">Full saved-checkpoint evidence, including decoded samples and the stopped campaign exports</a></p>',
+        "<h3>Remaining readiness checks</h3>",
+        "<ol>" + "".join(f"<li>{escape(check)}</li>" for check in plan["preflight"]) + "</ol>",
+    ])
+
+
 def validated_data(archives):
     return {
         "training": training(archives["train"]),
@@ -995,6 +1359,7 @@ def validated_data(archives):
         "cache": cache(archives["cache"]),
         "serving": serving(archives["serve"]),
         "quality": quality(archives["quality"]),
+        "tinystories": tinystories_preflight(archives["tinystories"], archives["tinystories_plan"]),
     }
 
 
@@ -1009,11 +1374,12 @@ def sections(archives, data, plt):
         "serving": render_serving(plt, archives["serve"], data["serving"]),
         "quality": render_quality(plt, archives["quality"], data["quality"]),
         "capability": render_capability(archives),
+        "tinystories": render_tinystories(data["tinystories"]),
     }
 
 
 SECTION_NAMES = frozenset(("summary", "conditions", "training", "scan", "capacity", "inference",
-                           "serving", "quality", "capability"))
+                           "serving", "quality", "capability", "tinystories"))
 MARKER = re.compile(r"<!-- (BEGIN|END) GENERATED ([a-z]+) -->")
 
 
@@ -1203,27 +1569,38 @@ def validate_campaign(campaign):
     equal(observed, [(item["width"], item["route"]) for item in CAMPAIGN_ORDER], "observed baseline-first execution order")
 
 
-def campaign_chart(chart_id, title, unit, series):
+def campaign_chart(chart_id, title, unit, series, *, axis="minutes"):
     """Render independently sampled, linear time series as an inline SVG."""
     xmax = max(x for points in series.values() for x, _ in points)
     ymax = max(y for points in series.values() for _, y in points)
     ymax = ymax * 1.05 if ymax else 1
     left, top, width, height = 80, 28, 510, 195
     bottom, right = top + height, left + width
+    x_label, x_description = {
+        "minutes": ("Measured minutes after warm-up", "measured minutes"),
+        "epoch": ("Completed epoch", "completed epoch"),
+        "update": ("Committed optimizer updates", "committed optimizer update"),
+    }[axis]
     svg = [f'<svg viewBox="0 0 620 302" role="img" aria-labelledby="{chart_id}-title" '
            f'aria-describedby="{chart_id}-description">',
            f'<title id="{chart_id}-title">{escape(title)}</title>',
-           f'<desc id="{chart_id}-description">{escape(unit)} by measured minutes. Exact values follow in the trace table.</desc>',
+           f'<desc id="{chart_id}-description">{escape(unit)} by {x_description}. Exact values follow in the trace table.</desc>',
            f'<text x="{left}" y="17">{escape(unit)}</text>']
     for tick in range(5):
         fraction = tick / 4
         y, x = bottom - height * fraction, left + width * fraction
         svg.append(f'<path class="gridline" d="M {left} {y} H {right}"/>')
         svg.append(f'<text x="{left - 9}" y="{y + 4}" text-anchor="end">{ymax * fraction:.3g}</text>')
-        svg.append(f'<path class="axis" d="M {x} {bottom} v 5"/>')
-        svg.append(f'<text x="{x}" y="{bottom + 21}" text-anchor="middle">{xmax * fraction:.3g}</text>')
+        if axis != "epoch":
+            svg.append(f'<path class="axis" d="M {x} {bottom} v 5"/>')
+            svg.append(f'<text x="{x}" y="{bottom + 21}" text-anchor="middle">{xmax * fraction:.3g}</text>')
+    if axis == "epoch":
+        for epoch in range(1, xmax + 1):
+            x = left + width * epoch / xmax
+            svg.append(f'<path class="axis" d="M {x} {bottom} v 5"/>')
+            svg.append(f'<text x="{x}" y="{bottom + 21}" text-anchor="middle">{epoch}</text>')
     svg.append(f'<path class="axis" d="M {left} {top} V {bottom} H {right}"/>')
-    svg.append(f'<text x="{(left + right) / 2}" y="{bottom + 43}" text-anchor="middle">Measured minutes after warm-up</text>')
+    svg.append(f'<text x="{(left + right) / 2}" y="{bottom + 43}" text-anchor="middle">{x_label}</text>')
     markers = []
     for index, (label, points) in enumerate(series.items()):
         color = COLORS[index]
@@ -1598,6 +1975,280 @@ def render_campaign(campaign, analysis=""):
     ])
 
 
+TINYSTORIES_ROUTES = {"composed": ROUTES["composed-race"], "exact": ROUTES["exact"]}
+
+
+def tinystories_result_score(score, split, batch, context):
+    campaign_integers(score, ("supervised_count", "correct_count", "batch_count"), context)
+    targets = split["targets"]
+    require(0 <= score["correct_count"] <= score["supervised_count"] == targets
+            and score["batch_count"] == math.ceil(split["windows"] / batch) and score["nll_sum"] >= 0
+            and score["perplexity"] >= 1, f"{context}: score denominators or values differ")
+    close(score["mean_nll"], score["nll_sum"] / targets, f"{context} mean NLL")
+    close(math.log(score["perplexity"]), score["mean_nll"], f"{context} perplexity")
+    close(score["accuracy"], score["correct_count"] / targets, f"{context} accuracy")
+
+
+def validate_tinystories_result(result):
+    validate_metadata(result, "TinyStories result")
+    equal((result["schema_version"], result["status"]), (1, "complete"), "TinyStories result schema and completion")
+    plan, runs, post = (result[key] for key in ("campaign", "runs", "post_pair"))
+    scope = result["scope"]
+    equal(plan["scope"], scope, "TinyStories scope")
+    equal(result["route_order"], list(TINYSTORIES_ROUTES), "TinyStories execution order")
+    require(set(runs) == set(post) == set(TINYSTORIES_ROUTES), "TinyStories complete pair")
+    data, epoch_count, cap = (plan[key] for key in ("data", "epochs", "wall_seconds"))
+    campaign_integers(plan, ("epochs", "wall_seconds", "rayon_threads", "restart_seconds", "batch_bucket_size", "prefetch_batches"),
+                      "TinyStories plan")
+    campaign_integers(result, ("post_pair_wall_ns",), "TinyStories result")
+    splits = data["splits"]
+    for name in ("train", "validation", "test"):
+        campaign_integers(splits[name], ("rows", "windows", "targets"), f"TinyStories {name}")
+        require(0 < splits[name]["rows"] <= splits[name]["windows"] <= splits[name]["targets"], f"TinyStories {name} work")
+    train = splits["train"]
+    require((scope == "scored" and train["rows"] == 1_000_000 and cap == 7 * 3600 and data["width"] == 4096
+             and plan["restart_seconds"] == 3600 and 1 <= epoch_count <= 5)
+            or (scope == "bounded_smoke" and train["rows"] <= 4096 and epoch_count == 1 and 0 < cap <= 180),
+            "TinyStories scope, workload or wall limit differs")
+    batch = plan["options"]["step"]["batch_size"]
+    equal((batch, plan["rayon_threads"], plan["batch_bucket_size"], plan["prefetch_batches"]), (8, 3, 256, 2),
+          "TinyStories execution controls")
+    exact, race = (plan["configs"][key] for key in ("exact", "composed"))
+    equal(exact["model"], race["model"], "TinyStories paired decoder")
+    require(0 < data["width"] <= exact["model"]["max_positions"] == 4096,
+            "TinyStories prepared context differs from the configured decoder capacity")
+    vocab = exact["model"]["vocab_size"]
+    equal((exact["execution"]["device"], race["execution"]["device"], exact["attention"]["mode"], race["attention"]["mode"],
+           race["attention"]["beta"]["kind"], vocab), ("flex", "flex", "exact", "race_paper_ratio", "learned", 4096),
+          "TinyStories paired routes")
+    steps = math.ceil(train["windows"] / batch)
+    selection = result["selection"]
+    for route in TINYSTORIES_ROUTES:
+        run = runs[route]
+        context = f"TinyStories {route}"
+        equal((run["route"], run["status"], len(run["epochs"])), (route, "completed", epoch_count), context)
+        require(type(run["wall_ns"]) is int and 0 < run["wall_ns"] <= cap * NANOSECONDS, f"{context}: route wall cap")
+        work = run["work"]
+        equal((work["targets"], work["steps"], work["workload_sha256"]),
+              (train["targets"] * epoch_count, steps * epoch_count, selection["paired_workload_sha256"]), f"{context} paired work")
+        losses = []
+        for i, epoch in enumerate(run["epochs"], 1):
+            checkpoint = epoch["checkpoint"]
+            equal((epoch["epoch"], checkpoint["step"], checkpoint["targets"], checkpoint["windows"]),
+                  (i, i * steps, train["targets"], train["windows"]), f"{context} epoch {i} checkpoint")
+            at_step = (i - 1) * steps
+            for segment in checkpoint["segments"]:
+                require(segment["first_step"] == at_step + 1 and at_step < segment["last_step"] <= i * steps,
+                        f"{context}: accepted segment coverage")
+                at_step = segment["last_step"]
+            equal(at_step, checkpoint["step"], f"{context} complete accepted epoch prefix")
+            require(checkpoint["nll_sum"] >= 0, f"{context}: training NLL")
+            losses.append(checkpoint["nll_sum"])
+            tinystories_result_score(epoch["validation"], splits["validation"], batch, f"{context} epoch {i} validation")
+        # The runner sums each epoch separately, and also totals the full ordered trace.
+        require(math.isclose(work["train_mean_nll"], math.fsum(losses) / work["targets"], rel_tol=1e-8),
+                f"{context}: training NLL differs from epoch sums")
+        close(run["end_to_end_targets_per_second"], rates(work["targets"], run["wall_ns"], context), f"{context} route throughput")
+        best = min(run["epochs"], key=lambda epoch: (epoch["validation"]["mean_nll"], epoch["epoch"]))["epoch"]
+        equal((run["best_epoch"], selection["routes"][route], post[route]["epoch"]), (best, best, best), f"{context} selected epoch")
+        tinystories_result_score(post[route]["test"], splits["test"], batch, f"{context} selected test")
+        generation = post[route]["generation"]
+        require(generation["decoding"] == "greedy_full_prefix" and generation["stop_reason"] in ("eos", "token_limit")
+                and generation["prompt_ids"] and 0 < len(generation["generated_ids"]) <= generation["max_new_tokens"]
+                and len(generation["prompt_ids"]) + generation["max_new_tokens"] <= exact["model"]["max_positions"]
+                and all(type(token) is int and 0 <= token < vocab for token in generation["prompt_ids"] + generation["generated_ids"]),
+                f"{context}: matched generation contract")
+    source_matches(runs["composed"]["work"], runs["exact"]["work"], ("ordered_windows_sha256",), "TinyStories ordered windows")
+    source_matches(post["composed"]["generation"], post["exact"]["generation"],
+                   ("prompt", "prompt_ids", "decoding", "max_new_tokens"), "TinyStories common prompt")
+
+
+def tinystories_result_artifacts(source, output):
+    root = source.parent
+
+    def path(name):
+        relative = PurePosixPath(name)
+        require(not relative.is_absolute() and relative.parts and ".." not in relative.parts
+                and "\\" not in name and ":" not in name, f"invalid campaign artifact path {name!r}")
+        member = (root / relative).resolve()
+        require(member.is_relative_to(root), f"campaign artifact outside output directory: {name}")
+        return member
+
+    def link(name, label):
+        member = path(name)
+        if not member.is_file():
+            return escape(label + " (local file unavailable)")
+        try:
+            href = quote(Path(os.path.relpath(member, output.parent)).as_posix())
+        except ValueError:
+            href = member.as_uri()
+        return f'<a href="{escape(href)}">{escape(label)}</a>'
+
+    return path, link
+
+
+def tinystories_training_curve(runs, path):
+    segments = {route: [segment for epoch in runs[route]["epochs"] for segment in epoch["checkpoint"]["segments"]]
+                for route in TINYSTORIES_ROUTES}
+    if any(not path(segment["file"]).is_file() for parts in segments.values() for segment in parts):
+        return note("The training curve requires all local accepted step logs. The epoch table uses the completed summary.")
+
+    lines, rows, workloads = {}, [], []
+    final_step = runs["composed"]["work"]["steps"]
+    bucket_size = math.ceil(final_step / 60)
+    for route, label in TINYSTORIES_ROUTES.items():
+        points, workload = [], []
+        bucket_loss = bucket_targets = total_targets = 0
+        for segment in segments[route]:
+            member = path(segment["file"])
+            digest = sha256()
+            with member.open("rb") as stream:
+                for step in range(segment["first_step"], segment["last_step"] + 1):
+                    line = stream.readline()
+                    require(line.endswith(b"\n"), f"incomplete accepted step {step}: {member}")
+                    digest.update(line)
+                    row = json.loads(line)
+                    targets, loss = row["supervised_count"], row["nll_sum"]
+                    require(row["step"] == step and type(targets) is int and targets > 0
+                            and type(loss) in (int, float) and math.isfinite(loss) and loss >= 0,
+                            f"invalid accepted training step {step}: {member}")
+                    bucket_targets += targets
+                    bucket_loss += loss
+                    if step % bucket_size == 0 or step == final_step:
+                        total_targets += bucket_targets
+                        mean = bucket_loss / bucket_targets
+                        points.append((step, mean))
+                        workload.append((step, bucket_targets))
+                        rows.append((label, amount(step), amount(bucket_targets), amount(total_targets), decimal(mean)))
+                        bucket_loss = bucket_targets = 0
+            equal(digest.hexdigest(), segment["prefix_sha256"], f"{member} accepted prefix SHA-256")
+        equal(total_targets, runs[route]["work"]["targets"], f"{label} accepted training targets")
+        lines[label] = points
+        workloads.append(workload)
+    equal(workloads[0], workloads[1], "TinyStories aligned training buckets")
+    return campaign_chart("tinystories-training", "Training NLL by committed update", "Bucket mean training NLL", lines, axis="update") + details(
+        "Matched training curve values", table("Accepted update buckets weighted by supervised targets",
+        ("Route", "Bucket final update", "Bucket targets", "Cumulative targets", "Mean training NLL"), rows))
+
+
+def render_tinystories_result(result, source, output, analysis=""):
+    validate_tinystories_result(result)
+    path, link = tinystories_result_artifacts(source, output)
+    plan, runs, post = (result[key] for key in ("campaign", "runs", "post_pair"))
+    data = plan["data"]
+    timing, epochs, selected, prompts, artifacts, resources = [], [], [], [], [], []
+    lines = {label: [] for label in TINYSTORIES_ROUTES.values()}
+    for route, label in TINYSTORIES_ROUTES.items():
+        run, tail = runs[route], post[route]
+        work = run["work"]
+        elapsed = run["wall_ns"] / NANOSECONDS
+        timing.append((label, elapsed, amount(work["steps"]), amount(work["targets"]), speed(work["targets"] / elapsed),
+                       speed(plan["epochs"] * data["splits"]["train"]["rows"] / elapsed), f'{work["train_mean_nll"]:.6f}',
+                       run["started_utc"], run["completed_utc"]))
+        receipts = set()
+        for epoch in run["epochs"]:
+            checkpoint = epoch["checkpoint"]
+            index = epoch["epoch"]
+            train_nll = checkpoint["nll_sum"] / checkpoint["targets"]
+            lines[label].append((index, epoch["validation"]["mean_nll"]))
+            epochs.append((label, index, amount(checkpoint["step"]), amount(checkpoint["targets"]), f"{train_nll:.6f}",
+                           *tinystories_result_score_cells(epoch["validation"])))
+            segment_links = []
+            for segment in checkpoint["segments"]:
+                name = segment["file"]
+                receipts.add(str(PurePosixPath(name).with_name("training.invocation.json")))
+                segment_links.append(link(name, f'Updates {amount(segment["first_step"])}–{amount(segment["last_step"])}'))
+            model = epoch["model"] + "/manifest.json"
+            validation = epoch["validation_report"]
+            receipts.update(str(PurePosixPath(validation).with_name(name + ".invocation.json")) for name in ("export", "validation"))
+            artifacts.append((label, index, link(checkpoint["path"] + "/manifest.json", "Checkpoint manifest"), checkpoint["manifest_sha256"],
+                              link(model, "Model manifest"), link(validation, "Validation scores"), " · ".join(segment_links)))
+        for name in sorted(receipts):
+            member = path(name)
+            if not member.is_file():
+                continue
+            receipt = json.loads(member.read_text(encoding="utf-8"))
+            measures = receipt.get("resources") or {}
+            resources.append((label, PurePosixPath(name).name.removesuffix(".invocation.json"),
+                              decimal(receipt["wall_ns"] / NANOSECONDS),
+                              *(decimal(measures[key] / NANOSECONDS) if measures.get(key) is not None else "—"
+                                for key in ("user_cpu_ns", "system_cpu_ns")),
+                              *(campaign_value(measures.get(key)) for key in ("sample_count", "sampled_rss_peak_bytes", "sampled_threads_peak")),
+                              link(name, "Invocation receipt")))
+        chosen = run["epochs"][tail["epoch"] - 1]
+        selected.append((label, tail["epoch"], "Validation", *tinystories_result_score_cells(chosen["validation"]),
+                         link(chosen["validation_report"], "Validation file")))
+        selected.append((label, tail["epoch"], "Test", *tinystories_result_score_cells(tail["test"]),
+                         link(f"{route}/post-pair/test.json", "Test file")))
+        generated = tail["generation"]
+        prompts.append((label, tail["epoch"], generated["prompt"], generated["continuation"], len(generated["generated_ids"]),
+                        generated["stop_reason"], generated["model_manifest_sha256"],
+                        link(f"{route}/post-pair/generation.json", "Generation file")))
+    score_columns = ("Targets", "Batches", "Mean NLL", "Perplexity", "Correct", "Accuracy")
+    controls = [("Scope", result["scope"]), ("Execution order", " then ".join(TINYSTORIES_ROUTES.values())),
+                ("Routes", "Flex FP32 exact softmax and composed learned PaperRatio"),
+                ("Context / vocabulary", f'{data["width"]:,} / 4,096'), ("Common epochs", plan["epochs"]),
+                ("Route wall cap (s)", plan["wall_seconds"]), ("Recovery interval (s)", plan["restart_seconds"]),
+                ("Rayon threads", plan["rayon_threads"]), ("Batch bucket size", plan["batch_bucket_size"]),
+                ("Prefetched batches", plan["prefetch_batches"]), ("Data manifest SHA-256", data["manifest_sha256"]),
+                ("Tokenizer SHA-256", data["tokenizer_sha256"]), ("BPE codec SHA-256", data["codec_sha256"]),
+                ("Ordered work SHA-256", result["selection"]["paired_workload_sha256"]),
+                ("Runner SHA-256", plan["runner_sha256"])]
+    sections = {
+        "conditions": ("Comparison controls", table("Frozen campaign conditions", ("Setting", "Value"), controls)
+                       + table("Verified prepared splits", ("Split", "Rows", "Windows", "Targets", "Artifact SHA-256"),
+                               [(name, *(amount(part[key]) for key in ("rows", "windows", "targets")), part["artifact"]["sha256"])
+                                for name, part in data["splits"].items()])
+                       + metadata("Decoder, optimizer, seeds and build settings", {key: plan[key] for key in ("configs", "options", "host")})),
+        "training": ("Training duration and matched work",
+                     note("Route wall covers the full route, including startup, checkpointing, validation and any recovery within its deadline. "
+                          "End-to-end rates use this wall. Test and matched decoding run after checkpoint selection under a separate post-pair clock.")
+                     + table("Completed routes", ("Route", "Route wall (s)", "Updates", "Targets", "Route targets/s", "Route rows/s",
+                             "Train mean NLL", "Start (UTC)", "Completion (UTC)"), timing)
+                     + note(f'Post-pair wall time recorded in this receipt was {decimal(result["post_pair_wall_ns"] / NANOSECONDS)} seconds.')
+                     + tinystories_training_curve(runs, path)),
+        "quality": ("Matched epochs and selected checkpoints",
+                    campaign_chart("tinystories-validation", "Validation NLL by completed epoch", "Mean validation NLL", lines, axis="epoch")
+                    + note("A filled circle and an open square can mark the same position when the routes tie. Training and validation scores "
+                           "are token-weighted. Selection uses lowest validation mean NLL, with the earliest epoch breaking ties.")
+                    + table("Matched completed epochs", ("Route", "Epoch", "Cumulative updates", "Epoch training targets", "Train mean NLL",
+                            *score_columns), epochs)
+                    + table("Validation and test at each selected epoch", ("Route", "Selected epoch", "Split", *score_columns, "Source"),
+                            selected, markup_cols=(9,))),
+        "generation": ("Matched prompt decoding",
+                       note(f'Both routes use full-prefix greedy decoding with a {post["composed"]["generation"]["max_new_tokens"]}-token limit. '
+                            'These are qualitative examples from the selected checkpoints.')
+                       + table("Generated continuations", ("Route", "Epoch", "Prompt", "Continuation", "Tokens", "Stop reason",
+                               "Model manifest SHA-256", "Source"), prompts, markup_cols=(7,))),
+        "provenance": ("Local evidence and resource observations",
+                       f'<p>{link(source.name, "Campaign summary JSON")} · {link("paired-training.json", "Paired checkpoint selection")}</p>'
+                       + table("Checkpoint, scoring and accepted trace artifacts", ("Route", "Epoch", "Checkpoint", "Checkpoint SHA-256",
+                               "Model", "Validation", "Accepted trace ranges"), artifacts, markup_cols=(2, 4, 5, 6))
+                       + (table("Available training, export and validation invocation receipts", ("Route", "Command", "Command wall (s)",
+                                "User CPU (s)", "System CPU (s)", "Samples", "Sampled peak RSS (bytes)", "Sampled peak threads", "Source"),
+                                resources, markup_cols=(8,)) if resources else note("Local invocation receipts are unavailable."))
+                       + note("Invocation rows cover available receipts for the accepted training attempts and completed epoch evaluation commands. "
+                              "CPU time can exceed wall time under parallel execution. Memory peaks are sampled per command.")),
+    }
+    if analysis:
+        sections["analysis"] = ("Authored analysis", analysis)
+    title = "TinyStories matched training pair" if result["scope"] == "scored" else "TinyStories bounded smoke pair"
+    nav = "".join(f'<li><a href="#{anchor}">{escape(heading)}</a></li>' for anchor, (heading, _) in sections.items())
+    return "\n".join([
+        '<!doctype html>', '<html lang="en"><head><meta charset="utf-8">',
+        '<meta name="viewport" content="width=device-width, initial-scale=1">',
+        f"<title>{escape(title)}</title><style>{CAMPAIGN_CSS}</style></head><body>",
+        f'<header><h1>{escape(title)}</h1><nav aria-label="On this page"><ul>{nav}</ul></nav></header>',
+        "<main>", *(campaign_section(anchor, heading, body) for anchor, (heading, body) in sections.items()),
+        "</main></body></html>", "",
+    ])
+
+
+def tinystories_result_score_cells(score):
+    return (amount(score["supervised_count"]), amount(score["batch_count"]), decimal(score["mean_nll"]),
+            decimal(score["perplexity"]), amount(score["correct_count"]), pct(score["accuracy"]))
+
+
 def historical_report(args):
     import yaml
 
@@ -1605,7 +2256,9 @@ def historical_report(args):
         archives = load_archives()
         data = validated_data(archives)
         if args.validate_data:
-            print("Archive validated: " + ", ".join(f"{key}={len(value)}" for key, value in data.items()))
+            counts = {key: len(value) for key, value in data.items()}
+            counts["tinystories"] = len(data["tinystories"]["cases"])
+            print("Archive validated: " + ", ".join(f"{key}={count}" for key, count in counts.items()))
             return 0
 
         shell = REPORT.read_bytes().decode("utf-8")
@@ -1629,22 +2282,28 @@ def main():
     mode.add_argument("--check", action="store_true", help="validate the archive and require an up-to-date report")
     mode.add_argument("--validate-data", action="store_true", help="validate the archive without reading or rendering the report")
     mode.add_argument("--campaign", type=Path, help="render a validated campaign JSON file")
+    mode.add_argument("--tinystories", type=Path, help="render a completed TinyStories pair summary.json")
     parser.add_argument("--output", type=Path, help="write the campaign report to this HTML file")
     parser.add_argument("--analysis", type=Path, help="embed a trusted UTF-8 HTML fragment in the campaign report")
     args = parser.parse_args()
-    if args.campaign is None:
+    source = args.campaign or args.tinystories
+    if source is None:
         if args.output is not None or args.analysis is not None:
-            parser.error("--output and --analysis require --campaign")
+            parser.error("--output and --analysis require --campaign or --tinystories")
         return historical_report(args)
     if args.output is None:
-        parser.error("--campaign requires --output")
+        parser.error(f"{'--tinystories' if args.tinystories else '--campaign'} requires --output")
     try:
-        protected = (args.campaign, args.analysis, REPORT)
+        protected = (source, args.analysis, REPORT)
         require(all(args.output.resolve() != path.resolve() for path in protected if path is not None),
                 "campaign output must be separate from input files and the historical report")
-        campaign = json.loads(args.campaign.read_text(encoding="utf-8"))
+        campaign = json.loads(source.read_text(encoding="utf-8"))
         analysis = args.analysis.read_text(encoding="utf-8") if args.analysis is not None else ""
-        rendered = render_campaign(campaign, analysis)
+        if args.tinystories is not None:
+            require(args.output.suffix.lower() == ".html", "TinyStories output must have an .html extension")
+            rendered = render_tinystories_result(campaign, source.resolve(), args.output.resolve(), analysis)
+        else:
+            rendered = render_campaign(campaign, analysis)
         args.output.write_bytes(rendered.encode("utf-8"))
         print(f"Campaign report written to {args.output}")
         return 0

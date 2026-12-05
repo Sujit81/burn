@@ -1,0 +1,24 @@
+SCORED campaign: 4 serial Flex FP32 trials, Burn Exact first, 4 effective CPU workers, 3600s per route
+2026-12-05T04:40:40.850597+00:00 T256 exact started, requested 3600 measured seconds, artifacts /workspace/burn/target/race-performance/i09-cpu/t256/exact-attempt-001
+2026-12-05T05:40:48.828994+00:00 T256 exact complete, 3600.001s, 155142 measured updates, 74545600 targets
+2026-12-05T05:40:48.831166+00:00 T1024 exact started, requested 3600 measured seconds, artifacts /workspace/burn/target/race-performance/i09-cpu/t1024/exact-attempt-001
+Traceback (most recent call last):
+  File "/workspace/burn/race/scripts/race-performance-evaluate.py", line 898, in <module>
+    main()
+  File "/workspace/burn/race/scripts/race-performance-evaluate.py", line 892, in main
+    (run_fit if args.fit else run_campaign)(args)
+  File "/workspace/burn/race/scripts/race-performance-evaluate.py", line 855, in run_campaign
+    result = perform_run(directory, binary, evaluator, environment, width, route, seconds, epoch, dataset, previous_start)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/burn/race/scripts/race-performance-evaluate.py", line 688, in perform_run
+    invocations = {"training": call(binary, training_args, attempt / "training.json", environment,
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/burn/race/scripts/race-performance-evaluate.py", line 193, in call
+    code = child.wait(timeout=min(sample_interval, remaining))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 1264, in wait
+    return self._wait(timeout=timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 2047, in _wait
+    time.sleep(delay)
+KeyboardInterrupt

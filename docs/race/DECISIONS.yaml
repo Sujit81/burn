@@ -1149,3 +1149,73 @@ decisions:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI08, rel: governs}
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI09, rel: governs}
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI10, rel: related}
+  - id: RACEDEC069
+    status: Accepted
+    level: Routine
+    title: Stop the measured campaign at user direction
+    decision: Stop RACEI09 at the user's request and preserve completed and partial evidence in the ignored campaign directory.
+    rationale: The user requested that the current approach and active run stop.
+    consequences: T256 Burn Exact reached its full measured hour. T1024 Burn Exact is interrupted, and the composed RACE runs are pending. The requirement is deferred until the user directs further work.
+    sources:
+      - WORK_LOG.yaml
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI09, rel: governs}
+      - {file: WORK_LOG.yaml, id: RACEW057, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF087, rel: related}
+  - id: RACEDEC070
+    status: Superseded
+    level: Routine
+    title: Plan one matched TinyStories comparison after saved-checkpoint inference
+    decision: Train one Burn Exact run and one RACE run on identical 1,000,000 official TinyStories training rows at a maximum context of 4,096, with a shared 4,096-token vocabulary. Use up to five matched epochs, peak learning rate 0.003, shared optimizer warm-up, three Rayon workers, and a five-hour wall limit per route. Save recovery checkpoints hourly. First report saved synthetic checkpoint inference for Burn and the three RACE variants.
+    rationale: The user specified natural-text data, two runs, and checkpoint inference before the new comparison. Fixture results expose different rankings by retrieval and perplexity.
+    consequences: Keep the earlier synthetic campaign deferred. Plan the new shared tokenizer and data path, release CPU preflight, and score only the matched TinyStories pair. Use 100 linear warm-up updates as the working plan default.
+    sources:
+      - checkpoint_inference.md
+      - performance_analysis_plan.md#next-comparison-on-tinystories
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI11, rel: governs}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI12, rel: governs}
+      - {file: DECISIONS.yaml, id: RACEDEC069, rel: related}
+  - id: RACEDEC071
+    status: Accepted
+    level: Routine
+    title: Set the seven-hour RACE-first TinyStories schedule and hold training for the CPU fix
+    decision: Allow seven hours per route and run learned RACE before Burn Exact. Preserve the million rows, maximum context and vocabulary of 4,096, LR 0.003, 100 warm-up updates, maximum five common epochs, three Rayon workers, and hourly recovery. Hold training while the agent works on the CPU fix.
+    rationale: The user approved the longer cap, directed RACE-first scheduling, and then explicitly held training pending the CPU fix. Bucketed 1,024-row pilot projections are 6.47 hours for Exact and 6.89 hours for RACE before full-corpus overhead.
+    consequences: Prepare and verify inputs independently. Qualify the frozen workload and require a completed RACE epoch before starting Exact. Record cap interruptions and preserve prior committed checkpoints and traces.
+    sources:
+      - performance_analysis_plan.md#real-data-pilot-and-runtime-budget
+      - tinystories_comparison.yaml
+    refs:
+      - {file: DECISIONS.yaml, id: RACEDEC070, rel: supersedes}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI11, rel: governs}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI12, rel: governs}
+      - {file: WORK_LOG.yaml, id: RACEW058, rel: related}
+  - id: RACEDEC072
+    status: Accepted
+    level: Routine
+    title: Keep the CPU calibration build fixed while comparing the reference implementation
+    decision: Measure the reviewed Rayon release first. Treat SIMD and x86-v4 as a separate same-work comparison before changing the chosen executable or the CPU parallelism claim.
+    rationale: The requested reference branch enables additional CPU features and has different fused kernels, batch sizes, and worker policy. Its measurements establish mechanisms locally. The current TinyStories evidence already binds the Rayon release and data order.
+    consequences: Preserve the scored schedule, shared work and explicit route budget. Any later feature comparison must report numerical parity and throughput under the same quota and settings.
+    sources:
+      - performance_analysis_plan.md#cpu-implementation-reference
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI11, rel: governs}
+      - {file: DEFECTS.yaml, id: RACEDEF090, rel: related}
+      - {file: WORK_LOG.yaml, id: RACEW058, rel: related}
+  - id: RACEDEC073
+    status: Accepted
+    level: Routine
+    title: Hold the full TinyStories pair during the optimization queue
+    decision: Keep scored training held until the user explicitly releases it. Use existing agents to implement and test the five selected FP32 reference kernel paths and other optimizations in bounded, reviewed stages on dev/01_race. Drop AMX from the queue at the user's direction.
+    rationale: The user requested the complete optimization pass and tests for the reference kernels before the full run. The matched baseline provides a CPU and model-quality control for each candidate.
+    consequences: Freeze the baseline and preserve the corpus, model, optimizer and order. Test isolated release candidates and keep numerical and performance evidence for both routes. Do not start the scored pair during this work.
+    sources:
+      - cpu_optimization_plan.md
+      - performance_analysis_plan.md#cpu-implementation-reference
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI12, rel: governs}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI13, rel: governs}
+      - {file: DECISIONS.yaml, id: RACEDEC071, rel: related}
+      - {file: DECISIONS.yaml, id: RACEDEC072, rel: related}

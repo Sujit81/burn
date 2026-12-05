@@ -1,0 +1,34 @@
+schema_version: 1
+requirement_id: RACEI09
+stage: I1
+argv:
+- python3
+- -B
+- race/scripts/race-performance-evaluate.py
+- --scored
+- --seconds
+- '3600'
+- --binary
+- target/release/race-language-model
+- --evaluator
+- target/release/examples/race-quality-eval
+- --output
+- target/race-performance/i09-cpu
+- --build-receipt
+- docs/race/evidence/RACEI09/RACEI09-Q1-adf2c6c33a63.yaml
+cwd: .
+started: '2026-12-05T04:40:39.798121+00:00'
+duration_seconds: 4376.146
+candidate:
+  revision: ba3f52233753565414d27344e7828a20cebef0f2
+  fingerprint: 27e6e15d45bfe14ea09beb63ede5ea1a31af45df90f065b96873ac4c1bbf80ab
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: -2
+result: Failed
+log: docs/race/evidence/RACEI09/RACEI09-I1-13a10831568f.log
+log_sha256: 1114357bbf0ea9a227ac6b948f48432dc0e5407cc2cdbac3fa5ecf6c11a7204a

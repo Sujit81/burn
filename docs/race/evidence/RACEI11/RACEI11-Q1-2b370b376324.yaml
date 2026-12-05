@@ -1,0 +1,30 @@
+schema_version: 1
+requirement_id: RACEI11
+stage: Q1
+argv:
+- env
+- RAYON_NUM_THREADS=3
+- OMP_NUM_THREADS=3
+- bash
+- -ec
+- cargo +stable clippy --release --locked --offline --no-default-features -p race-language-model
+  --features flex,autodiff --all-targets --no-deps -- -D warnings && cargo +stable
+  check --release --locked --offline --no-default-features -p race-language-model
+  --features flex,autodiff,native-flex,native-cubecl-cuda --all-targets && python3
+  -B race/scripts/race-performance-report.py --check && git diff --check
+cwd: .
+started: '2026-12-05T06:53:56.428389+00:00'
+duration_seconds: 2.521
+candidate:
+  revision: ba3f52233753565414d27344e7828a20cebef0f2
+  fingerprint: 285d93e88f55a5bf343dd4636f6c5dd07dfde051e7d0b0e99b1b3052680c6388
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI11/RACEI11-Q1-2b370b376324.log
+log_sha256: 698d47ff377ce4a2b4e9b392b6535c9e6c94f3db4bd732c40c18b5270fc26607

@@ -1,0 +1,3 @@
+composed: observe 1,024 committed updates, hard deadline 360s
+exact: observe 1,024 committed updates, hard deadline 360s
+Matched TinyStories calibration: /workspace/burn/target/race-performance/tinystories-calibration/full-prefix-01/summary.json

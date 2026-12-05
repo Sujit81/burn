@@ -1,0 +1,8 @@
+PASS: real hold, matching approved plan, drift and missing release receipt
+PASS: duplicate lock and actual exec deadline on /bin/sleep
+composed epoch 1: attempt 3, first update 3
+PASS: explicit resume, torn-prep isolation, one-row-ahead and incomplete restart rejection
+PASS: committed workload hash and completed route trace mutation rejection
+Verified full corpus and active hold ec743747b590a8a493ca7000409d7a085459b0b44f131f570abb2356fd419417
+composed saved pilot checkpoint accepted 128 242057 4.745997134807268
+exact saved pilot checkpoint accepted 128 242057 4.731639727828696

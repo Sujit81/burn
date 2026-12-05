@@ -1940,3 +1940,110 @@ defects:
     refs:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI08, rel: affects}
       - {file: WORK_LOG.yaml, id: RACEW056, rel: related}
+  - id: RACEDEF087
+    summary: The scored workflow receipt records the user-canceled campaign as interrupted.
+    status: Closed
+    severity: Low
+    owner: main
+    reported_on: '2026-12-05'
+    affected_revision: ba3f52233753565414d27344e7828a20cebef0f2
+    steps_to_reproduce:
+      - Inspect the RACEI09 I1 receipt after the user requested the active run stop.
+    expected: The training process exits and completed and partial attempt evidence remains available.
+    observed: The driver exited on SIGINT and all campaign processes stopped. The I1 receipt records the interrupted command.
+    resolution: User-directed cancellation. Preserve the completed T256 baseline and partial T1024 trace. Scored work is deferred.
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI09, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW057, rel: related}
+  - id: RACEDEF088
+    summary: The length-bucket prototype tried to clone a non-cloneable seeded RNG.
+    status: Verified
+    severity: Medium
+    owner: main
+    reported_on: '2026-12-05'
+    affected_revision: ba3f52233753565414d27344e7828a20cebef0f2
+    steps_to_reproduce:
+      - Build the release race-language-model package with Flex and autodiff after enabling the opt-in bucket implementation.
+    expected: Compile deterministic length buckets and preserve the existing unbucketed random stream.
+    observed: Rust reported E0599 at the attempted clone of StdRng during the release build.
+    fix_ref: ../../examples/race-language-model/src/training.rs
+    verification:
+      - {result: Passed, ref: performance_analysis_plan.md#real-data-pilot-and-runtime-budget}
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI11, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW058, rel: related}
+  - id: RACEDEF089
+    summary: An interrupted recovery publication can strand an attempt and leave a gap in the committed update trace.
+    status: Verified
+    severity: Medium
+    owner: coder
+    reported_on: '2026-12-05'
+    affected_revision: ba3f52233753565414d27344e7828a20cebef0f2
+    steps_to_reproduce:
+      - Interrupt a recovery write after creating its step directory and repeat that step while using the same recovery root.
+      - Interrupt immediately after publishing a valid recovery checkpoint and before appending its update to the trace.
+      - Interrupt a resumed attempt after creating its attempt directory and before writing its metadata, then resume again.
+    expected: A previous complete checkpoint is reusable and the reconciled update trace reaches the committed checkpoint frontier.
+    observed: Independent source review found that a partial step directory can reject publication, a valid checkpoint can be ahead of the trace, and a metadata-less latest attempt can hide a previous valid checkpoint.
+    fix_ref: ../../race/scripts/race-tinystories-run.py
+    verification:
+      - {result: Passed, ref: evidence/RACEI11/RACEI11-I1-ce8dbf69ba38.yaml}
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI11, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW058, rel: related}
+      - {file: DECISIONS.yaml, id: RACEDEC071, rel: related}
+  - id: RACEDEF090
+    summary: TinyStories CPU updates leave limited wall-time headroom for the full RACE workload.
+    status: Verified
+    severity: Medium
+    owner: cpu_loss
+    reported_on: '2026-12-05'
+    affected_revision: ba3f52233753565414d27344e7828a20cebef0f2
+    steps_to_reproduce:
+      - Run the release Flex CPU pilot on the same 1,024 real rows at context and vocabulary 4,096, batch eight, seeded bucket size 256, and three Rayon workers.
+      - Compare the matched binaries with and without the parallel row-mask change.
+    expected: Representative full-corpus throughput leaves enough room for one matched epoch and its validation and recovery overhead inside seven hours per route.
+    observed: RACE averaged 1.21 busy cores and projects 6.89 hours before overhead. The parallel mask improved neither route's wall time measurably on this workload.
+    fix_ref: ../../examples/race-language-model/src/training.rs
+    verification:
+      - {result: Passed, ref: evidence/RACEI11/RACEI11-I2-7779ebd38e4f.yaml}
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI11, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW058, rel: related}
+      - {file: DECISIONS.yaml, id: RACEDEC071, rel: related}
+  - id: RACEDEF091
+    summary: Preparing the full TinyStories corpus stopped at a blank official training row.
+    status: Verified
+    severity: Medium
+    owner: main
+    reported_on: '2026-12-05'
+    affected_revision: ba3f52233753565414d27344e7828a20cebef0f2
+    steps_to_reproduce:
+      - Prepare one million rows from pinned TinyStories revision f54c09fd23315a6f9c86f9dc80f725de7d8f9c64.
+      - Scan past zero-based row 33810 in the first official training shard.
+    expected: Audit the invalid row by source location and reason, then continue deterministic selection to exactly one million eligible raw stories.
+    observed: The initial preparer raised a ValueError on the blank string and discarded the partial bundle.
+    fix_ref: ../../race/scripts/race-tinystories-prepare.py
+    verification:
+      - {result: Passed, ref: performance_analysis_plan.md#prepared-corpus-audit}
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI11, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW058, rel: related}
+  - id: RACEDEF092
+    summary: The scored TinyStories runner can accept stale or unchecked executables as a release pair.
+    status: Verified
+    severity: Medium
+    owner: coder
+    reported_on: '2026-12-05'
+    affected_revision: ba3f52233753565414d27344e7828a20cebef0f2
+    steps_to_reproduce:
+      - Inspect scored-mode startup of the initial TinyStories pair runner with a stale or non-release --binary or --evaluator path.
+    expected: Before opening a campaign, require a current locked release build receipt binding both executable digests to exact source.
+    observed: The initial runner captured executable hashes and labeled the host as release without comparing a source-bound receipt.
+    fix_ref: ../../race/scripts/race-tinystories-run.py
+    verification:
+      - {result: Passed, ref: evidence/RACEI11/RACEI11-I1-ce8dbf69ba38.yaml}
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI11, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW058, rel: related}
+      - {file: DECISIONS.yaml, id: RACEDEC071, rel: related}

@@ -1,0 +1,72 @@
+schema_version: 1
+status: preflight
+launch_status: on hold at user direction during CPU optimization
+dataset:
+  name: roneneldan/TinyStories
+  revision: f54c09fd23315a6f9c86f9dc80f725de7d8f9c64
+  train_rows: 1000000
+  context_max: 4096
+  row_order: pinned shard and row order
+  validation_and_test: disjoint deterministic partitions of the official validation split
+  tokenizer: shared train-only byte-level BPE
+  vocabulary_size: 4096
+training:
+  routes:
+    exact: ../../race/configs/tinystories/exact.json
+    composed: ../../race/configs/tinystories/race.json
+  route_order: [composed, exact]
+  shared_trainable_parameters: 590144
+  backend: flex
+  dtype: FP32
+  effective_cpu_workers: 4
+  rayon_threads: 3
+  batch_size_candidate: 8
+  length_bucket_size_candidate: 256
+  accumulation_steps: 1
+  initial_epochs_candidate: 1
+  max_epochs: 5
+  route_wall_limit_hours: 7
+  restart_every_seconds: 3600
+  optimizer: AdamW
+  peak_lr: 0.003
+  warmup_updates: 100
+  warmup_schedule: linear from the first committed optimizer update
+  optimizer_defaults:
+    beta1: 0.9
+    beta2: 0.999
+    epsilon: 0.00001
+    weight_decay: 0.0001
+    amsgrad: false
+    cautious_weight_decay: false
+    gradient_clipping: null
+  seeds:
+    data: 29
+    weight: 42
+    plane: 99
+  prefetched_batches_candidate: 2
+  checkpoint_selection: lowest validation mean negative log-likelihood across saved common epochs
+logging:
+  location: target/race-performance/tinystories
+  update_interval: 100
+  status_poll_seconds: 900
+  update_fields:
+    - global optimizer step, epoch, and actual learning rate
+    - ordered batch identity, actual context and batch size, and full-width counts
+    - valid target, input, padding, and story window counts
+    - summed loss, mean loss, finite-gradient status, and skipped update count
+    - active update throughput and end-to-end throughput
+    - preparation, queue wait, compute, evaluation, and checkpoint durations
+  resource_fields:
+    - CPU quota, affinity, thread counts, and process CPU seconds
+    - sampled peak RSS, cgroup memory events, and cache and checkpoint bytes
+  evaluation_fields:
+    - token-weighted validation and held-out test NLL and perplexity
+    - token accuracy and valid evaluation denominator
+    - held-out prompt, generation parameters, and decoded completion
+preflight:
+  - Verify selected source IDs, split isolation, and tokenizer roundtrip.
+  - Verify identical shared initial parameters and committed batch order for both routes.
+  - Verify warm-up transition, checkpoint replay, and bounded real-data batch queues.
+  - Verify full-width resource fit and real length-bucket throughput with actual TinyStories rows.
+  - Verify current CPU work and independent review before releasing the training hold.
+  - Set a common epoch count from the measured time estimate before starting the scored pair.

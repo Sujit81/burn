@@ -21,7 +21,7 @@ All 26 Phase A–E requirements are verified. The single-request Flex CLI trains
 | F. Batched inference and serving | Add the exact cached comparator, mixed-length batching, slot lifecycle, service transport, and runtime measurements. | RACEF01–RACEF05 | After single-request parity. Require request isolation, cancellation and slot-reuse checks, and measured latency and throughput. |
 | G. Streaming training kernels | Optimize Flex forward and backward, measure peak memory and throughput, and bring up CubeCL when justified. | RACEG01–RACEG04 | After the reference gradients and model path are stable. This can proceed independently of serving. Require numerical parity and measured memory improvement. |
 | H. Native inference and backend coverage | Port prefill and decode, validate execution capabilities, and measure the target device. | RACEH01–RACEH04 | After cache correctness and a qualifying native backend. Require cache and logit parity before making speed or capacity claims. |
-| I. Quality and release scope | Compare matched model quality, measure performance crossover, decide on features, and verify CPU follow-through. | RACEI01–RACEI10 | Begin quality evaluation after runnable training and reproducible artifacts. Cite serving and kernel results only for configurations that passed those gates. |
+| I. Quality and release scope | Compare matched model quality, measure performance crossover, decide on features, and verify CPU follow-through. | RACEI01–RACEI12 | Begin quality evaluation after runnable training and reproducible artifacts. Cite serving and kernel results only for configurations that passed those gates. |
 | J. CUDA implementation and host validation | Implement projected CUDA context, compact summaries, single-request generation and a matched Exact comparison workload. Qualify CUDA-enabled release binaries on the host. | RACEJ01–RACEJ09 | Separate source review, host build and regression evidence from CUDA device execution and measurements. |
 
 Phase summaries show delivery order. Use each requirement's dependencies in the tracker to choose work that is ready. Deliver one requirement at a time on `dev/01_race`. Agents may work on disjoint subtasks of that requirement in the same checkout.
@@ -128,13 +128,20 @@ At 2,048 training positions, native PaperRatio took 91.83 ms per median AdamW st
 **RACEI06** reviews the [performance reporting specification](performance_reporting.md), including the
 one-hour measured training minimum. **RACEI07** follows with the grand measurement plan and a
 reproducible historical evidence report. **RACEI08** builds and functionally verifies the timed
-training and Python evaluation code. **RACEI09** then runs the four one-hour CPU trials for
-the two planned cases after the advance notice, with both Burn Exact baselines first. [Measurement plan](performance_analysis_plan.md) ·
+training and Python evaluation code. **RACEI09** completed the 256-position Burn Exact
+trial and stopped at user direction during the 1,024-position Burn Exact trial. [Measurement plan](performance_analysis_plan.md) ·
 [Historical HTML report](performance_report.html) · [Performance notice decision](DECISIONS.yaml)
 
-**RACEI10** qualifies matched training contexts at 2,048, 4,096 and up to 8,192
-positions. The longer campaign uses the resource and update evidence to select scored
-use cases and their common evaluated work. [Longer-context admission](performance_analysis_plan.md#longer-context-admission-through-8192-positions)
+**RACEI10** is deferred. **RACEI11** prepares the shared one-million-row TinyStories
+workload and verifies the bounded CPU path. **RACEI12** is on hold during the CPU
+fix. Its serial schedule is learned RACE first, then Burn Exact, with a maximum
+context of 4,096, up to five common epochs, a seven-hour cap per route, and peak
+LR 0.003 with warm-up. [Saved checkpoint results](checkpoint_inference.md) ·
+[TinyStories plan](performance_analysis_plan.md#next-comparison-on-tinystories)
+
+**RACEI13–RACEI28** cover the requested CPU optimization and kernel checks while
+the full pair stays deferred. Start with isolated release feature comparisons,
+then verify each kernel and the retained combination. [CPU optimization plan](cpu_optimization_plan.md)
 
 ## Phase J
 

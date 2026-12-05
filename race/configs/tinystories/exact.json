@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "model": {
+    "width": 64,
+    "heads": 4,
+    "kv_heads": 4,
+    "head_dim": 16,
+    "layers": 2,
+    "ffn_width": 128,
+    "vocab_size": 4096,
+    "max_positions": 4096,
+    "rotary_dim": 16,
+    "rotary_base": 10000
+  },
+  "attention": { "mode": "exact" },
+  "execution": { "device": "flex" }
+}

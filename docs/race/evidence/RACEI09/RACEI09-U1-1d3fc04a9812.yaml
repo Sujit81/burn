@@ -1,0 +1,35 @@
+schema_version: 1
+requirement_id: RACEI09
+stage: U1
+argv:
+- bash
+- -euc
+- "set -e\npython3 -B - <<'PY'\nfrom pathlib import Path\nimport runpy\ndriver = runpy.run_path(\"\
+  race/scripts/race-performance-evaluate.py\")\nhost = driver[\"capture_host\"](Path(\"\
+  target/release/race-language-model\"), Path(\"target/release/examples/race-quality-eval\"\
+  ))\nbuild = driver[\"checked_release\"](Path(\"docs/race/evidence/RACEI09/RACEI09-Q1-adf2c6c33a63.yaml\"\
+  ), host)\nchecks = driver[\"read_json\"](Path(\"target/race-performance/i08-baseline-smoke/campaign.json\"\
+  ))\nassert checks[\"mode\"] == \"smoke\" and checks[\"execution_order\"] == driver[\"\
+  EXECUTION_ORDER\"]\nfor key in (\"binary_sha256\", \"evaluator_sha256\"):\n    assert\
+  \ host[key] == checks[\"environment\"][key], key\nassert driver[\"SCORED_SECONDS\"\
+  ] == 3600 and driver[\"SHARED_PARAMETERS\"] == 74048\nassert len(driver[\"EXECUTION_ORDER\"\
+  ]) == 4 and host[\"worker_count\"] == 4\nprint(\"Current locked baseline-first build\
+  \ receipt verifies exactly against published source, prior bounded artifact digests\
+  \ and actual CPU quota.\")\nprint(\"Build receipt SHA-256\", build[\"receipt_sha256\"\
+  ])\nPY\npython3 -B race/scripts/race-performance-report.py --check\ntest ! -e target/race-performance/i09-cpu"
+cwd: .
+started: '2026-12-05T04:40:08.354905+00:00'
+duration_seconds: 2.22
+candidate:
+  revision: ba3f52233753565414d27344e7828a20cebef0f2
+  fingerprint: 27e6e15d45bfe14ea09beb63ede5ea1a31af45df90f065b96873ac4c1bbf80ab
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI09/RACEI09-U1-1d3fc04a9812.log
+log_sha256: fc7dad975a0168ee1d00996aacff90b67c9abc534349439b6325c28a86ae2059

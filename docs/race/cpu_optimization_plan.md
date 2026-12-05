@@ -1,0 +1,137 @@
+# RACE CPU optimization plan
+
+The full TinyStories pair is on hold at the user's direction. Release-only,
+bounded CPU diagnostics and numerical parity checks can proceed. The million-row
+corpus, tokenizer, model geometry, seeds, optimizer and committed batch order
+remain fixed. Use the runnable Rayon baseline and the pinned `llm_free` reference
+as evidence. Keep reference code out of the implementation.
+[Baseline and reference](performance_analysis_plan.md#cpu-implementation-reference)
+
+Run one scoped candidate at a time against the latest verified control. On this
+host use three Rayon workers, batch eight, pool 256 and prefetch two, with one
+route active at a time. Record binary and data digests, accepted trace and target
+counts, warm-up and measurement intervals, wall, CPU seconds per supervised
+target, sampled RSS, and pressure events. Repeat or reverse the order when
+variation makes the comparison inconclusive. Require numerical parity at the
+affected layer and check the matched training trace before attributing a gain.
+Keep a default change contingent on measured benefit and unchanged contracts.
+
+## I13 Flex SIMD and benchmark controls
+
+Build the same Flex training and evaluator with and without the example's
+opt-in SIMD feature. Reuse the same bucketed pilot and full-corpus prefix.
+Compare FP32 forward, gradients, warm-up and supervised metrics. Identify
+which paths change at the vocabulary operation threshold. Record the exact
+feature set and per-route timing, including an inconclusive or negative result.
+
+## I14 x86-v4 GEMM
+
+Add x86-v4 to the verified SIMD control as a separate experiment on a host that
+advertises the required features. Keep the portable package build available.
+Verify release compilation and parity. Measure the GEMM feature's incremental
+effect while retaining the same Rayon policy and workload.
+
+## I15 Allocator
+
+Compare the existing allocator with an optional alternative under the same
+release build and approved dependency constraints. Compare faults, peak RSS,
+CPU time and steady throughput. Include a sustained full-corpus-prefix check
+before considering a configuration that retains more freed memory.
+
+## I16 Release link-time optimization
+
+Measure build time, artifact size and training throughput with isolated release
+LTO settings. Preserve default workspace release behavior unless a measured
+candidate warrants a dedicated profile. Verify lockfile and backend compatibility.
+
+## I17 Worker scheduling and phase measurements
+
+Record per-thread scheduling and phase timings without counting profiler
+overhead as a throughput result. Compare scoped worker spin and yield behavior
+with the current wait policy, using the same three workers and bounded queue.
+Measure useful work per wall and CPU second to expose busy-wait cost.
+
+## I18 Precomputed rotary positions
+
+Replace repeat rotation setup in the example with precomputed sine and cosine
+tables and direct adjacent-pair rotation where supported. Retain the same
+absolute positions, rotary dimension, dtype, cache behavior and artifact
+policy. Verify Q and K outputs and gradients at nonzero offsets and on padded
+batches for both routes. Assess whole-update and inference time.
+
+## I19 Row-parallel RMSNorm
+
+Prototype a shared FP32 RMSNorm path with one inverse RMS per row and fixed
+gradient reduction order. Preserve epsilon, affine scale, precision and GELU.
+Check forward output, input and scale gradients, common initial model behavior,
+and performance at one and three workers. Preserve a portable fallback.
+
+## I20 Chunked vocabulary projection and exact NLL
+
+Bound intermediate vocabulary storage by chunking over supervised positions
+with an exact full-vocabulary normalizer for each valid row. Preserve untied
+weights, invalid-row sanitization, full-vocabulary derivatives, accumulation
+and existing failure behavior. Measure peak RSS and time separately. Verify
+loss and parameter gradients with dense, padded and extreme-input fixtures.
+
+## I21 Mask-aware Exact attention
+
+Prototype a checked tiled path only where its mask and layout semantics match
+the existing Exact route. Test causal visibility, internal and padded invalid
+positions, absolute offsets, outputs and gradients. Preserve fallback for other
+layouts and accelerator source behavior. Keep this test separate from composed
+RACE because changing Exact alone changes its performance profile.
+
+## I22 Compact prepared-window cache
+
+Bind a compact token-and-offset cache to the verified manifest, tokenizer,
+window policy and source digest. Reuse the exact ordered document IDs, windows
+and targets, retaining the JSONL loader and compatibility with existing data.
+Verify warm and cold starts, malformed cache rejection and restored order.
+
+## I23 Restore-only initialization
+
+Avoid drawing fresh weights or planes that a verified artifact immediately
+replaces. Preserve device, shape, record identity and validation for complete,
+partial and corrupt artifacts. Verify deterministic inference and continuation
+and measure cold startup by route.
+
+## I24 Asynchronous durable checkpoints
+
+Prototype bounded snapshot publication only if synchronous timing warrants it.
+Bind each snapshot to the committed update and a durable trace prefix before
+visibility. Preserve earlier valid checkpoints on failure and enforce queue
+backpressure. Verify process-interruption replay, cumulative progress, no
+partial adoption and memory overhead.
+
+## I25 Partial top-k inference selection
+
+Select eligible top-k candidates before sorting. Preserve ordering of ties,
+reserved tokens, temperature, top-p and RNG draws. Compare serialized output
+IDs with the existing sampler and measure representative k values, including
+empty and full candidate limits. Training remains unaffected.
+
+## I26 Fused SwiGLU kernel
+
+Implement and test a scoped, opt-in fused SwiGLU operator against decomposed
+SwiGLU for FP32 output, both gradients, tail lengths and strided inputs. Check
+one- and three-worker results and benchmark matching SwiGLU workloads. Preserve
+GELU and the existing feed-forward geometry in the held TinyStories comparison.
+
+## I28 Retained optimization stack
+
+Rerun the retained CPU controls and kernels as a combined bounded candidate.
+Verify checked fallbacks, matched work, signed release provenance and the
+complete report path. Confirm each kernel's scoped tests and hardware deferrals.
+Wait for the user's release before any full scored training.
+
+The five selected reference paths are direct RoPE, RMSNorm, FP32 vocabulary
+head and NLL, tiled causal attention, and SwiGLU. Exercise exponential helpers
+with the paths that use them. Q/K/V and MLP projections use ordinary GEMMs.
+[Reference modules](https://github.com/Sujit81/llm_free/blob/6d185ef41e439d743dc1253e82521b6ff6a6b08e/crates/blm-kernels/src/lib.rs#L38-L46)
+
+The current bounded prefetch, separate Q/K/V projection, single-microbatch
+optimizer shortcut and last-row inference projection are already present.
+Keep the existing document boundaries and AdamW trajectory. Evaluate any
+different objective, cross-document sampler or unmasked attention as a separate
+workload. The full scored pair remains deferred until the user releases it.

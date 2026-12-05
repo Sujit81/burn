@@ -53,11 +53,12 @@ footer{max-width:1260px;margin:auto;padding:0 2rem 2rem;color:var(--muted);font-
 <a class="skip" href="#findings">Skip to findings</a>
 <header>
 <h1>RACE performance evidence</h1>
-<p>Historical training, cache inference, serving and model quality. The report links each comparison to its measured implementation and workload.</p>
+<p>TinyStories comparison readiness alongside historical training, cache inference, serving and model quality.</p>
 </header>
 <div class="page">
 <nav aria-label="Report sections">
 <a href="#findings">Findings</a>
+<a href="#tinystories">TinyStories readiness</a>
 <a href="#conditions">Configuration</a>
 <a href="#training">Training scaling</a>
 <a href="#scan">Prefix scan</a>
@@ -82,12 +83,165 @@ footer{max-width:1260px;margin:auto;padding:0 2rem 2rem;color:var(--muted);font-
 <tr><th scope="row">Model quality</th><td>Measured</td><td>Eight finite-work synthetic runs and paired probes</td><td><a href="evidence/RACEI01/FLEX_QUALITY.yaml">RACEI01 archive</a></td></tr>
 <tr><th scope="row">CubeCL CPU and CUDA-feature host</th><td>Correctness and compatibility</td><td>Device and API evidence within the recorded scope</td><td><a href="evidence/RACEG04/CUBECL_CPU.yaml">RACEG04 archive</a> · <a href="evidence/RACEJ05/MATCHED_CACHE_SOURCE.yaml">RACEJ05 archive</a> · <a href="evidence/RACEJ09/FLEX_CUDA_HOST.yaml">RACEJ09 archive</a></td></tr>
 <tr><th scope="row">CUDA comparison</th><td>Deferred</td><td>Same-device qualification and timing pending</td><td><a href="evidence/RACEH04/HARDWARE.yaml">RACEH04 archive</a></td></tr>
-<tr><th scope="row">One-hour training protocol</th><td>Planned</td><td>At least 3,600 measured seconds per use case, route, seed and repeat</td><td><a href="performance_analysis_plan.md">Grand performance plan</a></td></tr>
+<tr><th scope="row">TinyStories comparison</th><td>Bounded preflight</td><td>Training is on hold during CPU work</td><td><a href="#tinystories">TinyStories readiness</a></td></tr>
+<tr><th scope="row">One-hour synthetic protocol</th><td>Deferred</td><td>The stopped timing campaign left partial Burn Exact evidence</td><td><a href="checkpoint_inference.md">Saved checkpoint results</a></td></tr>
 </tbody></table></div>
 <!-- END GENERATED summary -->
 <div class="insight"><strong>Comparison scope</strong>
 <p>Burn Exact is the exact softmax path in the same example decoder. The example's default configuration selects PaperRatio. The stock Burn module, other attention dispatch choices, and accelerator comparisons each need a separately qualified workload. The measured curves below describe specific archived binaries and shapes.</p>
 </div>
+</section>
+
+<section id="tinystories">
+<h2>TinyStories comparison readiness</h2>
+<p>The planned comparison uses the same one million TinyStories training stories and a 4,096-token context cap for Burn Exact and composed RACE. The diagnostics below record fixture measurements and the earlier short pilot. The scored pair is pending.</p>
+<!-- BEGIN GENERATED tinystories -->
+<p><a href="performance_analysis_plan.md#next-comparison-on-tinystories">Detailed comparison plan</a> · <a href="tinystories_comparison.yaml">Shared configuration manifest</a></p>
+<div class="table-wrap"><table><caption>Planned matched training conditions</caption><thead><tr><th scope="col">Control</th><th scope="col">Setting</th></tr></thead><tbody>
+<tr><th scope="row">Corpus</th><td>roneneldan/TinyStories at f54c09fd23315a6f9c86f9dc80f725de7d8f9c64</td></tr>
+<tr><th scope="row">Training sample</th><td>1,000,000 stories in pinned shard and row order</td></tr>
+<tr><th scope="row">Held-out partitions</th><td>disjoint deterministic partitions of the official validation split</td></tr>
+<tr><th scope="row">Tokenizer</th><td>shared train-only byte-level BPE, 4,096 tokens</td></tr>
+<tr><th scope="row">Shared decoder</th><td>2 layers, width 64, 4 query and 4 KV heads, FFN width 128, 590,144 trainable parameters</td></tr>
+<tr><th scope="row">Maximum context</th><td>4,096 tokens</td></tr>
+<tr><th scope="row">Serial route order</th><td>Composed RACE then Burn Exact</td></tr>
+<tr><th scope="row">Attention and backend</th><td>Learned PaperRatio P3/L3 and Exact, Flex FP32</td></tr>
+<tr><th scope="row">Launch status</th><td>on hold at user direction during CPU optimization</td></tr>
+<tr><th scope="row">Composed RACE logical workspace budget</th><td>1,073,741,824 bytes</td></tr>
+<tr><th scope="row">CPU settings</th><td>3 Rayon workers on 4 effective CPUs</td></tr>
+<tr><th scope="row">Batch and prefetch candidates</th><td>8 stories per batch, 1 accumulation step, 2 prefetched batches, 256-window length buckets</td></tr>
+<tr><th scope="row">Optimizer and schedule</th><td>AdamW, peak LR 0.003, 100 warm-up updates, linear from the first committed optimizer update</td></tr>
+<tr><th scope="row">Seeds</th><td>data 29, weight 42, plane 99</td></tr>
+<tr><th scope="row">Epochs</th><td>1 initially, up to 5 common epochs</td></tr>
+<tr><th scope="row">Hard wall-time cap</th><td>7 hours per route</td></tr>
+<tr><th scope="row">Recovery checkpoints</th><td>Every 3,600 seconds at a committed optimizer-update boundary</td></tr>
+<tr><th scope="row">Checkpoint selection</th><td>lowest validation mean negative log-likelihood across saved common epochs</td></tr>
+</tbody></table></div>
+<p>Completing all 1,000,000 training stories once within 7 hours requires at least 39.7 rows/s before validation and checkpoint overhead.</p>
+<div class="table-wrap"><table><caption>Pinned model configuration files</caption><thead><tr><th scope="col">Route</th><th scope="col">Configuration</th><th scope="col">SHA-256</th></tr></thead><tbody>
+<tr><th scope="row">Burn Exact</th><td><a href="../../race/configs/tinystories/exact.json">RunConfig JSON</a></td><td><code>2f771e0666c05386f0235a39e2516064af8126658dd35034d374ff53b31a9c5a</code></td></tr>
+<tr><th scope="row">Composed RACE</th><td><a href="../../race/configs/tinystories/race.json">RunConfig JSON</a></td><td><code>a0c68feb22bc8e72e4f21b6ee08be06fb028a06b5ee234d177f7115751febdbf</code></td></tr>
+</tbody></table></div>
+<details><summary>Optimizer defaults and planned logs</summary>
+<details><summary>AdamW defaults</summary>
+<pre>{
+  &quot;amsgrad&quot;: false,
+  &quot;beta1&quot;: 0.9,
+  &quot;beta2&quot;: 0.999,
+  &quot;cautious_weight_decay&quot;: false,
+  &quot;epsilon&quot;: 1e-05,
+  &quot;gradient_clipping&quot;: null,
+  &quot;weight_decay&quot;: 0.0001
+}</pre>
+</details><div class="table-wrap"><table><caption>Planned records</caption><thead><tr><th scope="col">When</th><th scope="col">Fields</th></tr></thead><tbody>
+<tr><th scope="row">Every 100 updates</th><td>global optimizer step, epoch, and actual learning rate / ordered batch identity, actual context and batch size, and full-width counts / valid target, input, padding, and story window counts / summed loss, mean loss, finite-gradient status, and skipped update count / active update throughput and end-to-end throughput / preparation, queue wait, compute, evaluation, and checkpoint durations</td></tr>
+<tr><th scope="row">Resource observations</th><td>CPU quota, affinity, thread counts, and process CPU seconds / sampled peak RSS, cgroup memory events, and cache and checkpoint bytes</td></tr>
+<tr><th scope="row">Checkpoint evaluation</th><td>token-weighted validation and held-out test NLL and perplexity / token accuracy and valid evaluation denominator / held-out prompt, generation parameters, and decoded completion</td></tr>
+<tr><th scope="row">Local output root</th><td>target/race-performance/tinystories</td></tr>
+</tbody></table></div>
+</details>
+<div class="table-wrap"><table><caption>Audited prepared corpus</caption><thead><tr><th scope="col">Split</th><th scope="col">Stories</th><th scope="col">Supervised targets</th><th scope="col">Median width</th><th scope="col">p95 width</th><th scope="col">Maximum width</th></tr></thead><tbody>
+<tr><th scope="row">train</th><td>1,000,000</td><td>230,044,083</td><td>197</td><td>471</td><td>1,496</td></tr>
+<tr><th scope="row">validation</th><td>10,995</td><td>2,443,888</td><td>194</td><td>443</td><td>1,118</td></tr>
+<tr><th scope="row">test</th><td>10,995</td><td>2,440,161</td><td>194</td><td>440</td><td>1,093</td></tr>
+</tbody></table></div><p>Pinned source scan recorded 71 invalid training rows and excluded 3,700 training rows that duplicate held-out text. The shared bundle retains a million eligible training stories. Every retained story fits one window. <a href="evidence/RACEI11/TINYSTORIES_CPU_PREFLIGHT.yaml">RACEI11 archive</a> · <a href="evidence/RACEI11/RACEI11-I1-ce8dbf69ba38.yaml">RACEI11-I1-ce8dbf69ba38</a></p>
+<h3>Bounded CPU shape diagnostics</h3>
+<p>Release Flex CPU, two committed optimizer updates per route and shape on a full-width synthetic 4,096-token fixture. Wall time includes setup and checkpoint publication. TinyStories corpus training is pending. <a href="evidence/RACEI11/TINYSTORIES_CPU_PREFLIGHT.yaml">RACEI11 archive</a> · <a href="evidence/RACEI11/RACEI11-I1-ce8dbf69ba38.yaml">RACEI11-I1-ce8dbf69ba38</a></p>
+<p>The release processes ran the routes serially with 3 Rayon workers. The CPU quota was 400,000 µs per 100,000 µs, and the cgroup memory limit was 34,359,738,368 bytes. Targets/s uses full subprocess wall time, including startup and checkpoint work. The rates are short-process diagnostics.</p>
+<div class="table-wrap"><table><caption>Full-width fixture results per route and shape</caption><thead><tr><th scope="col">Context</th><th scope="col">Batch</th><th scope="col">Updates per route</th><th scope="col">Exact process targets/s</th><th scope="col">RACE process targets/s</th><th scope="col">Exact avg. cores</th><th scope="col">RACE avg. cores</th><th scope="col">Exact peak RSS (MiB)</th><th scope="col">RACE peak RSS (MiB)</th><th scope="col">OOM events Exact / RACE</th></tr></thead><tbody>
+<tr><th scope="row">256</th><td>2</td><td>2</td><td>5,036.865</td><td>5,556.410</td><td>1.15</td><td>1.10</td><td>48.0</td><td>41.7</td><td>0 / 0</td></tr>
+<tr><th scope="row">256</th><td>4</td><td>2</td><td>7,609.508</td><td>6,739.523</td><td>1.13</td><td>1.10</td><td>84.7</td><td>87.7</td><td>0 / 0</td></tr>
+<tr><th scope="row">256</th><td>8</td><td>2</td><td>10,129.573</td><td>7,863.615</td><td>1.20</td><td>1.19</td><td>146.9</td><td>137.6</td><td>0 / 0</td></tr>
+<tr><th scope="row">256</th><td>16</td><td>2</td><td>7,623.990</td><td>8,503.611</td><td>1.24</td><td>1.24</td><td>289.2</td><td>275.9</td><td>0 / 0</td></tr>
+<tr><th scope="row">2,048</th><td>2</td><td>2</td><td>2,200.564</td><td>8,448.540</td><td>1.23</td><td>1.20</td><td>968.7</td><td>285.0</td><td>0 / 0</td></tr>
+<tr><th scope="row">2,048</th><td>4</td><td>2</td><td>1,648.199</td><td>8,973.453</td><td>1.27</td><td>1.21</td><td>1,915.0</td><td>526.5</td><td>0 / 0</td></tr>
+<tr><th scope="row">2,048</th><td>8</td><td>2</td><td>2,005.632</td><td>8,474.260</td><td>1.46</td><td>1.19</td><td>3,803.1</td><td>1,035.3</td><td>0 / 0</td></tr>
+<tr><th scope="row">2,048</th><td>16</td><td>2</td><td>1,535.253</td><td>8,821.143</td><td>1.33</td><td>1.25</td><td>7,579.1</td><td>2,054.0</td><td>0 / 0</td></tr>
+<tr><th scope="row">4,096</th><td>8</td><td>2</td><td>780.080</td><td>8,598.409</td><td>1.36</td><td>1.22</td><td>14,597.7</td><td>2,052.1</td><td>0 / 0</td></tr>
+</tbody></table></div>
+<p>Average process CPU use ranged from 1.10 to 1.46 cores, calculated as process CPU seconds divided by wall seconds.</p>
+<p>Historical long-context shape at 2,048 positions and batch 16 sampled 7,579.1 MiB for Exact and 2,054.0 MiB for RACE. The respective cgroup OOM event counts were 0 and 0.</p>
+<p>Planned-cap shape at 4,096 positions and batch 8 sampled 14,597.7 MiB for Exact and 2,052.1 MiB for RACE. The respective cgroup OOM event counts were 0 and 0.</p>
+<p>Earlier lower-batch shape at 2,048 positions and batch 2 sampled 968.7 MiB for Exact and 285.0 MiB for RACE. The respective cgroup OOM event counts were 0 and 0.</p>
+<details><summary>Diagnostic timing, target counts and provenance</summary>
+<div class="table-wrap"><table><caption>Fixture build identities</caption><thead><tr><th scope="col">Artifact</th><th scope="col">SHA-256</th></tr></thead><tbody>
+<tr><th scope="row">Earlier fixture matrix release binary</th><td><code>25b1c270288fb60aa94c60b2f26ddb2e3924588f585f40047644f5c8c82db083</code></td></tr>
+<tr><th scope="row">Planned-cap fixture release binary</th><td><code>87712c4f96f93eaf9375b70b0e49473ae414a04fa31a711535dfd10cc5755344</code></td></tr>
+</tbody></table></div><div class="table-wrap"><table><caption>Per-process fixture records</caption><thead><tr><th scope="col">Context / batch</th><th scope="col">Route</th><th scope="col">Updates</th><th scope="col">Targets</th><th scope="col">Wall (s)</th><th scope="col">CPU (s)</th><th scope="col">Peak RSS (bytes)</th><th scope="col">Peak sampled threads</th><th scope="col">Memory-limit events</th><th scope="col">Raw summary SHA-256</th></tr></thead><tbody>
+<tr><th scope="row">256 / 2</th><td>Composed RACE</td><td>2</td><td>1,024</td><td>0.184292</td><td>0.202479</td><td>43,712,512</td><td>4</td><td>0</td><td><code>01057a62e0e1d8df12b2fc07d91dbe1d2c7867e1492dec8c366e538e5a68a62c</code></td></tr>
+<tr><th scope="row">256 / 2</th><td>Burn Exact</td><td>2</td><td>1,024</td><td>0.203301</td><td>0.234139</td><td>50,286,592</td><td>4</td><td>0</td><td><code>01057a62e0e1d8df12b2fc07d91dbe1d2c7867e1492dec8c366e538e5a68a62c</code></td></tr>
+<tr><th scope="row">256 / 4</th><td>Composed RACE</td><td>2</td><td>2,048</td><td>0.303879</td><td>0.334809</td><td>91,942,912</td><td>4</td><td>0</td><td><code>da1d8611d0c4e63c0b3523ecd7797632f5d3be4dc3774ce510b3a7fcdba39dfe</code></td></tr>
+<tr><th scope="row">256 / 4</th><td>Burn Exact</td><td>2</td><td>2,048</td><td>0.269137</td><td>0.304768</td><td>88,805,376</td><td>4</td><td>0</td><td><code>da1d8611d0c4e63c0b3523ecd7797632f5d3be4dc3774ce510b3a7fcdba39dfe</code></td></tr>
+<tr><th scope="row">256 / 8</th><td>Composed RACE</td><td>2</td><td>4,096</td><td>0.520880</td><td>0.617263</td><td>144,310,272</td><td>4</td><td>0</td><td><code>658df996f38dab0dd5c46d6fc5745887f840909b977691a532baf222876371cf</code></td></tr>
+<tr><th scope="row">256 / 8</th><td>Burn Exact</td><td>2</td><td>4,096</td><td>0.404361</td><td>0.485603</td><td>154,017,792</td><td>4</td><td>0</td><td><code>658df996f38dab0dd5c46d6fc5745887f840909b977691a532baf222876371cf</code></td></tr>
+<tr><th scope="row">256 / 16</th><td>Composed RACE</td><td>2</td><td>8,192</td><td>0.963355</td><td>1.193608</td><td>289,329,152</td><td>4</td><td>0</td><td><code>c309db0100a0dc2beb6d6d8ba4aaa67cb690a13cb78d54dff90ebccae20d42e6</code></td></tr>
+<tr><th scope="row">256 / 16</th><td>Burn Exact</td><td>2</td><td>8,192</td><td>1.074503</td><td>1.330046</td><td>303,247,360</td><td>4</td><td>0</td><td><code>c309db0100a0dc2beb6d6d8ba4aaa67cb690a13cb78d54dff90ebccae20d42e6</code></td></tr>
+<tr><th scope="row">2,048 / 2</th><td>Composed RACE</td><td>2</td><td>8,192</td><td>0.969635</td><td>1.160845</td><td>298,893,312</td><td>4</td><td>0</td><td><code>8ba52344d9e8f9912f26cdbd1843d3dd39311b3175c3bc1167e9e7b606c8d7db</code></td></tr>
+<tr><th scope="row">2,048 / 2</th><td>Burn Exact</td><td>2</td><td>8,192</td><td>3.722683</td><td>4.582548</td><td>1,015,803,904</td><td>4</td><td>0</td><td><code>8ba52344d9e8f9912f26cdbd1843d3dd39311b3175c3bc1167e9e7b606c8d7db</code></td></tr>
+<tr><th scope="row">2,048 / 4</th><td>Composed RACE</td><td>2</td><td>16,384</td><td>1.825830</td><td>2.201185</td><td>552,091,648</td><td>4</td><td>0</td><td><code>fb76ee6ae89fe7b010bced77aebc34884d926993d50f5a95debf65b8c068be6b</code></td></tr>
+<tr><th scope="row">2,048 / 4</th><td>Burn Exact</td><td>2</td><td>16,384</td><td>9.940545</td><td>12.602670</td><td>2,008,006,656</td><td>4</td><td>0</td><td><code>fb76ee6ae89fe7b010bced77aebc34884d926993d50f5a95debf65b8c068be6b</code></td></tr>
+<tr><th scope="row">2,048 / 8</th><td>Composed RACE</td><td>2</td><td>32,768</td><td>3.866768</td><td>4.615348</td><td>1,085,546,496</td><td>4</td><td>0</td><td><code>79c070ec83b72192774baa40cca52c0699cd66091cec964f550aa9899ef7056a</code></td></tr>
+<tr><th scope="row">2,048 / 8</th><td>Burn Exact</td><td>2</td><td>32,768</td><td>16.337992</td><td>23.787839</td><td>3,987,873,792</td><td>4</td><td>0</td><td><code>79c070ec83b72192774baa40cca52c0699cd66091cec964f550aa9899ef7056a</code></td></tr>
+<tr><th scope="row">2,048 / 16</th><td>Composed RACE</td><td>2</td><td>65,536</td><td>7.429422</td><td>9.283047</td><td>2,153,730,048</td><td>4</td><td>0</td><td><code>c7cd52a59c2ef757aad864314db7708eabc27e7d931df2806448f695c5e28572</code></td></tr>
+<tr><th scope="row">2,048 / 16</th><td>Burn Exact</td><td>2</td><td>65,536</td><td>42.687438</td><td>56.838769</td><td>7,947,259,904</td><td>4</td><td>0</td><td><code>c7cd52a59c2ef757aad864314db7708eabc27e7d931df2806448f695c5e28572</code></td></tr>
+<tr><th scope="row">4,096 / 8</th><td>Composed RACE</td><td>2</td><td>65,536</td><td>7.621875</td><td>9.308526</td><td>2,151,743,488</td><td>4</td><td>0</td><td><code>c02356a1070c5890acf2d53f3d6f79d281904047f81483c274ebce85c99414cd</code></td></tr>
+<tr><th scope="row">4,096 / 8</th><td>Burn Exact</td><td>2</td><td>65,536</td><td>84.011897</td><td>114.600529</td><td>15,306,809,344</td><td>4</td><td>0</td><td><code>c02356a1070c5890acf2d53f3d6f79d281904047f81483c274ebce85c99414cd</code></td></tr>
+</tbody></table></div>
+</details>
+<div class="table-wrap"><table><caption>Earlier full-width phase diagnostic at context 2,048 and batch 16</caption><thead><tr><th scope="col">Route</th><th scope="col">Updates</th><th scope="col">Setup (s)</th><th scope="col">Selection and collation (s)</th><th scope="col">Gradients phase (s)</th><th scope="col">AdamW (s)</th><th scope="col">Selection and collation share</th><th scope="col">Trainer wall (s)</th></tr></thead><tbody>
+<tr><th scope="row">Burn Exact</th><td>2</td><td>0.011183</td><td>0.000112</td><td>30.500069</td><td>0.012458</td><td>0.0004%</td><td>30.552005</td></tr>
+<tr><th scope="row">Composed RACE</th><td>2</td><td>0.012907</td><td>0.000119</td><td>7.117889</td><td>0.007041</td><td>0.0017%</td><td>7.164324</td></tr>
+</tbody></table></div>
+<p>Setup includes fixture loading and model initialization. The gradients phase includes decoder forward, masked loss, backward, gradient handling and finite checks. Selection and collation accounted for 0.0004% to 0.0017% of the summed disjoint update phases on the small resident fixture. Explaining CPU use on one million stories requires measurement of the real loader, queue waits and length buckets.</p>
+<h3>Earlier real-data pilot</h3>
+<p>Both routes trained on the same 1,024 TinyStories rows, with batch 8, 128 committed groups, and 3 Rayon workers. The configured maximum was 2,048 tokens and the longest observed window was 984 tokens.</p>
+<div class="table-wrap"><table><caption>Observed training and projected full-sample wall time</caption><thead><tr><th scope="col">Route</th><th scope="col">Pilot training wall (s)</th><th scope="col">Average CPU cores</th><th scope="col">Sampled peak RSS (MiB)</th><th scope="col">Pilot rows/s</th><th scope="col">Projected 1,000,000-row pass (h)</th></tr></thead><tbody>
+<tr><th scope="row">Burn Exact</th><td>55.097736</td><td>1.30</td><td>1,072.9</td><td>18.59</td><td>14.95</td></tr>
+<tr><th scope="row">Composed RACE</th><td>47.065408</td><td>1.22</td><td>490.1</td><td>21.76</td><td>12.77</td></tr>
+</tbody></table></div>
+<p>The projection scales the pilot wall time by the training-row count. It uses the earlier context cap, the pilot tokenizer and the pilot row-length distribution. Shared corpus preparation and full-corpus validation are outside the estimate. Admission requires a pilot at the final configuration and time for validation and hourly recovery under the 7-hour route cap.</p>
+<div class="table-wrap"><table><caption>Real-data pilot training and validation scores</caption><thead><tr><th scope="col">Route</th><th scope="col">Training targets</th><th scope="col">Train mean NLL</th><th scope="col">Validation targets</th><th scope="col">Validation mean NLL</th><th scope="col">Validation perplexity</th><th scope="col">Validation token accuracy</th></tr></thead><tbody>
+<tr><th scope="row">Burn Exact</th><td>242,057</td><td>6.3485</td><td>11,538</td><td>4.7571</td><td>116.41</td><td>21.148%</td></tr>
+<tr><th scope="row">Composed RACE</th><td>242,057</td><td>6.3538</td><td>11,538</td><td>4.7715</td><td>118.10</td><td>20.809%</td></tr>
+</tbody></table></div>
+<p>The exported pilot models used the shared prompt “Once upon a time,” for greedy continuation.</p>
+<div class="table-wrap"><table><caption>Recorded pilot generation</caption><thead><tr><th scope="col">Route</th><th scope="col">Generated tokens</th><th scope="col">Wrapper wall (ms)</th><th scope="col">Wrapper CPU (ms)</th><th scope="col">Peak RSS (MiB)</th><th scope="col">Continuation</th></tr></thead><tbody>
+<tr><th scope="row">Burn Exact</th><td>12</td><td>130.841387</td><td>131.256000</td><td>22.4</td><td>there was a little girl named Timmy. She was very happy</td></tr>
+<tr><th scope="row">Composed RACE</th><td>12</td><td>138.701271</td><td>136.724000</td><td>22.5</td><td>there was a little girl named a little girl named a little</td></tr>
+</tbody></table></div>
+<details><summary>Real-data pilot provenance</summary>
+<div class="table-wrap"><table><caption>Pilot artifacts</caption><thead><tr><th scope="col">Artifact</th><th scope="col">SHA-256</th></tr></thead><tbody>
+<tr><th scope="row">Prepared data manifest</th><td><code>e9ee09876b1f993b6610b829deea23c6d6fd954b0505ada006f1831693f8c239</code></td></tr>
+<tr><th scope="row">Training and evaluation summary</th><td><code>0623370fc9b23bf13125e1a368d64b2342cef0565ddf764c535a3da1d5395069</code></td></tr>
+<tr><th scope="row">Generation timing summary</th><td><code>bd15e465756cb8d84409d503891e1e51a9de743762fffab1c2fc2c4e5c827b9f</code></td></tr>
+</tbody></table></div>
+</details>
+<h3>Speed tuning on the same TinyStories pilot rows</h3>
+<div class="table-wrap"><table><caption>Bounded one-epoch tuning runs</caption><thead><tr><th scope="col">Configuration</th><th scope="col">Route</th><th scope="col">Rows/s</th><th scope="col">Projected hours per pass</th><th scope="col">Average CPU cores</th><th scope="col">Peak RSS (MiB)</th></tr></thead><tbody>
+<tr><th scope="row">Length buckets</th><td>Burn Exact</td><td>42.85</td><td>6.48</td><td>1.33</td><td>1,071.1</td></tr>
+<tr><th scope="row">Length buckets</th><td>Composed RACE</td><td>40.33</td><td>6.89</td><td>1.23</td><td>511.9</td></tr>
+<tr><th scope="row">Length buckets and parallel mask</th><td>Burn Exact</td><td>42.92</td><td>6.47</td><td>1.32</td><td>1,071.5</td></tr>
+<tr><th scope="row">Length buckets and parallel mask</th><td>Composed RACE</td><td>40.32</td><td>6.89</td><td>1.21</td><td>470.8</td></tr>
+<tr><th scope="row">Length buckets, parallel mask and target-only NLL</th><td>Burn Exact</td><td>47.16</td><td>5.89</td><td>1.34</td><td>1,042.6</td></tr>
+<tr><th scope="row">Length buckets, parallel mask and target-only NLL</th><td>Composed RACE</td><td>44.48</td><td>6.24</td><td>1.23</td><td>479.8</td></tr>
+</tbody></table></div>
+<p>The 7-hour limit requires at least 39.68 rows/s before full validation and hourly checkpoint overhead. The tuning pilots preserve every selected row and target. Estimates scale small-pilot process wall time to the full row count.</p>
+<h3>Saved checkpoint inference</h3>
+<p>These saved checkpoints use the historical synthetic data. Whole-vocabulary and four-value top-1 use the same probe prompts with different candidate sets. The learned variant is the working choice for the TinyStories language-model comparison.</p>
+<div class="table-wrap"><table><caption>Saved synthetic checkpoint rescoring</caption><thead><tr><th scope="col">Checkpoint</th><th scope="col">Validation perplexity</th><th scope="col">Test perplexity</th><th scope="col">Test token accuracy</th><th scope="col">Whole-vocabulary top-1</th><th scope="col">Four-value top-1</th><th scope="col">Model manifest SHA-256</th></tr></thead><tbody>
+<tr><th scope="row">Burn Exact · seed B</th><td>4.381</td><td>4.293</td><td>49.707%</td><td>13/128</td><td>30/128</td><td><code>8a48be003f3c63b7be436b2356a603cff01b6f57e7752ae831aeed11f9719ee8</code></td></tr>
+<tr><th scope="row">Burn Exact · seed A</th><td>4.385</td><td>4.361</td><td>49.414%</td><td>9/128</td><td>36/128</td><td><code>3a480d73c950f93ef5a05fad3c251198ed27c6e04fa403c8d908301ba87b622c</code></td></tr>
+<tr><th scope="row">RACE P2/L2 fixed · seed A</th><td>4.387</td><td>4.325</td><td>48.047%</td><td>6/128</td><td>38/128</td><td><code>7f50b5d02ca718f4057d1ac12348dbe0b079d7404b07ac2cdb2555262131b2ab</code></td></tr>
+<tr><th scope="row">RACE P3/L3 fixed · seed A</th><td>4.390</td><td>4.301</td><td>49.316%</td><td>4/128</td><td>35/128</td><td><code>323af1838b514419bdb6b7b43dad736afe366e63faf31ec91419d4685937f1c6</code></td></tr>
+<tr><th scope="row">RACE P3/L3 learned · seed A</th><td>4.350</td><td>4.275</td><td>50.391%</td><td>4/128</td><td>34/128</td><td><code>af7f2e72d2244fbc55fa3c9766a071e1005d4592768d1355a092bb9fe53c2a66</code></td></tr>
+</tbody></table></div>
+<details><summary>Raw inference evidence identity</summary>
+<p>Saved inference results SHA-256 <code>2a31f4937e422fd2a12a4a0316208a5c3a08f8ce01e6e28bb11e86fabb3c6d36</code></p>
+</details>
+<p><a href="checkpoint_inference.md">Full saved-checkpoint evidence, including decoded samples and the stopped campaign exports</a></p>
+<h3>Remaining readiness checks</h3>
+<ol><li>Verify selected source IDs, split isolation, and tokenizer roundtrip.</li><li>Verify identical shared initial parameters and committed batch order for both routes.</li><li>Verify warm-up transition, checkpoint replay, and bounded real-data batch queues.</li><li>Verify full-width resource fit and real length-bucket throughput with actual TinyStories rows.</li><li>Verify current CPU work and independent review before releasing the training hold.</li><li>Set a common epoch count from the measured time estimate before starting the scored pair.</li></ol>
+<!-- END GENERATED tinystories -->
 </section>
 
 <section id="conditions">
@@ -9196,12 +9350,12 @@ L 329.258906 228.311479
 <section id="next">
 <h2>Recommended next experiments</h2>
 <ol>
-<li><strong>Qualify the measured training loop.</strong> Trace verified collation, forward/loss, backward, finite checks, accumulation and AdamW. Time checkpoint, evaluation and reporting separately. Verify committed group and supervised-target accounting in a bounded functional test.</li>
-<li><strong>Run the initial one-hour pairs.</strong> After the performance notice, measure Exact and composed RACE in each planned CPU use case. Use at least one hour of measured training for each route, with common supervised-work milestones for quality.</li>
-<li><strong>Explain the observed costs.</strong> Check prefix/readout, vocabulary projection, gradient scans, cache copies, host sampling, and serving occupancy against traced elapsed times. Rerun after a change under the same case and output contract.</li>
-<li><strong>Extend only qualified scope.</strong> Admit native training through the same update loop, then add representative-data repeats, same-output cache comparisons, and actual CUDA parity and profiling.</li>
+<li><strong>Qualify the TinyStories data path.</strong> Pin the one-million-story input and held-out partitions, fit one tokenizer on training rows, and verify identical ordered batches and bounded prefetch for both routes.</li>
+<li><strong>Measure representative training batches.</strong> Check real length buckets at the proposed batch and context settings. Verify that both routes can process all one million stories within five hours each, including planned validation and recovery checkpoints.</li>
+<li><strong>Run the matched TinyStories pair.</strong> Train both routes on the same ordered work and select checkpoints by validation mean NLL. Score the separate test split and run identical generation prompts.</li>
+<li><strong>Keep the synthetic one-hour pairs deferred.</strong> Preserve the protocol and partial evidence for later reproduction. Explain remaining historical costs with separately qualified profiling and matched-output checks.</li>
 </ol>
-<p>This static snapshot contains archived short runs. The grand plan specifies the future one-hour evaluation matrix, hardware notice, and acceptance gates. <a href="performance_analysis_plan.md">Grand analysis plan</a></p>
+<p><a href="performance_analysis_plan.md">Grand analysis plan</a> · <a href="checkpoint_inference.md">Saved checkpoint evidence</a></p>
 </section>
 
 <section id="reproduce">

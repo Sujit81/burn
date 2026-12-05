@@ -1,0 +1,30 @@
+schema_version: 1
+requirement_id: RACEI11
+stage: U2
+argv:
+- env
+- RAYON_NUM_THREADS=3
+- OMP_NUM_THREADS=3
+- bash
+- -ec
+- 'cargo +stable test --release --locked --offline --no-default-features -p race-language-model
+  --features flex,autodiff --lib && cargo +stable test --release --locked --offline
+  --no-default-features -p race-language-model --features flex --lib training::tests::next_token_nll
+  && cargo +stable test --release --locked --offline -p burn-flex --features rayon,simd
+  --lib ops::mask::tests::'
+cwd: .
+started: '2026-12-05T07:12:12.228572+00:00'
+duration_seconds: 1.222
+candidate:
+  revision: ba3f52233753565414d27344e7828a20cebef0f2
+  fingerprint: dd33defd14d840f65950582ca3c005497688e7ff0f918f9f1fb167b852fe0c7c
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI11/RACEI11-U2-742c61c93561.log
+log_sha256: c5b4634501bd129ff667b0128bda5a49acc9da8f4da45e8185d58deb7db2e3b0

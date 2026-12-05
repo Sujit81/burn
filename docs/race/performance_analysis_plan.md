@@ -1,9 +1,298 @@
 # RACE performance analysis plan
 
+## Next comparison on TinyStories
+
+Run composed PaperRatio RACE first, then Burn Exact, serially. The working RACE
+selection is learned P3/L3, based on validation perplexity for the language-model
+task. The fixed variants remain part of the saved-checkpoint results. Both runs train
+from scratch on the same 1,000,000 raw TinyStories training stories, with the
+same decoder size, tokenizer, ordered batches and maximum context of 4,096 tokens.
+Use AdamW with peak LR 0.003, 100 shared linear warm-up updates, and the same
+epoch limit of at most five. The seven-hour wall limit applies to each route.
+It requires at least 39.7 training rows per second for one pass through the
+million rows, before validation and checkpoint overhead. Keep all one million
+rows per route. Save recovery checkpoints hourly at committed optimizer-update
+boundaries. Save and score each completed common epoch on validation.
+Compare matched epochs and select each run's best saved checkpoint by validation
+mean NLL. Score the held-out test partition after selection and use identical
+prompts and decoding settings.
+
+Pin `roneneldan/TinyStories` at `f54c09fd23315a6f9c86f9dc80f725de7d8f9c64`.
+Select 1,000,000 eligible official training rows by deterministic source order
+and retain their shard and row identities. Record malformed and blank source
+rows and their rejection reasons before continuing to the million-row target.
+Freeze the same sample for both runs.
+Split the official validation rows into deterministic disjoint validation and
+test partitions and check for overlap with training. Fit one 4,096-token byte-level
+BPE tokenizer on training rows only as the starting configuration for fit testing.
+Keep actual batch widths bounded by 4,096. Preserve the two-layer width-64 decoder
+and vary actual batch width by story length. Report supervised tokens, padding,
+and handling of any story over the cap.
+
+At this scale, the current fixture loader and trainer need a natural-text
+tokenizer, split-preserving preparation, bounded storage and logging, and
+length-aware collation. Use a small release CPU preflight on the new data path
+to choose a common batch and epoch count within the requested cap and estimate
+elapsed time. [TinyStories source](https://huggingface.co/datasets/roneneldan/TinyStories)
+
+### Full-context CPU fit
+
+The proposed 4,096-token vocabulary brings the decoder to 590,144 shared
+trainable parameters. An earlier shape-matched fixture verified batch size 2 at exactly
+2,048 positions with four effective CPU workers, base LR 0.003, and 100 warm-up
+updates. Each route completed five full-width optimizer updates and published a
+one-epoch checkpoint. Sampled peak process RSS was 969.5 MiB for Burn Exact and
+291.8 MiB for composed RACE. The run recorded zero cgroup memory-limit and OOM
+events. This qualifies the model shape and the first five warm-up updates on
+this host. Corpus ingestion, prefetch queues, and repeated full epochs require
+the separate data-path verification in RACEI11. The new context cap is 4,096
+for both routes. [Fit script](../../race/scripts/race-tinystories-fit.py)
+
+### Download and batch prefetch
+
+Burn's `HuggingfaceDatasetLoader` downloads and imports splits into SQLite before
+returning a dataset handle. The importer has no revision-pinning or incremental
+training interface. Burn's `DataLoaderBuilder` provides `num_workers` and a
+bounded `prefetch` queue so local data reads and collation can overlap training.
+Its multithreaded iterator yields batches as workers deliver them. Carry sequence
+numbers and restore the agreed batch order before each update, or use one worker
+until order preservation is verified. The current RACE trainer reads entire
+prepared splits and uses its own batching loop.
+[HF loader](../../crates/burn-dataset/src/source/huggingface/downloader.rs#L157) ·
+[Parallel batch loader](../../crates/burn-core/src/data/dataloader/builder.rs#L108) ·
+[RACE training loader](../../examples/race-language-model/src/training.rs#L882)
+
+Download pinned Parquet shards concurrently with a bounded worker pool. Verify
+shard hashes and use source shard and row order when selecting exactly one million
+eligible training rows. Overlap download with local preparation where possible.
+Fit and freeze the shared BPE tokenizer before publishing tokenized shards. Give
+both runs the same local manifest, seeded batch order, and bounded queue size.
+The current length-aware option shrinks padding inside each planned batch. Test
+any length-bucket policy as a separate shared setting and bind it into restart
+verification. The worker overlaps host collation with model updates after the
+typed token windows are loaded. Remote transfer occurs during preparation.
+
+### Prepared corpus audit
+
+The full preparation used the first 1,003,771 official training source rows in
+pinned shard order. It audited 71 blank rows and excluded 3,700 rows whose
+normalized text also occurs in the official holdout. It preserved 71,408 repeat
+occurrences of training-only text as distinct source rows. The full official
+holdout had 21,990 usable, distinct stories. The audit rechecked content overlap,
+source and artifact digests, window counts, split IDs, and target totals.
+
+| Split | Raw stories | Supervised targets | Median width | p95 width | Longest width |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Train | 1,000,000 | 230,044,083 | 197 | 471 | 1,496 |
+| Validation | 10,995 | 2,443,888 | 194 | 443 | 1,118 |
+| Test | 10,995 | 2,440,161 | 194 | 440 | 1,093 |
+
+Every prepared story fits in one window. The full 4,096-token stress case is a
+separate capacity check. The training-run token allocation starts with roughly
+881 MiB of raw token IDs, plus collection overhead and training tensors.
+[Corpus digests and observed widths](evidence/RACEI11/TINYSTORIES_CPU_PREFLIGHT.yaml)
+
+Measured overhead on all 10,995 validation stories was 91.38 seconds for RACE
+and 86.07 seconds for Exact with the full-corpus tokenizer. The model-only
+exports each took about 0.03 seconds. The diagnostic checkpoints trained on 256
+stories and support timing only. Their scores do not enter checkpoint selection.
+
+### Real-data pilot and runtime budget
+
+The 1,024-row pilot used three Rayon threads, batch 8, two prefetched batches,
+the earlier 2,048-position cap, and one shared 4,096-token BPE vocabulary. The
+longest observed story window was 984 positions. Both routes committed the same 128
+groups on 242,057 targets, including the warm-up transition at step 100. The
+validation-only evaluator succeeded with the test shard absent. Both exported
+models decoded the same natural-language prompt.
+
+| Pilot metric | Burn Exact | Composed RACE |
+| --- | ---: | ---: |
+| Training wall seconds | 55.10 | 47.07 |
+| Average busy CPU cores | 1.30 | 1.22 |
+| Sampled peak training RSS, MiB | 1,073 | 490 |
+| Train mean cross-entropy | 6.3485 | 6.3538 |
+| Validation mean cross-entropy | 4.7571 | 4.7715 |
+| Validation perplexity | 116.41 | 118.10 |
+| Validation token accuracy | 21.15% | 20.81% |
+| Median cold CLI next-token latency, ms | 5.43 | 5.50 |
+| Median 12-token greedy wrapper wall, ms | 130.84 | 138.70 |
+| Greedy wrapper peak RSS, MiB | 22.4 | 22.5 |
+
+At these observed rates, one million rows would take roughly 14.95 hours for
+Exact and 12.77 hours for RACE per epoch, before dataset preparation and epoch
+scoring. This extrapolates from the first 1,024 selected rows and the pilot BPE.
+Random batches processed 451,648 positions for 242,057 targets, or 46.4% padding.
+The 4,096-context pilot with shared seeded length buckets of 256 processed
+254,592 positions for the same targets, or 4.9% padding. Validation metrics and
+batch order matched between the two bucketed binaries on each route.
+
+| Bucketed pilot | Burn Exact wall | Composed RACE wall | Exact hours per million rows | RACE hours per million rows |
+| --- | ---: | ---: | ---: | ---: |
+| Control | 23.90 s | 25.39 s | 6.48 | 6.89 |
+| Parallel Flex mask | 23.86 s | 25.40 s | 6.47 | 6.89 |
+| Parallel mask and target-only NLL | 21.71 s | 23.02 s | 5.89 | 6.24 |
+
+The parallel row mask preserved the observed training trace and did not make
+a measurable difference to elapsed time on these rows. Computing the same
+full-vocabulary normalizer and gathering the target before the final subtraction
+reduced pilot wall time by 9.0% for Exact and 9.4% for RACE. The per-route training
+NLL, validation metrics, order hash and target counts matched the parallel-mask
+control exactly. Qualify the actual corpus lengths, checkpoint writes, and epoch
+validation against the seven-hour route budget before scoring. Use one common
+epoch if that is what the measured budget supports. [CPU pilot evidence](evidence/RACEI11/TINYSTORIES_CPU_PREFLIGHT.yaml)
+
+The release candidate completed matched 1,024-update prefixes on the actual
+million-story bundle. Both prefixes contained 8,192 stories and 1,892,094
+supervised targets with the same committed workload hash. RACE took 195.46 s
+and peaked at 1,801.8 MiB RSS. Exact took 173.96 s and peaked at 2,503.3 MiB.
+Neither route hit cgroup memory limits, OOM, or CPU quota throttling.
+
+Post-warm-up projection by update count gives **6.36 hours for RACE** and
+**5.74 hours for Exact**, including observed startup and warm-up once. A
+two-standard-error comparison over the full measured blocks projects 6.48 and
+6.03 hours before validation and the remaining run overhead. These are
+descriptive estimates from a bounded prefix. The full validation diagnostics
+took about 1.5 minutes each. The held full pair was not started.
+[Full-prefix evidence](evidence/RACEI11/TINYSTORIES_CPU_PREFLIGHT.yaml) ·
+[Run receipt](evidence/RACEI11/RACEI11-I2-7779ebd38e4f.yaml)
+
+At a 4,096-token full-width batch of eight, Exact attention capacity scales
+approximately quadratically from the 2,048-position fit, while RACE's logical
+forward workspace grows roughly linearly. Batch 16 at this context risks
+approaching the host limit before accounting for the resident corpus. The
+comparison uses batch eight as its candidate and requires an actual 4,096-token
+shape admission check for both routes. That check passed two full 4,096-token
+updates with three Rayon workers. Sampled peak process RSS was **14,597.7 MiB**
+for Exact and **2,052.1 MiB** for RACE, with zero cgroup OOM or memory-limit
+events. Exact took 84.01 s and RACE took 7.62 s for the two-update process runs.
+These probes use all 4,096 positions. The earlier natural-text pilot had shorter
+actual windows even though it also used a configurable context cap.
+
+The requested inference check is complete. It uses the saved synthetic
+checkpoints and includes the stopped campaign's surviving Burn exports.
+[Saved checkpoint results](checkpoint_inference.md)
+
+### CPU implementation reference
+
+The read-only `llm_free` comparison used `dev/rust_llm` at
+`6d185ef41e439d743dc1253e82521b6ff6a6b08e`. It pins the same Burn pre-release and
+enables `rayon`, `simd`, and `x86-v4`. This example enables Rayon. Burn's existing
+FP32 exponential SIMD path also uses Rayon for sufficiently large contiguous
+tensors. With batch eight and vocabulary 4,096, the FP32 threshold of 4,194,304
+elements is reached at a batch width of 128. The cloud CPU advertises the
+required AVX-512 flags. A release build with those two extra features is the
+smallest independent follow-up to measure on the same data and model. Compare
+committed order, target counts, loss, gradients and wall time at three workers.
+[Reference features](https://github.com/Sujit81/llm_free/blob/6d185ef41e439d743dc1253e82521b6ff6a6b08e/Cargo.toml#L12-L24) ·
+[Burn example features](../../examples/race-language-model/Cargo.toml#L11-L17) ·
+[Flex SIMD dispatch](../../crates/burn-flex/src/ops/unary.rs#L160)
+
+The reference also implements a chunked vocabulary head and loss, fused causal
+attention, and an optional persistent worker policy. Its fused attention path
+excludes supplied masks. Our padded decoder passes those masks. Its worker
+policy can spend additional CPU time spin-waiting, so a higher busy-core count
+alone cannot establish useful throughput. Both projects already prefetch bounded
+host batches. Keep the reference kernel and worker results scoped to their
+different model sizes, batch shapes and worker quotas. The current calibration
+preserves the reviewed Rayon build. [Reference head and loss](https://github.com/Sujit81/llm_free/blob/6d185ef41e439d743dc1253e82521b6ff6a6b08e/crates/blm-kernels/src/head_loss.rs#L67-L170) ·
+[Reference mask gate](https://github.com/Sujit81/llm_free/blob/6d185ef41e439d743dc1253e82521b6ff6a6b08e/crates/blm-model/src/lib.rs#L349-L355) ·
+[Reference worker policy](https://github.com/Sujit81/llm_free/blob/6d185ef41e439d743dc1253e82521b6ff6a6b08e/experiments/PF1/README.md#L116-L151)
+
+The follow-up scan identified these additional scoped changes. All source
+inspection used the same pinned checkout. No reference code was run.
+
+| Candidate | Applicability and first check |
+| --- | --- |
+| Precomputed RoPE rotation | Both routes can reuse signed sine and cosine tensors and apply pair rotation directly. Verify masked forward and gradients at zero and nonzero positions, then time matched whole updates. The reference reports gains for its tiny model from a combined RoPE and Q/K change, with no clear gain on XS. [Reference rotation](https://github.com/Sujit81/llm_free/blob/6d185ef41e439d743dc1253e82521b6ff6a6b08e/crates/blm-model/src/lib.rs#L250-L322) · [Reference experiment](https://github.com/Sujit81/llm_free/blob/6d185ef41e439d743dc1253e82521b6ff6a6b08e/experiments/perf/README.md#L39-L43) |
+| Row-parallel RMSNorm | Fuse FP32 normalization and save the inverse RMS needed for backward. Leave GELU unchanged. Compare output, input gradients and gamma gradients at one and three threads. The reference measurements combine RMSNorm with SwiGLU. [Reference RMSNorm](https://github.com/Sujit81/llm_free/blob/6d185ef41e439d743dc1253e82521b6ff6a6b08e/crates/blm-kernels/src/norm.rs#L118-L176) · [Burn RMSNorm](../../crates/burn-nn/src/modules/norm/rms.rs#L88) |
+| Binary token-window cache | A compact token-and-offset cache could improve startup and resume. Retain this campaign's document boundaries, exact token IDs and committed batch order. Measure loader wall and RSS on the million-row bundle. [Reference shard layout](https://github.com/Sujit81/llm_free/blob/6d185ef41e439d743dc1253e82521b6ff6a6b08e/crates/blm-data/src/shard.rs#L16-L113) · [Burn external loader](../../examples/race-language-model/src/data.rs#L763) |
+| Allocator and release LTO | Test each as a separate build control. Record wall, CPU time, RSS, and faults through a sustained run before considering allocator retention. [Reference allocator](https://github.com/Sujit81/llm_free/blob/6d185ef41e439d743dc1253e82521b6ff6a6b08e/crates/blm-cli/src/main.rs#L482-L492) · [Reference release profile](https://github.com/Sujit81/llm_free/blob/6d185ef41e439d743dc1253e82521b6ff6a6b08e/Cargo.toml#L54-L69) |
+| Partial top-k selection | Inference can select the top-k subset before sorting its entries. Keep the current stable ties and reserved-token rules. Test the same seeded outputs and measure when top-k is small. [Reference sampler](https://github.com/Sujit81/llm_free/blob/6d185ef41e439d743dc1253e82521b6ff6a6b08e/crates/blm-infer/src/sampler.rs#L223-L280) · [Burn inference sampler](../../examples/race-language-model/src/inference.rs#L452) |
+
+The reference also avoids materializing random weights before checkpoint
+restore and optionally writes checkpoints asynchronously. Measure our restore
+and hourly saves before revising their publication guarantees. The shared
+AdamW and bounded prefetch approaches are already in our path. The reference
+uses a different token-window sampler, which would change the workload and
+document isolation in this comparison. [Reference checkpoint path](https://github.com/Sujit81/llm_free/blob/6d185ef41e439d743dc1253e82521b6ff6a6b08e/crates/blm-train/src/trainer.rs#L331-L432) ·
+[Reference block sampler](https://github.com/Sujit81/llm_free/blob/6d185ef41e439d743dc1253e82521b6ff6a6b08e/crates/blm-data/src/blocks.rs#L87-L143)
+
+### Go/no-go checklist before the scored pair
+
+The two decoder JSON files are the CLI model configs. The comparison manifest
+records the shared data, optimizer, diagnostic batch candidate, and logging
+settings. A successful shape check covers only the tested resource envelope.
+[Burn Exact config](../../race/configs/tinystories/exact.json) ·
+[Learned RACE config](../../race/configs/tinystories/race.json) ·
+[Comparison manifest](tinystories_comparison.yaml)
+
+- [x] **Corpus identity and leakage.** Verify the pinned HF revision, license,
+  downloaded shard digests, and the exactly 1,000,000 selected raw training row
+  IDs. Record the scan range, skipped rows and reasons, text duplicates, and
+  cross-split content-hash check. Lock the derived validation and test manifests
+  from the official validation split before training. Neither route may silently
+  drop, reassign, or replace a row.
+- [ ] **Tokenizer and window accounting.** Fit a single train-only BPE artifact and
+  verify its encoder and decoder on punctuation, whitespace, Unicode, and a
+  natural-language prompt. Keep BOS/EOS per story, mask padding from the loss, and
+  verify the long-story window rule covers every supervised next-token target
+  exactly once. Record actual width quantiles, tokens per story, and window counts.
+  Compare route-side tokenizer, vocabulary, and prepared-data digests.
+- [ ] **Same initialization and training work.** Verify the shared named-weight
+  hash and decoder geometry. Record the RACE-only trainable scalars and frozen
+  planes. Use the same prepared data, seed, batch plan, tail policy, actual masks,
+  and accumulation schedule, including after restart. Compare batch-sequence and
+  target-count digests through the pilot and every scored epoch.
+- [ ] **Resources and realistic time.** Use three Rayon threads on the current
+  four-CPU quota and run routes serially. Reserve capacity for ingestion and
+  calibration. Verify the common batch candidate with representative real story
+  lengths and a separate full 4,096-token case on each route. Record active and
+  end-to-end targets per second, setup, load and prefetch wait, collation,
+  forward/backward, optimizer, sampled RSS, memory pressure, and process CPU time.
+  Keep RACE's logical workspace cap and process OOM events distinct. Estimate
+  the common epoch count and elapsed time from the prepared batch distribution.
+- [ ] **Optimizer and numerical health.** Verify finite losses and gradients on
+  both routes and actual parameter update at peak LR. Confirm update 1, updates
+  99–101, accumulation, successful-update count, and restored LR step agree.
+  Record every rejected or rolled-back group with a reason. Use the same AdamW
+  defaults and warm-up schedule through the common epoch limit.
+- [ ] **Durable restart and logging.** Verify restart from a committed group
+  boundary against an uninterrupted pilot using the same next batch, loss, and
+  optimizer progress. Bind optimizer step, epoch, next group, seeds, tokenizer,
+  dataset and batch-plan fingerprints to the latest atomic restart artifact.
+  Exercise the hourly timer and keep completed-epoch model exports for scoring.
+  Give each attempt a fresh restart directory and preserve trace segments from
+  earlier attempts. Reconcile the trace with the committed checkpoint frontier
+  before continuing. Keep identical bucket settings when resuming from an epoch.
+  Stream bounded logs instead
+  of retaining per-update rows in memory. Log detailed examples only on selected
+  prompts and keep bulk traces and model data in the ignored run directory.
+- [ ] **Scoring fairness.** Verify the evaluator can score validation independently
+  of the held-out test split for epoch selection. Use summed NLL divided by
+  supervised targets, then exponentiate for perplexity. Report all common epoch
+  metrics and each selected model's test NLL, perplexity, token accuracy, and
+  target denominator. Run the same saved unseen prompts, sampler and seed, and
+  record input/output token IDs, decoded samples, and stop reason.
+- [ ] **Integrity and interpretation.** Verify release source fingerprint and
+  executable hashes immediately before both runs. Save resolved configs and
+  evidence that the common workload actually ran. Record launch order, elapsed
+  time and any quota or host changes. One seed per route gives a descriptive
+  comparison. Compare results at matched work first and report the chosen
+  checkpoints separately.
+
+The user resumed bounded CPU qualification and then directed a full-run hold
+during the optimization queue. Keep the scored pair held until the user
+releases it. The scheduled pair runs RACE first and requires its completed
+epoch before launching Exact. Poll run status at 15-minute intervals and
+preserve partial artifacts if a cap is reached. [Optimization queue](cpu_optimization_plan.md)
+
+## Historical and deferred synthetic campaigns
+
 This plan measures RACE against Burn Exact in the same decoder and qualifies native,
 serving, and accelerator variants under their own contracts. The initial CPU evaluation
-uses the prepared-data training loop. Existing synthetic archives provide diagnostic
-baselines. [Reporting specification](performance_reporting.md) · [Historical report](performance_report.html)
+used the prepared-data training loop. The one-hour commands below preserve the
+deferred synthetic protocol for reproduction. [Reporting specification](performance_reporting.md) · [Historical report](performance_report.html)
 
 ## Decisions the evidence must support
 

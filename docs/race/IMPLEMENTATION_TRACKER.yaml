@@ -2194,11 +2194,16 @@ phases:
       - id: RACEI09
         requirement: Evaluate the two one-hour Flex CPU training use cases
         acceptance_evidence_required: After advance notice and harness verification, run both approved Flex training routes in each of T1 and T2 for at least 3,600 measured seconds, verify committed work and paired configurations, and report fixed-time throughput and equal-work quality separately.
-        status: Planned
+        status: Deferred
+        reason: The user directed the active scored campaign to stop.
+        affected_scope: The T1024 Burn Exact run and both composed RACE runs remain incomplete. The finished T256 baseline and partial trace are preserved.
         sources:
           - performance_analysis_plan.md#initial-cpu-campaign
           - tasks.md#phase-i
         refs:
+          - {file: DECISIONS.yaml, id: RACEDEC069, rel: related}
+          - {file: DEFECTS.yaml, id: RACEDEF087, rel: defect}
+          - {file: WORK_LOG.yaml, id: RACEW057, rel: related}
           - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI08, rel: depends_on}
           - {file: DECISIONS.yaml, id: RACEDEC061, rel: related}
           - {file: DECISIONS.yaml, id: RACEDEC065, rel: related}
@@ -2209,7 +2214,9 @@ phases:
       - id: RACEI10
         requirement: Qualify optional Flex CPU training contexts through 8,192 positions
         acceptance_evidence_required: Probe matched batch-two FP32 training at 2,048, 4,096 and up to 8,192 positions, using live resource gates and a committed update from both routes. Record actual headroom and any typed rejections, then select viable scored candidates and their common completed-epoch boundaries. Each selected formal run must measure at least one hour per route.
-        status: Planned
+        status: Deferred
+        reason: The user narrowed the next comparison to one real TinyStories pair. Optional extensions to the synthetic campaign are deferred.
+        affected_scope: Optional 4,096- and 8,192-position extensions to the earlier synthetic campaign.
         sources:
           - performance_analysis_plan.md#longer-context-admission-through-8192-positions
           - tasks.md#phase-i
@@ -2217,6 +2224,302 @@ phases:
           - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI09, rel: depends_on}
           - {file: DECISIONS.yaml, id: RACEDEC066, rel: related}
           - {file: DECISIONS.yaml, id: RACEDEC068, rel: related}
+        implementation: []
+        verification: []
+      - id: RACEI11
+        requirement: Prepare and verify the shared TinyStories training path
+        acceptance_evidence_required: Pin and identify 1,000,000 official training rows, publish a shared train-only tokenizer and disjoint evaluation splits, and verify bounded 4,096-token CPU batching, warm-up, resume, scoring, and text decoding on both routes.
+        status: Verified
+        sources:
+          - performance_analysis_plan.md#next-comparison-on-tinystories
+        refs:
+          - {file: WORK_LOG.yaml, id: RACEW058, rel: related}
+          - {file: DEFECTS.yaml, id: RACEDEF088, rel: defect}
+          - {file: DEFECTS.yaml, id: RACEDEF089, rel: defect}
+          - {file: DEFECTS.yaml, id: RACEDEF090, rel: defect}
+          - {file: DEFECTS.yaml, id: RACEDEF091, rel: defect}
+          - {file: DEFECTS.yaml, id: RACEDEF092, rel: defect}
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI08, rel: depends_on}
+          - {file: DECISIONS.yaml, id: RACEDEC071, rel: governs}
+        implementation:
+          - ref: ../../race/scripts/race-tinystories-fit.py
+            summary: Bounded fixture harness for the proposed vocabulary, context, optimizer schedule and model shape.
+          - ref: ../../race/scripts/race-tinystories-prepare.py
+            summary: Pinned Parquet preparation, overlap checks, shared byte-level BPE and typed target windows.
+          - ref: ../../examples/race-language-model/src/training.rs
+            summary: Deterministic length buckets, bounded batch prefetch, committed update traces and hourly recovery.
+          - ref: ../../race/scripts/race-tinystories-run.py
+            summary: Holds training until explicitly released, admits a source-bound release binary pair and enforces serial RACE-first execution, deadline and verified resume.
+          - ref: ../../race/scripts/race-tinystories-calibrate.py
+            summary: Measures the same bounded prefix on the actual full-corpus training path for each route.
+          - ref: ../../race/scripts/race-performance-report.py
+            summary: Renders paired TinyStories results and checks committed work, quality denominators, matched prompts and training trace hashes.
+        verification:
+          - ref: performance_analysis_plan.md#full-context-cpu-fit
+            command: python3 -B race/scripts/race-tinystories-fit.py --output target/race-performance/tinystories-shape-fit
+            result: Passed
+            scope: Both routes completed five identical full-width warm-up updates on the shape fixture with no cgroup memory-limit or OOM events. Actual TinyStories ingestion remains to be verified.
+          - ref: evidence/RACEI11/TINYSTORIES_CPU_PREFLIGHT.yaml
+            command: python3 -B race/scripts/race-tinystories-pilot.py --data target/race-performance/tinystories-real-pilot-t4096/manifest.json --output target/race-performance/tinystories-real-pilot-t4096-bucket-parallel-mask
+            result: Passed
+            scope: The bucketed variants committed equal target counts and order and reproduced per-route validation. The bounded timing result leaves the full-corpus time qualification open.
+          - ref: performance_analysis_plan.md#prepared-corpus-audit
+            command: python3 -B race/scripts/race-tinystories-prepare.py --output target/race-performance/tinystories-data --train-rows 1000000 --context 4096 --vocabulary-size 4096
+            result: Passed
+            scope: Audited one million eligible training rows, 21,990 disjoint holdout stories, pinned source and derived hashes, target totals, and actual window widths. Runtime remains unqualified.
+          - ref: evidence/RACEI11/TINYSTORIES_CPU_PREFLIGHT.yaml
+            command: python3 -B race/scripts/race-tinystories-pilot.py --data target/race-performance/tinystories-real-pilot-t4096/manifest.json --output target/race-performance/tinystories-real-pilot-t4096-bucket-target-nll
+            result: Passed
+            scope: The target-only NLL candidate reduced bounded wall time by about 9% for both routes with identical work and loss. Full-corpus calibration remains separate.
+          - ref: evidence/RACEI11/RACEI11-I2-7779ebd38e4f.yaml
+            command: python3 -B race/scripts/race-tinystories-calibrate.py --confirm-bounded-calibration --data target/race-performance/tinystories-data/manifest.json --output target/race-performance/tinystories-calibration/full-prefix-01 --binary target/race-performance/tinystories-verification/loss-candidate/race-language-model --binary-sha256 6097cd8705cacc5916e89d8f49f3856246945c66bfc8140139c74a7713ab32b9
+            result: Passed
+            scope: Both routes completed the same bounded full-input prefix with no pressure events, and the projected route duration permits a seven-hour baseline plan. The full scored pair stays held.
+      - id: RACEI12
+        requirement: Compare one Burn Exact run with one RACE run on TinyStories
+        acceptance_evidence_required: Train learned RACE first and then Burn Exact from scratch on identical prepared workload and matched architecture at LR 0.003 with shared warm-up, at most five common epochs and seven hours per route. Report matched-epoch and best-validation comparisons, held-out perplexity and identical text prompts. Honor the explicit full-run hold through the optimization queue and until the user releases it.
+        status: Deferred
+        reason: The user ordered a full-run hold while the reference optimizations and kernels are implemented and tested.
+        affected_scope: The scored million-story TinyStories pair. Bounded CPU optimization checks may proceed.
+        sources:
+          - performance_analysis_plan.md#next-comparison-on-tinystories
+        refs:
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI11, rel: depends_on}
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI28, rel: depends_on}
+          - {file: DECISIONS.yaml, id: RACEDEC073, rel: governs}
+          - {file: DECISIONS.yaml, id: RACEDEC061, rel: related}
+          - {file: DECISIONS.yaml, id: RACEDEC071, rel: governs}
+        implementation: []
+        verification: []
+      - id: RACEI13
+        requirement: Flex SIMD and benchmark controls
+        acceptance_evidence_required: Compare locked portable and SIMD release builds with the same prepared data, committed
+          update prefix and worker count. Record forward and gradient parity, binary identities, normalized throughput and memory
+          events.
+        status: Planned
+        sources:
+          - cpu_optimization_plan.md#i13-flex-simd-and-benchmark-controls
+        refs:
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEI11
+            rel: depends_on
+          - file: DECISIONS.yaml
+            id: RACEDEC073
+            rel: governs
+        implementation: []
+        verification: []
+      - id: RACEI14
+        requirement: x86-v4 GEMM
+        acceptance_evidence_required: Qualify the optional x86-v4 GEMM build on supported hardware and compare its incremental
+          parity, wall and memory against the same SIMD control while preserving the portable build.
+        status: Planned
+        sources:
+          - cpu_optimization_plan.md#i14-x86-v4-gemm
+        refs:
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEI13
+            rel: depends_on
+          - file: DECISIONS.yaml
+            id: RACEDEC073
+            rel: governs
+        implementation: []
+        verification: []
+      - id: RACEI15
+        requirement: Allocator
+        acceptance_evidence_required: Isolate the allocator candidate in a release build. Measure sustained work rate, faults,
+          RSS and cgroup pressure with reproducible controls and record the adoption decision.
+        status: Planned
+        sources:
+          - cpu_optimization_plan.md#i15-allocator
+        refs:
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEI14
+            rel: depends_on
+          - file: DECISIONS.yaml
+            id: RACEDEC073
+            rel: governs
+        implementation: []
+        verification: []
+      - id: RACEI16
+        requirement: Release link-time optimization
+        acceptance_evidence_required: Isolate release LTO settings, verify the frozen computation, and report build time, artifact
+          size, useful throughput and portable release implications.
+        status: Planned
+        sources:
+          - cpu_optimization_plan.md#i16-release-link-time-optimization
+        refs:
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEI15
+            rel: depends_on
+          - file: DECISIONS.yaml
+            id: RACEDEC073
+            rel: governs
+        implementation: []
+        verification: []
+      - id: RACEI17
+        requirement: Worker scheduling and phase measurements
+        acceptance_evidence_required: Attribute CPU time and wait to worker and trainer phases, compare one scoped worker policy
+          against the same three-thread control, and report useful work per CPU second and wall second.
+        status: Planned
+        sources:
+          - cpu_optimization_plan.md#i17-worker-scheduling-and-phase-measurements
+        refs:
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEI16
+            rel: depends_on
+          - file: DECISIONS.yaml
+            id: RACEDEC073
+            rel: governs
+        implementation: []
+        verification: []
+      - id: RACEI18
+        requirement: Precomputed rotary positions
+        acceptance_evidence_required: Verify direct rotary outputs and gradients at absolute offsets across Exact and RACE,
+          including padding, model export and cache paths, and compare release whole-step and inference timings.
+        status: Planned
+        sources:
+          - cpu_optimization_plan.md#i18-precomputed-rotary-positions
+        refs:
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEI17
+            rel: depends_on
+          - file: DECISIONS.yaml
+            id: RACEDEC073
+            rel: governs
+        implementation: []
+        verification: []
+      - id: RACEI19
+        requirement: Row-parallel RMSNorm
+        acceptance_evidence_required: Verify FP32 row-normalization forward and input/scale gradients, deterministic accumulation,
+          portable fallback, and warmed training at one and three workers without changing GELU.
+        status: Planned
+        sources:
+          - cpu_optimization_plan.md#i19-row-parallel-rmsnorm
+        refs:
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEI18
+            rel: depends_on
+          - file: DECISIONS.yaml
+            id: RACEDEC073
+            rel: governs
+        implementation: []
+        verification: []
+      - id: RACEI20
+        requirement: Chunked vocabulary projection and exact NLL
+        acceptance_evidence_required: Preserve exact full-vocabulary loss, weight gradients, invalid-row semantics and accumulated
+          groups while bounding the projection and loss intermediates. Verify checkpoint progress plus wall and RSS.
+        status: Planned
+        sources:
+          - cpu_optimization_plan.md#i20-chunked-vocabulary-projection-and-exact-nll
+        refs:
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEI19
+            rel: depends_on
+          - file: DECISIONS.yaml
+            id: RACEDEC073
+            rel: governs
+        implementation: []
+        verification: []
+      - id: RACEI21
+        requirement: Mask-aware Exact attention
+        acceptance_evidence_required: Verify masked tiling on the Exact route against the portable reference for causal and
+          padded inputs, awkward layouts and gradient parity. Record matched work speed and memory and retain checked fallback.
+        status: Planned
+        sources:
+          - cpu_optimization_plan.md#i21-mask-aware-exact-attention
+        refs:
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEI20
+            rel: depends_on
+          - file: DECISIONS.yaml
+            id: RACEDEC073
+            rel: governs
+        implementation: []
+        verification: []
+      - id: RACEI22
+        requirement: Compact prepared-window cache
+        acceptance_evidence_required: Verify cache identity, malformed-input handling, identical document windows, warm and
+          cold load, memory and deterministic replay against the full prepared JSONL workload.
+        status: Planned
+        sources:
+          - cpu_optimization_plan.md#i22-compact-prepared-window-cache
+        refs:
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEI21
+            rel: depends_on
+          - file: DECISIONS.yaml
+            id: RACEDEC073
+            rel: governs
+        implementation: []
+        verification: []
+      - id: RACEI23
+        requirement: Restore-only initialization
+        acceptance_evidence_required: Verify strict artifact validation and bit-equivalent restored parameters, generation and
+          resumed updates. Measure route-specific cold restore time and preserve corrupt-artifact rejection.
+        status: Planned
+        sources:
+          - cpu_optimization_plan.md#i23-restore-only-initialization
+        refs:
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEI22
+            rel: depends_on
+          - file: DECISIONS.yaml
+            id: RACEDEC073
+            rel: governs
+        implementation: []
+        verification: []
+      - id: RACEI24
+        requirement: Asynchronous durable checkpoints
+        acceptance_evidence_required: Measure durable synchronous save cost. Verify bounded optional background snapshots against
+          committed trace, partial publication, interruption and replay, including memory and meaningful net gain.
+        status: Planned
+        sources:
+          - cpu_optimization_plan.md#i24-asynchronous-durable-checkpoints
+        refs:
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEI23
+            rel: depends_on
+          - file: DECISIONS.yaml
+            id: RACEDEC073
+            rel: governs
+        implementation: []
+        verification: []
+      - id: RACEI25
+        requirement: Partial top-k inference selection
+        acceptance_evidence_required: Verify identical tie, reserved token, top-p and RNG behavior for partial selection and
+          measure matched in-memory decode with representative top-k and full-vocabulary values.
+        status: Planned
+        sources:
+          - cpu_optimization_plan.md#i25-partial-top-k-inference-selection
+        refs:
+          - file: IMPLEMENTATION_TRACKER.yaml
+            id: RACEI24
+            rel: depends_on
+          - file: DECISIONS.yaml
+            id: RACEDEC073
+            rel: governs
+        implementation: []
+        verification: []
+      - id: RACEI26
+        requirement: Fused SwiGLU kernel
+        acceptance_evidence_required: Verify FP32 forward and both gradients against decomposed SwiGLU, including short, ragged and strided cases. Compare release timing at one and three workers with unchanged GELU defaults.
+        status: Planned
+        sources:
+          - cpu_optimization_plan.md#i26-fused-swiglu-kernel
+        refs:
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI25, rel: depends_on}
+          - {file: DECISIONS.yaml, id: RACEDEC073, rel: governs}
+        implementation: []
+        verification: []
+      - id: RACEI28
+        requirement: Retained optimization stack
+        acceptance_evidence_required: Verify the retained CPU build, prepared corpus, numerical parity, matched committed work and report path in a bounded integration. Record all applicable kernel checks and device deferrals without starting the full pair.
+        status: Planned
+        sources:
+          - cpu_optimization_plan.md#i28-retained-optimization-stack
+        refs:
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI26, rel: depends_on}
+          - {file: DECISIONS.yaml, id: RACEDEC073, rel: governs}
         implementation: []
         verification: []
   - id: J

@@ -14,8 +14,10 @@ use race_language_model::inference::{
 };
 #[cfg(feature = "autodiff")]
 use race_language_model::training::{
-    PreparedMeasurementOptions, PreparedSmokeOptions, PreparedStepOptions, resume_prepared_epochs,
-    train_prepared_epochs, train_prepared_measured, train_prepared_smoke, train_prepared_step,
+    EpochExecutionOptions, PreparedMeasurementOptions, PreparedSmokeOptions, PreparedStepOptions,
+    RestartCadence, RestartOptions, resume_prepared_epochs_with_execution,
+    train_prepared_epochs_with_execution, train_prepared_measured, train_prepared_smoke,
+    train_prepared_step,
 };
 use race_language_model::transfer::init_from_exact;
 use std::{error::Error, fs, io::Write, path::PathBuf, process::ExitCode};
@@ -114,6 +116,8 @@ enum Command {
         /// New directory for the completed checkpoint.
         #[arg(long, value_name = "DIR")]
         save: PathBuf,
+        #[command(flatten)]
+        execution: EpochExecutionArgs,
     },
     /// Measure complete AdamW updates and preserve exact cutoff and equal-work artifacts.
     #[cfg(feature = "autodiff")]
@@ -135,21 +139,23 @@ enum Command {
         #[arg(long, value_name = "DIR")]
         output_dir: PathBuf,
     },
-    /// Continue from a completed checkpoint using its saved training settings.
+    /// Continue from a completed checkpoint or an update restart.
     #[cfg(feature = "autodiff")]
     Resume {
-        /// Directory containing a complete epoch checkpoint.
+        /// Directory containing a completed checkpoint or a committed update restart.
         #[arg(long, value_name = "DIR")]
         checkpoint: PathBuf,
         /// Prepared dataset manifest matching the checkpoint.
         #[arg(long, value_name = "MANIFEST")]
         data: PathBuf,
-        /// Number of additional complete epochs to train.
+        /// Number of epoch boundaries to reach, including the end of an in-progress epoch.
         #[arg(long)]
         epochs: usize,
         /// New directory for the advanced checkpoint, if requested.
         #[arg(long, value_name = "DIR")]
         save: Option<PathBuf>,
+        #[command(flatten)]
+        execution: EpochExecutionArgs,
     },
     /// Export a complete training checkpoint as an immutable model-only bundle.
     #[cfg(feature = "autodiff")]
@@ -278,6 +284,64 @@ struct ScheduleArgs {
     /// Number of committed updates in linear warmup.
     #[arg(long, default_value_t = 0)]
     warmup_updates: usize,
+}
+
+#[cfg(feature = "autodiff")]
+#[derive(clap::Args)]
+struct EpochExecutionArgs {
+    /// New JSONL file for step records. The JSON report then has an empty steps array.
+    #[arg(long, value_name = "FILE")]
+    step_log: Option<PathBuf>,
+    /// Pad to each batch's largest window. Use the same setting on training and resume.
+    #[arg(long)]
+    length_aware: bool,
+    /// Sort seeded pools of this many windows by length before shuffling full microbatches.
+    #[arg(long, value_name = "N", requires = "length_aware")]
+    length_bucket_size: Option<std::num::NonZeroUsize>,
+    /// Number of collated microbatches that can wait in the ordered queue. Zero collates inline.
+    #[arg(long, default_value_t = 0)]
+    prefetch_batches: usize,
+    /// Parent directory for the step-numbered restart bundles.
+    #[arg(long, value_name = "DIR", requires = "restart_cadence")]
+    restart_dir: Option<PathBuf>,
+    #[command(flatten)]
+    restart_cadence: RestartCadenceArgs,
+}
+
+#[cfg(feature = "autodiff")]
+#[derive(clap::Args)]
+#[group(id = "restart_cadence", multiple = false)]
+struct RestartCadenceArgs {
+    /// Publish a restart bundle at every N committed optimizer updates.
+    #[arg(long, value_name = "N", requires = "restart_dir")]
+    restart_every: Option<std::num::NonZeroUsize>,
+    /// Publish a restart at the first committed group after N seconds since the last save.
+    #[arg(long, value_name = "N", requires = "restart_dir")]
+    restart_every_seconds: Option<std::num::NonZeroU64>,
+}
+
+#[cfg(feature = "autodiff")]
+impl EpochExecutionArgs {
+    fn options(&self) -> EpochExecutionOptions<'_> {
+        let cadence = self
+            .restart_cadence
+            .restart_every
+            .map(RestartCadence::Updates)
+            .or_else(|| {
+                self.restart_cadence
+                    .restart_every_seconds
+                    .map(RestartCadence::Seconds)
+            });
+        EpochExecutionOptions {
+            step_log: self.step_log.as_deref(),
+            length_aware: self.length_aware,
+            length_bucket_size: self.length_bucket_size,
+            prefetch_batches: self.prefetch_batches,
+            restart: cadence
+                .zip(self.restart_dir.as_deref())
+                .map(|(cadence, directory)| RestartOptions { directory, cadence }),
+        }
+    }
 }
 
 #[cfg(feature = "autodiff")]
@@ -419,6 +483,7 @@ fn run(args: Args) -> Result<String, Box<dyn Error>> {
             schedule,
             epochs,
             save,
+            execution,
         }) => {
             let (config, data, step) = training.resolve(4)?;
             let options = EpochOptions {
@@ -426,7 +491,14 @@ fn run(args: Args) -> Result<String, Box<dyn Error>> {
                 accumulation_steps: schedule.accumulation_steps,
                 warmup_updates: schedule.warmup_updates,
             };
-            let report = train_prepared_epochs(&config, &data, epochs, &save, options)?;
+            let report = train_prepared_epochs_with_execution(
+                &config,
+                &data,
+                epochs,
+                &save,
+                options,
+                execution.options(),
+            )?;
             Ok(serde_json::to_string(&report)?)
         }
         #[cfg(feature = "autodiff")]
@@ -458,8 +530,15 @@ fn run(args: Args) -> Result<String, Box<dyn Error>> {
             data,
             epochs,
             save,
+            execution,
         }) => {
-            let report = resume_prepared_epochs(&checkpoint, &data, epochs, save.as_deref())?;
+            let report = resume_prepared_epochs_with_execution(
+                &checkpoint,
+                &data,
+                epochs,
+                save.as_deref(),
+                execution.options(),
+            )?;
             Ok(serde_json::to_string(&report)?)
         }
         #[cfg(feature = "autodiff")]

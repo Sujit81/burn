@@ -27,10 +27,10 @@ current:
   status: Active
   refs:
     - file: STATE.yaml
-      id: RACEST174
+      id: RACEST188
       rel: head
     - file: IMPLEMENTATION_TRACKER.yaml
-      id: RACEI09
+      id: RACEI13
       rel: next
 trail:
   - id: RACEST001
@@ -2499,4 +2499,180 @@ trail:
         rel: records
       - file: IMPLEMENTATION_TRACKER.yaml
         id: RACEI08
+        rel: records
+  - id: RACEST175
+    date: '2026-12-05'
+    status: Active
+    summary: Opened RACEW057 for Baseline-first measured Flex CPU campaign on the sequential branch.
+    changes:
+      - requirement_id: RACEI09
+        status: In progress
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW057
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI09
+        rel: records
+  - id: RACEST176
+    date: '2026-12-05'
+    status: Active
+    summary: The reviewed RACEI09 scored run started with the 256-position Burn Exact baseline at 10:10 IST.
+    changes: []
+    refs:
+      - {file: WORK_LOG.yaml, id: RACEW057, rel: records}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI09, rel: records}
+      - {file: DECISIONS.yaml, id: RACEDEC067, rel: related}
+  - id: RACEST177
+    date: '2026-12-05'
+    status: Active
+    summary: T256 Burn Exact completed 3600.001 measured seconds and passed run validation.
+    changes: []
+    refs:
+      - {file: WORK_LOG.yaml, id: RACEW057, rel: records}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI09, rel: records}
+  - id: RACEST178
+    date: '2026-12-05'
+    status: Active
+    summary: User stopped the scored campaign during the second Burn Exact baseline.
+    changes:
+      - requirement_id: RACEI09
+        status: Deferred
+    refs:
+      - {file: WORK_LOG.yaml, id: RACEW057, rel: records}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI09, rel: records}
+      - {file: DECISIONS.yaml, id: RACEDEC069, rel: related}
+  - id: RACEST179
+    date: '2026-12-05'
+    status: Active
+    summary: Ran saved synthetic checkpoint inference for Burn and all three RACE variants and recorded the revised TinyStories pair.
+    changes:
+      - requirement_id: RACEI10
+        status: Deferred
+    sources:
+      - checkpoint_inference.md
+      - performance_analysis_plan.md#next-comparison-on-tinystories
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI11, rel: related}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI12, rel: related}
+      - {file: DECISIONS.yaml, id: RACEDEC070, rel: related}
+  - id: RACEST180
+    date: '2026-12-05'
+    status: Active
+    summary: Verified the proposed TinyStories model shape on CPU for both routes and identified the Burn download and bounded-prefetch interfaces.
+    changes: []
+    sources:
+      - performance_analysis_plan.md#full-context-cpu-fit
+      - performance_analysis_plan.md#download-and-batch-prefetch
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI11, rel: related}
+      - {file: DECISIONS.yaml, id: RACEDEC070, rel: related}
+  - id: RACEST181
+    date: '2026-12-05'
+    status: Active
+    summary: Opened RACEW058 for TinyStories preparation and compatibility on the sequential branch.
+    changes:
+      - requirement_id: RACEI11
+        status: In progress
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW058
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI11
+        rel: records
+  - id: RACEST182
+    date: '2026-12-05'
+    status: Active
+    summary: Verified bounded 4,096-context fit and bucketed pilot parity. Recorded the seven-hour RACE-first schedule and held training while the CPU fix is in progress.
+    changes: []
+    sources:
+      - performance_analysis_plan.md#real-data-pilot-and-runtime-budget
+      - evidence/RACEI11/TINYSTORIES_CPU_PREFLIGHT.yaml
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI11, rel: related}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI12, rel: related}
+      - {file: WORK_LOG.yaml, id: RACEW058, rel: related}
+      - {file: DECISIONS.yaml, id: RACEDEC071, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF090, rel: related}
+  - id: RACEST183
+    date: '2026-12-05'
+    status: Active
+    summary: Prepared and audited the complete shared TinyStories bundle. Independently reviewed and unit-tested the shared loss optimization and recovery trace ordering. Training remains held and runtime qualification is pending.
+    changes: []
+    sources:
+      - performance_analysis_plan.md#prepared-corpus-audit
+      - evidence/RACEI11/TINYSTORIES_CPU_PREFLIGHT.yaml
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI11, rel: related}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI12, rel: related}
+      - {file: WORK_LOG.yaml, id: RACEW058, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF091, rel: related}
+  - id: RACEST184
+    date: '2026-12-05'
+    status: Active
+    summary: Verified both launch modes reject the active hold, release receipt admission is enforced, and partial recovery cannot supersede a valid committed trace. The TinyStories result renderer passed synthetic validation. Full-corpus runtime is still unmeasured.
+    changes: []
+    sources:
+      - evidence/RACEI11/RACEI11-I1-ce8dbf69ba38.yaml
+      - performance_reporting.md#tinystories-comparison
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI11, rel: related}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI12, rel: related}
+      - {file: WORK_LOG.yaml, id: RACEW058, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF089, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF090, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF092, rel: related}
+  - id: RACEST185
+    date: '2026-12-05'
+    status: Active
+    summary: Resumed bounded CPU qualification and verified roughly 9% lower small-pilot wall time from target-only NLL with identical metrics. The scored pair remains on hold pending the full-corpus result.
+    changes: []
+    sources:
+      - evidence/RACEI11/TINYSTORIES_CPU_PREFLIGHT.yaml
+      - performance_analysis_plan.md#real-data-pilot-and-runtime-budget
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI11, rel: related}
+      - {file: WORK_LOG.yaml, id: RACEW058, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF090, rel: related}
+  - id: RACEST186
+    date: '2026-12-05'
+    status: Active
+    summary: The user held the scored pair and requested the reference optimization and kernel test queue. The identical bounded full-corpus prefixes completed on both routes.
+    changes:
+      - {requirement_id: RACEI12, status: Deferred}
+    sources:
+      - cpu_optimization_plan.md
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI11, rel: related}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI12, rel: related}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI13, rel: related}
+      - {file: DECISIONS.yaml, id: RACEDEC073, rel: related}
+  - id: RACEST187
+    date: '2026-12-05'
+    status: Active
+    summary: Implemented RACEI11 and recorded its artifacts.
+    changes:
+      - requirement_id: RACEI11
+        status: Implemented
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW058
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI11
+        rel: records
+  - id: RACEST188
+    date: '2026-12-05'
+    status: Active
+    summary: Verified and closed RACEI11. RACEI13 is next.
+    changes:
+      - requirement_id: RACEI11
+        status: Verified
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW058
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI11
         rel: records

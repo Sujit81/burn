@@ -6425,3 +6425,217 @@ cards:
             summary: Closed the reviewed code, baseline-first plan and bounded proof including real 8192-position fit. I09 is eligible
               for advance notice and measured CPU runs.
             fingerprint: f0a3f623d4c6474a936a7ecdfc44d1e616147d74b43076f0ec95fb3cda0560a0
+  - id: RACEW057
+    requirement_id: RACEI09
+    owner: main
+    base_revision: ba3f52233753565414d27344e7828a20cebef0f2
+    brief:
+      goal: Score the locked fixed-model Burn Exact baseline at 256 and 1024 positions before composed PaperRatio on the
+        two matched prepared-data workloads. Derive verified performance and held-out quality from one complete measured
+        hour independently per route.
+      context: dev/01_race at ba3f52233. Brief refreshed from current sources.
+      inputs:
+        - docs/race/performance_analysis_plan.md
+        - docs/race/evidence/RACEI08/MODEL_FIT.yaml
+        - docs/race/performance_reporting.md
+        - race/scripts/race-performance-evaluate.py
+        - race/scripts/race-performance-report.py
+        - docs/race/DECISIONS.yaml
+      scope:
+        - docs/race
+        - target/race-performance/i09-cpu
+      acceptance: Verify all four routes each reach 3600 measured group seconds, actual baseline-first order, common training
+        workloads, cutoff and matched-work validation/test, resource telemetry and standalone HTML with independent review.
+      constraints: Release, Flex FP32 four full effective workers, measured group boundary, no GPU. User notified before
+        the requirement in accordance with DEC061. Record raw bulk under Git-ignored target, publish reviewed compact evidence;
+        8192 fit evidence remains separately scoped under I10.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    runtime:
+      started_at: '2026-12-05T10:10:40+05:30'
+      output_directory: target/race-performance/i09-cpu
+      active_log: target/race-workflow/RACEI09-I1-13a10831568f.log
+      training_order:
+        - T256 Burn Exact
+        - T1024 Burn Exact
+        - T256 composed RACE
+        - T1024 composed RACE
+      requested_measured_seconds_per_route: 3600
+      effective_cpu_workers: 4
+      status: Stopped at user direction
+      interrupted_route:
+        route: T1024 Burn Exact
+        elapsed_ns: 766105452950
+        optimizer_updates: 2594
+        supervised_targets: 4991104
+      verified_routes:
+        - route: T256 Burn Exact
+          elapsed_ns: 3600001389305
+          optimizer_updates: 155142
+          supervised_targets: 74545600
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI09
+        rel: related
+      - file: STATE.yaml
+        id: RACEST175
+        rel: related
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Prepared the reviewed fixed-model baseline-first experiment matrix and announced full CPU scope and one-hour
+              minimum before execution. The scored harness and conditional longer-context fit were reviewed and pushed in I08.
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Compiled current published Flex FP32 training/evaluator in locked release mode, verified four effective workers
+              and isolated ignored artifact paths, and recorded executable digests.
+            receipt: docs/race/evidence/RACEI09/RACEI09-Q1-adf2c6c33a63.yaml
+          - stage: U1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Verified the canonical source-bound Q1 release receipt and exact executable digests from the passed bounded
+              campaign, score minimum, baseline-first order, 74048 common weights, archived renderer and new output path.
+            receipt: docs/race/evidence/RACEI09/RACEI09-U1-1d3fc04a9812.yaml
+          - stage: I1
+            result: Failed
+            actor: main
+            date: '2026-12-05'
+            summary: Interrupted by user direction, not a training failure. T256 Exact completed its measured hour, T1024 Exact
+              stopped after 766.105 measured seconds, and neither composed route started.
+            findings:
+              - RACEDEF087
+            receipt: docs/race/evidence/RACEI09/RACEI09-I1-13a10831568f.yaml
+  - id: RACEW058
+    requirement_id: RACEI11
+    owner: main
+    base_revision: ba3f52233753565414d27344e7828a20cebef0f2
+    brief:
+      goal: Verify and repair the shared natural-text CPU path before any scored training.
+      context: dev/01_race at ba3f52233. Brief refreshed from current sources.
+      inputs:
+        - docs/race/performance_analysis_plan.md
+        - docs/race/tinystories_comparison.yaml
+        - examples/race-language-model/src/data.rs
+        - examples/race-language-model/src/training.rs
+        - race/scripts/race-tinystories-prepare.py
+      scope:
+        - docs/race
+        - examples/race-language-model
+        - race/scripts
+        - race/configs/tinystories
+      acceptance: One pinned corpus with deterministic split and codec identity, isolated validation/test, bounded ordered
+        batches and logs, the warm-up schedule, accepted CPU shape, and resume evidence common to both routes.
+      constraints: Three Rayon workers on the four-CPU quota. Release Flex CPU only. No scored comparison until the real-data
+        preflight, restart and time estimate are verified.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI11
+        rel: related
+      - file: STATE.yaml
+        id: RACEST185
+        rel: related
+      - {file: DECISIONS.yaml, id: RACEDEC071, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF089, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF090, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF091, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF092, rel: related}
+    runtime:
+      status: Bounded CPU baseline verified. Scored training remains on hold during optimization.
+      prepared_manifest: target/race-performance/tinystories-data/manifest.json
+      prepared_manifest_sha256: ec743747b590a8a493ca7000409d7a085459b0b44f131f570abb2356fd419417
+      route_order: [composed, exact]
+      route_wall_limit_hours: 7
+      reviewed_runner_sha256: 8928b52084ac7463218ca471b785c12d172b9fe83550d25662861d92a962127b
+      full_corpus_prefix_receipt: docs/race/evidence/RACEI11/RACEI11-I2-7779ebd38e4f.yaml
+      remaining: Verify and publish the incremental CPU and kernel cards beginning with RACEI13. The full scored run requires user release.
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Implemented the shared pinned TinyStories preparation, audited full data, bounded CLI path, exact CPU loss
+              optimization and recovery trace ordering. The scored pair is held at user direction.
+            next_action: Run scoped release and non-training orchestration checks while the training hold is active.
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Locked release Flex Clippy and CUDA-feature host compilation passed. The report regenerated deterministically
+              and the whitespace check passed.
+            receipt: docs/race/evidence/RACEI11/RACEI11-Q1-2b370b376324.yaml
+          - stage: U1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Passed 115 Flex autodiff library tests, three Flex-only loss regressions and seven Flex mask regressions. Runtime
+              remains unmeasured for the loss change.
+            receipt: docs/race/evidence/RACEI11/RACEI11-U1-3f4f5424f9ac.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Without launching a trainer, verified the full corpus admission, real pilot checkpoint and trace parsing on
+              both routes, the actual live hold, plan drift rejection, release provenance gate, deadline enforcement and recovery
+              from simulated partial artifacts.
+            receipt: docs/race/evidence/RACEI11/RACEI11-I1-ce8dbf69ba38.yaml
+            next_action: Keep I11 open for measured CPU qualification after the user releases the hold.
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-05'
+            summary: Independent review checked the source, masked loss, restart safety, pinned corpus and the held scored runner
+              and identified result validation and full timing qualification work.
+            fingerprint: a539b04f264c16e37c28c499e75f6594923e96710603ab34cd51ca69164fe2fa
+          - stage: FX
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Checked offline report context against decoder capacity and added a strictly bounded full-corpus prefix calibrator.
+              The timed shared loss pilot matched workload and metrics.
+            next_action: Rerun release checks and measure the paired exact full-corpus prefix.
+          - stage: RV2
+            result: Passed
+            actor: reviewer
+            date: '2026-12-05'
+            summary: Reviewed the full-corpus calibrator isolation, deadlines, trace accounting, memory admission and projection
+              boundary. The report context validator was checked using accepted saved traces and a mismatched-capacity negative
+              test.
+            fingerprint: dd33defd14d840f65950582ca3c005497688e7ff0f918f9f1fb167b852fe0c7c
+          - stage: Q2
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Current candidate passed locked release Clippy, CUDA-feature host checks, calibrator CLI parsing, deterministic
+              report verification and whitespace validation.
+            receipt: docs/race/evidence/RACEI11/RACEI11-Q2-c62966e50761.yaml
+          - stage: U2
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Current candidate passed 115 Flex autodiff library tests, three Flex-only NLL tests and seven Rayon/SIMD Flex
+              mask tests.
+            receipt: docs/race/evidence/RACEI11/RACEI11-U2-742c61c93561.yaml
+          - stage: I2
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Both routes traversed the same 1,024-update full-corpus prefix with 1,892,094 targets and zero memory-limit,
+              OOM or quota-throttle events. Training projections were 6.36 h for RACE and 5.74 h for Exact before measured validation
+              and other run overhead. The full scored pair remains user-held.
+            receipt: docs/race/evidence/RACEI11/RACEI11-I2-7779ebd38e4f.yaml
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Reconciled the independently reviewed release, complete prepared corpus, bounded matched calibration, validation
+              overhead and report evidence. I12 remains deferred per user direction; the first isolated feature experiment is I13.
+            fingerprint: dd33defd14d840f65950582ca3c005497688e7ff0f918f9f1fb167b852fe0c7c

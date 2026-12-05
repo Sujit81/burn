@@ -3,7 +3,12 @@
 use burn::{module::Module, serde::Serialize, tensor::DType};
 use std::error::Error;
 
-use crate::{batch::TokenBatcher, data::PreparedSplit, model::Decoder, training::next_token_nll};
+use crate::{
+    batch::{InputMode, TokenBatcher},
+    data::PreparedSplit,
+    model::Decoder,
+    training::next_token_nll,
+};
 
 /// Corpus-level metrics accumulated over all supervised tokens.
 #[derive(Clone, Copy, Debug, Serialize)]
@@ -28,6 +33,32 @@ pub fn evaluate_split(
     batcher: &TokenBatcher,
     batch_size: usize,
 ) -> Result<EvaluationMetrics, Box<dyn Error>> {
+    evaluate_split_inner(model, split, batcher, batch_size, false)
+}
+
+/// Score a prepared split in shard order, padding each paired batch to its longest window.
+///
+/// The supplied batcher must match the prepared split and use paired inputs. Each batch width
+/// is bounded by the verified split width. Batch membership and target masks are preserved.
+pub fn evaluate_split_length_aware(
+    model: &Decoder,
+    split: &PreparedSplit,
+    batcher: &TokenBatcher,
+    batch_size: usize,
+) -> Result<EvaluationMetrics, Box<dyn Error>> {
+    if batcher.input_mode != InputMode::Paired {
+        return Err("length-aware evaluation requires paired inputs".into());
+    }
+    evaluate_split_inner(model, split, batcher, batch_size, true)
+}
+
+fn evaluate_split_inner(
+    model: &Decoder,
+    split: &PreparedSplit,
+    batcher: &TokenBatcher,
+    batch_size: usize,
+    length_aware: bool,
+) -> Result<EvaluationMetrics, Box<dyn Error>> {
     if batch_size == 0 || split.windows.is_empty() {
         return Err(
             "evaluation requires a positive batch size and a nonempty validation split".into(),
@@ -49,6 +80,20 @@ pub fn evaluate_split(
     let device = model.device();
     let mut totals = EvaluationTotals::default();
     for windows in split.windows.chunks(batch_size) {
+        let adjusted;
+        let batcher = if length_aware {
+            let width = windows
+                .iter()
+                .map(|window| window.tokens.len().saturating_sub(1))
+                .max()
+                .unwrap_or_default()
+                .max(1)
+                .min(batcher.width);
+            adjusted = TokenBatcher { width, ..*batcher };
+            &adjusted
+        } else {
+            batcher
+        };
         let batch = batcher.collate(windows, &device)?;
         let logits = model.forward(batch.inputs.clone(), Some(&batch.input_validity), 0)?;
         let nll = next_token_nll(logits.clone(), &batch)?;
@@ -209,11 +254,17 @@ mod tests {
             let one = evaluate_split(&model, &split, &batcher, 1).unwrap();
             let two = evaluate_split(&model, &split, &batcher, 2).unwrap();
             let all = evaluate_split(&model, &split, &batcher, 3).unwrap();
+            let narrow = evaluate_split_length_aware(&model, &split, &batcher, 2).unwrap();
             assert_eq!(
-                [one.batch_count, two.batch_count, all.batch_count],
-                [3, 2, 1]
+                [
+                    one.batch_count,
+                    two.batch_count,
+                    all.batch_count,
+                    narrow.batch_count
+                ],
+                [3, 2, 1, 2]
             );
-            for metrics in [one, two, all] {
+            for metrics in [one, two, all, narrow] {
                 assert_eq!(metrics.supervised_count, 7);
                 assert_eq!(metrics.correct_count, one.correct_count);
                 assert!((metrics.mean_nll - one.mean_nll).abs() < 2e-6);

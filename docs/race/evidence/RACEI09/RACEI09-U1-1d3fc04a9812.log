@@ -1,0 +1,3 @@
+Current locked baseline-first build receipt verifies exactly against published source, prior bounded artifact digests and actual CPU quota.
+Build receipt SHA-256 59a451b79b4fdef3de028fa42e4c2d398db6aa90887e4dda88ab0bd8ea7dda5b
+docs/race/performance_report.html verified

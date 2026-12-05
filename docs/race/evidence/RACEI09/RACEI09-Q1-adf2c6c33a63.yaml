@@ -1,0 +1,37 @@
+schema_version: 1
+requirement_id: RACEI09
+stage: Q1
+argv:
+- bash
+- -euc
+- "set -e\npython3 -B docs/race/workflow.py check\ngit check-ignore -v target/race-performance/i09-cpu/t256/exact-attempt-001/trained/groups.jsonl\n\
+  test -z \"$(git status --porcelain -- Cargo.lock crates examples/race-language-model\
+  \ race/scripts)\"\ncargo +stable build --release --offline --locked -p race-language-model\
+  \ --no-default-features --features flex,autodiff --bin race-language-model --example\
+  \ race-quality-eval\npython3 -B - <<'PY'\nfrom hashlib import file_digest\nfrom\
+  \ pathlib import Path\nimport runpy\nbinary = Path(\"target/release/race-language-model\"\
+  )\nevaluator = Path(\"target/release/examples/race-quality-eval\")\ndriver = runpy.run_path(\"\
+  race/scripts/race-performance-evaluate.py\")\nhost = driver[\"capture_host\"](binary,\
+  \ evaluator)\nassert host[\"worker_count\"] == 4 and host[\"platform\"][\"toolchain\"\
+  ][\"rustc\"]\nprint(host[\"platform\"][\"os\"], host[\"platform\"][\"kernel\"],\
+  \ host[\"cpu_model\"])\nprint(\"Workers\", host[\"worker_count\"], \"quota\", host[\"\
+  cpu_quota\"], \"memory\", host[\"memory_limit\"])\nfor name, target in ((\"RELEASE_TRAINING_SHA256\"\
+  , binary), (\"RELEASE_EVALUATOR_SHA256\", evaluator)):\n    with target.open(\"\
+  rb\") as stream:\n        print(name, file_digest(stream, \"sha256\").hexdigest())\n\
+  PY"
+cwd: .
+started: '2026-12-05T04:39:44.812215+00:00'
+duration_seconds: 2.271
+candidate:
+  revision: ba3f52233753565414d27344e7828a20cebef0f2
+  fingerprint: 27e6e15d45bfe14ea09beb63ede5ea1a31af45df90f065b96873ac4c1bbf80ab
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI09/RACEI09-Q1-adf2c6c33a63.log
+log_sha256: 88fb778ca2a4f2ceb55645975b126961c8b5a6aa67f6bbe2c27551a3e162879d

@@ -79,6 +79,37 @@ identity, batch and context, precision, device, seeds, the command or missing ha
 and admission, parity and success criteria. Show route, seed and repeat counts, per-run device
 requirements, and the resulting minimum serial training hours.
 
+## TinyStories comparison
+
+Show learned P3/L3 RACE first, then Burn Exact, with one million identical
+TinyStories training stories and a seven-hour cap per route. The scored pair is
+on hold during the optimization queue. Keep the 4,096-token context and tokenizer vocabulary, three
+Rayon workers, matched batch policy, and hourly recovery settings in the
+configuration table. Report completed epochs and cutoffs individually. Use loss,
+throughput and resource curves on both committed targets and elapsed time so the
+two routes can be compared at equal work or equal time. Mark evaluation and
+checkpoint intervals. When curves overlap, distinguish them with line styles and
+markers and retain the underlying values in the tables.
+
+Link corpus revision, selected-row and split digests, codec digest, observed
+window widths, padding, backend and build, hardware and effective limits, seeds,
+resolved model configs, and batch-order digests. Report token-weighted training
+and validation loss for every completed common epoch. Select on validation NLL
+and show selected-checkpoint held-out loss, perplexity, accuracy, matched prompt
+outputs, latency and memory. Report separate process spans for preparation,
+training, checkpoint and evaluation, and show any time-cap interruption. Python
+computes tables and chart points from recorded measurements. Author interpretation
+in the report next to those generated results. [TinyStories plan](performance_analysis_plan.md#next-comparison-on-tinystories)
+
+For a completed pair, render its standalone report from the campaign directory.
+Use `--analysis` with an authored HTML fragment when the interpretation is ready.
+
+```sh
+python3 -B race/scripts/race-performance-report.py \
+  --tinystories target/race-performance/tinystories/summary.json \
+  --output target/race-performance/tinystories/report.html
+```
+
 ## Report structure
 
 | Section | Required content | Visual and tabular output |

@@ -1,4 +1,4 @@
-//! Completed-epoch AdamW checkpoints for the Flex decoder.
+//! Completed-epoch checkpoints and update restart bundles for the Flex decoder.
 
 use burn::{
     module::{Module, ModuleVisitor, Param},
@@ -10,6 +10,7 @@ use burn_pack::{Reader, Scalar, Writer};
 use std::{
     collections::HashMap,
     error::Error,
+    num::NonZeroUsize,
     path::{Path, PathBuf},
 };
 
@@ -29,6 +30,7 @@ const PARAM_ROLE: &str = "race.role";
 const PARAM_MODEL: &str = "race.model_sha256";
 const PARAM_PROGRESS: &str = "race.progress_sha256";
 const ADAMW_ROLE: &str = "adamw_epoch_checkpoint_v1";
+const RESTART_ADAMW_ROLE: &str = "adamw_update_restart_v1";
 
 /// Epoch training settings preserved across resume.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -60,11 +62,17 @@ pub struct EpochProgress {
 
 impl EpochProgress {
     pub(crate) fn verify_boundary(&self) -> Result<(), Box<dyn Error>> {
+        if self.completed_epochs == 0 {
+            return Err("invalid completed epoch or AdamW schedule index".into());
+        }
+        self.verify_optimizer()
+    }
+
+    fn verify_optimizer(&self) -> Result<(), Box<dyn Error>> {
         if self.schema_version != VERSION {
             return Err("unsupported checkpoint progress schema version".into());
         }
-        if self.completed_epochs == 0
-            || self.optimizer_steps == 0
+        if self.optimizer_steps == 0
             || self.schedule_step != self.optimizer_steps
             || self.optimizer_steps > i32::MAX as usize
         {
@@ -82,10 +90,38 @@ pub(crate) fn default_optimizer_config() -> Result<serde_json::Value, serde_json
     serde_json::from_slice(&serde_json::to_vec(&AdamWConfig::new())?)
 }
 
-#[derive(Deserialize, Serialize)]
+#[derive(Clone, Copy, Deserialize, PartialEq, Serialize)]
 #[serde(crate = "burn::serde", rename_all = "snake_case")]
 enum CheckpointKind {
     EpochCheckpoint,
+    UpdateRestart,
+}
+
+impl CheckpointKind {
+    fn optimizer_role(self) -> &'static str {
+        match self {
+            Self::EpochCheckpoint => ADAMW_ROLE,
+            Self::UpdateRestart => RESTART_ADAMW_ROLE,
+        }
+    }
+}
+
+/// Consumed window count in the active epoch and the order of the last committed group.
+#[derive(Clone, Copy, Deserialize, Serialize)]
+#[serde(crate = "burn::serde", deny_unknown_fields)]
+pub(crate) struct RestartCursor {
+    pub windows_in_epoch: usize,
+    pub epoch_order_sha256: [u8; 32],
+    pub length_aware: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub length_bucket_size: Option<NonZeroUsize>,
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(crate = "burn::serde", deny_unknown_fields)]
+struct RestartProgress<P> {
+    progress: P,
+    cursor: RestartCursor,
 }
 
 #[derive(Deserialize, Serialize)]
@@ -114,13 +150,97 @@ pub(crate) fn save_checkpoint(
     state: &EpochProgress,
 ) -> Result<PathBuf, Box<dyn Error>> {
     state.verify_boundary()?;
+    save_bundle(
+        directory,
+        model,
+        optimizer,
+        tokenizer,
+        state,
+        (
+            CheckpointKind::EpochCheckpoint,
+            serde_json::to_vec_pretty(state)?,
+        ),
+    )
+}
+
+pub(crate) fn save_restart(
+    directory: &Path,
+    model: &Decoder,
+    optimizer: &ModuleOptimizer,
+    tokenizer: &[u8],
+    state: &EpochProgress,
+    cursor: RestartCursor,
+) -> Result<PathBuf, Box<dyn Error>> {
+    state.verify_optimizer()?;
+    let progress = serde_json::to_vec_pretty(&RestartProgress {
+        progress: state,
+        cursor,
+    })?;
+    let manifest = save_bundle(
+        directory,
+        model,
+        optimizer,
+        tokenizer,
+        state,
+        (CheckpointKind::UpdateRestart, progress),
+    )?;
+    if let Some(parent) = directory.parent() {
+        sync_directory(parent)?;
+    }
+    Ok(manifest)
+}
+
+pub(crate) fn prepare_restart_directory(directory: &Path) -> Result<(), Box<dyn Error>> {
+    let missing: Vec<_> = directory
+        .ancestors()
+        .take_while(|path| !path.as_os_str().is_empty() && !path.is_dir())
+        .collect();
+    std::fs::create_dir_all(directory)?;
+    for directory in missing {
+        if let Some(parent) = directory.parent() {
+            sync_directory(parent)?;
+        }
+    }
+    Ok(())
+}
+
+fn sync_directory(directory: &Path) -> Result<(), Box<dyn Error>> {
+    #[cfg(unix)]
+    {
+        let directory = if directory.as_os_str().is_empty() {
+            Path::new(".")
+        } else {
+            directory
+        };
+        std::fs::File::open(directory)
+            .and_then(|file| file.sync_all())
+            .map_err(|error| {
+                format!(
+                    "cannot sync restart directory '{}': {error}",
+                    directory.display()
+                )
+            })?;
+    }
+    #[cfg(not(unix))]
+    let _ = directory;
+    Ok(())
+}
+
+fn save_bundle(
+    directory: &Path,
+    model: &Decoder,
+    optimizer: &ModuleOptimizer,
+    tokenizer: &[u8],
+    state: &EpochProgress,
+    (kind, progress): (CheckpointKind, Vec<u8>),
+) -> Result<PathBuf, Box<dyn Error>> {
     let encoded = encode_model(model, tokenizer)?;
     if encoded.manifest.tokenizer.artifact.sha256 != state.tokenizer_sha256 {
         return Err("checkpoint progress tokenizer differs from the stored tokenizer".into());
     }
-    let progress = serde_json::to_vec_pretty(state)?;
     let progress_file = BundleFile::new(PROGRESS, &progress);
     let role = OptimizerBinding {
+        role: kind.optimizer_role(),
         model_sha256: &encoded.manifest.model_record.sha256,
         progress_sha256: &progress_file.sha256,
     };
@@ -143,7 +263,7 @@ pub(crate) fn save_checkpoint(
     )?;
     let manifest = CheckpointManifest {
         schema_version: VERSION,
-        kind: CheckpointKind::EpochCheckpoint,
+        kind,
         model: encoded.manifest.clone(),
         optimizer: BundleFile::new(OPTIMIZER, &optimizer),
         progress: progress_file,
@@ -151,7 +271,11 @@ pub(crate) fn save_checkpoint(
     let mut manifest_bytes = serde_json::to_vec_pretty(&manifest)?;
     manifest_bytes.push(b'\n');
 
-    let mut publication = Publication::create(directory, "epoch checkpoint")?;
+    let name = match kind {
+        CheckpointKind::EpochCheckpoint => "epoch checkpoint",
+        CheckpointKind::UpdateRestart => "update restart",
+    };
+    let mut publication = Publication::create(directory, name)?;
     encoded.write(&mut publication, tokenizer)?;
     publication.write(PROGRESS, &progress)?;
     publication.write(OPTIMIZER, &optimizer)?;
@@ -159,14 +283,35 @@ pub(crate) fn save_checkpoint(
 }
 
 pub(crate) fn load_checkpoint(directory: &Path) -> Result<RestoredCheckpoint, Box<dyn Error>> {
+    let (state, _) = load_training_checkpoint(directory, false)?;
+    Ok(state)
+}
+
+pub(crate) fn load_training_checkpoint(
+    directory: &Path,
+    allow_restart: bool,
+) -> Result<(RestoredCheckpoint, Option<RestartCursor>), Box<dyn Error>> {
     let manifest: CheckpointManifest =
         serde_json::from_slice(&read_member(directory, MANIFEST_FILE)?)?;
     if manifest.schema_version != VERSION {
         return Err("unsupported epoch checkpoint manifest schema version".into());
     }
-    let progress: EpochProgress =
-        serde_json::from_slice(&manifest.progress.read(directory, PROGRESS)?)?;
-    progress.verify_boundary()?;
+    let bytes = manifest.progress.read(directory, PROGRESS)?;
+    let (progress, cursor) = match manifest.kind {
+        CheckpointKind::EpochCheckpoint => {
+            let progress: EpochProgress = serde_json::from_slice(&bytes)?;
+            progress.verify_boundary()?;
+            (progress, None)
+        }
+        CheckpointKind::UpdateRestart if allow_restart => {
+            let restart: RestartProgress<EpochProgress> = serde_json::from_slice(&bytes)?;
+            restart.progress.verify_optimizer()?;
+            (restart.progress, Some(restart.cursor))
+        }
+        CheckpointKind::UpdateRestart => {
+            return Err("an update restart is not a completed-epoch checkpoint".into());
+        }
+    };
     let (model, tokenizer_bytes) = load_model_members(directory, &manifest.model)?;
     if manifest.model.tokenizer.artifact.sha256 != progress.tokenizer_sha256 {
         return Err("checkpoint progress tokenizer differs from the stored tokenizer".into());
@@ -175,6 +320,7 @@ pub(crate) fn load_checkpoint(directory: &Path) -> Result<RestoredCheckpoint, Bo
     let model = model.train();
     let bytes = Bytes::from_bytes_vec(manifest.optimizer.read(directory, OPTIMIZER)?).shared();
     let role = OptimizerBinding {
+        role: manifest.kind.optimizer_role(),
         model_sha256: &manifest.model.model_record.sha256,
         progress_sha256: &manifest.progress.sha256,
     };
@@ -190,15 +336,17 @@ pub(crate) fn load_checkpoint(directory: &Path) -> Result<RestoredCheckpoint, Bo
     if optimizer.to_record().len() != moment_count {
         return Err("native AdamW load omitted validated optimizer state".into());
     }
-    Ok(RestoredCheckpoint {
+    let state = RestoredCheckpoint {
         model,
         optimizer,
         tokenizer_bytes,
         progress,
-    })
+    };
+    Ok((state, cursor))
 }
 
 struct OptimizerBinding<'a> {
+    role: &'static str,
     model_sha256: &'a str,
     progress_sha256: &'a str,
 }
@@ -206,7 +354,7 @@ struct OptimizerBinding<'a> {
 impl OptimizerBinding<'_> {
     fn annotate(&self, writer: Writer) -> Writer {
         writer
-            .with_metadata(PARAM_ROLE, ADAMW_ROLE)
+            .with_metadata(PARAM_ROLE, self.role)
             .with_metadata(PARAM_MODEL, self.model_sha256)
             .with_metadata(PARAM_PROGRESS, self.progress_sha256)
     }
@@ -218,7 +366,7 @@ impl OptimizerBinding<'_> {
         updates: usize,
     ) -> Result<usize, Box<dyn Error>> {
         let metadata = reader.metadata();
-        if metadata.get(PARAM_ROLE).map(String::as_str) != Some(ADAMW_ROLE)
+        if metadata.get(PARAM_ROLE).map(String::as_str) != Some(self.role)
             || metadata.get(PARAM_MODEL).map(String::as_str) != Some(self.model_sha256)
             || metadata.get(PARAM_PROGRESS).map(String::as_str) != Some(self.progress_sha256)
         {
@@ -330,6 +478,7 @@ mod tests {
 
         let bytes = optimizer.into_bytes().unwrap().shared();
         let role = OptimizerBinding {
+            role: ADAMW_ROLE,
             model_sha256: "model",
             progress_sha256: "progress",
         };

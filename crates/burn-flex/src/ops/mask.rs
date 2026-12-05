@@ -3,6 +3,10 @@
 use alloc::vec::Vec;
 use burn_backend::Element;
 use burn_std::{Bytes, bf16, f16};
+#[cfg(feature = "rayon")]
+use core::{mem::MaybeUninit, ops::Range};
+#[cfg(feature = "rayon")]
+use rayon::prelude::*;
 
 use crate::{FlexTensor, Layout};
 
@@ -97,8 +101,129 @@ where
     }
 }
 
-/// Mask fill for f32 (SIMD-accelerated when out-of-place contiguous, in-place when unique).
+#[cfg(feature = "rayon")]
+struct RowMask<'a> {
+    width: usize,
+    tensor_range: Range<usize>,
+    flags: &'a [u8],
+}
+
+#[cfg(feature = "rayon")]
+fn contiguous_row_mask<'a>(tensor: &FlexTensor, mask: &'a FlexTensor) -> Option<RowMask<'a>> {
+    use burn_std::{BoolStore, DType};
+
+    let tensor_layout = tensor.layout();
+    let mask_layout = mask.layout();
+    let (&width, outer_dims) = tensor_layout.shape().split_last()?;
+    let (&mask_width, mask_outer_dims) = mask_layout.shape().split_last()?;
+    let (&mask_inner_stride, mask_outer_strides) = mask_layout.strides().split_last()?;
+    if width <= 1
+        || outer_dims != mask_outer_dims
+        || outer_dims.len() != mask_outer_strides.len()
+        || tensor_layout.strides().len() != outer_dims.len() + 1
+        || (mask_width != 1 && (mask_width != width || mask_inner_stride != 0))
+        || !matches!(mask.dtype(), DType::Bool(BoolStore::Native | BoolStore::U8))
+    {
+        return None;
+    }
+
+    // The outer mask must walk one physical flag per row. Singleton axes do not advance it.
+    let mut rows = 1usize;
+    for (&dim, &stride) in outer_dims.iter().zip(mask_outer_strides).rev() {
+        if dim > 1 && usize::try_from(stride).ok()? != rows {
+            return None;
+        }
+        rows = rows.checked_mul(dim)?;
+    }
+    let elements = rows.checked_mul(width)?;
+    if rows < 2 || elements < super::PARALLEL_THRESHOLD || !tensor_layout.is_contiguous() {
+        return None;
+    }
+    let start = tensor_layout.start_offset();
+    let end = start.checked_add(elements)?;
+    if end > tensor.bytes().len() / size_of::<f32>() {
+        return None;
+    }
+    let mask_start = mask_layout.start_offset();
+    let flags = mask
+        .bytes()
+        .get(mask_start..mask_start.checked_add(rows)?)?;
+    Some(RowMask {
+        width,
+        tensor_range: start..end,
+        flags,
+    })
+}
+
+#[cfg(feature = "rayon")]
+fn mask_fill_f32_rows(mut tensor: FlexTensor, mask: RowMask<'_>, value: f32) -> FlexTensor {
+    let RowMask {
+        width,
+        tensor_range,
+        flags,
+    } = mask;
+    let unique = tensor.is_unique();
+    let compact =
+        tensor_range.start == 0 && tensor_range.end == tensor.bytes().len() / size_of::<f32>();
+    // Preserve compact output for a shared subview so a no-op does not retain its whole backing.
+    if (unique || compact) && flags.iter().all(|&flag| flag == 0) {
+        return tensor;
+    }
+
+    let rows_per_task = (super::PARALLEL_THRESHOLD / 4).div_ceil(width);
+    let elements_per_task = rows_per_task * width;
+    if unique {
+        tensor.storage_mut::<f32>()[tensor_range]
+            .par_chunks_mut(elements_per_task)
+            .zip_eq(flags.par_chunks(rows_per_task))
+            .for_each(|(chunk, flags)| {
+                for (row, &flag) in chunk.chunks_exact_mut(width).zip(flags) {
+                    if flag != 0 {
+                        row.fill(value);
+                    }
+                }
+            });
+        return tensor;
+    }
+
+    let input = &tensor.storage::<f32>()[tensor_range];
+    let mut output = Vec::<f32>::with_capacity(input.len());
+    output.spare_capacity_mut()[..input.len()]
+        .par_chunks_mut(elements_per_task)
+        .zip_eq(input.par_chunks(elements_per_task))
+        .zip_eq(flags.par_chunks(rows_per_task))
+        .for_each(|((output, input), flags)| {
+            for (index, (dst, src)) in output
+                .chunks_exact_mut(width)
+                .zip(input.chunks_exact(width))
+                .enumerate()
+            {
+                if flags[index] != 0 {
+                    dst.fill(MaybeUninit::new(value));
+                } else {
+                    for (dst, &src) in dst.iter_mut().zip(src) {
+                        dst.write(src);
+                    }
+                }
+            }
+        });
+    // SAFETY: each paired chunk consists of whole, disjoint rows, and both branches
+    // initialize every position in each row before the parallel traversal returns.
+    unsafe { output.set_len(input.len()) };
+    FlexTensor::new(
+        Bytes::from_elems(output),
+        Layout::contiguous(tensor.layout().shape().clone()),
+        tensor.dtype(),
+    )
+}
+
+/// Mask fill for f32 with row-parallel broadcasting and contiguous SIMD paths.
 pub fn mask_fill_f32(tensor: FlexTensor, mask: FlexTensor, value: f32) -> FlexTensor {
+    #[cfg(feature = "rayon")]
+    if let Some(rows) = contiguous_row_mask(&tensor, &mask) {
+        return mask_fill_f32_rows(tensor, rows, value);
+    }
+
     #[cfg(feature = "simd")]
     {
         let (tensor, mask) = crate::ops::expand::broadcast_binary(tensor, mask);
@@ -591,6 +716,113 @@ pub fn mask_where_bool(tensor: FlexTensor, mask: FlexTensor, value: FlexTensor) 
 mod tests {
     use super::*;
     use burn_backend::TensorData;
+
+    #[cfg(feature = "rayon")]
+    #[test]
+    fn test_mask_fill_f32_parallel_rows_preserve_offsets_and_nan_bits() {
+        use burn_std::{BoolStore, DType};
+
+        const TOKENS: usize = 35;
+        const WIDTH: usize = 4096;
+        const ROWS: usize = 2 * TOKENS;
+        const OFFSET: usize = TOKENS * WIDTH;
+        let original = |i| match i % 5 {
+            0 => f32::from_bits(0x7fc0_1234),
+            1 => -0.0,
+            _ => (i % 31) as f32,
+        };
+        for (shared, store, true_byte) in [(false, BoolStore::Native, 1), (true, BoolStore::U8, 7)]
+        {
+            let input = FlexTensor::from_data(TensorData::new(
+                (0..4 * TOKENS * WIDTH).map(original).collect::<Vec<_>>(),
+                [4, TOKENS, WIDTH],
+            ));
+            let view = input.narrow(0, 1, 2);
+            let source_ptr = view.bytes().as_ptr();
+            drop(input);
+            let retained = shared.then(|| view.clone());
+            let mask = FlexTensor::new(
+                Bytes::from_elems(
+                    (0..4 * TOKENS)
+                        .map(|row| if row % 3 == 1 { true_byte } else { 0u8 })
+                        .collect::<Vec<_>>(),
+                ),
+                Layout::contiguous([4, TOKENS, 1].into()),
+                DType::Bool(store),
+            )
+            .narrow(0, 1, 2);
+            let mask = if shared {
+                crate::ops::expand::expand(mask, view.layout().shape().clone())
+            } else {
+                mask
+            };
+            assert_eq!(contiguous_row_mask(&view, &mask).unwrap().flags.len(), ROWS);
+
+            let fill = -3.0f32;
+            let result = mask_fill_f32(view, mask, fill);
+            assert_eq!(result.dtype(), DType::F32);
+            assert_eq!(result.layout().shape().as_slice(), &[2, TOKENS, WIDTH]);
+            let (start, end) = result.layout().contiguous_offsets().unwrap();
+            for (row, data) in result.storage::<f32>()[start..end]
+                .chunks_exact(WIDTH)
+                .enumerate()
+            {
+                for (column, actual) in data.iter().enumerate() {
+                    let expected = if (row + TOKENS) % 3 == 1 {
+                        fill
+                    } else {
+                        original(OFFSET + row * WIDTH + column)
+                    };
+                    assert_eq!(actual.to_bits(), expected.to_bits());
+                }
+            }
+            if let Some(retained) = retained {
+                assert!(!core::ptr::eq(result.bytes().as_ptr(), source_ptr));
+                assert_eq!(start, 0);
+                assert_eq!(result.storage::<f32>().len(), ROWS * WIDTH);
+                for (index, actual) in retained.storage::<f32>().iter().enumerate() {
+                    assert_eq!(actual.to_bits(), original(index).to_bits());
+                }
+            } else {
+                assert!(core::ptr::eq(result.bytes().as_ptr(), source_ptr));
+                assert_eq!(start, OFFSET);
+                let storage = result.storage::<f32>();
+                for index in (0..start).chain(end..storage.len()) {
+                    assert_eq!(storage[index].to_bits(), original(index).to_bits());
+                }
+            }
+        }
+    }
+
+    #[cfg(feature = "rayon")]
+    #[test]
+    fn test_mask_fill_f32_parallel_row_mask_keeps_general_and_empty_fallbacks() {
+        let tensor =
+            FlexTensor::from_data(TensorData::new(vec![2.0f32; 132 * 4096], [2, 66, 4096]));
+        let transposed = tensor.transpose(0, 1);
+        let mask = FlexTensor::from_data(TensorData::new(
+            (0..132).map(|index| index % 3 == 0).collect::<Vec<_>>(),
+            [2, 66, 1],
+        ))
+        .transpose(0, 1);
+        assert!(contiguous_row_mask(&transposed, &mask).is_none());
+        // Reject a strided outer mask even with a densely packed input of the same logical shape.
+        assert!(contiguous_row_mask(&transposed.to_contiguous(), &mask).is_none());
+        let result = mask_fill_f32(transposed, mask, -4.0);
+        let values: Vec<f32> = result.into_data().try_into_vec().unwrap();
+        for (row, values) in values.chunks_exact(4096).enumerate() {
+            let original_row = row % 2 * 66 + row / 2;
+            let expected = if original_row % 3 == 0 { -4.0 } else { 2.0 };
+            assert!(values.iter().all(|&value| value == expected));
+        }
+
+        let empty = FlexTensor::from_data(TensorData::new(Vec::<f32>::new(), [0, 66, 4096]));
+        let mask = FlexTensor::from_data(TensorData::new(Vec::<bool>::new(), [0, 66, 1]));
+        assert!(contiguous_row_mask(&empty, &mask).is_none());
+        let result = mask_fill_f32(empty, mask, 7.0);
+        assert_eq!(result.layout().shape().as_slice(), &[0, 66, 4096]);
+        assert!(result.storage::<f32>().is_empty());
+    }
 
     #[test]
     fn test_mask_where_preserves_bool_store_with_unique_value() {

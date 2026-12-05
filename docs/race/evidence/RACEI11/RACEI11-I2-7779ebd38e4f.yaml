@@ -1,0 +1,35 @@
+schema_version: 1
+requirement_id: RACEI11
+stage: I2
+argv:
+- env
+- -u
+- BURN_DEVICE
+- python3
+- -B
+- race/scripts/race-tinystories-calibrate.py
+- --confirm-bounded-calibration
+- --data
+- target/race-performance/tinystories-data/manifest.json
+- --output
+- target/race-performance/tinystories-calibration/full-prefix-01
+- --binary
+- target/race-performance/tinystories-verification/loss-candidate/race-language-model
+- --binary-sha256
+- 6097cd8705cacc5916e89d8f49f3856246945c66bfc8140139c74a7713ab32b9
+cwd: .
+started: '2026-12-05T07:12:15.376375+00:00'
+duration_seconds: 373.615
+candidate:
+  revision: ba3f52233753565414d27344e7828a20cebef0f2
+  fingerprint: dd33defd14d840f65950582ca3c005497688e7ff0f918f9f1fb167b852fe0c7c
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI11/RACEI11-I2-7779ebd38e4f.log
+log_sha256: 1f31f7ef3162dc18da72f17a1f3b334d70cc33d102d6583921f5e85c0a8f6995

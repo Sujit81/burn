@@ -1,0 +1,42 @@
+schema_version: 1
+requirement_id: RACEI11
+stage: I1
+argv:
+- python3
+- -B
+- -c
+- "from hashlib import file_digest\nimport json\nfrom pathlib import Path\nimport\
+  \ runpy\nimport subprocess\n\nscript=Path('race/scripts/race-tinystories-run.py')\n\
+  base=Path('target/race-performance').resolve()\nreceipt=json.loads((base/'tinystories-verification/runner-fake-check.json').read_text())\n\
+  with script.open('rb') as stream:\n    assert file_digest(stream,'sha256').hexdigest()==receipt['source_sha256']\n\
+  subprocess.run(receipt['argv'], cwd=receipt['workdir'], check=True)\nr=runpy.run_path(str(script))\n\
+  assert not r['CLAIM'].exists()\nsupport, summarize, prep=r['support_functions']()\n\
+  data=r['prepared_dataset'](base/'tinystories-data/manifest.json',True,support,prep)\n\
+  assert data['width']==4096 and data['splits']['train']['rows']==1_000_000\nassert\
+  \ sum(data['splits'][split]['rows'] for split in ('validation','test'))==21990\n\
+  print('Verified full corpus and active hold',data['manifest_sha256'])\nconfigs=r['fixed_configs'](support)\n\
+  assert list(configs)==['composed','exact'] and r['LIMIT']==7*3600 and r['WORKERS']==3\n\
+  \npilot=base/'tinystories-real-pilot-t4096-bucket-parallel-mask'\npilot_data=r['prepared_dataset'](base/'tinystories-real-pilot-t4096/manifest.json',False,support,prep)\n\
+  campaign=r['Campaign'](pilot,{'data':pilot_data,'configs':configs},support,summarize,None,None,{},None)\n\
+  for route in configs:\n    progress, _, _ = campaign.checkpoint(pilot/f'{route}-checkpoint','epoch_checkpoint',route)\n\
+  \    _, count, windows, targets, nll = campaign.scan_epoch(\n        [{'file':f'{route}-steps.jsonl','first_step':1,'last_step':progress['optimizer_steps']}],\n\
+  \        1,r['clock']()+10*r['NS'])\n    assert (count,windows,targets)==(128,1024,242057)\
+  \ and nll>0\n    assert progress==campaign.progress(1,count,windows,targets)\n \
+  \   stats=campaign.read_score(pilot/f'{route}-validation.json',pilot/f'{route}-model','validation',route)\n\
+  \    print(route, 'saved pilot checkpoint accepted', count, targets, stats['mean_nll'])\n"
+cwd: .
+started: '2026-12-05T07:01:02.238617+00:00'
+duration_seconds: 4.325
+candidate:
+  revision: ba3f52233753565414d27344e7828a20cebef0f2
+  fingerprint: a539b04f264c16e37c28c499e75f6594923e96710603ab34cd51ca69164fe2fa
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI11/RACEI11-I1-ce8dbf69ba38.log
+log_sha256: 6d93b5c19527442a5b01f796cb7bfb57fb6a564af49af8e1459c4b44b491e5e7
