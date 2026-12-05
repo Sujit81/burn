@@ -6745,3 +6745,112 @@ cards:
             summary: Reconciled the reviewed optional feature, locked artifact provenance, both release unit suites and the bounded
               pilot. The user prioritized kernel verification next and held route timing and full scored work.
             fingerprint: 65aa3c540fb2df091d75ec76f0cf8d704cac42e482c9ea8819c6a95138ec47c6
+  - id: RACEW060
+    requirement_id: RACEI18
+    owner: main
+    base_revision: e7cfef0f156e82153e77a7fac855e3226e8e00d0
+    brief:
+      goal: Implement example-local direct RoPE for both Exact and learned PaperRatio with portable fallback and test it
+        before route timing.
+      context: dev/01_race at e7cfef0f1. Brief refreshed from current sources.
+      inputs:
+        - docs/race/cpu_optimization_plan.md#i18-precomputed-rotary-positions
+        - examples/race-language-model/src/model.rs
+        - crates/burn-nn/src/modules/rope_encoding.rs
+        - examples/race-language-model/src/cache.rs
+        - docs/race/evidence/RACEI11/TINYSTORIES_CPU_PREFLIGHT.yaml
+      scope:
+        - examples/race-language-model/Cargo.toml
+        - examples/race-language-model/src/model.rs
+        - docs/race
+      acceptance: Check scalar and existing Burn outputs and gradients, nonzero absolute offsets, masked and strided projections,
+        learned RACE and Exact cache parity and export compatibility. Release compile CUDA-gated source only.
+      constraints: One existing coder owns source edits. CPU correctness only, 3 Rayon, no whole-route timing, no full score,
+        no AMX, preserve held GELU geometry and portable behavior.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI18
+        rel: related
+      - file: STATE.yaml
+        id: RACEST192
+        rel: related
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-05'
+            summary: Implemented the opt-in direct rotary pair path shared by Exact and learned PaperRatio. Added FP32 forward and
+              masked adjoint oracle checks. Portable default and artifact geometry remain unchanged.
+          - stage: Q1
+            result: Failed
+            actor: main
+            date: '2026-12-05'
+            summary: Strict Clippy rejected the constant-size chunks_exact call in the scalar test oracle. The independent reviewer
+              confirmed the production path and assigned test correction.
+            receipt: docs/race/evidence/RACEI18/RACEI18-Q1-a78b57c6f4a0.yaml
+            findings:
+              - RACEDEF094
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Both release artifacts passed strict Clippy and logged their executable digests. Direct RoPE with CUDA-gated
+              host code checked without running a device.
+            receipt: docs/race/evidence/RACEI18/RACEI18-Q1-859b3b2958f8.yaml
+          - stage: U1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Both release Flex suites passed. Direct RoPE passed analytic and Burn comparison for outputs and masked gradients.
+              Shared Exact, composed and native learned RACE cache and artifact tests passed.
+            receipt: docs/race/evidence/RACEI18/RACEI18-U1-a9616689d54e.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Existing Exact and learned RACE model exports loaded successfully. Both implementations produced identical
+              numerical logits at absolute positions zero, 37 and 4090. The overflow request failed as expected. This is a correctness
+              check only.
+            receipt: docs/race/evidence/RACEI18/RACEI18-I1-2025947bc0cd.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-05'
+            summary: Independent review verified the direct rotation coefficients and rank handling, masked and mixed offsets, portable
+              fallback and unchanged parameter records. The scalar oracle lint repair left production source unchanged.
+            fingerprint: 852b2416d6e32263d9b4de58adb768efd22c7e0ff0ff3e1a942ecdc44f998d48
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: DEF094 was repaired before the passing Q1 and re-reviewed before closure. No further source repairs required.
+          - stage: RV2
+            result: Skipped
+            actor: reviewer
+            date: '2026-12-05'
+            summary: Final exact source fingerprint reviewed at RV.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Final candidate is the same as the passing release Q1.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Final candidate is the same as the passing portable and direct U1 suites.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Final candidate is the same as the passing same-route logits I1. Whole-route timing remains deferred.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Closed correctness work for the opt-in direct RoPE kernel after independent review, two release suites, CUDA-host
+              compilation and existing-export numerical parity. Retain the portable default and defer throughput comparisons.
+            fingerprint: 852b2416d6e32263d9b4de58adb768efd22c7e0ff0ff3e1a942ecdc44f998d48

@@ -2386,18 +2386,30 @@ phases:
         requirement: Precomputed rotary positions
         acceptance_evidence_required: Verify direct rotary outputs and gradients at absolute offsets across Exact and RACE,
           including padding, model export and cache paths, in release correctness checks. Defer whole-route timing.
-        status: Planned
+        status: Verified
         sources:
           - cpu_optimization_plan.md#i18-precomputed-rotary-positions
         refs:
+          - {file: DEFECTS.yaml, id: RACEDEF094, rel: defect}
+          - {file: WORK_LOG.yaml, id: RACEW060, rel: related}
           - file: IMPLEMENTATION_TRACKER.yaml
             id: RACEI13
             rel: depends_on
           - file: DECISIONS.yaml
             id: RACEDEC073
             rel: governs
-        implementation: []
-        verification: []
+        implementation:
+          - ref: ../../examples/race-language-model/src/model.rs
+            summary: Optional direct RoPE built from Burn FP32 frequencies, shared by Exact and PaperRatio, with original positions and portable fallback.
+        verification:
+          - ref: evidence/RACEI18/RACEI18-U1-a9616689d54e.yaml
+            command: cargo +stable test --release --locked --offline --no-default-features -p race-language-model --features flex,autodiff,native-flex,direct-rope --lib
+            result: Passed
+            scope: Portable and direct paths passed 141 and 143 tests, including scalar forward and adjoint, masked gradients and both cache routes.
+          - ref: evidence/RACEI18/RACEI18-I1-2025947bc0cd.yaml
+            command: Run the saved Exact and learned PaperRatio model exports through both release logits executables at absolute positions 0, 37 and 4090.
+            result: Passed
+            scope: Numerically identical logits for each same-route model at each tested position and matching rejection beyond the context limit. No throughput timed.
       - id: RACEI19
         requirement: Row-parallel RMSNorm
         acceptance_evidence_required: Verify FP32 row-normalization forward and input/scale gradients, deterministic accumulation,

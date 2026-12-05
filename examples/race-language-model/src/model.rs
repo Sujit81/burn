@@ -152,7 +152,7 @@ impl std::error::Error for ModelError {}
 #[derive(Module, Debug)]
 pub struct Decoder {
     embedding: Embedding,
-    rope: RotaryEncoding,
+    rope: DecoderRope,
     layers: Vec<DecoderLayer>,
     final_norm: RmsNorm,
     vocabulary: Linear,
@@ -172,7 +172,14 @@ impl Decoder {
 
     /// Device hosting the decoder and its rotary frequencies.
     pub fn device(&self) -> Device {
-        self.rope.freq_complex.device()
+        #[cfg(not(feature = "direct-rope"))]
+        {
+            self.rope.freq_complex.device()
+        }
+        #[cfg(feature = "direct-rope")]
+        {
+            self.rope.cosine.device()
+        }
     }
 
     /// Evaluate shared projections on a calibration input without running the attention context.
@@ -228,6 +235,8 @@ impl Decoder {
         let rope = RotaryEncodingConfig::new(model.max_positions, model.rotary_dim)
             .with_theta(model.rotary_base)
             .init(device);
+        #[cfg(feature = "direct-rope")]
+        let rope = DecoderRope::from_burn(rope);
         let layers = (0..model.layers)
             .map(|_| DecoderLayer::init(config, device, &mut weights, &mut planes))
             .collect();
@@ -763,6 +772,62 @@ struct ProjectedQkv {
     value: Tensor<4>,
 }
 
+#[cfg(not(feature = "direct-rope"))]
+type DecoderRope = RotaryEncoding;
+#[cfg(not(feature = "direct-rope"))]
+type RotaryProjection = Tensor<4>;
+#[cfg(feature = "direct-rope")]
+type RotaryProjection = Tensor<5>;
+
+/// Pairwise rotation using the same FP32 coefficients as Burn's rotary encoding.
+#[cfg(feature = "direct-rope")]
+#[derive(Module, Debug)]
+struct DecoderRope {
+    cosine: Tensor<3>,
+    signed_sine: Tensor<3>,
+}
+
+#[cfg(feature = "direct-rope")]
+impl DecoderRope {
+    fn from_burn(rope: RotaryEncoding) -> Self {
+        let frequencies = rope.freq_complex;
+        let [positions, width, _] = frequencies.dims();
+        let pairs = [positions, width / 2, 2];
+        let cosine = frequencies
+            .clone()
+            .narrow(2, 0, 1)
+            .squeeze_dim::<2>(2)
+            .reshape(pairs);
+        let sine: Tensor<3> = frequencies
+            .narrow(2, 1, 1)
+            .squeeze_dim::<2>(2)
+            .reshape(pairs);
+        let negative = sine.clone().narrow(2, 0, 1).neg();
+        let signed_sine = Tensor::cat(vec![negative, sine.narrow(2, 1, 1)], 2);
+        Self {
+            cosine,
+            signed_sine,
+        }
+    }
+
+    fn apply(&self, pairs: RotaryProjection, start: usize) -> Tensor<4> {
+        let [batch, heads, length, pairs_per_head, _] = pairs.dims();
+        let cosine = self
+            .cosine
+            .clone()
+            .narrow(0, start, length)
+            .unsqueeze::<5>();
+        let signed_sine = self
+            .signed_sine
+            .clone()
+            .narrow(0, start, length)
+            .unsqueeze::<5>();
+        // Keep the flipped pair axis distinct until the output is ready to reshape.
+        let rotated = pairs.clone() * cosine + pairs.flip([4]) * signed_sine;
+        rotated.reshape([batch, heads, length, 2 * pairs_per_head])
+    }
+}
+
 #[derive(Clone, Copy)]
 enum RotaryPositions<'a> {
     Uniform(usize),
@@ -770,20 +835,17 @@ enum RotaryPositions<'a> {
 }
 
 impl RotaryPositions<'_> {
-    fn rotate(self, rope: &RotaryEncoding, projected: Tensor<4>) -> Tensor<4> {
+    fn rotate(self, rope: &DecoderRope, projected: RotaryProjection) -> Tensor<4> {
         match self {
             Self::Uniform(start) => rope.apply(projected, start),
             Self::PerRow(spans) => {
-                let [_, heads, width, dim] = projected.dims();
+                let [_, heads, width, ..] = projected.dims();
                 let rows = spans
                     .iter()
                     .enumerate()
                     .map(|(row, span)| {
                         let length = span.len();
-                        let valid =
-                            projected
-                                .clone()
-                                .slice([row..row + 1, 0..heads, 0..length, 0..dim]);
+                        let valid = projected.clone().slice([row..row + 1, 0..heads, 0..length]);
                         // Padding beyond a short lane's absolute context needs no rotary indices.
                         rope.apply(valid, span.start)
                             .pad([(0, width - length), (0, 0)], 0.0)
@@ -833,7 +895,7 @@ impl DecoderLayer {
     fn project_qkv(
         &self,
         input: Tensor<3>,
-        rope: &RotaryEncoding,
+        rope: &DecoderRope,
         heads: usize,
         positions: RotaryPositions<'_>,
     ) -> ProjectedQkv {
@@ -843,8 +905,17 @@ impl DecoderLayer {
                 .reshape([batch, length, heads, width / heads])
                 .swap_dims(1, 2)
         };
-        let query = split_heads(self.query.forward(input.clone()));
-        let key = split_heads(self.key.forward(input.clone()));
+        #[cfg(not(feature = "direct-rope"))]
+        let split_rotary_heads = split_heads;
+        #[cfg(feature = "direct-rope")]
+        let split_rotary_heads = |features: Tensor<3>| {
+            // Split pairs before transposing heads so Flex can reshape the contiguous projection.
+            features
+                .reshape([batch, length, heads, width / heads / 2, 2])
+                .swap_dims(1, 2)
+        };
+        let query = split_rotary_heads(self.query.forward(input.clone()));
+        let key = split_rotary_heads(self.key.forward(input.clone()));
         let value = split_heads(self.value.forward(input));
         ProjectedQkv {
             query: positions.rotate(rope, query),
@@ -1252,6 +1323,96 @@ mod tests {
             &query_expected.iter().map(|x| x * 2.0).collect::<Vec<_>>(),
         );
         assert_eq!(fp32(projected.value), value_expected);
+    }
+
+    #[cfg(feature = "direct-rope")]
+    fn rotary_fixture(dim: usize, device: &Device) -> Tensor<5> {
+        let values: Vec<_> = (0..2 * 5 * 2 * dim)
+            .map(|index| ((17 * index + 3) % 37) as f32 / 16.0 - 1.0)
+            .collect();
+        // Match real transposed heads and include a nonzero offset in the underlying storage.
+        Tensor::from_data(TensorData::new(values, [2, 5, 2, dim / 2, 2]), device)
+            .slice([0..2, 1..4])
+            .swap_dims(1, 2)
+    }
+
+    #[cfg(feature = "direct-rope")]
+    fn scalar_rotary(values: &[f32], dim: usize, start: usize, direction: f64) -> Vec<f32> {
+        values
+            .chunks_exact(dim)
+            .enumerate()
+            .flat_map(|(row, coordinates)| {
+                let position = start + row % 3;
+                let (pairs, remainder) = coordinates.as_chunks::<2>();
+                assert!(remainder.is_empty());
+                pairs.iter().enumerate().flat_map(move |(pair, values)| {
+                    let frequency = 10_000.0_f64.powf(-2.0 * pair as f64 / dim as f64);
+                    let (sin, cos) = (direction * position as f64 * frequency).sin_cos();
+                    let a = f64::from(values[0]);
+                    let b = f64::from(values[1]);
+                    [(a * cos - b * sin) as f32, (b * cos + a * sin) as f32]
+                })
+            })
+            .collect()
+    }
+
+    #[cfg(feature = "direct-rope")]
+    #[test]
+    fn direct_rotary_matches_burn_and_pair_formula_at_absolute_offsets() {
+        let device = Device::flex();
+        for dim in [4, 16] {
+            let config = RotaryEncodingConfig::new(4096, dim);
+            let burn = config.init(&device);
+            let direct = DecoderRope::from_burn(burn.clone());
+            let projected = rotary_fixture(dim, &device);
+            let original = fp32(projected.clone());
+            let head_shape = [2, 2, 3, dim];
+            for start in [0, 7, 4093] {
+                let actual = direct.apply(projected.clone(), start);
+                assert_eq!(actual.dims(), head_shape);
+                assert_eq!(actual.device(), device);
+                let actual = fp32(actual);
+                let expected = burn.apply(projected.clone().reshape(head_shape), start);
+                assert_close(&actual, &fp32(expected));
+                if start < 10 {
+                    // The scalar oracle uses f64 angles. Check the full boundary against Burn's
+                    // original FP32 coefficients so angle rounding is held constant there.
+                    assert_close(&actual, &scalar_rotary(&original, dim, start, 1.0));
+                }
+            }
+            assert_eq!(fp32(projected), original);
+        }
+    }
+
+    #[cfg(all(feature = "direct-rope", feature = "autodiff"))]
+    #[test]
+    fn direct_rotary_adjoint_matches_burn_and_inverse_rotation_with_masking() {
+        let device = Device::flex().autodiff();
+        let valid = Tensor::<2, Bool>::from_data([[true, false, true], [false; 3]], &device);
+        let invalid = valid.bool_not().reshape([2, 1, 3, 1]);
+        for dim in [4, 16] {
+            let config = RotaryEncodingConfig::new(16, dim);
+            let burn = config.init(&device);
+            let direct = DecoderRope::from_burn(burn.clone());
+            let head_shape = [2, 2, 3, dim];
+            let upstream = rotary_fixture(dim, &device)
+                .reshape(head_shape)
+                .mask_fill(invalid.clone(), 0.0);
+            let expected = scalar_rotary(&fp32(upstream.clone()), dim, 7, -1.0);
+            let input = rotary_fixture(dim, &device).require_grad();
+            let gradients = (direct.apply(input.clone(), 7) * upstream.clone())
+                .sum()
+                .backward();
+            let actual = fp32(input.grad(&gradients).unwrap());
+            let reference = rotary_fixture(dim, &device).require_grad();
+            let gradients = (burn.apply(reference.clone().reshape(head_shape), 7) * upstream)
+                .sum()
+                .backward();
+            assert_close(&actual, &fp32(reference.grad(&gradients).unwrap()));
+            assert_close(&actual, &expected);
+            assert!(actual.iter().any(|&value| value != 0.0));
+            assert!(actual[6 * dim..].iter().all(|&value| value == 0.0));
+        }
     }
 
     #[test]

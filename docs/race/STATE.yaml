@@ -27,10 +27,10 @@ current:
   status: Active
   refs:
     - file: STATE.yaml
-      id: RACEST191
+      id: RACEST194
       rel: head
     - file: IMPLEMENTATION_TRACKER.yaml
-      id: RACEI18
+      id: RACEI19
       rel: next
 trail:
   - id: RACEST001
@@ -2717,4 +2717,46 @@ trail:
         rel: records
       - file: IMPLEMENTATION_TRACKER.yaml
         id: RACEI13
+        rel: records
+  - id: RACEST192
+    date: '2026-12-05'
+    status: Active
+    summary: Opened RACEW060 for direct rotary pair kernel on the sequential branch.
+    changes:
+      - requirement_id: RACEI18
+        status: In progress
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW060
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI18
+        rel: records
+  - id: RACEST193
+    date: '2026-12-05'
+    status: Active
+    summary: Implemented RACEI18 and recorded its artifacts.
+    changes:
+      - requirement_id: RACEI18
+        status: Implemented
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW060
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI18
+        rel: records
+  - id: RACEST194
+    date: '2026-12-05'
+    status: Active
+    summary: Verified and closed RACEI18. RACEI19 is next.
+    changes:
+      - requirement_id: RACEI18
+        status: Verified
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW060
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI18
         rel: records

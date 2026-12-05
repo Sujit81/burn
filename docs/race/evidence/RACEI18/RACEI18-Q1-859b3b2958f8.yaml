@@ -1,0 +1,37 @@
+schema_version: 1
+requirement_id: RACEI18
+stage: Q1
+argv:
+- env
+- RAYON_NUM_THREADS=3
+- OMP_NUM_THREADS=3
+- bash
+- -ec
+- "\nroot=target/race-performance/cpu-optimizations/i18\nmkdir -p \"$root/portable\"\
+  \ \"$root/direct\"\nfor variant in portable direct; do\n    features=flex,autodiff,native-flex\n\
+  \    if test \"$variant\" = direct; then features=flex,autodiff,native-flex,direct-rope;\
+  \ fi\n    printf \"BUILD_VARIANT %s %s\\n\" \"$variant\" \"$features\"\n    cargo\
+  \ +stable clippy --release --locked --offline --no-default-features -p race-language-model\
+  \ --features \"$features\" --all-targets --no-deps -- -D warnings\n    cargo +stable\
+  \ build --release --locked --offline --no-default-features -p race-language-model\
+  \ --features \"$features\" --bin race-language-model\n    install -m 700 target/release/race-language-model\
+  \ \"$root/$variant/\"\n    sha256sum \"$root/$variant/race-language-model\"\ndone\n\
+  cargo +stable check --release --locked --offline --no-default-features -p race-language-model\
+  \ --features flex,autodiff,native-flex,direct-rope,native-cubecl-cuda --all-targets\n\
+  git diff --check\n"
+cwd: .
+started: '2026-12-05T07:43:31.646675+00:00'
+duration_seconds: 24.313
+candidate:
+  revision: e7cfef0f156e82153e77a7fac855e3226e8e00d0
+  fingerprint: 852b2416d6e32263d9b4de58adb768efd22c7e0ff0ff3e1a942ecdc44f998d48
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI18/RACEI18-Q1-859b3b2958f8.log
+log_sha256: d904b10cbbed612c27a0b5399a63d7bbdfbe7473280b854186ddcb20117732b6

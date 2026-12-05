@@ -2064,3 +2064,20 @@ defects:
     refs:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI13, rel: affects}
       - {file: WORK_LOG.yaml, id: RACEW059, rel: related}
+  - id: RACEDEF094
+    summary: The direct-RoPE scalar oracle tripped Clippy's constant chunk-size lint.
+    status: Verified
+    severity: Low
+    owner: coder
+    reported_on: '2026-12-05'
+    affected_revision: e7cfef0f156e82153e77a7fac855e3226e8e00d0
+    steps_to_reproduce:
+      - Run strict release Clippy with Flex, autodiff, native-flex and direct-rope features on all targets.
+    expected: Compile the independent scalar and portable oracle tests with strict lints.
+    observed: Clippy rejected chunks_exact with a constant pair size in the scalar oracle.
+    fix_ref: ../../examples/race-language-model/src/model.rs
+    verification:
+      - {result: Passed, ref: evidence/RACEI18/RACEI18-Q1-859b3b2958f8.yaml}
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI18, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW060, rel: related}

@@ -69,7 +69,15 @@ Replace repeat rotation setup in the example with precomputed sine and cosine
 tables and direct adjacent-pair rotation where supported. Retain the same
 absolute positions, rotary dimension, dtype, cache behavior and artifact
 policy. Verify Q and K outputs and gradients at nonzero offsets and on padded
-batches for both routes. Record whole-update and inference timing separately.
+batches for both routes. Whole-update and inference timing belong to the later
+measurement phase.
+
+The opt-in `direct-rope` path passed 143 release tests. The portable control
+passed 141. The direct kernel matched Burn's forward and masked adjoint checks,
+and both release binaries produced identical numerical logits from the same
+Exact or learned PaperRatio export at absolute starts 0, 37 and 4,090. Both
+rejected the out-of-context probe. [Unit checks](evidence/RACEI18/RACEI18-U1-a9616689d54e.yaml) ·
+[Saved-export checks](evidence/RACEI18/RACEI18-I1-2025947bc0cd.yaml)
 
 ## I19 Row-parallel RMSNorm
 

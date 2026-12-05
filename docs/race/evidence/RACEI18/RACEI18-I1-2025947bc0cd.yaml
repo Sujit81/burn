@@ -1,0 +1,51 @@
+schema_version: 1
+requirement_id: RACEI18
+stage: I1
+argv:
+- env
+- -u
+- BURN_DEVICE
+- RAYON_NUM_THREADS=3
+- OMP_NUM_THREADS=3
+- python3
+- -B
+- -c
+- "import json, math, subprocess\nfrom pathlib import Path\n\nroot=Path('target/race-performance/cpu-optimizations/i18')\n\
+  models=Path('target/race-performance/tinystories-real-pilot-t4096-bucket-target-nll')\n\
+  token_ids='1,259,512,100,70,22'\nsummary={}\nfor route, mode in (('composed','paper-ratio-learned'),('exact','exact')):\n\
+  \    model=models/f'{route}-model'\n    results=[]\n    for position in (0,37,4090):\n\
+  \        cases=[]\n        for variant in ('portable','direct'):\n            binary=root/variant/'race-language-model'\n\
+  \            args=[str(binary),'logits','--model',str(model),'--tokenizer',str(model/'tokenizer.json'),\n\
+  \                  '--expect-mode',mode,'--tokens',token_ids,'--start-position',str(position)]\n\
+  \            out=subprocess.run(args,check=True,capture_output=True,text=True)\n\
+  \            case=json.loads(out.stdout)\n            assert case['mode']==mode\
+  \ and case['start_position']==position and case['token_count']==6\n            assert\
+  \ len(case['logits'])==4096 and all(math.isfinite(n) for n in case['logits'])\n\
+  \            cases.append(case)\n        portable,direct=cases\n        for key\
+  \ in ('manifest_sha256','tokenizer_sha256'):\n            assert portable[key]==direct[key]\n\
+  \        error=max(abs(x-y) for x,y in zip(portable['logits'],direct['logits'],strict=True))\n\
+  \        assert error<=2e-5,(route,position,error)\n        results.append({'absolute_start':position,'max_abs_logit_delta':error,\n\
+  \                        'model_manifest_sha256':direct['manifest_sha256']})\n \
+  \       print(route,position,'same-route kernel parity',format(error,'.8g'))\n \
+  \   summary[route]=results\n    for variant in ('portable','direct'):\n        binary=root/variant/'race-language-model'\n\
+  \        overflow=subprocess.run([str(binary),'logits','--model',str(model),'--tokens',token_ids,\n\
+  \                                  '--start-position','4091'],capture_output=True,text=True,check=False)\n\
+  \        assert overflow.returncode!=0,(route,variant)\nwith (root/'logits-parity.json').open('x')\
+  \ as out:\n    json.dump({'scope':'same-route logits equivalence on existing exports,\
+  \ no timing','runs':summary},out,indent=2)\n    out.write('\\n')\n"
+cwd: .
+started: '2026-12-05T07:44:22.901922+00:00'
+duration_seconds: 0.165
+candidate:
+  revision: e7cfef0f156e82153e77a7fac855e3226e8e00d0
+  fingerprint: 852b2416d6e32263d9b4de58adb768efd22c7e0ff0ff3e1a942ecdc44f998d48
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI18/RACEI18-I1-2025947bc0cd.log
+log_sha256: 2a52e0db4eb7a76c6933397dfaa8a9f7bc930c5f9918f4b8632b0e853882f4e6
