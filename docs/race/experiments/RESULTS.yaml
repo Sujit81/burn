@@ -95,7 +95,7 @@ experiments:
   runs: []
 - id: RACEEXP05
   title: Norm information in the implicit kernel
-  status: trainable-profile-qualified
+  status: key-norm-training-screen-complete
   plan: RACEEXP05-norm-information/PLAN.md
   analysis: RACEEXP05-norm-information/ANALYSIS.md
   evidence: RACEEXP05-norm-information/evidence/README.md
@@ -127,6 +127,20 @@ experiments:
     expected_rejections_verified: 6
     quality_result: null
     evidence: RACEEXP05-norm-information/evidence/QUALIFICATION.yaml
+  - run_id: RACEEXP05-paired-key-norm-seeds3-1
+    requirement: RACEI44
+    status: completed-gate-missed
+    kind: matched_work_key_norm_training
+    profile: key-norm-gate-v1
+    seed_pairs: 3
+    updates_per_arm: 1024
+    validation_targets_per_arm: 2443888
+    unweighted_minus_candidate_mean_nll: -0.005378474513937063
+    paired_effect_sample_sd: 0.007390896530962625
+    candidate_to_control_perplexity_ratio_geomean: 1.0053929644742987
+    advance_for_confirmation: false
+    wall_seconds: 836.5289752769895
+    evidence: RACEEXP05-norm-information/evidence/PAIRED_RESULTS.yaml
 - id: RACEEXP06
   title: Plane geometry and position sensitivity
   status: conditional

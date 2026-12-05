@@ -1,0 +1,79 @@
+Start seed-a-calibrate
+Finish seed-a-calibrate in 5.39s
+Start seed-b-calibrate
+Finish seed-b-calibrate in 4.52s
+Start seed-c-calibrate
+Finish seed-c-calibrate in 3.53s
+Start seed-a-experimental-key-norm-gate-v1-train
+Finish seed-a-experimental-key-norm-gate-v1-train in 74.84s
+Start seed-a-experimental-paper-ratio-train
+Finish seed-a-experimental-paper-ratio-train in 74.76s
+Start seed-a-experimental-key-norm-gate-v1-primary-1024
+Finish seed-a-experimental-key-norm-gate-v1-primary-1024 in 46.12s
+Start seed-a-experimental-key-norm-gate-v1-trajectory-0
+Finish seed-a-experimental-key-norm-gate-v1-trajectory-0 in 2.08s
+Start seed-a-experimental-key-norm-gate-v1-trajectory-100
+Finish seed-a-experimental-key-norm-gate-v1-trajectory-100 in 2.08s
+Start seed-a-experimental-key-norm-gate-v1-trajectory-256
+Finish seed-a-experimental-key-norm-gate-v1-trajectory-256 in 1.81s
+Start seed-a-experimental-key-norm-gate-v1-trajectory-1024
+Finish seed-a-experimental-key-norm-gate-v1-trajectory-1024 in 1.67s
+Start seed-a-experimental-paper-ratio-primary-1024
+Finish seed-a-experimental-paper-ratio-primary-1024 in 59.00s
+Start seed-a-experimental-paper-ratio-trajectory-0
+Finish seed-a-experimental-paper-ratio-trajectory-0 in 3.30s
+Start seed-a-experimental-paper-ratio-trajectory-100
+Finish seed-a-experimental-paper-ratio-trajectory-100 in 3.26s
+Start seed-a-experimental-paper-ratio-trajectory-256
+Finish seed-a-experimental-paper-ratio-trajectory-256 in 2.68s
+Start seed-a-experimental-paper-ratio-trajectory-1024
+Finish seed-a-experimental-paper-ratio-trajectory-1024 in 2.67s
+Start seed-b-experimental-paper-ratio-train
+Finish seed-b-experimental-paper-ratio-train in 75.50s
+Start seed-b-experimental-key-norm-gate-v1-train
+Finish seed-b-experimental-key-norm-gate-v1-train in 75.96s
+Start seed-b-experimental-paper-ratio-primary-1024
+Finish seed-b-experimental-paper-ratio-primary-1024 in 60.24s
+Start seed-b-experimental-paper-ratio-trajectory-0
+Finish seed-b-experimental-paper-ratio-trajectory-0 in 2.79s
+Start seed-b-experimental-paper-ratio-trajectory-100
+Finish seed-b-experimental-paper-ratio-trajectory-100 in 3.03s
+Start seed-b-experimental-paper-ratio-trajectory-256
+Finish seed-b-experimental-paper-ratio-trajectory-256 in 2.69s
+Start seed-b-experimental-paper-ratio-trajectory-1024
+Finish seed-b-experimental-paper-ratio-trajectory-1024 in 2.79s
+Start seed-b-experimental-key-norm-gate-v1-primary-1024
+Finish seed-b-experimental-key-norm-gate-v1-primary-1024 in 43.38s
+Start seed-b-experimental-key-norm-gate-v1-trajectory-0
+Finish seed-b-experimental-key-norm-gate-v1-trajectory-0 in 1.78s
+Start seed-b-experimental-key-norm-gate-v1-trajectory-100
+Finish seed-b-experimental-key-norm-gate-v1-trajectory-100 in 1.72s
+Start seed-b-experimental-key-norm-gate-v1-trajectory-256
+Finish seed-b-experimental-key-norm-gate-v1-trajectory-256 in 1.87s
+Start seed-b-experimental-key-norm-gate-v1-trajectory-1024
+Finish seed-b-experimental-key-norm-gate-v1-trajectory-1024 in 1.83s
+Start seed-c-experimental-key-norm-gate-v1-train
+Finish seed-c-experimental-key-norm-gate-v1-train in 76.33s
+Start seed-c-experimental-paper-ratio-train
+Finish seed-c-experimental-paper-ratio-train in 74.39s
+Start seed-c-experimental-key-norm-gate-v1-primary-1024
+Finish seed-c-experimental-key-norm-gate-v1-primary-1024 in 45.92s
+Start seed-c-experimental-key-norm-gate-v1-trajectory-0
+Finish seed-c-experimental-key-norm-gate-v1-trajectory-0 in 1.82s
+Start seed-c-experimental-key-norm-gate-v1-trajectory-100
+Finish seed-c-experimental-key-norm-gate-v1-trajectory-100 in 1.95s
+Start seed-c-experimental-key-norm-gate-v1-trajectory-256
+Finish seed-c-experimental-key-norm-gate-v1-trajectory-256 in 1.88s
+Start seed-c-experimental-key-norm-gate-v1-trajectory-1024
+Finish seed-c-experimental-key-norm-gate-v1-trajectory-1024 in 1.78s
+Start seed-c-experimental-paper-ratio-primary-1024
+Finish seed-c-experimental-paper-ratio-primary-1024 in 58.52s
+Start seed-c-experimental-paper-ratio-trajectory-0
+Finish seed-c-experimental-paper-ratio-trajectory-0 in 3.25s
+Start seed-c-experimental-paper-ratio-trajectory-100
+Finish seed-c-experimental-paper-ratio-trajectory-100 in 2.59s
+Start seed-c-experimental-paper-ratio-trajectory-256
+Finish seed-c-experimental-paper-ratio-trajectory-256 in 2.88s
+Start seed-c-experimental-paper-ratio-trajectory-1024
+Finish seed-c-experimental-paper-ratio-trajectory-1024 in 3.01s
+Verified campaign evidence at /workspace/burn/target/race-quality-experiments/RACEEXP05-paired-key-norm-seeds3-1/summary.json sha256 2cdaa0a7f187bf51c67ea9163b179af65f927974e4b7059dbc7fa3514c7d912d

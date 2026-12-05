@@ -8770,3 +8770,104 @@ cards:
             summary: Qualified the isolated key-norm training, calibration and full-sequence scoring profile. Advance to RACEI44
               after publishing; no paired training quality claim from the two-update smoke.
             fingerprint: 167a2583c1c63bc12e44c8a27806a496c5df2711fea942c40c6e565cf657cdfc
+  - id: RACEW080
+    requirement_id: RACEI44
+    owner: main
+    base_revision: 992787d335e083dd0753c4bc986aede989ba3b4f
+    brief:
+      goal: Measure whether fixed key-norm weighting reduces TinyStories held-out NLL at matched training work.
+      context: dev/01_race at 992787d33. Brief refreshed from current sources.
+      inputs:
+        - experiments/RACEEXP05-norm-information/TRAINING_REGISTRATION.md
+        - experiments/RACEEXP05-norm-information/CALIBRATION.yaml
+        - experiments/RACEEXP05-norm-information/evidence/QUALIFICATION.yaml
+        - experiments/RACEEXP02-matched-baselines/STUDY.yaml
+        - ../../race/scripts/race-exp05-key-norm.py
+      scope:
+        - Three serial seeds, fresh gated and unweighted P3/L3 training pairs
+        - Primary full held-out validation at update 1024 plus fixed longer-story trajectory
+        - Only quality comparison and contextual CPU resource metrics, with Exact archived anchor
+      acceptance: Replicate all calibration files and initial FP32 tensors, match ordered work against both arms and EXP02,
+        match fixed validation targets, verify address-space and time caps, report seed variation and progression.
+      constraints: RACEI43 published and verified; RACEDEC061 measurement notice sent. CPU Flex FP32 release, three workers,
+        no GPU or concurrent training children. No source changes expected.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI44
+        rel: related
+      - file: STATE.yaml
+        id: RACEST252
+        rel: related
+      - file: DECISIONS.yaml
+        id: RACEDEC088
+        rel: related
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Registered the immutable executables, recipe, dataset, qualification capsule digests and exact run caps for
+              the three seed pairs; no source edits.
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Verify preregistered source revision, thirteen exact file digests, CPU allocation, and fresh ignored workspace
+              path.
+            receipt: docs/race/evidence/RACEI44/RACEI44-Q1-b5ea2b967ef5.yaml
+          - stage: U1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Replay the four qualified gate gradient, mask, budget and artifact oracles on the published revision.
+            receipt: docs/race/evidence/RACEI44/RACEI44-U1-3076ca5b7a1a.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Completed six fresh matched 1024-update runs and all full validation and trajectory scores within the declared
+              CPU budget.
+            receipt: docs/race/evidence/RACEI44/RACEI44-I1-7a18d0052e84.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-05'
+            summary: Independently audited 39 child receipts, nine initial named FP32 tensor maps, all three capsules and ordered
+              traces, all 30 held-out scores, replay tolerance, effect arithmetic and progression. Exact is the matched archived
+              anchor. No blocker.
+            fingerprint: 1859fb1a76ba3cac688b0d20ab8d6e3e22906fc215f76c9c18b7a36aa9390769
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Review passed without actionable findings or changes to the frozen source and run evidence.
+          - stage: RV2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Review passed without actionable findings or changes to the frozen source and run evidence.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Review passed without actionable findings or changes to the frozen source and run evidence.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Review passed without actionable findings or changes to the frozen source and run evidence.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Review passed without actionable findings or changes to the frozen source and run evidence.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Verified the matched study and closed the fixed key-norm gate with a mixed result and worse mean NLL. Preserve
+              the opt-in profile and advance the separate frozen query-norm treatment after pushing.
+            fingerprint: 1859fb1a76ba3cac688b0d20ab8d6e3e22906fc215f76c9c18b7a36aa9390769

@@ -1395,3 +1395,18 @@ decisions:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI44, rel: governs}
       - {file: WORK_LOG.yaml, id: RACEW079, rel: related}
       - {file: DECISIONS.yaml, id: RACEDEC086, rel: related}
+  - id: RACEDEC088
+    status: Accepted
+    level: Routine
+    title: Retain the fixed key-norm gate for reproduction and screen query sharpness separately
+    decision: Close the key-norm training screen without advancing the gate to confirmation. Keep the profile and its artifacts explicitly selectable. Test query-dependent assignment sharpness separately with unweighted keys.
+    rationale: At matched work, two seeds worsened and one improved. Mean validation NLL increased by 0.005378 nats and the gap to the archived Exact anchors widened. The positive longer-story cohort is descriptive because it overlaps the primary split.
+    consequences: Preserve all registered results and feature-off defaults. Use additional distinct held-out stories in the next frozen operator screen before registering any further candidate training.
+    sources:
+      - experiments/RACEEXP05-norm-information/ANALYSIS.md#progression-decision
+      - experiments/RACEEXP05-norm-information/evidence/PAIRED_RESULTS.yaml
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI44, rel: governs}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI45, rel: governs}
+      - {file: WORK_LOG.yaml, id: RACEW080, rel: related}
+      - {file: DECISIONS.yaml, id: RACEDEC087, rel: related}

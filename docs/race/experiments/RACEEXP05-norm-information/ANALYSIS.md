@@ -78,3 +78,76 @@ paths covering artifact selection, feature-off admission, tampered
 scales and resume. The two-update scores qualify the routes. Quality
 evidence starts at the registered three-seed, 1,024-update comparison.
 [Qualification evidence](evidence/QUALIFICATION.yaml) · [Paired protocol](TRAINING_REGISTRATION.md#paired-quality-study-gate)
+
+## 2026-12-05 · Three-seed paired training result
+
+All six fresh TinyStories arms committed 1,024 updates at B8 with three
+Flex CPU workers, AdamW, peak LR 0.003 and a 100-update warm-up. Calibration
+files replayed exactly before training. Within each seed, both arms started
+from identical FP32 tensors and followed the same ordered windows and
+learning rates as the EXP02 anchor. Each final model scored all 2,443,888
+official validation targets. Exact values below come from the reviewed
+EXP02 exports at the same work boundary. The configured context cap was
+4,096 positions. The maximum actual training width was 1,123.
+[Frozen study](PAIRED_STUDY.yaml) · [Verified run results](evidence/PAIRED_RESULTS.yaml)
+
+| Seed | Training targets per arm | Actual max width | Unweighted NLL | Key-norm NLL | Archived Exact NLL | NLL gain from gate |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| A | 1,892,094 | 1,089 | 3.678489 | 3.681456 | 3.449516 | -0.002967 |
+| B | 1,892,914 | 1,119 | 3.665298 | 3.678971 | 3.442605 | -0.013674 |
+| C | 1,895,152 | 1,123 | 3.675789 | 3.675283 | 3.451768 | +0.000505 |
+
+| Route | Mean NLL | Geometric mean PPL | Top-1 accuracy |
+| --- | ---: | ---: | ---: |
+| Unweighted P3/L3 | 3.673192 | 39.377 | 29.388% |
+| Key-norm P3/L3 | 3.678570 | 39.590 | 29.356% |
+| Archived Burn Exact | 3.447963 | 31.436 | 33.635% |
+
+The gate raised mean NLL by **0.005378 nats per target**.
+The sample SD across seeds was 0.007391 nats with per-seed gains from
+-0.013674 to +0.000505. Key-norm perplexity changed by
+**+0.54%** versus fresh unweighted P3/L3. The mean gap
+to archived Exact changed from 0.225229 to 0.230607 nats
+(a 2.39% wider gap). The largest unweighted
+control replay difference was 1.18e-06 nats.
+
+### Learning trajectory
+
+These pooled means use the frozen 160-story cohort with 85,082 valid
+targets per model. It overlaps the primary split. Checkpoint selection
+was fixed before any score.
+
+| Updates | Unweighted NLL | Key-norm NLL | Mean cohort gain |
+| --- | ---: | ---: | ---: |
+| 0 | 8.505844 | 8.505836 | +0.000008 |
+| 100 | 5.331157 | 5.334992 | -0.003835 |
+| 256 | 4.373230 | 4.374010 | -0.000780 |
+| 1,024 | 3.723184 | 3.718862 | +0.004322 |
+
+At update 1,024 this cohort favored the gate by 0.004322 nats while the
+full validation split favored the unweighted control. The fixed cohort
+provides a length-focused diagnostic with a different sample mix.
+
+### CPU and memory
+
+| Fresh route | Mean training wall s | Mean CPU s | Mean training targets/s | Highest training RSS GiB | Mean scoring wall s | Highest scoring RSS GiB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Unweighted P3/L3 | 74.88 | 208.84 | 25,286 | 1.472 | 59.25 | 0.384 |
+| Key-norm P3/L3 | 75.71 | 210.99 | 25,011 | 1.483 | 45.14 | 0.392 |
+
+The campaign completed in 13.94 minutes
+including every calibration and scoring pass. Process RSS includes
+model, data loading and runtime allocations. The scorer costs include
+their respective attention paths and the same masked NLL reduction.
+The gated scorer uses the plain boundary scan, while the ordinary control
+scorer uses the composed path. Their scoring time combines the choice of
+implementation with the attention treatment.
+
+### Progression decision
+
+The profile missed the registered gate requiring every seed to
+improve by more than 1e-5 nats. Keep the profile available for
+reproduction. The earlier frozen context gains came from one
+held-out story and do not establish a corresponding model-quality
+gain. Query-dependent assignment sharpness remains a separate
+mechanism for a future frozen screen.

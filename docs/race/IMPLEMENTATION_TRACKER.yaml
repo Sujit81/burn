@@ -3085,15 +3085,48 @@ phases:
       - id: RACEI44
         requirement: Evaluate trainable EXP05 key-norm weighting at matched work
         acceptance_evidence_required: Run three registered fresh TinyStories candidate and unweighted P3/L3 pairs at matched initial tensors, ordered work and 1024 updates. Verify same full validation targets and variant scoring, report paired NLL and perplexity versus P3/L3 and the anchored Exact gap with runtime evidence, and record the progression decision.
-        status: Planned
+        status: Verified
         sources:
           - experiments/RACEEXP05-norm-information/TRAINING_REGISTRATION.md#paired-quality-study-gate
           - experiments/RACEEXP02-matched-baselines/STUDY.yaml
         refs:
+          - {file: WORK_LOG.yaml, id: RACEW080, rel: related}
           - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI41, rel: related}
           - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI43, rel: depends_on}
           - {file: DECISIONS.yaml, id: RACEDEC061, rel: related}
           - {file: DECISIONS.yaml, id: RACEDEC087, rel: related}
+          - {file: DECISIONS.yaml, id: RACEDEC088, rel: related}
+        implementation:
+          - ref: experiments/RACEEXP05-norm-information/PAIRED_STUDY.yaml
+            summary: Freeze exact input and release executable identities, launch order and matched work before execution.
+        verification:
+          - ref: evidence/RACEI44/RACEI44-Q1-b5ea2b967ef5.yaml
+            command: Verify fixed source, binary and input digests plus CPU quotas
+            result: Passed
+            scope: All 13 bound file digests and fresh ignored output.
+          - ref: evidence/RACEI44/RACEI44-U1-3076ca5b7a1a.yaml
+            command: Recheck candidate gates and numerical training oracles
+            result: Passed
+            scope: Four targeted release tests.
+          - ref: evidence/RACEI44/RACEI44-I1-7a18d0052e84.yaml
+            command: Perform three fresh 1024-update TinyStories pairs and full validation
+            result: Passed
+            scope: 39 children, exact capsule replay, matched ordered work, six full passes and 24 longer-story passes.
+          - ref: experiments/RACEEXP05-norm-information/evidence/PAIRED_RESULTS.yaml
+            command: Independent paired metric, artifact and advancement review
+            result: Passed
+            scope: Mean control-minus-candidate NLL -0.005378 nats, PPL ratio 1.005393, gate missed.
+      - id: RACEI45
+        requirement: Screen EXP05 query-dependent assignment sharpness on frozen projections
+        acceptance_evidence_required: Preregister a bounded query-only temperature policy with unweighted keys, disjoint training-only scale calibration and multiple distinct held-out stories. Verify the explicit opt-in treatment and an independent numerical oracle, compare the matched frozen contexts against raw Exact and the unchanged P3/L3 control, and archive the reviewed result and training progression decision.
+        status: Planned
+        sources:
+          - experiments/RACEEXP05-norm-information/PLAN.md
+          - experiments/RACEEXP05-norm-information/ANALYSIS.md#progression-decision
+          - experiments/RACEEXP01-frozen-operators/INPUTS.md
+        refs:
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI44, rel: depends_on}
+          - {file: DECISIONS.yaml, id: RACEDEC088, rel: governs}
         implementation: []
         verification: []
   - id: J

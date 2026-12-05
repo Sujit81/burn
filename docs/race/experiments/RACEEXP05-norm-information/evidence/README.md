@@ -20,3 +20,10 @@ two-update seed-B training and scoring, and feature-off and artifact
 rejection evidence are recorded with digests. Raw data and logs remain
 under the ignored run path. [Qualification](QUALIFICATION.yaml) ·
 [Supervised invocation](../../../evidence/RACEI43/RACEI43-I1-932a9a757d65.yaml)
+
+**Matched training.** Three freshly trained key-norm and unweighted P3/L3
+pairs finished at 1,024 updates. The paired evidence includes all full
+validation metrics, fixed longer-story checkpoints, matched work hashes,
+archived Exact anchors and CPU/RSS receipts. [Frozen study](../PAIRED_STUDY.yaml) ·
+[Paired results](PAIRED_RESULTS.yaml) ·
+[Supervised invocation](../../../evidence/RACEI44/RACEI44-I1-7a18d0052e84.yaml)

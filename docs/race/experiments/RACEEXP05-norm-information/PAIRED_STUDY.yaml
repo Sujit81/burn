@@ -1,0 +1,83 @@
+schema_version: 1
+experiment: RACEEXP05
+requirement: RACEI44
+work_card: RACEW080
+run_id: RACEEXP05-paired-key-norm-seeds3-1
+published_implementation_revision: 992787d335e083dd0753c4bc986aede989ba3b4f
+qualification: evidence/QUALIFICATION.yaml
+control_recipe: ../RACEEXP02-matched-baselines/STUDY.yaml
+calibration: CALIBRATION.yaml
+features: &id001
+- tinystories-trial
+- native-swiglu
+- race-quality-experiments
+- key-norm-gate-v1
+run_directory: target/race-quality-experiments/RACEEXP05-paired-key-norm-seeds3-1
+bound_file_sha256:
+  docs/race/experiments/RACEEXP05-norm-information/TRAINING_REGISTRATION.md: ee8b20cfb3863493a2c416e3ce7547d625c2a2a58ce310b18fd408aba559b4d6
+  docs/race/experiments/RACEEXP05-norm-information/CALIBRATION.yaml: 18e0b8991e23064528e42922f6e3c44789e67ba01b850e2a079108b84ea28570
+  docs/race/experiments/RACEEXP05-norm-information/evidence/QUALIFICATION.yaml: 18ab6cde09ba8c1def47d0079c0e9bacc7fb07e463fa3a9cc2386a88c743c614
+  docs/race/experiments/RACEEXP02-matched-baselines/STUDY.yaml: 2c1ec60a47b6c0c474d124f0edb64c421d25651f7ee750de77d4b22a96f041e9
+  docs/race/experiments/RACEEXP02-matched-baselines/evidence/RUN_RESULTS.yaml: 5c6a16e93ba58e6c1101e5e1062dbcf1dbb6a7f488bfcf0a5a9c580d51a9f321
+  target/race-performance/tinystories-data/manifest.json: ec743747b590a8a493ca7000409d7a085459b0b44f131f570abb2356fd419417
+  target/race-performance/tinystories-three-way.dMPWN6/story-cases/longer_stories/manifest.json: 108f413123545c7980fcb61d4c40256c000ce01cf18a44e9d440e64f2b06e7e1
+  target/race-performance/race8096.rQ9hna/packed/manifest.json: 37e4cdc45192995f42570fc919ed72469996fd5a2ef57d8050efa4fa6b63cf77
+  race/scripts/race-exp05-key-norm.py: c4b1f6821f8f0a862dbe5a40f3c3af14ed8c21712889f5088605f90286b874d9
+  race/scripts/race-performance-evaluate.py: 149ba1b0ab915cd22c8f70be7eb8c39b13c18c1c14bdc97e8cad59b58fc1966a
+  target/race-quality-experiments/exp05-release-tools/tinystories-trial: d5e5fe1305fbcfac9e40e6e7eb33a316e70642fbaa83b335da845c78dd90af57
+  target/race-quality-experiments/exp05-release-tools/race-quality-eval: 04f66a5e3d94f70ff195d0b214d735764c6448586958270cc4b6c0b5df283285
+  target/race-quality-experiments/exp05-release-tools/race-key-norm-gate: 3db174e82045d4d9fb9828b40cd316e1ac32a3ecad3b3c0d388d3c990834f51f
+arms:
+- experimental-paper-ratio
+- experimental-key-norm-gate-v1
+launch_order:
+  seed-a:
+  - experimental-key-norm-gate-v1
+  - experimental-paper-ratio
+  seed-b:
+  - experimental-paper-ratio
+  - experimental-key-norm-gate-v1
+  seed-c:
+  - experimental-key-norm-gate-v1
+  - experimental-paper-ratio
+training:
+  feature_set: *id001
+  workers: 3
+  worker_wait: spin
+  batch: 8
+  optimizer: adamw
+  base_learning_rate: 0.003
+  warmup_updates: 100
+  max_updates: 1024
+  checkpoints:
+  - 0
+  - 100
+  - 256
+  - 1024
+  max_configured_context: 4096
+  actual_context: Record observed maximum, never infer from configured cap
+  wall_seconds: 180
+  final_save_seconds: 15
+  supervisor_wall_seconds: 210
+scoring:
+  feature_set: *id001
+  batch: 8
+  length_aware: true
+  split: validation
+  primary_full_checkpoint: 1024
+  full_wall_seconds: 210
+  trajectory_checkpoints:
+  - 0
+  - 100
+  - 256
+  - 1024
+  trajectory_wall_seconds: 60
+limits:
+  address_space_bytes_per_child: 8589934592
+  total_wall_seconds: 2400
+  rayon_workers: 3
+progression:
+  primary_targets_per_arm: 2443888
+  control_replay_tolerance_nats: 1.0e-05
+  minimum_each_seed_gain_nats: 1.0e-05
+  reference: Archived EXP02 Exact at the identical worked examples and the same number of updates

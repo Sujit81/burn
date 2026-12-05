@@ -1,0 +1,33 @@
+schema_version: 1
+requirement_id: RACEI44
+stage: Q1
+argv:
+- python3
+- -B
+- -c
+- "from pathlib import Path\nfrom hashlib import file_digest\nimport subprocess\n\
+  import yaml\n\nstudy = yaml.safe_load(Path(\"docs/race/experiments/RACEEXP05-norm-information/PAIRED_STUDY.yaml\"\
+  ).read_text())\nassert subprocess.check_output([\"git\", \"rev-parse\", \"HEAD\"\
+  ], text=True).strip() == study[\"published_implementation_revision\"]\nfor path,\
+  \ expected in study[\"bound_file_sha256\"].items():\n    with Path(path).open(\"\
+  rb\") as stream:\n        actual = file_digest(stream, \"sha256\").hexdigest()\n\
+  \    assert actual == expected, path\n    print(path, actual)\nassert not Path(study[\"\
+  run_directory\"]).exists()\nassert Path(\"/sys/fs/cgroup/cpu.max\").read_text().strip()\
+  \ == \"400000 100000\"\nassert int(Path(\"/sys/fs/cgroup/memory.max\").read_text())\
+  \ == 32 * 1024**3\n"
+cwd: .
+started: '2026-12-05T15:52:37.392271+00:00'
+duration_seconds: 0.115
+candidate:
+  revision: 992787d335e083dd0753c4bc986aede989ba3b4f
+  fingerprint: 1859fb1a76ba3cac688b0d20ab8d6e3e22906fc215f76c9c18b7a36aa9390769
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI44/RACEI44-Q1-b5ea2b967ef5.log
+log_sha256: c21d3bae779f6e2234a6b2b19fc2374fafa518395a80fb8e4f120c9125c1932e

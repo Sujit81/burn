@@ -176,10 +176,12 @@ through update 1,024. [EXP02 results](experiments/RACEEXP02-matched-baselines/AN
 captures passed the registered context-improvement gate for a later paired
 training comparison. [EXP05 results](experiments/RACEEXP05-norm-information/ANALYSIS.md)
 **RACEI43** qualified the opt-in trainable key-norm profile, full-sequence
-scorer and three frozen calibrations in CPU release. **RACEI44** then
-evaluates matched held-out quality against unweighted P3/L3 on three
-TinyStories seeds. [Qualification](experiments/RACEEXP05-norm-information/evidence/QUALIFICATION.yaml) ·
-[Training registration](experiments/RACEEXP05-norm-information/TRAINING_REGISTRATION.md)
+scorer and three frozen calibrations in CPU release.
+**RACEI44** completed the three-seed comparison at matched work. The
+key-norm gate missed the confirmation threshold and remains opt-in.
+**RACEI45** screens query-dependent assignment sharpness on frozen inputs.
+[Qualification](experiments/RACEEXP05-norm-information/evidence/QUALIFICATION.yaml) ·
+[Matched run analysis](experiments/RACEEXP05-norm-information/ANALYSIS.md#2026-12-05--three-seed-paired-training-result)
 **RACEI14** remains queued for x86-v4 qualification after the trials.
 [Three-route results](three_route_15_min_report.md) ·
 [CPU optimization plan](cpu_optimization_plan.md)
