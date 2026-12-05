@@ -27,10 +27,10 @@ current:
   status: Active
   refs:
     - file: STATE.yaml
-      id: RACEST275
+      id: RACEST278
       rel: head
     - file: IMPLEMENTATION_TRACKER.yaml
-      id: RACEI52
+      id: RACEI53
       rel: next
 trail:
   - id: RACEST001
@@ -3896,4 +3896,46 @@ trail:
         rel: records
       - file: IMPLEMENTATION_TRACKER.yaml
         id: RACEI51
+        rel: records
+  - id: RACEST276
+    date: '2026-12-05'
+    status: Active
+    summary: Opened RACEW088 for EXP06 common absolute RoPE shift at fixed planes on the sequential branch.
+    changes:
+      - requirement_id: RACEI52
+        status: In progress
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW088
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI52
+        rel: records
+  - id: RACEST277
+    date: '2026-12-06'
+    status: Active
+    summary: Implemented RACEI52 and recorded its artifacts.
+    changes:
+      - requirement_id: RACEI52
+        status: Implemented
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW088
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI52
+        rel: records
+  - id: RACEST278
+    date: '2026-12-06'
+    status: Active
+    summary: Verified and closed RACEI52. RACEI53 is next.
+    changes:
+      - requirement_id: RACEI52
+        status: Verified
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW088
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI52
         rel: records

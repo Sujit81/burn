@@ -11,7 +11,7 @@ use std::{
 use burn::serde::{Deserialize, Serialize};
 use race_language_model::{
     artifact::{LoadedModel, ModelManifest, load_model_bundle},
-    config::{AttentionConfig, PaperBeta},
+    config::{AttentionConfig, ModelConfig, PaperBeta},
 };
 use sha2::{Digest, Sha256};
 
@@ -37,6 +37,8 @@ const HELD_OUT_CAPTURE_SHA256: &str =
     "d85d4210ab5c2d3c880f2b3d9fc403038bd67fc563cc725eeae8e7f239a62c85";
 const POSITIVE_F48_DRAW_SHA256: &str =
     "1e826aca6d0fd17b2d1221eb02f4296c30f6717c3ef2d8434ec66766adb8b6f6";
+const ROPE_PRIMARY_SHIFT: usize = 1024;
+const ROPE_AUXILIARY_SHIFT: usize = 256;
 
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(crate = "burn::serde", deny_unknown_fields)]
@@ -73,6 +75,8 @@ enum ExperimentId {
     Temperature,
     #[serde(rename = "RACEEXP05")]
     NormInformation,
+    #[serde(rename = "RACEEXP06")]
+    PlaneGeometry,
     #[serde(rename = "RACEEXP10")]
     Recency,
     #[serde(rename = "RACEEXP11")]
@@ -86,6 +90,7 @@ impl ExperimentId {
             Self::SketchCapacity => "RACEEXP03",
             Self::Temperature => "RACEEXP04",
             Self::NormInformation => "RACEEXP05",
+            Self::PlaneGeometry => "RACEEXP06",
             Self::Recency => "RACEEXP10",
             Self::SoftmaxFeatures => "RACEEXP11",
         }
@@ -107,6 +112,8 @@ enum Treatment {
     SymmetricBeta,
     #[serde(rename = "last-layer-recency-v1")]
     LastLayerRecency,
+    #[serde(rename = "final-layer-rope-shift-v1")]
+    FinalLayerRopeShift,
     #[serde(rename = "positive-gaussian-f48-v1")]
     PositiveF48,
 }
@@ -370,6 +377,14 @@ enum Arm {
     RecentMassOnly,
     #[serde(rename = "recent_content_only")]
     RecentContentOnly,
+    #[serde(rename = "raw_unshifted")]
+    RawUnshifted,
+    #[serde(rename = "raw_shift_1024")]
+    RawShift1024,
+    #[serde(rename = "sketch_shift_1024")]
+    SketchShift1024,
+    #[serde(rename = "sketch_shift_256")]
+    SketchShift256,
 }
 
 const CORE_ARMS: [Arm; 5] = [
@@ -386,6 +401,14 @@ const RECENCY_ARMS: [Arm; 5] = [
     Arm::RawSoftmax,
     Arm::RecentMassOnly,
     Arm::RecentContentOnly,
+];
+
+const ROPE_SHIFT_ARMS: [Arm; 5] = [
+    Arm::Native,
+    Arm::RawUnshifted,
+    Arm::RawShift1024,
+    Arm::SketchShift1024,
+    Arm::SketchShift256,
 ];
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -518,6 +541,18 @@ impl ProbeSpec {
             (ExperimentId::Temperature, _) => {
                 return Err("RACEEXP04 requires the symmetric-beta-v1 treatment".into());
             }
+            (ExperimentId::PlaneGeometry, Treatment::FinalLayerRopeShift) => {
+                if sha256(&serde_json::to_vec(&self.captures)?) != HELD_OUT_CAPTURE_SHA256
+                    || !self.plane_draws.is_empty()
+                    || self.arms != ROPE_SHIFT_ARMS
+                    || self.attention.profile != Profile::Experimental
+                {
+                    return Err("RACEEXP06 requires the registered held-out captures and five RoPE-shift arms without draws".into());
+                }
+            }
+            (ExperimentId::PlaneGeometry, _) => {
+                return Err("RACEEXP06 requires the final-layer-rope-shift-v1 treatment".into());
+            }
             (ExperimentId::Recency, Treatment::LastLayerRecency) => {
                 if sha256(&serde_json::to_vec(&self.captures)?) != HELD_OUT_CAPTURE_SHA256
                     || !self.plane_draws.is_empty()
@@ -553,9 +588,11 @@ impl ProbeSpec {
             );
         }
         self.budget.validate()?;
-        if !matches!(self.treatment, Treatment::LastLayerRecency)
-            && (self.arms.len() != CORE_ARMS.len()
-                || CORE_ARMS.iter().any(|arm| !self.arms.contains(arm)))
+        if !matches!(
+            self.treatment,
+            Treatment::LastLayerRecency | Treatment::FinalLayerRopeShift
+        ) && (self.arms.len() != CORE_ARMS.len()
+            || CORE_ARMS.iter().any(|arm| !self.arms.contains(arm)))
         {
             return Err("RACEEXP01 requires each of its five core operators exactly once".into());
         }
@@ -652,6 +689,7 @@ impl ProbeSpec {
                 | Treatment::PositiveF48
                 | Treatment::SymmetricBeta
                 | Treatment::LastLayerRecency
+                | Treatment::FinalLayerRopeShift
         ) && self.captures.iter().any(|capture| {
             capture.input.role != InputRole::Development
                 && !development_sources.contains(&capture.source.manifest_sha256)
@@ -711,6 +749,9 @@ impl ProbeSpec {
                     "capture span exceeds the verified source model's position limit".into(),
                 );
             }
+            if matches!(self.treatment, Treatment::FinalLayerRopeShift) {
+                validate_rope_shift(&manifest.model, input.position_start, input.width)?;
+            }
             if manifest.tokenizer.artifact.sha256 != input.tokenizer_sha256 {
                 return Err(
                     "source model tokenizer differs from the declared capture tokenizer".into(),
@@ -737,6 +778,26 @@ impl ProbeSpec {
             captures,
         })
     }
+}
+
+fn validate_rope_shift(
+    model: &ModelConfig,
+    position_start: usize,
+    width: usize,
+) -> Result<(), Box<dyn Error>> {
+    if model.rotary_dim != model.head_dim {
+        return Err("RoPE-shift probe requires full-head rotary encoding".into());
+    }
+    if position_start
+        .checked_add(width)
+        .and_then(|end| end.checked_add(ROPE_PRIMARY_SHIFT))
+        .is_none_or(|end| end > model.max_positions)
+    {
+        return Err(
+            "RoPE-shifted capture exceeds the verified source model's position limit".into(),
+        );
+    }
+    Ok(())
 }
 
 fn valid_run_id(id: &str, experiment: &str) -> bool {

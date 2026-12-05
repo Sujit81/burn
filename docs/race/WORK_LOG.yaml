@@ -9709,3 +9709,107 @@ cards:
             summary: Verified the negative frozen attribution and closed all four linked defects. Proceed to the fixed-plane common
               absolute RoPE shift diagnostic after the push.
             fingerprint: b748f58b058291e2057850ad111b07f878f658e75201b17b6f222cccdcb9b62c
+  - id: RACEW088
+    requirement_id: RACEI52
+    owner: main
+    base_revision: b2147661c5b273f25f757cb951adafc6432ae8c9
+    brief:
+      goal: Measure downstream position sensitivity from a common FP64 RoPE shift of the frozen last-layer RACE query and
+        key projections.
+      context: dev/01_race at b2147661c. Brief refreshed from current sources.
+      inputs:
+        - experiments/RACEEXP06-plane-geometry/ROPE_SHIFT_REGISTRATION.yaml
+        - experiments/RACEEXP06-plane-geometry/PLAN.md
+        - experiments/RACEEXP10-recency-hybrid/recency-attribution-spec.json
+        - ../../examples/race-language-model/src/model.rs
+        - ../../examples/race-language-model/src/model/quality_probe/last_layer.rs
+        - ../../examples/race-language-model/examples/race_quality_experiment/probe/oracle.rs
+      scope:
+        - Replay the same nine captures and selected next tokens across three seeds and stories
+        - Primary common shift 1024 and auxiliary 256 while V, preceding layers, visible prefix, saved planes and learned
+          beta remain fixed
+        - Use paired raw invariance and a logged practical NLL sensitivity floor before nominating a geometry treatment
+      acceptance: Verify input and source hashes, actual saved context agreement, native replay, exact raw dot and context
+        invariance, same targets, causal single-key control and the signed and absolute downstream drift by seed and story.
+      constraints: RACEI51 verified and published at b2147661c, DEC101. Opt-in isolated probe, FP32 Flex with three workers,
+        release locked/offline. No training, CUDA or supplied PaperRatio changes.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI52
+        rel: related
+      - file: STATE.yaml
+        id: RACEST276
+        rel: related
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-06'
+            summary: Added opt-in final-layer common RoPE shift and invariant comparator for exact registered inputs. Corrected
+              draft report anchor and source sealing findings before formal checks.
+            findings:
+              - RACEDEF119
+              - RACEDEF120
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-06'
+            summary: Verified preregistration and exact machine spec, CPU release formatting, strict Clippy, binary hash and three
+              bound model bundles.
+            receipt: docs/race/evidence/RACEI52/RACEI52-Q1-8040b7d62826.yaml
+          - stage: U1
+            result: Passed
+            actor: main
+            date: '2026-12-06'
+            summary: Feature-off CPU release build and mixed release suite passed, including RoPE orientation, causal prefix invariance
+              and six independent report rejection fixtures.
+            receipt: docs/race/evidence/RACEI52/RACEI52-U1-616ee05c4425.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-06'
+            summary: Replayed EXP01, EXP04 and EXP10 byte for byte, then verified all EXP06 scores and raw shift controls against
+              the published I51 anchors. All nine captures scored 360 matched arm-target pairs.
+            receipt: docs/race/evidence/RACEI52/RACEI52-I1-579916482861.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-06'
+            summary: Verified the masked causal rotation, exact raw comparator invariance, independent I51 anchors, all receipts,
+              legacy replays and the positive sensitivity gate. Close both draft report defects.
+            fingerprint: fd86bc7d91870681b56b6744f4fe2fd2250f0460630cb508603c126a98b0a4de
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-06'
+            summary: Draft findings were corrected before the successful evidence gates and final review.
+          - stage: RV2
+            result: Skipped
+            actor: main
+            date: '2026-12-06'
+            summary: Draft findings were corrected before the successful evidence gates and final review.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-06'
+            summary: Draft findings were corrected before the successful evidence gates and final review.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-06'
+            summary: Draft findings were corrected before the successful evidence gates and final review.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-06'
+            summary: Draft findings were corrected before the successful evidence gates and final review.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-06'
+            summary: Verified frozen position sensitivity and nominated a separate fixed-capacity geometry screen on fresh validation
+              spans. No training result.
+            fingerprint: fd86bc7d91870681b56b6744f4fe2fd2250f0460630cb508603c126a98b0a4de

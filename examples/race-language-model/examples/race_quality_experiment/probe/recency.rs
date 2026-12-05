@@ -12,12 +12,12 @@ const PRIMARY_QUERIES: usize = 51;
 
 #[derive(Serialize)]
 #[serde(crate = "burn::serde")]
-struct Score {
-    nll: f64,
+pub(super) struct Score {
+    pub(super) nll: f64,
     greedy_id: usize,
 }
 
-fn score(logits: &[f32], target: u32) -> Result<Score, Box<dyn Error>> {
+pub(super) fn score(logits: &[f32], target: u32) -> Result<Score, Box<dyn Error>> {
     let target = usize::try_from(target)?;
     if target >= logits.len() || logits.iter().any(|logit| !logit.is_finite()) {
         return Err("recency scoring requires finite vocabulary logits and a legal target".into());

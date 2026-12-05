@@ -75,6 +75,16 @@ requires identical next-token targets. All replacements are local to the
 diagnostic. [Executable spec](RACEEXP10-recency-hybrid/recency-attribution-spec.json) ·
 [Registration](RACEEXP10-recency-hybrid/LAST_LAYER_ATTRIBUTION.yaml)
 
+## EXP06 final-layer RoPE shift
+
+The opt-in `final-layer-rope-shift-v1` probe applies common offsets of
+256 and 1,024 to the frozen final-layer Q and K, preserving the saved
+sketch bank and causal keys. It scores the shifted contexts through the
+same decoder replay and verifies raw dot-product invariance. Use the
+registered probe specification with the `race-quality-experiments`
+feature. [Executable spec](RACEEXP06-plane-geometry/rope-shift-spec.json) ·
+[Registration](RACEEXP06-plane-geometry/ROPE_SHIFT_REGISTRATION.yaml)
+
 ## Two levels of opt-in
 
 | Level | Proposed switch | Required behavior |

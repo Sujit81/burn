@@ -17,4 +17,10 @@ collision expectation. Recompute cache state after any projection change.
 
 **Decision gate.** Advance a geometry change only if it reduces repeatable shift or redundancy error and improves matched held-out quality. Separate seed variation from gain.
 
+## RACEI52 frozen common-shift diagnostic
+
+Freeze the captured final-layer Q, K and V from the same nine RACEI51 inputs. Rotate every Q and K by the same FP64 RoPE offset, with zero as the reference, 1,024 as the primary offset, and 256 as auxiliary. Earlier activations, the current key and causal prefix visibility, V, planes and learned beta stay fixed. Use each archived model's verified rotary configuration. The operator should preserve FP64 raw dot scores and raw softmax contexts under both shifts. The existing decoder replay scores the native context and four counterfactuals on identical next tokens. [Registration](ROPE_SHIFT_REGISTRATION.yaml) · [RACEI51 evidence](../RACEEXP10-recency-hybrid/evidence/LAST_LAYER_ATTRIBUTION_RESULTS.yaml)
+
+Require bitwise native reinsertion and invariant raw downstream loss. Evaluate mean absolute paired NLL change at shift 1,024 on the same 51 primary observations. Report signed effects as well, including 21 separate technical control observations. A repeatable change above the registered threshold establishes position sensitivity and can nominate a later geometry treatment. The treatment would need its own held-out improvement checks.
+
 [Campaign protocol](../README.md#common-protocol) · [Switch contract](../SWITCHES.md) · [Evidence](evidence/README.md) · [Running analysis](ANALYSIS.md) · [assignment_contract](../../assignment_contract.md) · [race_softmax_quality_analysis](../../race_softmax_quality_analysis.md)

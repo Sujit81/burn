@@ -1,0 +1,65 @@
+schema_version: 1
+experiment: RACEEXP06
+requirement: RACEI52
+work_card: RACEW088
+base_revision: b2147661c5b273f25f757cb951adafc6432ae8c9
+source:
+  checkpoints: ../RACEEXP02-matched-baselines/STUDY.yaml
+  ordered_capture_bindings: ../RACEEXP10-recency-hybrid/recency-attribution-spec.json
+  resolved_capture_sha256: d85d4210ab5c2d3c880f2b3d9fc403038bd67fc563cc725eeae8e7f239a62c85
+  prior_result: ../RACEEXP10-recency-hybrid/evidence/LAST_LAYER_ATTRIBUTION_RESULTS.yaml
+  prior_result_sha256: 9b98b8420f7e4ae24409a6b828b27ce4e0dc884eed4c6861cc5a9779ff9df445
+execution:
+  spec: rope-shift-spec.json
+  spec_file_sha256: 30274452c40e863bd59795ee224a6b0f02ea599b3fcef4362fa396300edb423b
+  treatment: final-layer-rope-shift-v1
+  feature: race-quality-experiments
+  profile: release
+  backend: plain-flex-fp32
+  model_count: 3
+  stories: 3
+  captures: 9
+  heads: 4
+  head_dimension: 16
+  rotary_dimension: 16
+  rotary_base: 10000
+  context_limit: 4096
+  widths: [105, 485, 1055]
+  workers: 3
+  batch: 1
+  wall_seconds_max: 600
+  rss_bytes_max: 8589934592
+operator:
+  layer: last
+  primary_shift: 1024
+  auxiliary_shift: 256
+  rotation: Apply the same FP64 adjacent-pair rotation to captured post-RoPE Q and K with angle shift * base^(-2j / rotary_dimension).
+  preserved: Earlier activations, V, causal mask, positions relative to each other, saved planes, learned beta, and the decoder suffix.
+  shifted_sketch: Add the FP64 difference between the shifted and unshifted sketch contexts to the saved native FP32 context and round once for replay.
+  arms:
+    native: Ordinary unshifted P3/L3.
+    raw_unshifted: Unshifted raw dot-product softmax.
+    raw_shift_1024: Raw dot-product softmax on Q and K rotated by 1024.
+    sketch_shift_1024: P3/L3 context shifted by 1024.
+    sketch_shift_256: P3/L3 context shifted by 256.
+checks:
+  absolute_scaled_bound: factor * (1 + abs(reference))
+  fp64_raw_dot_and_context_scaled_bound_both_shifts: 1.0e-10
+  native_to_reference_context_scaled_bound: 6.0e-5
+  raw_downstream_nll_absolute_bound: 0.0002
+  raw_zero_anchor: For rows beyond the mathematical single-key no-op, match the verified EXP10 raw-softmax target NLL within the same absolute bound and the same greedy token.
+  native_saved_context_replay: Bitwise equality through actual row reinsertion.
+  paired_targets: Exact registered next-token ID for every arm.
+  first_key: Every FP64 normalized single-key arm yields the same V. Reinsert the ordinary saved FP32 context at this mathematical no-op and require bitwise logits across all arms.
+analysis:
+  primary_queries: 51
+  primary_query_rule: Reuse exactly the prior nonempty older-prefix cohort, query row >=64.
+  technical_controls: 21 queries below row 64. Show them separately, along with EOS and other primary targets.
+  main_comparison: Aggregate the arithmetic mean of absolute within-target changes in NLL for sketch shift +1024 vs native; report signed changes and context L2 as secondary outputs.
+  auxiliary_comparison: Apply the same scoring to shift +256 and keep it descriptive.
+  raw_control: Compare raw +1024 only to raw unshifted downstream. Check raw dot and context invariance at both shifts in FP64.
+gate:
+  minimum_pooled_mean_absolute_nll_shift: 0.01
+  minimum_mean_absolute_nll_shift_per_seed_and_story_exclusive: 0.0002
+  outcome: With technical controls satisfied, a passing result establishes material geometry sensitivity and nominates a separate frozen geometry-treatment screen. A miss withholds that nomination.
+  scope: These are diagnostic spans at three reused stories and three fitted model states. No training, serving-state change, or quality gain is established.

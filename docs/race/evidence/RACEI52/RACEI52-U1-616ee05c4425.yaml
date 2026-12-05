@@ -1,0 +1,97 @@
+schema_version: 1
+requirement_id: RACEI52
+stage: U1
+argv:
+- env
+- -u
+- BURN_DEVICE
+- CARGO_BUILD_JOBS=3
+- RAYON_NUM_THREADS=3
+- OMP_NUM_THREADS=3
+- bash
+- -ec
+- "\ncargo +stable check --release --locked --offline --no-default-features -p race-language-model\
+  \ --lib\ncargo +stable test --release --locked --offline --no-default-features -p\
+  \ race-language-model --features race-quality-experiments,tinystories-trial,native-swiglu,key-norm-gate-v1,double-beta-v1\
+  \ --all-targets -- --test-threads=3\npython3 -B - target/race-quality-experiments/exp10-recency-runs-fixed/RACEEXP10-last-layer-recency-seeds3-1/probe.jsonl\
+  \ <<'PY'\n\n\nimport copy\nfrom hashlib import sha256\nimport json\nfrom pathlib\
+  \ import Path\nimport runpy\nimport sys\nfrom tempfile import TemporaryDirectory\n\
+  from unittest.mock import patch\nimport yaml\n\nreport = runpy.run_path(\"race/scripts/race-exp06-rope-shift-report.py\"\
+  )\nplan = yaml.safe_load(report[\"PLAN\"].read_bytes())\nspec_path = report[\"PLAN\"\
+  ].with_name(plan[\"execution\"][\"spec\"])\nspec_bytes = spec_path.read_bytes()\n\
+  spec = json.loads(spec_bytes)\nresolved = sha256(json.dumps(spec, ensure_ascii=False,\
+  \ separators=(\",\", \":\")).encode()).hexdigest()\nprior = Path(sys.argv[1])\n\
+  _, *captures, completion = (json.loads(line) for line in prior.read_bytes().splitlines())\n\
+  stage = {\"run_id\": spec[\"run_id\"], \"resolved_spec_sha256\": resolved}\nstart\
+  \ = {\n    **stage,\n    \"event\": \"probe_start\",\n    \"resolved_spec\": spec,\n\
+  \    \"downstream_substitutions\": True, \"logits_nll_measured\": True,\n    \"\
+  rope_shift_protocol\": {\n        **{field:plan[\"operator\"][field] for field in\
+  \ (\"layer\",\"primary_shift\",\"auxiliary_shift\")},\n        \"primary_query_start\"\
+  : 64, \"budget\": spec[\"budget\"], \"executed_arms\": list(report[\"ARMS\"]),\n\
+  \    },\n}\nfor event in captures:\n    event.update(stage)\n    event.update(rotary_dimension=16,\
+  \ rotary_base=10000, source_max_positions=4096)\n    for row in event[\"rows\"]:\n\
+  \        row[\"raw_downstream_nll_abs\"] = 0.0\n        row[\"first_key_logits_bitwise\"\
+  ] = True if row[\"query_row\"] == 0 else None\n        native = row[\"arms\"][\"\
+  native\"]\n        raw = row[\"arms\"][\"raw_softmax\"]\n        row[\"arms\"] =\
+  \ {arm: dict(native) for arm in report[\"ARMS\"]}\n        if row[\"query_row\"\
+  ] > 0:\n            row[\"arms\"][\"raw_unshifted\"] = dict(raw)\n            row[\"\
+  arms\"][\"raw_shift_1024\"] = dict(raw)\n        if row[\"primary\"]:\n        \
+  \    row[\"arms\"][\"sketch_shift_1024\"][\"nll\"] += 0.05\n        row[\"heads\"\
+  ] = [\n            {\n                \"head\": head, **{field: 0.0 for field in\
+  \ report[\"BOUNDS\"]},\n                \"sketch_context_l2_256\": 0.0, \"sketch_context_l2_1024\"\
+  : 0.5,\n            }\n            for head in range(4)\n        ]\ncompletion.update(stage)\n\
+  run_receipt = {\n    \"run_id\": spec[\"run_id\"], \"spec_file_sha256\": sha256(spec_bytes).hexdigest(),\n\
+  \    \"workers\": 3, \"limits\": spec[\"budget\"], \"wall_seconds\": 1.0,\n    \"\
+  peak_rss_bytes\": 1048576, \"exit_code\": 0, \"cutoff\": None,\n    \"stderr_sha256\"\
+  : sha256(b\"\").hexdigest(),\n}\ndef write(root, start, captures, completion):\n\
+  \    output = \"\".join(json.dumps(row) + \"\\n\" for row in (start, *captures,\
+  \ completion)).encode()\n    (root / \"probe.jsonl\").write_bytes(output)\n    run_receipt[\"\
+  stdout_sha256\"] = sha256(output).hexdigest()\n    (root / \"runtime.json\").write_text(json.dumps(run_receipt))\n\
+  \ndef rejected(base, changed, expected):\n    write(base, start, changed, completion)\n\
+  \    try:\n        report[\"summarize\"](base, prior)\n    except ValueError as\
+  \ error:\n        assert expected in str(error), error\n        print(\"Rejected\
+  \ synthetic mutation:\", error)\n    else:\n        raise AssertionError(\"invalid\
+  \ synthetic receipt accepted\")\n\nwith TemporaryDirectory(dir=\"target\", prefix=\"\
+  RACEI52-report-fixture-\") as tmp:\n    root = Path(tmp)\n    (root / \"stderr.log\"\
+  ).write_bytes(b\"\")\n    write(root, start, captures, completion)\n    summary\
+  \ = report[\"summarize\"](root, prior)\n    assert summary[\"gate\"][\"geometry_follow_up_nominated\"\
+  ]\n    assert abs(summary[\"primary\"][\"arms\"][\"sketch_shift_1024\"][\"mean_absolute_nll_change\"\
+  ] - 0.05) < 1e-12\n    assert summary[\"all_query_maximum_raw_nll_change\"] == 0\n\
+  \    bad = copy.deepcopy(captures)\n    row = bad[0][\"rows\"][0]\n    row[\"target_id\"\
+  ] = (row[\"target_id\"] + 1) % 4096\n    rejected(root, bad, \"exact target\")\n\
+  \    bad = copy.deepcopy(captures)\n    bad[0][\"rows\"][-1][\"arms\"][\"raw_shift_1024\"\
+  ][\"nll\"] += 0.001\n    rejected(root, bad, \"invariant raw NLL\")\n    bad = copy.deepcopy(captures)\n\
+  \    row = bad[0][\"rows\"][-1]\n    changed = dict(row[\"arms\"][\"raw_unshifted\"\
+  ])\n    changed[\"nll\"] += 0.001\n    row[\"arms\"][\"raw_unshifted\"] = changed\n\
+  \    row[\"arms\"][\"raw_shift_1024\"] = dict(changed)\n    rejected(root, bad,\
+  \ \"independent unshifted raw reference\")\n    bad = copy.deepcopy(captures)\n\
+  \    bad[0][\"rows\"][-1][\"heads\"][0][\"raw_dot_bound_ratio_256\"] = 1e-8\n  \
+  \  rejected(root, bad, \"raw geometry bounds\")\n    bad = copy.deepcopy(captures)\n\
+  \    bad[0][\"saved_beta\"] += 0.25\n    rejected(root, bad, \"layer and beta\"\
+  )\n    write(root, start, captures, completion)\n    prior_summary = report[\"PLAN\"\
+  ].parent / plan[\"source\"][\"prior_result\"]\n    original_read = Path.read_bytes\n\
+  \    def reword_compact(path):\n        data = original_read(path)\n        return\
+  \ data + b\"\\n\" if path == prior_summary else data\n    with patch.object(Path,\
+  \ \"read_bytes\", reword_compact):\n        try:\n            report[\"summarize\"\
+  ](root, prior)\n        except ValueError as error:\n            assert \"published\
+  \ I51 compact result seal\" in str(error), error\n            print(\"Rejected synthetic\
+  \ mutation:\", error)\n        else:\n            raise AssertionError(\"accepted\
+  \ altered I51 summary\")\nprint(\"Synthetic receipt verified both shift controls,\
+  \ exact I51 targets and frozen planes, matched 51/21 scores and the independent\
+  \ sensitivity gate.\")\nPY"
+cwd: .
+started: '2026-12-05T18:33:30.429132+00:00'
+duration_seconds: 5.993
+candidate:
+  revision: b2147661c5b273f25f757cb951adafc6432ae8c9
+  fingerprint: fd86bc7d91870681b56b6744f4fe2fd2250f0460630cb508603c126a98b0a4de
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI52/RACEI52-U1-616ee05c4425.log
+log_sha256: 0efe1ee9262269121d49527fa75d9d507a15e73c26bb204053d4327c0de8f32c

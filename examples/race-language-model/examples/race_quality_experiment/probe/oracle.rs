@@ -12,6 +12,7 @@ pub(super) mod nested_l6;
 pub(super) mod positive_f48;
 pub(super) mod query_norm;
 pub(super) mod recency;
+pub(super) mod rope_shift;
 pub(super) mod symmetric_beta;
 
 const TABLES: usize = 3;

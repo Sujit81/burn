@@ -210,11 +210,26 @@ experiments:
     resource_correction: ../evidence/RACEI47/FROZEN_TELEMETRY.yaml
 - id: RACEEXP06
   title: Plane geometry and position sensitivity
-  status: conditional
+  status: frozen-common-shift-sensitivity-confirmed
   plan: RACEEXP06-plane-geometry/PLAN.md
   analysis: RACEEXP06-plane-geometry/ANALYSIS.md
   evidence: RACEEXP06-plane-geometry/evidence/README.md
-  runs: []
+  runs:
+  - run_id: RACEEXP06-final-layer-rope-shift-seeds3-1
+    requirement: RACEI52
+    status: completed-geometry-screen-nominated
+    kind: frozen_final_layer_rope_shift_sensitivity
+    profile: final-layer-rope-shift-v1
+    primary_targets: 51
+    technical_controls: 21
+    primary_shift: 1024
+    auxiliary_shift: 256
+    primary_sketch_absolute_nll_change: 0.3018499751153581
+    primary_sketch_signed_nll_change: -0.11233061978694482
+    auxiliary_sketch_absolute_nll_change: 0.28437988738424624
+    raw_maximum_nll_change: 0.0
+    geometry_follow_up_nominated: true
+    evidence: RACEEXP06-plane-geometry/evidence/ROPE_SHIFT_RESULTS.yaml
 - id: RACEEXP07
   title: Readout stability and value information
   status: conditional

@@ -22,6 +22,7 @@ mod oracle;
 mod positive_f48;
 mod query_norm;
 mod recency;
+mod rope_shift;
 mod symmetric_beta;
 
 pub(crate) fn available(spec: &ProbeSpec) -> bool {
@@ -394,6 +395,9 @@ pub(crate) fn run(spec: &ProbeSpec, digest: &str) -> Result<(), Box<dyn Error>> 
     }
     if matches!(spec.treatment, Treatment::LastLayerRecency) {
         return recency::run(&mut out, spec, digest, start);
+    }
+    if matches!(spec.treatment, Treatment::FinalLayerRopeShift) {
+        return rope_shift::run(&mut out, spec, digest, start);
     }
     let mut start_receipt = json!({
             "event": "probe_start",

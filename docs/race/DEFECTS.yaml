@@ -2522,3 +2522,41 @@ defects:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI51, rel: affects}
       - {file: WORK_LOG.yaml, id: RACEW087, rel: related}
       - {file: DECISIONS.yaml, id: RACEDEC100, rel: related}
+  - id: RACEDEF119
+    summary: The draft position-shift report trusted the current copy of the I51 compact artifact without its published hash.
+    status: Verified
+    severity: Medium
+    owner: main
+    reported_on: '2026-12-06'
+    affected_revision: b2147661c5b273f25f757cb951adafc6432ae8c9
+    steps_to_reproduce:
+      - Change the I51 summary and the raw hash it supplies in tandem with a replacement I51 receipt.
+      - Open the draft I52 report against those inputs.
+    expected: Independently bind the exact published I51 summary and its verified raw receipt, and confirm exact prior capture bindings.
+    observed: The draft accepted a replacement prior result when its own data digest was internally consistent.
+    fix_ref: ../../race/scripts/race-exp06-rope-shift-report.py
+    verification:
+      - {result: Passed, ref: evidence/RACEI52/RACEI52-U1-616ee05c4425.yaml}
+      - {result: Passed, ref: evidence/RACEI52/RACEI52-I1-579916482861.yaml}
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI52, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW088, rel: related}
+  - id: RACEDEF120
+    summary: The draft position-shift report could accept two raw controls sharing the wrong baseline.
+    status: Verified
+    severity: Medium
+    owner: main
+    reported_on: '2026-12-06'
+    affected_revision: b2147661c5b273f25f757cb951adafc6432ae8c9
+    steps_to_reproduce:
+      - In a synthetic report row, replace both unshifted and shifted raw scores with the native sketch score.
+      - Confirm that their paired delta alone remains zero.
+    expected: Beyond the single-key no-op, anchor the unshifted raw scores to the independently verified I51 raw-softmax arm before applying the shifted control check.
+    observed: The draft only verified the raw shift delta and would accept consistent substitution of the wrong raw baseline.
+    fix_ref: ../../race/scripts/race-exp06-rope-shift-report.py
+    verification:
+      - {result: Passed, ref: evidence/RACEI52/RACEI52-U1-616ee05c4425.yaml}
+      - {result: Passed, ref: evidence/RACEI52/RACEI52-I1-579916482861.yaml}
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI52, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW088, rel: related}

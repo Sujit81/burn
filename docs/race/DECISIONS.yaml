@@ -1600,3 +1600,18 @@ decisions:
       - {file: WORK_LOG.yaml, id: RACEW087, rel: related}
       - {file: DEFECTS.yaml, id: RACEDEF118, rel: related}
       - {file: DECISIONS.yaml, id: RACEDEC100, rel: related}
+  - id: RACEDEC102
+    status: Accepted
+    level: Routine
+    title: Test one fixed-capacity geometry treatment on fresh validation spans
+    decision: Close the common-shift diagnostic as verified sensitivity. Preregister one table-wise rotary geometry treatment at the same three tables and 24 slots, then test held-out zero-offset quality and shift sensitivity before training qualification.
+    rationale: The primary common shift changed sketch NLL by 0.30185 nats in mean absolute terms while all raw-control NLLs matched. The signed change varied across seeds and stories and was concentrated in the shortest story, so selecting that shift as a model treatment would reuse the observed test effect.
+    consequences: Keep RACEI52 results as a position-sensitivity finding. Hold β, weights and cache shape fixed, seal new validation story selection without using outcomes, and require both zero-offset NLL improvement and reduced drift before considering an independently qualified training profile.
+    sources:
+      - experiments/RACEEXP06-plane-geometry/PLAN.md
+      - experiments/RACEEXP06-plane-geometry/evidence/ROPE_SHIFT_RESULTS.yaml
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI52, rel: governs}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI53, rel: governs}
+      - {file: WORK_LOG.yaml, id: RACEW088, rel: related}
+      - {file: DECISIONS.yaml, id: RACEDEC101, rel: related}

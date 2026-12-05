@@ -3420,13 +3420,54 @@ phases:
       - id: RACEI52
         requirement: Measure the downstream sensitivity of the final-layer fixed-plane sketch to a common absolute RoPE shift
         acceptance_evidence_required: Bind the verified EXP02 model states and frozen validation captures. Apply common shifts to final-layer Q and K while holding earlier activations, V, planes, beta, visibility, and targets fixed. Verify invariant raw dot scores and raw context, then use actual downstream teacher-forced NLL against a preregistered sensitivity floor to decide whether to qualify a geometry intervention.
-        status: Planned
+        status: Verified
         sources:
           - experiments/RACEEXP06-plane-geometry/PLAN.md
           - experiments/RACEEXP10-recency-hybrid/ANALYSIS.md#2026-12-05--frozen-last-layer-outcome
         refs:
+          - {file: WORK_LOG.yaml, id: RACEW088, rel: related}
           - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI51, rel: depends_on}
           - {file: DECISIONS.yaml, id: RACEDEC101, rel: governs}
+          - {file: DEFECTS.yaml, id: RACEDEF119, rel: defect}
+          - {file: DEFECTS.yaml, id: RACEDEF120, rel: defect}
+        implementation:
+          - ref: experiments/RACEEXP06-plane-geometry/ROPE_SHIFT_REGISTRATION.yaml
+            summary: Register exact frozen geometry captures, a fixed +1024 primary and +256 auxiliary shift, raw invariance and
+              paired sensitivity gate.
+          - ref: ../../examples/race-language-model/examples/race_quality_experiment/probe/oracle/rope_shift.rs
+            summary: Rotate only final-layer Q and K, compute stable FP64 causal context comparisons, and preserve the saved sketch
+              baseline.
+          - ref: ../../examples/race-language-model/examples/race_quality_experiment/probe/rope_shift.rs
+            summary: Reuse existing verified row replay and matched decoder scoring under a distinct opt-in treatment.
+          - ref: ../../race/scripts/race-exp06-rope-shift-report.py
+            summary: Bind the verified I51 score anchors and calculate frozen NLL changes and technical invariants.
+        verification:
+          - ref: evidence/RACEI52/RACEI52-Q1-8040b7d62826.yaml
+            command: Verify frozen specification and three model bundles in strict release quality checks
+            result: Passed
+            scope: Plain Flex CPU, exact registration and binary hashes.
+          - ref: evidence/RACEI52/RACEI52-U1-616ee05c4425.yaml
+            command: Compile feature-off and test mixed CPU release suite and synthetic tamper rejections
+            result: Passed
+            scope: 227 passed, one optional archive fixture ignored, six mutational rejections.
+          - ref: evidence/RACEI52/RACEI52-I1-579916482861.yaml
+            command: Replay three prior probes and execute all archived validation captures at fixed offsets
+            result: Passed
+            scope: 72 identical targets per arm, 360 scores, exactly invariant raw NLL at shift 1024.
+          - ref: experiments/RACEEXP06-plane-geometry/evidence/ROPE_SHIFT_RESULTS.yaml
+            command: Independently verify fixed-plane sensitivity on all seed and story groups
+            result: Passed
+            scope: Mean absolute NLL change 0.30185, raw exactly invariant, no trained quality claim.
+      - id: RACEI53
+        requirement: Screen a static table-wise rotary plane bank on fresh validation spans at unchanged sketch capacity
+        acceptance_evidence_required: Preregister an outcome-independent cohort and fixed phases for the three saved tables. Compare zero-offset downstream NLL against the native plane bank and measure paired common-shift sensitivity before any training qualification. Keep causal support, models, target IDs, beta and slot count matched. Archive raw-oracle and no-op controls, group evidence and the nomination decision.
+        status: Planned
+        sources:
+          - experiments/RACEEXP06-plane-geometry/PLAN.md
+          - experiments/RACEEXP06-plane-geometry/ANALYSIS.md#2026-12-06--frozen-common-shift-result
+        refs:
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI52, rel: depends_on}
+          - {file: DECISIONS.yaml, id: RACEDEC102, rel: governs}
         implementation: []
         verification: []
   - id: J

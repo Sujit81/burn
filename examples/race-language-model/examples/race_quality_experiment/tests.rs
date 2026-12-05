@@ -620,3 +620,60 @@ fn recency_probe_requires_the_frozen_inputs_and_all_five_scored_arms() {
         "RACEEXP10 requires the last-layer-recency-v1 treatment",
     );
 }
+
+#[test]
+fn rope_shift_admits_only_the_registered_bindings_and_arm_order() {
+    let registered: Value = serde_json::from_str(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../docs/race/experiments/RACEEXP06-plane-geometry/rope-shift-spec.json"
+    )))
+    .unwrap();
+    let spec = checked(registered.clone()).unwrap();
+    assert_eq!(spec.captures.len(), 9);
+    assert_eq!(spec.arms, ROPE_SHIFT_ARMS);
+    let mut changed = registered.clone();
+    changed["arms"].as_array_mut().unwrap().swap(1, 2);
+    rejected(
+        changed,
+        "requires the registered held-out captures and five RoPE-shift arms",
+    );
+    let mut changed = registered.clone();
+    changed["captures"][1]["input"]["position_start"] = 1.into();
+    rejected(
+        changed,
+        "requires the registered held-out captures and five RoPE-shift arms",
+    );
+    let mut changed = registered.clone();
+    changed["plane_draws"] = json!([{"seed": 1, "tables": 6}]);
+    rejected(
+        changed,
+        "requires the registered held-out captures and five RoPE-shift arms",
+    );
+    let mut changed = registered.clone();
+    changed["feature_draws"] = json!([]);
+    rejected(changed, "feature_draws requires RACEEXP11");
+    let mut changed = registered;
+    changed["treatment"] = "off".into();
+    rejected(changed, "requires the final-layer-rope-shift-v1 treatment");
+}
+
+#[test]
+fn rope_shift_admission_checks_the_shifted_exclusive_end_and_full_rotary_dimension() {
+    let mut model = RunConfig::default().model;
+    model.max_positions = 4096;
+    validate_rope_shift(&model, 17, 3055).unwrap();
+    assert!(
+        validate_rope_shift(&model, 17, 3056)
+            .unwrap_err()
+            .to_string()
+            .contains("position limit")
+    );
+    assert!(validate_rope_shift(&model, usize::MAX, 1).is_err());
+    model.rotary_dim /= 2;
+    assert!(
+        validate_rope_shift(&model, 0, 16)
+            .unwrap_err()
+            .to_string()
+            .contains("full-head")
+    );
+}

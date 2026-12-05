@@ -1,0 +1,45 @@
+schema_version: 1
+requirement_id: RACEI52
+stage: I1
+argv:
+- env
+- -u
+- BURN_DEVICE
+- CARGO_BUILD_JOBS=3
+- RAYON_NUM_THREADS=3
+- OMP_NUM_THREADS=3
+- bash
+- -ec
+- "\nroot=target/race-quality-experiments\ndir=docs/race/experiments/RACEEXP06-plane-geometry\n\
+  probe=\"$root/exp06-rope-shift-release-tools/race-quality-experiment\"\nprior=\"\
+  $root/exp10-recency-runs-fixed/RACEEXP10-last-layer-recency-seeds3-1/probe.jsonl\"\
+  \nsup=race/scripts/race-frozen-probe-supervise.py\nparent=\"$root/exp06-rope-shift-runs\"\
+  \nreplays=\"$root/exp06-rope-shift-replays\"\nrun=\"$parent/RACEEXP06-final-layer-rope-shift-seeds3-1\"\
+  \nprintf '%s  %s\\n' 203236fcbd1405c6723ca25c408ebd822ffb684bbdef155b0acfb0bb9572135b\
+  \ \"$probe\" | sha256sum -c\nreplay() {\n    python3 -B \"$sup\" \"$probe\" \"$1\"\
+  \ \"$replays\"\n    cmp \"$replays/$2/probe.jsonl\" \"$3\"\n    printf 'Byte-identical\
+  \ legacy replay %s\\n' \"$2\"\n}\nreplay docs/race/experiments/RACEEXP01-frozen-operators/probe-spec.json\
+  \ RACEEXP01-operators-seed29-1 \"$root/RACEEXP01-operators-seed29-1/probe.jsonl\"\
+  \nreplay docs/race/experiments/RACEEXP04-temperature/symmetric-beta-spec.json RACEEXP04-symmetric-beta-seeds3-1\
+  \ \"$root/exp04-beta-runs/RACEEXP04-symmetric-beta-seeds3-1/probe.jsonl\"\nreplay\
+  \ docs/race/experiments/RACEEXP10-recency-hybrid/recency-attribution-spec.json RACEEXP10-last-layer-recency-seeds3-1\
+  \ \"$prior\"\npython3 -B \"$sup\" \"$probe\" \"$dir/rope-shift-spec.json\" \"$parent\"\
+  \npython3 -B race/scripts/race-exp06-rope-shift-report.py \"$run\" \"$prior\" --output\
+  \ \"$run/summary.yaml\"\nsha256sum \"$run/probe.jsonl\" \"$run/runtime.json\" \"\
+  $run/summary.yaml\""
+cwd: .
+started: '2026-12-05T18:33:50.465997+00:00'
+duration_seconds: 7.749
+candidate:
+  revision: b2147661c5b273f25f757cb951adafc6432ae8c9
+  fingerprint: fd86bc7d91870681b56b6744f4fe2fd2250f0460630cb508603c126a98b0a4de
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI52/RACEI52-I1-579916482861.log
+log_sha256: 38e6e95ce2c73317d7e7823533b06a96748ddb635949c8befe201fcd3c5baa33
