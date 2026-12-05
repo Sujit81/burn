@@ -7603,3 +7603,97 @@ cards:
             summary: Completed the 8096-position experimental RACE-only timed run with verified trace, measured resource use and
               final snapshot.
             fingerprint: b1a723cb76641eee62a9890752c00c33a2b2c0e9e051c005d4cfdb692fa62af7
+  - id: RACEW068
+    requirement_id: RACEI32
+    owner: main
+    base_revision: 5096b2251e5e1201f184910d5dc6ece416d20581
+    brief:
+      goal: Score the verified 8096-position step-410 experimental RACE model on the original full validation and all eight
+        frozen I30 story cohorts.
+      context: dev/01_race at 5096b2251. Brief refreshed from current sources.
+      inputs:
+        - docs/race/performance_analysis_plan.md#repeat-the-tinystories-inference-pack
+        - docs/race/evidence/RACEI30/STORY_SCORE_RESULTS.yaml
+        - docs/race/evidence/RACEI31/RUN_RESULTS.yaml
+        - examples/race-language-model/examples/race-quality-eval.rs
+      scope:
+        - docs/race
+        - target/race-performance
+      acceptance: Verify the same digest-bound scorer and all nine manifests, then report aggregate and per-cohort accuracy,
+        NLL, perplexity and runtime.
+      constraints: Use original validation widths, batch eight, three Rayon threads, and only the I31 step-410 export.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI32
+        rel: related
+      - file: STATE.yaml
+        id: RACEST216
+        rel: related
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Selected the step-410 model and original I30 portable evaluation inputs for direct replay.
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Verified the exact I30 release scorer, all nine held-out manifests, and the digest-bound step-410 model export.
+            receipt: docs/race/evidence/RACEI32/RACEI32-Q1-ec7a0458e622.yaml
+          - stage: U1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: The unchanged short-story cohort scored all 19288 targets. Step-410 export, tokenizer, inference config and
+              evaluation manifest match their expected identities.
+            receipt: docs/race/evidence/RACEI32/RACEI32-U1-1597dd9222c5.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: The complete existing pack scored 2443888 aggregate held-out targets and all eight original cohorts on the
+              step-410 export. Scores and measured resources are verified.
+            receipt: docs/race/evidence/RACEI32/RACEI32-I1-f67695e15570.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-05'
+            summary: Independently reproduced all nine unchanged input identities, score arithmetic, checkpoint comparison and scorer
+              resource use.
+            fingerprint: 55cdef736dd1225a03663ae06ea68b6c3f0a4c1acd1c5a256a5a9396567f1899
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Independent review found no actionable mismatch.
+          - stage: RV2
+            result: Skipped
+            actor: reviewer
+            date: '2026-12-05'
+            summary: The exact candidate passed review at RV.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The verified checkpoint, evaluator and nine manifests did not change.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The short-story case already qualified the same immutable evaluator and export.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: All requested evaluation inputs were scored once with verified identities.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Reported the step-410 checkpoint results on the full existing TinyStories inference pack and the comparison
+              with the earlier RACE final.
+            fingerprint: 55cdef736dd1225a03663ae06ea68b6c3f0a4c1acd1c5a256a5a9396567f1899

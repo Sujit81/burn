@@ -1,0 +1,414 @@
+schema_version: 1
+scope: I30 validation replay on the experimental RACE I31 step-410 model export
+model_manifest_sha256: 50e443457951a13c3742a84ecad76dd53a07d3d5cee875106da92b803ea6563b
+scorer_sha256: ac2d93c26b881aa8641bc7b8e2b71be7ce15a62cc725fdb26bf06ad8efc97fe9
+tokenizer_sha256: 773799eedfe3bca48ad97c763dac99bf801a59c7d6d50868e81728697ef00d46
+raw_receipts: target/race-performance/race8096-inference.zKEg0o
+training_comparison:
+  I30:
+    updates: 12929
+    targets: 23824359
+    configuration: 4096
+    layout: individual stories
+  I31:
+    updates: 410
+    targets: 26554880
+    configuration: 8096
+    layout: full width packed stories
+scores:
+  full_validation:
+    label: Full validation
+    manifest_sha256: ec743747b590a8a493ca7000409d7a085459b0b44f131f570abb2356fd419417
+    documents: 10995
+    targets: 2443888
+    maximum_targets_per_story: 1118
+    prior_experimental_final:
+      accuracy: 0.38408347682054167
+      mean_nll: 2.9248871345405387
+      perplexity: 18.632123008096798
+      correct_count: 938657
+    current_step_410:
+      accuracy: 0.24282864026502032
+      batch_count: 1375
+      correct_count: 593446
+      mean_nll: 3.8720977307286906
+      nll_sum: 9462973.178955078
+      perplexity: 48.04306185572263
+      supervised_count: 2443888
+    accuracy_change_pp: -14.125483655552134
+    resource_use:
+      wall_seconds: 97.714415925
+      cpu_seconds: 146.24048
+      busy_cpu_cores: 1.496611105082446
+      sampled_peak_rss_mib: 395.2265625
+      targets_per_wall_second: 25010.516379443834
+      cgroup_memory_delta:
+        low: 0
+        high: 0
+        max: 0
+        oom: 0
+        oom_kill: 0
+        oom_group_kill: 0
+      cgroup_cpu_delta:
+        usage_usec: 149658090
+        user_usec: 122590128
+        system_usec: 27067961
+        nice_usec: 0
+        nr_periods: 977
+        nr_throttled: 0
+        throttled_usec: 0
+        nr_bursts: 0
+        burst_usec: 0
+    output_sha256: da0b70b904aaed744d895002e7076cf87411dc4f4a49b0a765cdea8c0f6cb3fa
+  short_stories:
+    label: Short stories
+    manifest_sha256: a20a435b499d807770c9a6a17c7066384dcfed556e763da19c6387ef77a7b763
+    documents: 160
+    targets: 19288
+    maximum_targets_per_story: 140
+    prior_experimental_final:
+      accuracy: 0.4389257569473248
+      mean_nll: 2.6359084076725168
+      perplexity: 13.955984429969222
+      correct_count: 8466
+    current_step_410:
+      accuracy: 0.2476150974699295
+      batch_count: 20
+      correct_count: 4776
+      mean_nll: 3.7921266369876996
+      nll_sum: 73142.53857421875
+      perplexity: 44.350617721396
+      supervised_count: 19288
+    accuracy_change_pp: -19.13106594773953
+    resource_use:
+      wall_seconds: 0.869666509
+      cpu_seconds: 1.078746
+      busy_cpu_cores: 1.2404134100097903
+      sampled_peak_rss_mib: 60.44921875
+      targets_per_wall_second: 22178.616516092607
+      cgroup_memory_delta:
+        low: 0
+        high: 0
+        max: 0
+        oom: 0
+        oom_kill: 0
+        oom_group_kill: 0
+      cgroup_cpu_delta:
+        usage_usec: 1096414
+        user_usec: 825176
+        system_usec: 271238
+        nice_usec: 0
+        nr_periods: 8
+        nr_throttled: 0
+        throttled_usec: 0
+        nr_bursts: 0
+        burst_usec: 0
+    output_sha256: b4dfe519ac0fc8dba7f4ef285ad88a371a498a5746ce73a9b0449f14c5d156a7
+  longer_stories:
+    label: Longer stories
+    manifest_sha256: 108f413123545c7980fcb61d4c40256c000ce01cf18a44e9d440e64f2b06e7e1
+    documents: 160
+    targets: 85082
+    maximum_targets_per_story: 1039
+    prior_experimental_final:
+      accuracy: 0.33850873275193344
+      mean_nll: 3.1212358119409807
+      perplexity: 22.67438360981255
+      correct_count: 28801
+    current_step_410:
+      accuracy: 0.2589619425965539
+      batch_count: 20
+      correct_count: 22033
+      mean_nll: 3.69295970312096
+      nll_sum: 314204.3974609375
+      perplexity: 40.16354338224744
+      supervised_count: 85082
+    accuracy_change_pp: -7.954679015537952
+    resource_use:
+      wall_seconds: 3.858211636
+      cpu_seconds: 5.990154
+      busy_cpu_cores: 1.5525726852584714
+      sampled_peak_rss_mib: 296.7890625
+      targets_per_wall_second: 22052.185838153953
+      cgroup_memory_delta:
+        low: 0
+        high: 0
+        max: 0
+        oom: 0
+        oom_kill: 0
+        oom_group_kill: 0
+      cgroup_cpu_delta:
+        usage_usec: 6138233
+        user_usec: 4202556
+        system_usec: 1935676
+        nice_usec: 0
+        nr_periods: 38
+        nr_throttled: 0
+        throttled_usec: 0
+        nr_bursts: 0
+        burst_usec: 0
+    output_sha256: b4e704d999f11f307bd10bd901c6597cedbb9520401dabac0dee35682c35bfd3
+  dialogue:
+    label: Dialogue
+    manifest_sha256: 44d78b6ba845a7ca75d235d78c3ca4f0404a0b2c436fab1970b682139977b28c
+    documents: 160
+    targets: 33783
+    maximum_targets_per_story: 386
+    prior_experimental_final:
+      accuracy: 0.3945475535032413
+      mean_nll: 2.849200739543095
+      perplexity: 17.273969920550897
+      correct_count: 13329
+    current_step_410:
+      accuracy: 0.24142320101826362
+      batch_count: 20
+      correct_count: 8156
+      mean_nll: 3.8920237625294156
+      nll_sum: 131484.23876953125
+      perplexity: 49.00997077083481
+      supervised_count: 33783
+    accuracy_change_pp: -15.312435248497765
+    resource_use:
+      wall_seconds: 1.468835096
+      cpu_seconds: 2.167474
+      busy_cpu_cores: 1.475641483446689
+      sampled_peak_rss_mib: 106.87109375
+      targets_per_wall_second: 22999.858930386014
+      cgroup_memory_delta:
+        low: 0
+        high: 0
+        max: 0
+        oom: 0
+        oom_kill: 0
+        oom_group_kill: 0
+      cgroup_cpu_delta:
+        usage_usec: 2184590
+        user_usec: 1635434
+        system_usec: 549155
+        nice_usec: 0
+        nr_periods: 14
+        nr_throttled: 0
+        throttled_usec: 0
+        nr_bursts: 0
+        burst_usec: 0
+    output_sha256: c0b61280a0e4db8955a0940b2feeba44848c35662951d56bc9c22f7aca7d8293
+  everyday_places:
+    label: Everyday settings
+    manifest_sha256: b12e24488646b8118d2f271c8b37746eaa35d6dc7aae31e0a6e152c66366a502
+    documents: 160
+    targets: 35543
+    maximum_targets_per_story: 393
+    prior_experimental_final:
+      accuracy: 0.37050896097684494
+      mean_nll: 3.028562152049982
+      perplexity: 20.667494500488278
+      correct_count: 13169
+    current_step_410:
+      accuracy: 0.23872492473904847
+      batch_count: 20
+      correct_count: 8485
+      mean_nll: 3.9919999520826885
+      nll_sum: 141887.654296875
+      perplexity: 54.16310472859078
+      supervised_count: 35543
+    accuracy_change_pp: -13.178403623779648
+    resource_use:
+      wall_seconds: 1.470356683
+      cpu_seconds: 2.119901
+      busy_cpu_cores: 1.4417596930798593
+      sampled_peak_rss_mib: 154.2734375
+      targets_per_wall_second: 24173.04618052326
+      cgroup_memory_delta:
+        low: 0
+        high: 0
+        max: 0
+        oom: 0
+        oom_kill: 0
+        oom_group_kill: 0
+      cgroup_cpu_delta:
+        usage_usec: 2148367
+        user_usec: 1704120
+        system_usec: 444247
+        nice_usec: 0
+        nr_periods: 15
+        nr_throttled: 0
+        throttled_usec: 0
+        nr_bursts: 0
+        burst_usec: 0
+    output_sha256: 48c5bf07b24bce07ad9c6ecd0e37ad106777c725723f298cf44aeb05dc79f5df
+  animal_stories:
+    label: Animal stories
+    manifest_sha256: 1d88a68f177b2033a5cf3adb03a5b20eaa262c576ded685669737d2c3bb4424f
+    documents: 160
+    targets: 32873
+    maximum_targets_per_story: 372
+    prior_experimental_final:
+      accuracy: 0.3990813129315852
+      mean_nll: 2.837021795408656
+      perplexity: 17.06486711621538
+      correct_count: 13119
+    current_step_410:
+      accuracy: 0.23995376144556324
+      batch_count: 20
+      correct_count: 7888
+      mean_nll: 3.8912276388487514
+      nll_sum: 127916.326171875
+      perplexity: 48.97096829997084
+      supervised_count: 32873
+    accuracy_change_pp: -15.912755148602198
+    resource_use:
+      wall_seconds: 1.268620837
+      cpu_seconds: 1.771237
+      busy_cpu_cores: 1.3961910039161685
+      sampled_peak_rss_mib: 71.93359375
+      targets_per_wall_second: 25912.39166285269
+      cgroup_memory_delta:
+        low: 0
+        high: 0
+        max: 0
+        oom: 0
+        oom_kill: 0
+        oom_group_kill: 0
+      cgroup_cpu_delta:
+        usage_usec: 1825829
+        user_usec: 1469809
+        system_usec: 356020
+        nice_usec: 0
+        nr_periods: 13
+        nr_throttled: 0
+        throttled_usec: 0
+        nr_bursts: 0
+        burst_usec: 0
+    output_sha256: 28fbb3534ed5011079851c4c7498e9d01101f5d146a34268fcb4d5002ce5594e
+  fantasy:
+    label: Fantasy and magic
+    manifest_sha256: 595594f79650673039713f8660bfa8fc693501c676d4a85ae3cfffd68ba17c28
+    documents: 160
+    targets: 36093
+    maximum_targets_per_story: 383
+    prior_experimental_final:
+      accuracy: 0.3705704707283961
+      mean_nll: 3.042978774558952
+      perplexity: 20.967608081084347
+      correct_count: 13375
+    current_step_410:
+      accuracy: 0.23120826753110021
+      batch_count: 20
+      correct_count: 8345
+      mean_nll: 4.013396057580417
+      nll_sum: 144855.50390625
+      perplexity: 55.334470881715845
+      supervised_count: 36093
+    accuracy_change_pp: -13.936220319729589
+    resource_use:
+      wall_seconds: 1.541517071
+      cpu_seconds: 2.363215
+      busy_cpu_cores: 1.5330449752768258
+      sampled_peak_rss_mib: 156.9140625
+      targets_per_wall_second: 23413.94764871858
+      cgroup_memory_delta:
+        low: 0
+        high: 0
+        max: 0
+        oom: 0
+        oom_kill: 0
+        oom_group_kill: 0
+      cgroup_cpu_delta:
+        usage_usec: 2402744
+        user_usec: 1827101
+        system_usec: 575642
+        nice_usec: 0
+        nr_periods: 16
+        nr_throttled: 0
+        throttled_usec: 0
+        nr_bursts: 0
+        burst_usec: 0
+    output_sha256: 83925f00b679d83a3b3b3ae54a06d4f8452454f71b85c96494153dcca2fc99f6
+  friendship_and_feelings:
+    label: Friendship and feelings
+    manifest_sha256: 2dd94193601462db8c7865add1f317be18fe0e378d574b446725dfa3ed64e8a2
+    documents: 160
+    targets: 34144
+    maximum_targets_per_story: 398
+    prior_experimental_final:
+      accuracy: 0.39274835988753515
+      mean_nll: 2.8642859847722146
+      perplexity: 17.536527385710166
+      correct_count: 13410
+    current_step_410:
+      accuracy: 0.24777413308341142
+      batch_count: 20
+      correct_count: 8460
+      mean_nll: 3.8435637769904667
+      nll_sum: 131234.6416015625
+      perplexity: 46.691576654895925
+      supervised_count: 34144
+    accuracy_change_pp: -14.497422680412372
+    resource_use:
+      wall_seconds: 1.26716169
+      cpu_seconds: 1.794327
+      busy_cpu_cores: 1.4160205553562781
+      sampled_peak_rss_mib: 118.5
+      targets_per_wall_second: 26945.25905372029
+      cgroup_memory_delta:
+        low: 0
+        high: 0
+        max: 0
+        oom: 0
+        oom_kill: 0
+        oom_group_kill: 0
+      cgroup_cpu_delta:
+        usage_usec: 1803028
+        user_usec: 1564354
+        system_usec: 238674
+        nice_usec: 0
+        nr_periods: 13
+        nr_throttled: 0
+        throttled_usec: 0
+        nr_bursts: 0
+        burst_usec: 0
+    output_sha256: a56d000c70beb5d9beed6600bd8e30d25fc5e9924a4d98d4573e024d4c19f103
+  cause_and_consequence:
+    label: Cause and consequence
+    manifest_sha256: 545b359e95809bcdf88c986b58df12ef49b83c21fc8cb3da164ee3ffd1affb62
+    documents: 160
+    targets: 31927
+    maximum_targets_per_story: 396
+    prior_experimental_final:
+      accuracy: 0.3953706893851599
+      mean_nll: 2.871207902010837
+      perplexity: 17.658334861213348
+      correct_count: 12623
+    current_step_410:
+      accuracy: 0.23456635449619445
+      batch_count: 20
+      correct_count: 7489
+      mean_nll: 3.8991258531425204
+      nll_sum: 124487.39111328125
+      perplexity: 49.35928297940825
+      supervised_count: 31927
+    accuracy_change_pp: -16.080433488896546
+    resource_use:
+      wall_seconds: 1.116845867
+      cpu_seconds: 1.561557
+      busy_cpu_cores: 1.398184875944032
+      sampled_peak_rss_mib: 102.76953125
+      targets_per_wall_second: 28586.75574075433
+      cgroup_memory_delta:
+        low: 0
+        high: 0
+        max: 0
+        oom: 0
+        oom_kill: 0
+        oom_group_kill: 0
+      cgroup_cpu_delta:
+        usage_usec: 1570000
+        user_usec: 1400458
+        system_usec: 169541
+        nice_usec: 0
+        nr_periods: 11
+        nr_throttled: 0
+        throttled_usec: 0
+        nr_bursts: 0
+        burst_usec: 0
+    output_sha256: c60d9a86160641d7fe6173b8acf91de0a0f254ea47c2ea2a1047a2e1f3c8a621

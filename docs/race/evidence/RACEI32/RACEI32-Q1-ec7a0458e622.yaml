@@ -1,0 +1,83 @@
+schema_version: 1
+requirement_id: RACEI32
+stage: Q1
+argv:
+- python3
+- -B
+- -c
+- "import hashlib\nimport json\nfrom pathlib import Path\nimport runpy\nimport sys\n\
+  import yaml\n\nsupport = runpy.run_path(\"race/scripts/race-performance-evaluate.py\"\
+  )\nread, write, digest = (support[k] for k in (\"read_json\", \"write_json\", \"\
+  digest\"))\nroot = Path(sys.argv[1]).resolve()\nold = Path(\"target/race-performance/tinystories-three-way.dMPWN6\"\
+  ).resolve()\ntrial = Path(\"target/race-performance/race8096.rQ9hna/timed/trial\"\
+  ).resolve()\nevaluator = old / \"bin/race-quality-eval\"\nsnapshot = trial / \"\
+  snapshots/step-0000000410\"\nmodel = snapshot / \"model\"\nfull = Path(\"target/race-performance/tinystories-data/manifest.json\"\
+  ).resolve()\nolder = yaml.safe_load(Path(\"docs/race/evidence/RACEI30/THREE_WAY_RESULTS.yaml\"\
+  ).read_text())\ncase_record = yaml.safe_load(Path(\"docs/race/evidence/RACEI30/STORY_SCORE_RESULTS.yaml\"\
+  ).read_text())\ninventory = read(old / \"story-cases/case-inventory.json\")\nprevious_model\
+  \ = older[\"routes\"][\"experimental-paper-ratio\"][\"final_validation\"]\ntraining\
+  \ = read(trial / \"result.json\")\nboundary = read(snapshot / \"boundary.json\"\
+  )\nmodel_manifest = read(model / \"manifest.json\")\nassert digest(evaluator) ==\
+  \ older[\"evaluator_sha256\"] == case_record[\"evaluator_sha256\"]\nassert digest(evaluator)\
+  \ == \"ac2d93c26b881aa8641bc7b8e2b71be7ce15a62cc725fdb26bf06ad8efc97fe9\"\nassert\
+  \ training[\"route\"] == boundary[\"route\"] == \"experimental-paper-ratio\"\nassert\
+  \ training[\"final_snapshot\"][\"step\"] == boundary[\"step\"] == 410\nassert training[\"\
+  final_snapshot\"][\"boundary_sha256\"] == digest(snapshot / \"boundary.json\")\n\
+  model_sha = digest(model / \"manifest.json\")\nassert model_sha == boundary[\"model_manifest_sha256\"\
+  ] == \"50e443457951a13c3742a84ecad76dd53a07d3d5cee875106da92b803ea6563b\"\nfor ref\
+  \ in (model_manifest[\"model_record\"], model_manifest[\"config\"], model_manifest[\"\
+  tokenizer\"][\"artifact\"]):\n    support[\"read_member\"](model, ref, ref[\"file\"\
+  ])\nassert model_manifest[\"model\"][\"max_positions\"] == 8096\nassert read(model\
+  \ / \"config.json\") == training[\"config\"]\nbase_sha = digest(full)\nassert base_sha\
+  \ == case_record[\"source_manifest_sha256\"] == inventory[\"source_manifest_sha256\"\
+  ]\nassert inventory[\"protocol_sha256\"] == case_record[\"protocol_sha256\"] ==\
+  \ digest(Path(\"docs/race/evidence/RACEI30/STORY_SCORE_PROTOCOL.yaml\"))\nassert\
+  \ len(inventory[\"cases\"]) == 8 and inventory[\"cases\"].keys() == case_record[\"\
+  cases\"].keys()\n\ndef validate(name, manifest, expect_sha, expected_docs, expected_targets):\n\
+  \    identity = digest(manifest)\n    assert identity == expect_sha\n    assert\
+  \ manifest.with_name(\"manifest.sha256\").read_text() == f\"{identity}  manifest.json\\\
+  n\"\n    spec = read(manifest)\n    assert spec[\"tokenizer\"][\"artifact\"][\"\
+  sha256\"] == model_manifest[\"tokenizer\"][\"artifact\"][\"sha256\"]\n    valid\
+  \ = next(item for item in spec[\"splits\"] if item[\"name\"] == \"validation\")\n\
+  \    artifact = valid[\"artifact\"]\n    shard = support[\"read_member\"](manifest.parent,\
+  \ artifact, \"validation.jsonl\")\n    assert len(valid[\"document_ids\"]) == expected_docs\
+  \ and valid[\"target_tokens\"] == expected_targets\n    with shard.open(encoding=\"\
+  utf-8\") as file:\n        row_lengths = [len(json.loads(line)[\"tokens\"]) - 1\
+  \ for line in file]\n    assert len(row_lengths) == expected_docs and sum(row_lengths)\
+  \ == expected_targets\n    return {\"label\": name, \"manifest\": str(manifest),\
+  \ \"manifest_sha256\": identity,\n            \"documents\": expected_docs, \"targets\"\
+  : expected_targets,\n            \"maximum_targets_per_story\": max(row_lengths)}\n\
+  \nselected = {\"full_validation\": validate(\"Full validation\", full, base_sha,\
+  \ 10995, 2443888)}\nfor case, reference in inventory[\"cases\"].items():\n    original\
+  \ = case_record[\"cases\"][case]\n    assert all(reference[k] == original[k] for\
+  \ k in (\"label\", \"documents\", \"targets\", \"manifest_sha256\",\n        \"\
+  validation_artifact_sha256\", \"document_ids_sha256\"))\n    assert reference[\"\
+  documents\"] == 160\n    manifest = old / \"story-cases\" / case / \"manifest.json\"\
+  \n    assert manifest == Path(reference[\"manifest\"])\n    selected[case] = validate(reference[\"\
+  label\"], manifest, original[\"manifest_sha256\"], 160, original[\"targets\"])\n\
+  \    assert selected[case][\"maximum_targets_per_story\"] == original[\"maximum_targets_per_story\"\
+  ]\nassert previous_model[\"supervised_count\"] == selected[\"full_validation\"][\"\
+  targets\"]\nwrite(root / \"setup.json\", {\"model\": str(model), \"model_manifest_sha256\"\
+  : model_sha, \"step\": 410,\n                            \"config\": training[\"\
+  config\"], \"evaluator\": str(evaluator), \"evaluator_sha256\": digest(evaluator),\n\
+  \                            \"tokenizer_sha256\": model_manifest[\"tokenizer\"\
+  ][\"artifact\"][\"sha256\"], \"inputs\": selected})\nprint(json.dumps({key: {\"\
+  documents\": val[\"documents\"], \"targets\": val[\"targets\"],\n              \
+  \          \"max_width\": val[\"maximum_targets_per_story\"]} for key,val in selected.items()}))\n"
+- target/race-performance/race8096-inference.zKEg0o
+cwd: .
+started: '2026-12-05T11:14:43.226540+00:00'
+duration_seconds: 1.519
+candidate:
+  revision: 5096b2251e5e1201f184910d5dc6ece416d20581
+  fingerprint: 55cdef736dd1225a03663ae06ea68b6c3f0a4c1acd1c5a256a5a9396567f1899
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI32/RACEI32-Q1-ec7a0458e622.log
+log_sha256: 3e3449b6ddbf04d97116cc3f2476cca90820ada3af1112465ae9c8806bad16d5

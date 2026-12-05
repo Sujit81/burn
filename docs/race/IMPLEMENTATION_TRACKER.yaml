@@ -2714,6 +2714,34 @@ phases:
             result: Passed
             scope: 410 full-width updates, 26554880 targets, 895.80 seconds, 1901.0 MiB sampled peak and no OOM. The report records
               workload differences versus I30.
+      - id: RACEI32
+        requirement: Rescore the 8,096-position experimental RACE checkpoint on the existing inference pack
+        acceptance_evidence_required: Reuse the exact I30 portable scorer and held-out TinyStories manifests on the verified I31 experimental route export. Report aggregate and eight fixed cohort scores against the prior experimental RACE final checkpoint, with matched evaluation inputs and scoped training differences.
+        status: Verified
+        sources:
+          - performance_analysis_plan.md#repeat-the-tinystories-inference-pack
+        refs:
+          - {file: WORK_LOG.yaml, id: RACEW068, rel: related}
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI30, rel: depends_on}
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI31, rel: depends_on}
+          - {file: DECISIONS.yaml, id: RACEDEC083, rel: governs}
+        implementation:
+          - ref: race_8096_inference_report.md
+            summary: Replays the exact I30 inference inputs and portable scorer on the I31 step-410 experimental RACE export.
+        verification:
+          - ref: evidence/RACEI32/RACEI32-Q1-ec7a0458e622.yaml
+            command: Check all nine manifests, tokenizer, evaluator and verified step-410 model export hashes.
+            result: Passed
+            scope: Original scorer and full-validation and cohort input identities matched I30.
+          - ref: evidence/RACEI32/RACEI32-U1-1597dd9222c5.yaml
+            command: Run the original short-story cohort at length-aware batch size eight.
+            result: Passed
+            scope: Verified 19288 targets and unchanged input identities.
+          - ref: evidence/RACEI32/RACEI32-I1-f67695e15570.yaml
+            command: Score the remaining eight cases and compare results with the original experimental final checkpoint.
+            result: Passed
+            scope: Full validation scored 24.28 percent accuracy and 48.04 perplexity. All eight cohort scores and measured resources
+              verified.
   - id: J
     title: CUDA source implementation and host validation
     former_anchor: '#phase-j-cuda-source-implementation'

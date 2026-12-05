@@ -1,0 +1,64 @@
+schema_version: 1
+requirement_id: RACEI32
+stage: I1
+argv:
+- env
+- -u
+- BURN_DEVICE
+- RAYON_NUM_THREADS=3
+- OMP_NUM_THREADS=3
+- python3
+- -B
+- -c
+- "import fcntl\nimport json\nimport math\nimport os\nfrom pathlib import Path\nimport\
+  \ runpy\nimport sys\n\nsupport = runpy.run_path(\"race/scripts/race-performance-evaluate.py\"\
+  )\nroot = Path(sys.argv[1]).resolve()\nmode = sys.argv[2]\nassert mode in (\"preflight\"\
+  , \"remaining\")\nsetup = support[\"read_json\"](root / \"setup.json\")\nevaluator\
+  \ = Path(setup[\"evaluator\"])\nmodel = Path(setup[\"model\"])\nassert support[\"\
+  digest\"](evaluator) == setup[\"evaluator_sha256\"]\nassert support[\"digest\"](model\
+  \ / \"manifest.json\") == setup[\"model_manifest_sha256\"]\nenv = {**os.environ,\
+  \ \"RAYON_NUM_THREADS\": \"3\", \"OMP_NUM_THREADS\": \"3\"}\nenv.pop(\"BURN_DEVICE\"\
+  , None)\nmemory = support[\"fit_memory_budget\"]()[\"process_address_limit_bytes\"\
+  ]\norder = [\"short_stories\"] if mode == \"preflight\" else [case for case in setup[\"\
+  inputs\"] if case != \"short_stories\"]\nwith (root.parent / \"tinystories-worker.lock\"\
+  ).open(\"a+\") as lock:\n    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)\n\
+  \    for name in order:\n        case = setup[\"inputs\"][name]\n        manifest\
+  \ = Path(case[\"manifest\"])\n        assert support[\"digest\"](manifest) == case[\"\
+  manifest_sha256\"]\n        output = root / f\"{name}.json\"\n        receipt =\
+  \ support[\"call\"](evaluator,\n            [\"--model\", model, \"--data\", manifest,\
+  \ \"--split\", \"validation\", \"--length-aware\", \"--batch-size\", 8],\n     \
+  \       output, env, timeout=240 if name == \"full_validation\" else 80, memory_limit=memory,\
+  \ sample_interval=.5)\n        result = support[\"read_json\"](output)\n       \
+  \ assert result[\"model_manifest_sha256\"] == setup[\"model_manifest_sha256\"]\n\
+  \        assert result[\"dataset_manifest_sha256\"] == case[\"manifest_sha256\"\
+  ]\n        assert result[\"tokenizer_sha256\"] == setup[\"tokenizer_sha256\"]\n\
+  \        assert result[\"config\"] == setup[\"config\"]\n        score = result[\"\
+  validation\"]\n        targets = score[\"supervised_count\"]\n        assert targets\
+  \ == case[\"targets\"] and score[\"batch_count\"] == math.ceil(case[\"documents\"\
+  ] / 8)\n        assert 0 <= score[\"correct_count\"] <= targets\n        assert\
+  \ math.isclose(score[\"accuracy\"], score[\"correct_count\"] / targets)\n      \
+  \  assert math.isclose(score[\"mean_nll\"], score[\"nll_sum\"] / targets)\n    \
+  \    assert math.isclose(score[\"perplexity\"], math.exp(score[\"mean_nll\"]))\n\
+  \        support[\"write_json\"](root / f\"{name}.invocation.json\", receipt)\n\
+  \        print(json.dumps({\"case\": name, \"score\": score, \"wall_seconds\": receipt[\"\
+  wall_ns\"] / 1e9},sort_keys=True),\n              flush=True)\nassert support[\"\
+  digest\"](evaluator) == setup[\"evaluator_sha256\"]\nassert support[\"digest\"](model\
+  \ / \"manifest.json\") == setup[\"model_manifest_sha256\"]\n"
+- target/race-performance/race8096-inference.zKEg0o
+- remaining
+cwd: .
+started: '2026-12-05T11:15:31.353252+00:00'
+duration_seconds: 110.178
+candidate:
+  revision: 5096b2251e5e1201f184910d5dc6ece416d20581
+  fingerprint: 55cdef736dd1225a03663ae06ea68b6c3f0a4c1acd1c5a256a5a9396567f1899
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI32/RACEI32-I1-f67695e15570.log
+log_sha256: d6f112ff134d2f6e1a0cfbf63aa7f301fc3bbcaf99ac0f14a9c617d34f338e5b

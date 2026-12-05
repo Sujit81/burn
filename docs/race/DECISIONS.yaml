@@ -1330,3 +1330,15 @@ decisions:
     refs:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI31, rel: governs}
       - {file: DECISIONS.yaml, id: RACEDEC077, rel: related}
+  - id: RACEDEC083
+    status: Accepted
+    level: Routine
+    title: Reuse the I30 inference pack for the 8,096-position checkpoint
+    decision: Score the I31 step-410 experimental RACE export on the full official TinyStories validation split and eight unchanged I30 cohorts. Reuse the same digest-bound scorer, length-aware batch size eight and three Rayon threads.
+    rationale: The user requested the same inference pack. Fixed evaluator and data inputs make the scores directly comparable for the two saved checkpoints.
+    consequences: Report aggregate and cohort metrics alongside the I30 experimental final results. The checkpoints used different sequence layouts and optimizer update counts during training. This evaluation uses original held-out story lengths.
+    sources:
+      - performance_analysis_plan.md#repeat-the-tinystories-inference-pack
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI32, rel: governs}
+      - {file: DECISIONS.yaml, id: RACEDEC081, rel: related}

@@ -1,0 +1,1 @@
+{"case": "short_stories", "score": {"accuracy": 0.2476150974699295, "batch_count": 20, "correct_count": 4776, "mean_nll": 3.7921266369876996, "nll_sum": 73142.53857421875, "perplexity": 44.350617721396, "supervised_count": 19288}, "wall_seconds": 0.869666509}

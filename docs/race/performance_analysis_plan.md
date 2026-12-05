@@ -727,3 +727,19 @@ The experimental route committed 410 full-width updates and 26,554,880
 supervised targets in 895.80 seconds. Peak sampled process RSS was 1,901.0 MiB.
 There were no cgroup OOM events. The final model and restart match the committed
 trace. [8,096-position results](race_8096_15_min_report.md)
+
+## Repeat the TinyStories inference pack
+
+Score the 8,096-position training export at step 410 using the exact I30
+portable evaluator and original held-out manifests. Run the full official
+validation partition and all eight fixed, disjoint 160-story cohorts with
+length-aware batches of eight and three Rayon threads. Check the tokenizer,
+model export and manifest digests and compare accuracy, mean NLL and perplexity
+with the earlier experimental RACE final checkpoint. Report scoring resource
+use and the longest actual validation window. The checkpoints use the same
+evaluation inputs and different training sequence layouts and update counts.
+
+The step-410 export scored 24.28% accuracy, 3.8721 NLL and 48.04 perplexity
+on 2,443,888 validation targets. The earlier experimental final scored 38.41%,
+2.9249 and 18.63 on the same inputs. The packed run scored lower on all eight
+cohorts. Actual validation windows reached 1,118 targets. [Inference replay](race_8096_inference_report.md)
