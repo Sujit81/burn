@@ -13,6 +13,7 @@ autodiff = ["burn/optim"]
 chunked-vocab-loss = ["flex", "autodiff", "burn/extension", "dep:rayon"]
 direct-rope = ["flex"]
 flex = ["burn/flex", "burn/rayon", "dep:burn-pack", "dep:clap", "dep:rand", "dep:serde_json", "dep:sha2"]
+key-norm-gate-v1 = ["tinystories-trial"]
 native-cubecl-cpu = ["flex", "autodiff", "burn/cpu", "burn/extension", "dep:burn-cubecl", "burn-cubecl/cpu", "dep:cubecl", "cubecl/cpu"]
 native-cubecl-cuda = ["burn/cuda", "burn/extension", "dep:burn-cubecl", "burn-cubecl/cuda", "dep:cubecl", "cubecl/cuda"]
 native-flex = ["flex", "burn/extension", "dep:rayon"]
@@ -54,6 +55,11 @@ required-features = ["flex"]
 name = "race-quality-experiment"
 path = "examples/race-quality-experiment.rs"
 required-features = ["race-quality-experiments"]
+
+[[example]]
+name = "race-key-norm-gate"
+path = "examples/race-key-norm-gate.rs"
+required-features = ["key-norm-gate-v1"]
 
 [[example]]
 name = "tinystories-trial"

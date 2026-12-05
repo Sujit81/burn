@@ -95,7 +95,7 @@ experiments:
   runs: []
 - id: RACEEXP05
   title: Norm information in the implicit kernel
-  status: frozen-screen-verified
+  status: trainable-profile-qualified
   plan: RACEEXP05-norm-information/PLAN.md
   analysis: RACEEXP05-norm-information/ANALYSIS.md
   evidence: RACEEXP05-norm-information/evidence/README.md
@@ -114,6 +114,19 @@ experiments:
     mean_nll: null
     perplexity: null
     evidence: RACEEXP05-norm-information/evidence/RUN_RESULTS.yaml
+  - run_id: RACEEXP05-qualification-1
+    requirement: RACEI43
+    status: passed
+    kind: trainable_profile_qualification
+    profile: key-norm-gate-v1
+    frozen_calibration_seed_count: 3
+    smoke_updates_per_arm: 2
+    smoke_training_targets_per_arm: 4094
+    smoke_validation_targets_per_arm: 85082
+    release_tests_passed: 205
+    expected_rejections_verified: 6
+    quality_result: null
+    evidence: RACEEXP05-norm-information/evidence/QUALIFICATION.yaml
 - id: RACEEXP06
   title: Plane geometry and position sensitivity
   status: conditional

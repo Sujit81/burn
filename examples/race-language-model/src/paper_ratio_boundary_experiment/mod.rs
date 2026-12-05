@@ -187,6 +187,12 @@ pub fn training_workspace(dims: [usize; 4]) -> Result<TrainingWorkspace, Experim
     Geometry::checked(dims)?.training()
 }
 
+#[cfg(feature = "key-norm-gate-v1")]
+pub(crate) fn evaluation_workspace(dims: [usize; 4]) -> Result<usize, ExperimentError> {
+    let geometry = Geometry::checked(dims)?;
+    float_bytes([geometry.values, geometry.states])
+}
+
 fn product<const N: usize>(dims: [usize; N]) -> Result<usize, ExperimentError> {
     dims.into_iter()
         .try_fold(1, usize::checked_mul)
@@ -378,6 +384,36 @@ pub fn training_context(input: Projected<'_>, budget: usize) -> Result<Tensor<4>
         OpsKind::UnTracked(prep) => prep.finish(output),
     };
     Ok(Tensor::from_primitive::<NativeAd>(output))
+}
+
+#[cfg(feature = "key-norm-gate-v1")]
+pub(crate) fn evaluation_context(
+    input: Projected<'_>,
+    budget: usize,
+) -> Result<Tensor<4>, ExperimentError> {
+    let geometry = input.geometry()?;
+    authorize(evaluation_workspace(geometry.dims)?, budget)?;
+    let validity = checked_validity(input, false)?;
+    let [(q, q_name), (k, k_name), (v, v_name)] = input.floats();
+    let inputs = [plain(q, q_name)?, plain(k, k_name)?, plain(v, v_name)?];
+    let run = kernel::forward(
+        geometry,
+        views(inputs.each_ref(), validity.as_ref()),
+        None,
+        false,
+    );
+    if run
+        .context
+        .iter()
+        .chain(&run.summaries)
+        .any(|value| !value.is_finite())
+    {
+        return Err(ExperimentError::NonFinite);
+    }
+    Ok(Tensor::from_primitive::<Flex>(raw_output(
+        run.context,
+        geometry.dims,
+    )))
 }
 
 fn views<'a>(qkv: [&'a FlexTensor; 3], validity: Option<&'a FlexTensor>) -> kernel::Inputs<'a> {

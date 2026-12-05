@@ -2,7 +2,8 @@
 
 RACEI39 implements the separate feature-gated admission example for
 `inspect` and `preflight`. RACEI40 implements the supervised frozen
-`probe` for the five core arms. Training, optional sampling controls,
+`probe` for the five core arms. RACEI43 adds the separate EXP05 training,
+calibration and scoring switches below. Optional sampling controls, candidate
 resume and serving remain contracts for later implementation. The repository gates
 the experimental boundary kernel with
 `paper-ratio-boundary-experiment`, uses explicit `TrialRoute` values in
@@ -13,6 +14,17 @@ dispatch. [Existing features](../../../examples/race-language-model/Cargo.toml) 
 [Trial route and config check](../../../examples/race-language-model/src/model/tinystories_trial.rs) ·
 [Boundary diagnostic selector](../../../examples/race-language-model/src/paper_ratio_boundary_experiment/switch.rs) ·
 [DEC077](../DECISIONS.yaml)
+
+## EXP05 key-norm profile
+
+Build with `key-norm-gate-v1` and pass both `--route
+experimental-key-norm-gate-v1` and `--key-norm-calibration <file>` to
+`tinystories-trial`. Generate the frozen scale file with the campaign-only
+`race-key-norm-gate calibrate` example command. Use `race-key-norm-gate
+evaluate` on the resulting model-only export. The export manifest and
+Burnpack bind the calibration and profile. Candidate and ordinary scorers
+reject the other profile's export, and the candidate rejects resume.
+[Qualification and study registration](RACEEXP05-norm-information/TRAINING_REGISTRATION.md)
 
 ## Two levels of opt-in
 

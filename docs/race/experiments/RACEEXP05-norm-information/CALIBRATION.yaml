@@ -1,0 +1,47 @@
+schema_version: 1
+experiment: RACEEXP05
+qualification: RACEI43
+profile: key-norm-gate-v1
+development_input:
+  manifest: target/race-performance/race8096.rQ9hna/packed/manifest.json
+  manifest_sha256: 37e4cdc45192995f42570fc919ed72469996fd5a2ef57d8050efa4fa6b63cf77
+  tokenizer_sha256: 773799eedfe3bca48ad97c763dac99bf801a59c7d6d50868e81728697ef00d46
+  split: train
+  row: 0-train-packed8096-00002748
+  offset: 0
+  width: 1118
+  token_encoding: unsigned 32-bit little-endian, width plus one stored IDs
+  token_sha256: c195797665b8a4fb64e6d17aaf573c9f2217b0fbda8110b0636b70b4d61336df
+source_models:
+  origin: ../RACEEXP02-matched-baselines/evidence/RUN_RESULTS.yaml
+  root: target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1
+  route: experimental-paper-ratio
+  capture_checkpoint: snapshots/step-0000001024/model
+  training_initial_checkpoint: initial-model
+  seeds:
+    - id: seed-a
+      data_seed: 29
+      weight_seed: 42
+      plane_seed: 99
+      capture_manifest_sha256: 15e355230ef1f76283e8866e5063f022596d2e93cda7ab7f1c592573c31d8137
+      initial_manifest_sha256: 94ac04f5bd579eb83e65499ef1166f6ba267f064f38ff6316bd51f7b5f9370db
+    - id: seed-b
+      data_seed: 31
+      weight_seed: 43
+      plane_seed: 101
+      capture_manifest_sha256: c7b62475ddc35399dd085fab7a317348b01e38d5288a32985ccd7a77419e9826
+      initial_manifest_sha256: 27996919a8c6b5d7a06368c85b3c5f0dd98c56ab7cfa81e4fc7de5eb090ae780
+    - id: seed-c
+      data_seed: 37
+      weight_seed: 47
+      plane_seed: 103
+      capture_manifest_sha256: 2f79e7cb069f82bda5058228c9ab896fcc21a14b63375bdb9dad18e40911569d
+      initial_manifest_sha256: 8f1baa2722c1c3358b940983f5896275cd6029b401c96676dbdc0a45b8e9274e
+estimator:
+  tensor: raw post-RoPE projected keys from the unweighted source
+  population: valid key norms pooled over four heads and 1118 positions per layer
+  key_norms_per_layer: 4472
+  scales_per_seed: 2
+  accumulator: float64
+  statistic: sorted median, averaging the middle pair for an even population
+  binding: Record the float64 median and freeze its positive finite float32 representation before training.

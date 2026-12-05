@@ -3041,14 +3041,59 @@ phases:
       - id: RACEI43
         requirement: Implement and qualify a trainable EXP05 key-norm profile
         acceptance_evidence_required: Implement the screened key-only weight behind a distinct opt-in profile with fixed development calibration. Verify autograd, masked causal behavior, budget admission, explicit candidate export and scoring, and legacy feature-off behavior before registering a paired training run.
-        status: Planned
+        status: Verified
         sources:
           - experiments/RACEEXP05-norm-information/ANALYSIS.md#decision
           - experiments/SWITCHES.md
         refs:
+          - {file: WORK_LOG.yaml, id: RACEW079, rel: related}
           - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI42, rel: depends_on}
           - {file: DECISIONS.yaml, id: RACEDEC086, rel: related}
           - {file: DECISIONS.yaml, id: RACEDEC077, rel: related}
+          - {file: DECISIONS.yaml, id: RACEDEC087, rel: related}
+        implementation:
+          - ref: ../../examples/race-language-model/src/model/tinystories_trial.rs
+            summary: Apply the bounded post-softmax key weight through the experimental boundary with explicit CPU training and
+              plain evaluation.
+          - ref: ../../examples/race-language-model/src/key_norm_gate.rs
+            summary: Verify development calibration and candidate-only model publication, loading and scoring.
+          - ref: ../../examples/race-language-model/examples/race-key-norm-gate.rs
+            summary: Explicit calibration and teacher-forced scoring CLI.
+          - ref: ../../race/scripts/race-exp05-key-norm.py
+            summary: Supervised qualification and registered paired quality runner.
+          - ref: experiments/RACEEXP05-norm-information/TRAINING_REGISTRATION.md
+            summary: Recorded fixed calibration recipe, qualification and paired quality decision rules.
+        verification:
+          - ref: evidence/RACEI43/RACEI43-Q1-f7f3a37312fa.yaml
+            command: Format, strict release Clippy and build feature-on/off CPU paths
+            result: Passed
+            scope: Verified release executables and stable feature isolation.
+          - ref: evidence/RACEI43/RACEI43-U1-55eb24d80351.yaml
+            command: Mixed release tests
+            result: Passed
+            scope: 205 passed, one optional historical capture ignored; includes analytic gradient, causal mask, budget and role
+              checks.
+          - ref: evidence/RACEI43/RACEI43-I1-932a9a757d65.yaml
+            command: Complete real TinyStories correctness qualification
+            result: Passed
+            scope: Three frozen scale capsules; two matched 4094-target B8 training updates; 85082 validation targets per model;
+              feature-off replay and six rejections.
+          - ref: experiments/RACEEXP05-norm-information/evidence/QUALIFICATION.yaml
+            command: Independent source, payload and qualification evidence review
+            result: Passed
+            scope: Exact match of 23 named FP32 initial tensors across candidate, fresh control and archived control.
+      - id: RACEI44
+        requirement: Evaluate trainable EXP05 key-norm weighting at matched work
+        acceptance_evidence_required: Run three registered fresh TinyStories candidate and unweighted P3/L3 pairs at matched initial tensors, ordered work and 1024 updates. Verify same full validation targets and variant scoring, report paired NLL and perplexity versus P3/L3 and the anchored Exact gap with runtime evidence, and record the progression decision.
+        status: Planned
+        sources:
+          - experiments/RACEEXP05-norm-information/TRAINING_REGISTRATION.md#paired-quality-study-gate
+          - experiments/RACEEXP02-matched-baselines/STUDY.yaml
+        refs:
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI41, rel: related}
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI43, rel: depends_on}
+          - {file: DECISIONS.yaml, id: RACEDEC061, rel: related}
+          - {file: DECISIONS.yaml, id: RACEDEC087, rel: related}
         implementation: []
         verification: []
   - id: J

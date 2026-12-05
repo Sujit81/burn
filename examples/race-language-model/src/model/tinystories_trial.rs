@@ -11,6 +11,9 @@ use crate::paper_ratio_boundary_experiment::{
     Projected, SLOTS, training_context, training_workspace,
 };
 
+#[cfg(feature = "key-norm-gate-v1")]
+use crate::paper_ratio_boundary_experiment::{evaluation_context, evaluation_workspace};
+
 #[cfg(test)]
 mod trained_parity;
 
@@ -20,21 +23,28 @@ pub enum TrialRoute {
     ExperimentalPaperRatio,
     BurnExact,
     BurnNativePaperRatio,
+    #[cfg(feature = "key-norm-gate-v1")]
+    #[value(name = "experimental-key-norm-gate-v1")]
+    #[serde(rename = "experimental-key-norm-gate-v1")]
+    ExperimentalKeyNormGateV1,
 }
 
 impl TrialRoute {
     pub(crate) fn check_config(self, config: &RunConfig) -> Result<(), ModelError> {
+        let paper_ratio = matches!(
+            config.attention,
+            AttentionConfig::RacePaperRatio {
+                semantics_version: 1,
+                tables: 3,
+                planes_per_table: 3,
+                beta: PaperBeta::Learned {},
+            }
+        );
         let compatible = match self {
             Self::BurnExact => matches!(config.attention, AttentionConfig::Exact {}),
-            Self::ExperimentalPaperRatio | Self::BurnNativePaperRatio => matches!(
-                config.attention,
-                AttentionConfig::RacePaperRatio {
-                    semantics_version: 1,
-                    tables: 3,
-                    planes_per_table: 3,
-                    beta: PaperBeta::Learned {},
-                }
-            ),
+            Self::ExperimentalPaperRatio | Self::BurnNativePaperRatio => paper_ratio,
+            #[cfg(feature = "key-norm-gate-v1")]
+            Self::ExperimentalKeyNormGateV1 => paper_ratio,
         };
         if !compatible {
             return Err(ModelError::TrialAttention(format!(
@@ -133,6 +143,117 @@ impl Decoder {
             layers,
         ))
     }
+
+    #[cfg(feature = "key-norm-gate-v1")]
+    pub(crate) fn key_norm_vocabulary(
+        &self,
+        tokens: Tensor<2, Int>,
+        validity: &Tensor<2, Bool>,
+        scales: &[f32],
+    ) -> Result<(Tensor<3>, Tensor<2>, usize), ModelError> {
+        if !self.device().is_autodiff() {
+            return Err(ModelError::NativeTrainingRequiresAutodiff);
+        }
+        let hidden = self.key_norm_hidden(tokens, validity, scales, true)?;
+        Ok((
+            apply_rms_norm(&self.final_norm, hidden),
+            self.vocabulary.weight.val(),
+            self.layers.len(),
+        ))
+    }
+
+    #[cfg(feature = "key-norm-gate-v1")]
+    pub(crate) fn key_norm_logits(
+        &self,
+        tokens: Tensor<2, Int>,
+        validity: &Tensor<2, Bool>,
+        scales: &[f32],
+    ) -> Result<Tensor<3>, ModelError> {
+        if self.device().is_autodiff() {
+            return Err(ModelError::TrialAttention(
+                "key-norm evaluation requires plain Flex".into(),
+            ));
+        }
+        let hidden = self.key_norm_hidden(tokens, validity, scales, false)?;
+        Ok(Visibility::new(Some(validity), false).zero_rows(self.project_logits(hidden)))
+    }
+
+    #[cfg(feature = "key-norm-gate-v1")]
+    pub(crate) fn key_norm_development_keys(
+        &self,
+        tokens: Tensor<2, Int>,
+        validity: &Tensor<2, Bool>,
+    ) -> Result<Vec<Tensor<4>>, ModelError> {
+        let mut keys = Vec::with_capacity(self.layers.len());
+        self.key_norm_encode(tokens, validity, |_, key| {
+            keys.push(key.clone());
+            ExperimentalMode::UnweightedEvaluation
+        })?;
+        Ok(keys)
+    }
+
+    #[cfg(feature = "key-norm-gate-v1")]
+    fn key_norm_hidden(
+        &self,
+        tokens: Tensor<2, Int>,
+        validity: &Tensor<2, Bool>,
+        scales: &[f32],
+        training: bool,
+    ) -> Result<Tensor<3>, ModelError> {
+        if training {
+            check_native_training_device("key-norm trial decoder", self.device())
+                .map_err(ModelError::Reference)?;
+        }
+        if scales.len() != self.layers.len() || scales.iter().any(|&x| !x.is_finite() || x <= 0.0) {
+            return Err(ModelError::TrialAttention(
+                "invalid key-norm layer scales".into(),
+            ));
+        }
+        self.key_norm_encode(tokens, validity, |index, _| ExperimentalMode::KeyNorm {
+            scale: scales[index],
+            training,
+        })
+    }
+
+    #[cfg(feature = "key-norm-gate-v1")]
+    fn key_norm_encode(
+        &self,
+        tokens: Tensor<2, Int>,
+        validity: &Tensor<2, Bool>,
+        mut operator: impl FnMut(usize, &Tensor<4>) -> ExperimentalMode,
+    ) -> Result<Tensor<3>, ModelError> {
+        let dims = self.check_forward(&tokens, Some(validity), 0)?;
+        let visibility = Visibility::new(Some(validity), false);
+        self.encode_layers(
+            tokens,
+            RotaryPositions::Uniform(0),
+            &visibility,
+            |index, attention, ProjectedQkv { query, key, value }| {
+                let LayerAttention::PaperRatio {
+                    planes,
+                    theta: Some(theta),
+                    budget,
+                } = attention
+                else {
+                    return Err(layer_error(
+                        index,
+                        "key-norm gate requires learned PaperRatio",
+                    ));
+                };
+                let mode = operator(index, &key);
+                experimental_context(
+                    [query, key, value],
+                    &planes.val(),
+                    &theta.val(),
+                    validity,
+                    dims,
+                    *budget,
+                    mode,
+                )
+                .map_err(|error| layer_error(index, error))
+            },
+        )
+    }
 }
 
 fn layer_error(index: usize, error: impl fmt::Display) -> ModelError {
@@ -140,12 +261,44 @@ fn layer_error(index: usize, error: impl fmt::Display) -> ModelError {
 }
 
 fn experimental(
+    qkv: [Tensor<4>; 3],
+    planes: &Tensor<3>,
+    theta: &Tensor<1>,
+    validity: &Tensor<2, Bool>,
+    dims: [usize; 4],
+    budget: usize,
+) -> Result<Tensor<4>, Box<dyn std::error::Error>> {
+    experimental_context(
+        qkv,
+        planes,
+        theta,
+        validity,
+        dims,
+        budget,
+        ExperimentalMode::Unweighted,
+    )
+}
+
+#[derive(Clone, Copy)]
+enum ExperimentalMode {
+    Unweighted,
+    #[cfg(feature = "key-norm-gate-v1")]
+    UnweightedEvaluation,
+    #[cfg(feature = "key-norm-gate-v1")]
+    KeyNorm {
+        scale: f32,
+        training: bool,
+    },
+}
+
+fn experimental_context(
     [query, key, value]: [Tensor<4>; 3],
     planes: &Tensor<3>,
     theta: &Tensor<1>,
     validity: &Tensor<2, Bool>,
     dims: [usize; 4],
     budget: usize,
+    mode: ExperimentalMode,
 ) -> Result<Tensor<4>, Box<dyn std::error::Error>> {
     let [b, h, t, d] = dims;
     let assignment =
@@ -154,23 +307,44 @@ fn experimental(
         .into_iter()
         .try_fold(size_of::<f32>(), usize::checked_mul)
         .ok_or(ReferenceInputError::SizeOverflow)?;
-    let remaining = budget
-        .checked_sub(assignment)
-        .and_then(|left| left.checked_sub(contiguous_values))
-        .unwrap_or(0);
-    let workspace = training_workspace(dims)?.total_bytes;
-    if workspace > remaining {
+    let (extra, workspace) = match mode {
+        ExperimentalMode::Unweighted => (0, training_workspace(dims)?.total_bytes),
+        #[cfg(feature = "key-norm-gate-v1")]
+        ExperimentalMode::UnweightedEvaluation => (0, evaluation_workspace(dims)?),
+        #[cfg(feature = "key-norm-gate-v1")]
+        ExperimentalMode::KeyNorm { training, .. } => (
+            crate::key_norm_gate::scratch_bytes(dims)?,
+            if training {
+                training_workspace(dims)?.total_bytes
+            } else {
+                evaluation_workspace(dims)?
+            },
+        ),
+    };
+    let pre_readout = assignment
+        .checked_add(contiguous_values)
+        .and_then(|n| n.checked_add(extra))
+        .ok_or(ReferenceInputError::SizeOverflow)?;
+    let estimated_bytes = pre_readout
+        .checked_add(workspace)
+        .ok_or(ReferenceInputError::SizeOverflow)?;
+    if estimated_bytes > budget {
         return Err(ReferenceInputError::BudgetExceeded {
-            estimated_bytes: assignment
-                .checked_add(contiguous_values)
-                .and_then(|n| n.checked_add(workspace))
-                .ok_or(ReferenceInputError::SizeOverflow)?,
+            estimated_bytes,
             budget_bytes: budget,
         }
         .into());
     }
 
     let blocked = validity.clone().bool_not().reshape([b, 1, t, 1]);
+    #[cfg(feature = "key-norm-gate-v1")]
+    let key_weight = match mode {
+        ExperimentalMode::KeyNorm { scale, .. } => Some(crate::key_norm_gate::weight(
+            key.clone().mask_fill(blocked.clone(), 0.0),
+            scale,
+        )),
+        ExperimentalMode::Unweighted | ExperimentalMode::UnweightedEvaluation => None,
+    };
     let rows = b * h * t;
     let planes = planes.clone().reshape([9, d]).transpose();
     let corners: [[f32; 3]; 8] = std::array::from_fn(|corner| {
@@ -197,16 +371,95 @@ fn experimental(
         let logits = (hyperplanes.tanh() * beta.clone()).matmul(corners.clone());
         softmax(logits, 1).reshape([b, h, t, SLOTS])
     });
+    #[cfg(feature = "key-norm-gate-v1")]
+    let key = if let Some(weight) = key_weight {
+        key * weight
+    } else {
+        key
+    };
     // The head view is normally strided. Flex reshape materializes it when needed and
     // its adjoint maps back through the original projection without touching padding payloads.
     let value = value.reshape([b, h, t * d]).reshape(dims);
-    Ok(training_context(
-        Projected {
-            query: &query,
-            key: &key,
-            value: &value,
-            validity: Some(validity),
-        },
-        remaining,
-    )?)
+    let projected = Projected {
+        query: &query,
+        key: &key,
+        value: &value,
+        validity: Some(validity),
+    };
+    let remaining = budget - pre_readout;
+    #[cfg(feature = "key-norm-gate-v1")]
+    if matches!(
+        mode,
+        ExperimentalMode::UnweightedEvaluation
+            | ExperimentalMode::KeyNorm {
+                training: false,
+                ..
+            }
+    ) {
+        return Ok(evaluation_context(projected, remaining)?);
+    }
+    Ok(training_context(projected, remaining)?)
+}
+
+#[cfg(all(test, feature = "key-norm-gate-v1"))]
+mod key_norm_tests {
+    use super::*;
+
+    #[test]
+    fn key_norm_layer_admits_the_exact_budget_and_masks_poison_before_the_gate() {
+        let dims = [1, 1, 3, 2];
+        let device = Device::flex();
+        let build = |tail| {
+            [
+                Tensor::from_data([[[[1.0_f32, 0.0], [1.0, 0.0], [tail, tail]]]], &device),
+                Tensor::from_data([[[[1.0_f32, 0.0], [2.0, 0.0], [tail, tail]]]], &device),
+                Tensor::from_data([[[[0.0_f32, 2.0], [1.0, 0.0], [tail, tail]]]], &device),
+            ]
+        };
+        let planes = Tensor::ones([3, 3, 2], &device);
+        let theta = Tensor::from_data([0.54_f32], &device);
+        let mask = Tensor::from_data([[true, true, false]], &device);
+        let budget = checked_reference_dimensions(dims, [3, 3, 2], None, true, usize::MAX)
+            .unwrap()
+            .estimated_bytes
+            + dims.into_iter().product::<usize>() * size_of::<f32>()
+            + crate::key_norm_gate::scratch_bytes(dims).unwrap()
+            + evaluation_workspace(dims).unwrap();
+        let mode = ExperimentalMode::KeyNorm {
+            scale: 1.0,
+            training: false,
+        };
+        let error = experimental_context(
+            build(f32::NAN),
+            &planes,
+            &theta,
+            &mask,
+            dims,
+            budget - 1,
+            mode,
+        )
+        .unwrap_err();
+        assert!(matches!(
+            error.downcast_ref::<ReferenceInputError>(),
+            Some(ReferenceInputError::BudgetExceeded { estimated_bytes, budget_bytes })
+                if *estimated_bytes == budget && *budget_bytes == budget - 1
+        ));
+        let values = |tail| {
+            experimental_context(build(tail), &planes, &theta, &mask, dims, budget, mode)
+                .unwrap()
+                .to_data()
+                .try_to_vec::<f32>()
+                .unwrap()
+        };
+        assert_eq!(values(f32::NAN), values(7.0));
+        // The visible keys have the same direction and distinct norms, so post-softmax
+        // weighting must add a relative difference that would cancel before normalization.
+        for (actual, expected) in
+            values(0.0)
+                .into_iter()
+                .zip([0.0, 2.0, 1.3 / 2.3, 2.0 / 2.3, 0.0, 0.0])
+        {
+            assert!((actual - expected).abs() < 2.0e-6);
+        }
+    }
 }

@@ -35,6 +35,29 @@ const MODEL_ROLE: &str = "model_export_v1";
 const INITIALIZED_MODEL_ROLE: &str = "model_export_v2";
 const PACK_INITIALIZATION: &str = "race.initialization_sha256";
 
+#[derive(Clone, Copy)]
+enum ModelBinding<'a> {
+    Native(Option<&'a str>),
+    #[cfg(feature = "key-norm-gate-v1")]
+    KeyNorm(&'a str),
+}
+
+impl<'a> ModelBinding<'a> {
+    fn metadata(self) -> (&'static str, Option<(&'static str, &'a str)>) {
+        match self {
+            Self::Native(None) => (MODEL_ROLE, None),
+            Self::Native(Some(digest)) => {
+                (INITIALIZED_MODEL_ROLE, Some((PACK_INITIALIZATION, digest)))
+            }
+            #[cfg(feature = "key-norm-gate-v1")]
+            Self::KeyNorm(digest) => (
+                "key_norm_gate_model_v1",
+                Some(("race.key_norm_calibration_sha256", digest)),
+            ),
+        }
+    }
+}
+
 // All recorded parameters, including frozen planes, must replace this initialization.
 const PLACEHOLDER_WEIGHT_SEED: u64 = 0;
 const PLACEHOLDER_PLANE_SEED: u64 = 1;
@@ -267,11 +290,7 @@ fn encode_model_with_initialization(
     tokenizer_bytes: &[u8],
     initialization: Option<ModelInitialization>,
 ) -> Result<EncodedModel, Box<dyn Error>> {
-    if model.device() != Device::flex() {
-        return Err("model export requires a Flex decoder".into());
-    }
-    let config = model.run_config();
-    config.validate()?;
+    let config = export_config(model)?;
     let schema_version = if initialization.is_some() {
         INITIALIZATION_SCHEMA_VERSION
     } else {
@@ -279,6 +298,49 @@ fn encode_model_with_initialization(
     };
     let provenance =
         initialization_digest(schema_version, config.attention, initialization.as_ref())?;
+    encode_bound_model(
+        model,
+        tokenizer_bytes,
+        config,
+        schema_version,
+        initialization,
+        ModelBinding::Native(provenance.as_deref()),
+    )
+}
+
+#[cfg(feature = "key-norm-gate-v1")]
+pub(crate) fn encode_key_norm_model(
+    model: &Decoder,
+    tokenizer_bytes: &[u8],
+    calibration_digest: &str,
+) -> Result<EncodedModel, Box<dyn Error>> {
+    encode_bound_model(
+        model,
+        tokenizer_bytes,
+        export_config(model)?,
+        SCHEMA_VERSION,
+        None,
+        ModelBinding::KeyNorm(calibration_digest),
+    )
+}
+
+fn export_config(model: &Decoder) -> Result<&RunConfig, Box<dyn Error>> {
+    if model.device() != Device::flex() {
+        return Err("model export requires a Flex decoder".into());
+    }
+    let config = model.run_config();
+    config.validate()?;
+    Ok(config)
+}
+
+fn encode_bound_model(
+    model: &Decoder,
+    tokenizer_bytes: &[u8],
+    config: &RunConfig,
+    schema_version: u32,
+    initialization: Option<ModelInitialization>,
+    binding: ModelBinding<'_>,
+) -> Result<EncodedModel, Box<dyn Error>> {
     let tokenizer = BundleTokenizer::parse(tokenizer_bytes, config)?;
     let config_bytes = config_to_json(config);
     let config_file = BundleFile::new(CONFIG_FILE, config_bytes.as_bytes());
@@ -288,7 +350,7 @@ fn encode_model_with_initialization(
         tensors,
         &config_file.sha256,
         &tokenizer.artifact.sha256,
-        provenance.as_deref(),
+        binding,
     )?
     .shared();
     // Validate against a fresh decoder before the manifest can become visible.
@@ -297,7 +359,7 @@ fn encode_model_with_initialization(
         record.clone(),
         &config_file.sha256,
         &tokenizer.artifact.sha256,
-        provenance.as_deref(),
+        binding,
     )?;
 
     let manifest = ModelManifest {
@@ -343,6 +405,34 @@ pub(crate) fn load_model_members(
         manifest.attention,
         manifest.initialization.as_ref(),
     )?;
+    load_bound_model_members(
+        directory,
+        manifest,
+        ModelBinding::Native(provenance.as_deref()),
+    )
+}
+
+#[cfg(feature = "key-norm-gate-v1")]
+pub(crate) fn load_key_norm_members(
+    directory: &Path,
+    manifest: &ModelManifest,
+    calibration_digest: &str,
+) -> Result<(Decoder, Vec<u8>), Box<dyn Error>> {
+    if manifest.schema_version != SCHEMA_VERSION || manifest.initialization.is_some() {
+        return Err("invalid underlying key-norm model member manifest".into());
+    }
+    load_bound_model_members(
+        directory,
+        manifest,
+        ModelBinding::KeyNorm(calibration_digest),
+    )
+}
+
+fn load_bound_model_members(
+    directory: &Path,
+    manifest: &ModelManifest,
+    binding: ModelBinding<'_>,
+) -> Result<(Decoder, Vec<u8>), Box<dyn Error>> {
     let config_bytes = manifest.config.read(directory, CONFIG_FILE)?;
     let config: RunConfig = serde_json::from_slice(&config_bytes)?;
     config.validate()?;
@@ -365,7 +455,7 @@ pub(crate) fn load_model_members(
         bytes,
         &manifest.config.sha256,
         &manifest.tokenizer.artifact.sha256,
-        provenance.as_deref(),
+        binding,
     )?;
     Ok((decoder, tokenizer_bytes))
 }
@@ -379,16 +469,16 @@ fn pack_model(
     tensors: Vec<burn_pack::Tensor>,
     config_sha256: &str,
     tokenizer_sha256: &str,
-    initialization_sha256: Option<&str>,
+    binding: ModelBinding<'_>,
 ) -> Result<Bytes, burn_pack::Error> {
+    let (role, extra) = binding.metadata();
     let writer = Writer::new(tensors)
         .with_metadata(PACK_CONFIG, config_sha256)
-        .with_metadata(PACK_TOKENIZER, tokenizer_sha256);
-    match initialization_sha256 {
-        Some(digest) => writer
-            .with_metadata(PACK_ROLE, INITIALIZED_MODEL_ROLE)
-            .with_metadata(PACK_INITIALIZATION, digest),
-        None => writer.with_metadata(PACK_ROLE, MODEL_ROLE),
+        .with_metadata(PACK_TOKENIZER, tokenizer_sha256)
+        .with_metadata(PACK_ROLE, role);
+    match extra {
+        Some((key, digest)) => writer.with_metadata(key, digest),
+        None => writer,
     }
     .into_bytes()
 }
@@ -398,23 +488,30 @@ fn decode_record(
     bytes: Bytes,
     config_sha256: &str,
     tokenizer_sha256: &str,
-    initialization_sha256: Option<&str>,
+    binding: ModelBinding<'_>,
 ) -> Result<Decoder, Box<dyn Error>> {
     let reader = Reader::from_bytes(bytes.clone())?;
     let metadata = reader.metadata();
-    let (role, count) = if initialization_sha256.is_some() {
-        (INITIALIZED_MODEL_ROLE, 4)
-    } else {
-        (MODEL_ROLE, 3)
-    };
-    if metadata.len() != count
+    let (role, extra) = binding.metadata();
+    if metadata.len() != 3 + usize::from(extra.is_some())
         || metadata.get(PACK_ROLE).map(String::as_str) != Some(role)
         || !reader.scalars().is_empty()
     {
         return Err("burnpack role or metadata does not describe the model export version".into());
     }
-    if metadata.get(PACK_INITIALIZATION).map(String::as_str) != initialization_sha256 {
-        return Err("burnpack initialization provenance digest differs from the bundle".into());
+    if let Some((key, digest)) = extra
+        && metadata.get(key).map(String::as_str) != Some(digest)
+    {
+        return Err(match binding {
+            ModelBinding::Native(_) => {
+                "burnpack initialization provenance digest differs from the bundle"
+            }
+            #[cfg(feature = "key-norm-gate-v1")]
+            ModelBinding::KeyNorm(_) => {
+                "burnpack key-norm calibration digest differs from the bundle"
+            }
+        }
+        .into());
     }
     if metadata.get(PACK_CONFIG).map(String::as_str) != Some(config_sha256)
         || metadata.get(PACK_TOKENIZER).map(String::as_str) != Some(tokenizer_sha256)
@@ -576,7 +673,7 @@ mod tests {
             tensors,
             &manifest.config.sha256,
             &manifest.tokenizer.artifact.sha256,
-            None,
+            ModelBinding::Native(None),
         )
         .unwrap();
         manifest.model_record = BundleFile::new(MODEL_FILE, &pack);
@@ -908,17 +1005,63 @@ mod tests {
             .into_bytes()
             .unwrap()
             .shared();
-        let error =
-            decode_record(model.run_config(), bad_role, "config", "tokenizer", None).unwrap_err();
+        let error = decode_record(
+            model.run_config(),
+            bad_role,
+            "config",
+            "tokenizer",
+            ModelBinding::Native(None),
+        )
+        .unwrap_err();
         assert!(error.to_string().contains("burnpack role"));
 
         let mut config = model.run_config().clone();
         config.model.layers = 1 << 20;
         config.validate().unwrap();
-        let tiny_pack = pack_model(tensors(&model), "config", "tokenizer", None)
-            .unwrap()
-            .shared();
-        let error = decode_record(&config, tiny_pack, "config", "tokenizer", None).unwrap_err();
+        let tiny_pack = pack_model(
+            tensors(&model),
+            "config",
+            "tokenizer",
+            ModelBinding::Native(None),
+        )
+        .unwrap()
+        .shared();
+        let error = decode_record(
+            &config,
+            tiny_pack,
+            "config",
+            "tokenizer",
+            ModelBinding::Native(None),
+        )
+        .unwrap_err();
         assert!(error.to_string().contains("model record tensor count"));
+    }
+
+    #[cfg(feature = "key-norm-gate-v1")]
+    #[test]
+    fn key_norm_pack_requires_its_own_role_and_exact_calibration_digest() {
+        let model = decoder(ATTENTION[2]);
+        let root = Scratch::create();
+        let directory = root.0.join("model");
+        let digest = "a".repeat(64);
+        let encoded = encode_key_norm_model(&model, TOKENIZER, &digest).unwrap();
+        let mut output = Publication::create(&directory, "key-norm test model").unwrap();
+        encoded.write(&mut output, TOKENIZER).unwrap();
+        // Deliberately publish only the inner manifest, as if the outer variant were stripped.
+        output
+            .finish(&serde_json::to_vec(&encoded.manifest).unwrap())
+            .unwrap();
+        expect_error(&directory, "burnpack role or metadata");
+        let (loaded, tokenizer) =
+            load_key_norm_members(&directory, &encoded.manifest, &digest).unwrap();
+        assert_eq!(loaded.run_config(), model.run_config());
+        assert_eq!(tokenizer, TOKENIZER);
+        let error =
+            load_key_norm_members(&directory, &encoded.manifest, &"b".repeat(64)).unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .contains("burnpack key-norm calibration digest")
+        );
     }
 }

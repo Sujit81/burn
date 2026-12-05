@@ -14,3 +14,9 @@ The links below include historical sources and the verified frozen treatment.
 with explicit `key-norm-weight-v1` treatment. Raw JSONL and telemetry remain
 under the ignored run path. [Verified run result](RUN_RESULTS.yaml) ·
 [Supervised invocation](../../../evidence/RACEI42/RACEI42-I1-159bd51d7b7a.yaml)
+
+**Trainable qualification.** All three frozen calibration capsules, matched
+two-update seed-B training and scoring, and feature-off and artifact
+rejection evidence are recorded with digests. Raw data and logs remain
+under the ignored run path. [Qualification](QUALIFICATION.yaml) ·
+[Supervised invocation](../../../evidence/RACEI43/RACEI43-I1-932a9a757d65.yaml)

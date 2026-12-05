@@ -17,6 +17,8 @@ pub mod evaluation;
 pub mod exact_cache;
 #[cfg(feature = "flex")]
 pub mod inference;
+#[cfg(feature = "key-norm-gate-v1")]
+pub mod key_norm_gate;
 #[cfg(feature = "flex")]
 pub mod model;
 #[cfg(feature = "paper-ratio-boundary-experiment")]

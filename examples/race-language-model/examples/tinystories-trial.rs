@@ -62,6 +62,10 @@ struct Args {
     /// Muon updates hidden matrices on the experimental route. Its snapshots are model-only.
     #[arg(long, value_enum, default_value_t)]
     optimizer: TrialOptimizer,
+    /// Verified layer scales for experimental-key-norm-gate-v1.
+    #[cfg(feature = "key-norm-gate-v1")]
+    #[arg(long)]
+    key_norm_calibration: Option<PathBuf>,
 }
 
 fn main() -> Result<(), Box<dyn Error>> {
@@ -86,6 +90,8 @@ fn main() -> Result<(), Box<dyn Error>> {
             resume_snapshot: args.resume_snapshot.as_deref(),
             worker_wait: args.worker_wait,
             optimizer: args.optimizer,
+            #[cfg(feature = "key-norm-gate-v1")]
+            key_norm_calibration: args.key_norm_calibration.as_deref(),
         },
         started,
     )?;

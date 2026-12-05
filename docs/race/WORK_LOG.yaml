@@ -8663,3 +8663,110 @@ cards:
             summary: Closed and verified frozen key-norm screen. Advance to distinct candidate implementation qualification; no
               candidate training or model-loss claim.
             fingerprint: 89a7f0d5668d017f90b166aead40796bb9c97683aeec999ab1069000145e723b
+  - id: RACEW079
+    requirement_id: RACEI43
+    owner: main
+    base_revision: be2b44b258c8005a3f737d519276ba97e5ea804b
+    brief:
+      goal: Qualify opt-in key-norm-gate-v1 with deterministic per-seed, per-layer calibration and a distinct model-only
+        scoring artifact.
+      context: dev/01_race at be2b44b25. Brief refreshed from current sources.
+      inputs:
+        - experiments/RACEEXP05-norm-information/FROZEN_REGISTRATION.md
+        - experiments/RACEEXP05-norm-information/TRAINING_REGISTRATION.md
+        - experiments/RACEEXP05-norm-information/CALIBRATION.yaml
+        - experiments/RACEEXP02-matched-baselines/STUDY.yaml
+        - ../../examples/race-language-model/src/model/tinystories_trial.rs
+        - ../../examples/race-language-model/src/training/step/tinystories_trial.rs
+        - ../../examples/race-language-model/src/artifact.rs
+        - ../../examples/race-language-model/src/evaluation.rs
+        - ../../race/scripts/race-exp05-key-norm.py
+      scope:
+        - Campaign-only Flex FP32 training and scorer with experimental PaperRatio boundary
+        - Compute scales from each EXP02 unweighted step-1024 model using only the registered development row; match step-zero
+          training weights
+        - Qualify budget, gradients, mask, causality, artifact and real trial smoke
+      acceptance: Typed explicit opt-in, legacy rejection of candidate artifacts, bounded finite weighting, fresh-only trained
+        candidate and exact masked corpus scoring; reviewed release receipts
+      constraints: CPU-only release, Rayon/OMP 3, preserve historical PaperRatio and all legacy switches; no paired performance
+        run before qualification push.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI43
+        rel: related
+      - file: STATE.yaml
+        id: RACEST249
+        rel: related
+      - file: DECISIONS.yaml
+        id: RACEDEC087
+        rel: related
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-05'
+            summary: Implemented the opt-in calibrated key-norm gate for the experimental trial and same-operator scorer, checked
+              weighted A/U, causal masking and exact budget, and separated model-only candidate bindings.
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Format and strict release lint both feature settings; build and bind common and legacy CPU executables.
+            receipt: docs/race/evidence/RACEI43/RACEI43-Q1-f7f3a37312fa.yaml
+          - stage: U1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Run the mixed Flex release library and example suite including key-norm mask, gradient, budget and artifact
+              isolation fixtures.
+            receipt: docs/race/evidence/RACEI43/RACEI43-U1-55eb24d80351.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Reproduce three training-only calibrations and run seeded B8 two-update candidate and control, model-only score,
+              feature-off replay and fail-closed artifact checks.
+            receipt: docs/race/evidence/RACEI43/RACEI43-I1-932a9a757d65.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-05'
+            summary: Reviewed exact weighted assignment, norm gradient, masks, caps, source calibration and candidate-only publication/scoring.
+              Independently verified three receipts and capsules, all 23 matching named initialization tensors, strict admissions,
+              shared scoring and six rejections; no blocker.
+            fingerprint: 167a2583c1c63bc12e44c8a27806a496c5df2711fea942c40c6e565cf657cdfc
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Independent review passed with no actionable finding on the verified release candidate.
+          - stage: RV2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Independent review passed with no actionable finding on the verified release candidate.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Independent review passed with no actionable finding on the verified release candidate.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Independent review passed with no actionable finding on the verified release candidate.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Independent review passed with no actionable finding on the verified release candidate.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Qualified the isolated key-norm training, calibration and full-sequence scoring profile. Advance to RACEI44
+              after publishing; no paired training quality claim from the two-update smoke.
+            fingerprint: 167a2583c1c63bc12e44c8a27806a496c5df2711fea942c40c6e565cf657cdfc

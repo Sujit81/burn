@@ -6,12 +6,15 @@ mod worker_wait;
 use std::{
     fs,
     io::{BufRead, BufReader, Read},
+    path::PathBuf,
 };
 
 use super::{
     measured::{InitialParameters, initial_parameters, write_json_new},
     *,
 };
+#[cfg(feature = "key-norm-gate-v1")]
+use crate::key_norm_gate::{Calibration, Identity as GateIdentity, save_candidate_model};
 use crate::{
     artifact::{MANIFEST_FILE, ModelManifest, load_model_bundle, save_model_bundle},
     checkpoint::RestoredCheckpoint,
@@ -59,6 +62,8 @@ pub struct TrialOptions<'a> {
     pub resume_snapshot: Option<&'a Path>,
     pub worker_wait: WorkerWait,
     pub optimizer: TrialOptimizer,
+    #[cfg(feature = "key-norm-gate-v1")]
+    pub key_norm_calibration: Option<&'a Path>,
 }
 
 impl TrialOptions<'_> {
@@ -84,6 +89,8 @@ mod option_tests {
     #[test]
     fn explicit_seeds_resolve_as_one_tuple_without_changing_training_policy() {
         let mut trial = TrialOptions {
+            #[cfg(feature = "key-norm-gate-v1")]
+            key_norm_calibration: None,
             route: TrialRoute::ExperimentalPaperRatio,
             seconds: NonZeroU64::new(1).unwrap(),
             max_updates: None,
@@ -159,6 +166,9 @@ pub struct TrialReport {
     snapshot_at: Vec<NonZeroUsize>,
     #[serde(skip_serializing_if = "Option::is_none")]
     initial_export: Option<InitialExport>,
+    #[cfg(feature = "key-norm-gate-v1")]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    key_norm_gate: Option<GateIdentity>,
     final_snapshot: SnapshotRef,
 }
 
@@ -201,6 +211,14 @@ struct Admissions {
     supplied_native_paper_ratio_layers: usize,
     chunked_vocab_updates: usize,
     dense_vocab_small_updates: usize,
+    #[cfg(feature = "key-norm-gate-v1")]
+    #[serde(skip_serializing_if = "is_zero")]
+    key_norm_gate_v1_layers: usize,
+}
+
+#[cfg(feature = "key-norm-gate-v1")]
+fn is_zero(value: &usize) -> bool {
+    *value == 0
 }
 
 impl Admissions {
@@ -210,6 +228,8 @@ impl Admissions {
             TrialRoute::ExperimentalPaperRatio => output.experimental_paper_ratio_layers = layers,
             TrialRoute::BurnExact => output.tiled_exact_layers = layers,
             TrialRoute::BurnNativePaperRatio => output.supplied_native_paper_ratio_layers = layers,
+            #[cfg(feature = "key-norm-gate-v1")]
+            TrialRoute::ExperimentalKeyNormGateV1 => output.key_norm_gate_v1_layers = layers,
         }
         output.chunked_vocab_updates = usize::from(chunked);
         output.dense_vocab_small_updates = usize::from(!chunked);
@@ -217,6 +237,11 @@ impl Admissions {
     }
 
     fn add(&mut self, rhs: Self) -> Result<(), &'static str> {
+        #[cfg(feature = "key-norm-gate-v1")]
+        {
+            self.key_norm_gate_v1_layers =
+                add_count(self.key_norm_gate_v1_layers, rhs.key_norm_gate_v1_layers)?;
+        }
         self.experimental_paper_ratio_layers = add_count(
             self.experimental_paper_ratio_layers,
             rhs.experimental_paper_ratio_layers,
@@ -293,6 +318,9 @@ struct Boundary {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     optimizer_config: Option<serde_json::Value>,
     restart_manifest_sha256: Option<String>,
+    #[cfg(feature = "key-norm-gate-v1")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    key_norm_gate: Option<GateIdentity>,
 }
 
 #[derive(Serialize)]
@@ -340,6 +368,26 @@ pub fn run_tinystories_trial(
     options.route.check_config(config)?;
     config.validate()?;
     let epoch_options = options.epoch_options()?;
+    #[cfg(feature = "key-norm-gate-v1")]
+    let calibration = match (options.route, options.key_norm_calibration) {
+        (TrialRoute::ExperimentalKeyNormGateV1, Some(path)) => {
+            if options.resume_snapshot.is_some() {
+                return Err("key-norm trial snapshots are model-only and cannot be resumed".into());
+            }
+            let calibration = Calibration::read(path)?;
+            calibration.check_trial(config, epoch_options.step.into())?;
+            Some(calibration)
+        }
+        (TrialRoute::ExperimentalKeyNormGateV1, None) => {
+            return Err("key-norm trial requires --key-norm-calibration".into());
+        }
+        (_, Some(_)) => {
+            return Err(
+                "--key-norm-calibration requires the experimental-key-norm-gate-v1 route".into(),
+            );
+        }
+        (_, None) => None,
+    };
     if options.export_initial && options.resume_snapshot.is_some() {
         return Err("an initial export requires a fresh trial".into());
     }
@@ -393,6 +441,8 @@ pub fn run_tinystories_trial(
                 final_save_allowance_ns,
                 max_updates,
             },
+            #[cfg(feature = "key-norm-gate-v1")]
+            calibration.as_ref(),
         )
         .map_err(|error| error.to_string())
     });
@@ -433,8 +483,13 @@ fn run_trial(
     options: TrialOptions<'_>,
     epoch_options: EpochOptions,
     limits: Limits,
+    #[cfg(feature = "key-norm-gate-v1")] calibration: Option<&Calibration>,
 ) -> Result<TrialReport, Box<dyn Error>> {
     let (train, batcher, tokenizer) = load_training(config, data)?;
+    #[cfg(feature = "key-norm-gate-v1")]
+    if let Some(calibration) = calibration {
+        calibration.check_training_data(&train.manifest_sha256, &train.tokenizer_sha256)?;
+    }
     let initial_model = init_decoder(config, epoch_options.step)?;
     let initial_parameters = initial_parameters(&initial_model)?;
     let optimizer::Configured {
@@ -494,7 +549,13 @@ fn run_trial(
         if Instant::now() >= limits.deadline {
             return Err("trial reached its deadline during setup before any update".into());
         }
-        let manifest = save_model_bundle(&output.join(INITIAL_MODEL), &model, &tokenizer)?;
+        let manifest = publish_model(
+            &output.join(INITIAL_MODEL),
+            &model,
+            &tokenizer,
+            #[cfg(feature = "key-norm-gate-v1")]
+            calibration,
+        )?;
         sync_directory(output)?;
         Some(InitialExport {
             step: 0,
@@ -532,6 +593,10 @@ fn run_trial(
         output,
         tokenizer: &tokenizer,
         route: options.route,
+        #[cfg(feature = "key-norm-gate-v1")]
+        calibration,
+        #[cfg(feature = "key-norm-gate-v1")]
+        key_norm_gate: calibration.map(Calibration::identity).transpose()?,
         optimizer_kind: options.optimizer,
         snapshot_every: options.snapshot_every,
         snapshot_at: &snapshot_at,
@@ -620,6 +685,8 @@ fn run_trial(
         training_timings: runner.timings,
         prefetch,
         admissions: runner.admissions,
+        #[cfg(feature = "key-norm-gate-v1")]
+        key_norm_gate: runner.key_norm_gate,
         snapshot_at,
         initial_export,
         final_snapshot,
@@ -663,6 +730,10 @@ struct TrialRunner<'a> {
     output: &'a Path,
     tokenizer: &'a [u8],
     route: TrialRoute,
+    #[cfg(feature = "key-norm-gate-v1")]
+    calibration: Option<&'a Calibration>,
+    #[cfg(feature = "key-norm-gate-v1")]
+    key_norm_gate: Option<GateIdentity>,
     optimizer_kind: TrialOptimizer,
     snapshot_every: NonZeroUsize,
     snapshot_at: &'a [NonZeroUsize],
@@ -673,6 +744,19 @@ struct TrialRunner<'a> {
 }
 
 impl TrialRunner<'_> {
+    fn vocabulary(&self, tokens: &TokenBatch) -> Result<(Tensor<3>, Tensor<2>, usize), ModelError> {
+        #[cfg(feature = "key-norm-gate-v1")]
+        if let Some(calibration) = self.calibration {
+            return self.model.key_norm_vocabulary(
+                tokens.inputs.clone(),
+                &tokens.input_validity,
+                &calibration.layer_scales,
+            );
+        }
+        self.model
+            .trial_vocabulary(self.route, tokens.inputs.clone(), &tokens.input_validity)
+    }
+
     fn train(
         &mut self,
         receiver: &mpsc::Receiver<Result<OrderedBatch<'_>, BatchError>>,
@@ -742,11 +826,7 @@ impl TrialRunner<'_> {
         let padded_positions = scheduled_positions
             .checked_sub(tokens.input_count)
             .ok_or("invalid trial input count")?;
-        let (hidden, weight, layers) = self.model.trial_vocabulary(
-            self.route,
-            tokens.inputs.clone(),
-            &tokens.input_validity,
-        )?;
+        let (hidden, weight, layers) = self.vocabulary(&tokens)?;
         if layers != self.model.run_config().model.layers {
             return Err("trial did not execute the selected attention in every layer".into());
         }
@@ -815,7 +895,10 @@ impl TrialRunner<'_> {
         let parent = self.output.join(&directory);
         fs::create_dir(&parent)?;
         sync_directory(&self.output.join(SNAPSHOTS))?;
-        let restart_manifest_sha256 = if self.optimizer_kind.is_adamw() {
+        let restartable = self.optimizer_kind.is_adamw();
+        #[cfg(feature = "key-norm-gate-v1")]
+        let restartable = restartable && self.calibration.is_none();
+        let restart_manifest_sha256 = if restartable {
             let restart = save_restart(
                 &parent.join(RESTART),
                 &self.model,
@@ -829,7 +912,13 @@ impl TrialRunner<'_> {
         } else {
             None
         };
-        let model = save_model_bundle(&parent.join(MODEL), &self.model, self.tokenizer)?;
+        let model = publish_model(
+            &parent.join(MODEL),
+            &self.model,
+            self.tokenizer,
+            #[cfg(feature = "key-norm-gate-v1")]
+            self.calibration,
+        )?;
         let boundary = Boundary {
             schema_version: SCHEMA,
             route: self.route,
@@ -844,20 +933,32 @@ impl TrialRunner<'_> {
             optimizer_config: (!self.optimizer_kind.is_adamw())
                 .then(|| self.progress.optimizer_config.clone()),
             restart_manifest_sha256,
+            #[cfg(feature = "key-norm-gate-v1")]
+            key_norm_gate: self.key_norm_gate.clone(),
         };
         let path = parent.join(BOUNDARY);
         write_json_new(&path, &boundary)?;
         Ok(SnapshotRef {
             step,
             model_directory: format!("{directory}/{MODEL}"),
-            restart_directory: self
-                .optimizer_kind
-                .is_adamw()
-                .then(|| format!("{directory}/{RESTART}")),
+            restart_directory: restartable.then(|| format!("{directory}/{RESTART}")),
             directory,
             boundary_sha256: sha256(&fs::read(path)?),
         })
     }
+}
+
+fn publish_model(
+    directory: &Path,
+    model: &Decoder,
+    tokenizer: &[u8],
+    #[cfg(feature = "key-norm-gate-v1")] calibration: Option<&Calibration>,
+) -> Result<PathBuf, Box<dyn Error>> {
+    #[cfg(feature = "key-norm-gate-v1")]
+    if let Some(calibration) = calibration {
+        return save_candidate_model(directory, model, tokenizer, calibration);
+    }
+    save_model_bundle(directory, model, tokenizer)
 }
 
 fn load_snapshot(
@@ -869,6 +970,10 @@ fn load_snapshot(
     options: EpochOptions,
 ) -> Result<(RestoredCheckpoint, RestartCursor), Box<dyn Error>> {
     let boundary: Boundary = serde_json::from_slice(&fs::read(snapshot.join(BOUNDARY))?)?;
+    #[cfg(feature = "key-norm-gate-v1")]
+    if boundary.key_norm_gate.is_some() || boundary.route == TrialRoute::ExperimentalKeyNormGateV1 {
+        return Err("key-norm trial snapshots are model-only and cannot be resumed".into());
+    }
     if !boundary.optimizer.is_adamw() {
         return Err("Muon trial snapshots are model-only and cannot be resumed".into());
     }

@@ -1,0 +1,158 @@
+schema_version: 1
+requirement: RACEI43
+work_card: RACEW079
+decision: RACEDEC087
+run_id: RACEEXP05-qualification-1
+profile: key-norm-gate-v1
+scope: Correctness qualification at two committed updates, before the paired quality study.
+source_fingerprint: 167a2583c1c63bc12e44c8a27806a496c5df2711fea942c40c6e565cf657cdfc
+raw_summary: target/race-quality-experiments/RACEEXP05-qualification-1/summary.json
+raw_summary_sha256: 60e23d5cdbc25d9649fbfa7369811cfc1b954adec61d493c1350d68e2fa764af
+platform:
+  system: Linux 6.18.64 (x86_64)
+  cpu_model: AMD EPYC 9V45 96-Core Processor
+  cpu_quota: 400000 100000
+  memory_limit: '34359738368'
+  features:
+  - tinystories-trial
+  - native-swiglu
+  - race-quality-experiments
+  - key-norm-gate-v1
+workers: 3
+wall_seconds: 37.95495727499656
+workflow_receipts:
+  Q1: ../../../evidence/RACEI43/RACEI43-Q1-f7f3a37312fa.yaml
+  U1: ../../../evidence/RACEI43/RACEI43-U1-55eb24d80351.yaml
+  I1: ../../../evidence/RACEI43/RACEI43-I1-932a9a757d65.yaml
+seeds:
+  seed-a:
+    file_sha256: eca98f9ece558fc2c4d9447f57627a615c9f1fc78e59fd0c762b5fdf73642141
+    effective_layer_scales:
+    - 4.3419642
+    - 7.281168
+    effective_layer_scale_le_hex:
+    - 5ff18a40
+    - 54ffe840
+  seed-b:
+    file_sha256: ab127fbbc1fd72f5b341a3ec137a0deb47eb57da4dc4b57ede0ed826a9857be0
+    effective_layer_scales:
+    - 4.0576773
+    - 7.346632
+    effective_layer_scale_le_hex:
+    - 7ed88140
+    - 9c17eb40
+  seed-c:
+    file_sha256: 53901799c475948f865565b5d9a780172ed1fd3d2a0fee17d51e4fa976c23a35
+    effective_layer_scales:
+    - 4.4397273
+    - 7.452527
+    effective_layer_scale_le_hex:
+    - 3f128e40
+    - 1a7bee40
+calibration_layer_medians_f64:
+  seed-a:
+  - 4.3419642213202465
+  - 7.281168070835339
+  seed-b:
+  - 4.057677193568201
+  - 7.3466320435088
+  seed-c:
+  - 4.439727518630661
+  - 7.452527095999706
+valid_key_norms_per_layer:
+- 4472
+- 4472
+smoke_seed: seed-b
+matched_ordered_work_sha256: 2e4f3c3e3bf5a3760cd02a1311bccdd458e9fca82a77eae3a274fe30bcdde9a8
+arms:
+  experimental-paper-ratio:
+    steps: 2
+    trained_targets: 4094
+    max_actual_width: 400
+    initial_tensor_payload_sha256: 5d2bebf99e63f2dd15a68992aca8f391855c4a05c33ebe854b4f0d246faa899b
+    initial_shared_weights_sha256: 85a3b01314c404a5e51d175f2f10535479d70b2fef03b9638b1443a00ef4a8cc
+    model_manifest_sha256: 0f2e203cf57a399644925dbca57f403afcd0052678404afb63e4d79af0fe9cfa
+    metrics:
+      accuracy: 0.0003526010201922851
+      batch_count: 20
+      correct_count: 30
+      mean_nll: 8.509730824013893
+      nll_sum: 724024.91796875
+      perplexity: 4962.827034654557
+      supervised_count: 85082
+    train_resources:
+      wall_seconds: 6.07246204
+      cpu_seconds: 6.065013
+      observed_peak_rss_bytes: 1474678784
+      stdout_sha256: e75517417b9f1bbf4d97a1dbb863f5b0b2b1de764d9d3ce8f770d59da52f9c1c
+    score_resources:
+      wall_seconds: 2.907781558
+      cpu_seconds: 4.75518
+      observed_peak_rss_bytes: 342069248
+      stdout_sha256: 3eb74bfcfe7826b87bddc2603b5c66552871b4dceb0bf501231d1879f0fdf91f
+  experimental-key-norm-gate-v1:
+    steps: 2
+    trained_targets: 4094
+    max_actual_width: 400
+    initial_tensor_payload_sha256: 5d2bebf99e63f2dd15a68992aca8f391855c4a05c33ebe854b4f0d246faa899b
+    initial_shared_weights_sha256: 85a3b01314c404a5e51d175f2f10535479d70b2fef03b9638b1443a00ef4a8cc
+    model_manifest_sha256: 118a956e8fddda1e0e78cf370be5041f03257b92497af5517353756f609dc42c
+    metrics:
+      accuracy: 0.00037610775487177076
+      batch_count: 20
+      correct_count: 32
+      mean_nll: 8.50980935579059
+      nll_sum: 724031.599609375
+      perplexity: 4963.216789582904
+      supervised_count: 85082
+    train_resources:
+      wall_seconds: 4.733398559
+      cpu_seconds: 5.047458
+      observed_peak_rss_bytes: 1480380416
+      stdout_sha256: aa4500ed1ffe04e0929a43d14a7a9f8806a2e055964351d106ad71b8a8429443
+    score_resources:
+      wall_seconds: 1.750958617
+      cpu_seconds: 3.382951
+      observed_peak_rss_bytes: 283803648
+      stdout_sha256: b7d9a80558a0df7d5c589b65bbdbbd9552a21d3508c8d67aeddef97722155286
+    key_norm_gate:
+      attention_profile: key-norm-gate-v1
+      calibration_sha256: f5e4c7d19956d05a7698b77a7ddc06964ae979b8ec6152e4c73f371ff8e719bd
+legacy_replay:
+  deterministic_updates_sha256: ce9c905c855f644020ab929fa0edd78c9b20e699a9b4f9b2c349ce3786ae38f7
+  legacy_score:
+    accuracy: 0.0003526010201922851
+    batch_count: 20
+    correct_count: 30
+    mean_nll: 8.509729630312522
+    nll_sum: 724024.81640625
+    perplexity: 4962.821110524659
+    supervised_count: 85082
+  common_build_minus_legacy_score_nll: 1.1937013706386779e-06
+expected_rejections:
+  candidate-refuses-resume:
+    receipt_sha256: 8b104244a5484054fb42b7d5270030f3c1eb4c091b470deacd322f08f7ef6442
+    exit_code: 1
+    diagnostic: 'Error: "key-norm trial snapshots are model-only and cannot be resumed"'
+  candidate-scorer-refuses-control:
+    receipt_sha256: 192bbd9e36a9cd2fcfaaee1124086ba48c8c91455928f79bf9101d4541e2a2d3
+    exit_code: 1
+    diagnostic: 'Error: "expected a key-norm-gate-v1 model manifest: unknown field `kind`, expected one of `schema_version`,
+      `attention_profile`, `calibration_sha256`, `calibration`, `model` at line 3 column 8"'
+  candidate-scorer-refuses-tampered-scale:
+    receipt_sha256: c4969a8a53ab5fe1b389d3f72cb7470abc30524eb7591ed46a66e6759b467679
+    exit_code: 1
+    diagnostic: 'Error: "key-norm candidate profile or calibration digest mismatch"'
+  feature-off-refuses-candidate-route:
+    receipt_sha256: ffff23922bc93055546862ebbd7d9d1e1043ec70019730145a922a8940643b09
+    exit_code: 2
+    diagnostic: 'error: invalid value ''experimental-key-norm-gate-v1'' for ''--route <ROUTE>'''
+  ordinary-scorer-refuses-candidate-pack:
+    receipt_sha256: b7a9165bff7b9292c2672dcceaff40f05f6859c476eb5c1615dfce5d469d1815
+    exit_code: 1
+    diagnostic: 'Error: "burnpack role or metadata does not describe the model export version"'
+  ordinary-scorer-refuses-candidate:
+    receipt_sha256: e08650f3bbb604cadf1c181e4d7a7abeb58bf9b743bca37cb9472dffa0361f45
+    exit_code: 1
+    diagnostic: 'Error: Error("unknown field `attention_profile`, expected one of `schema_version`, `kind`, `position_policy`,
+      `model`, `attention`, `config`, `tokenizer`, `model_record`, `initialization`", line: 3, column: 21)'

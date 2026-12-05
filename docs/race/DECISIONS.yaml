@@ -1379,3 +1379,19 @@ decisions:
     refs:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI38, rel: governs}
       - {file: DECISIONS.yaml, id: RACEDEC077, rel: related}
+  - id: RACEDEC087
+    status: Accepted
+    level: Routine
+    title: Freeze training-only calibration for the EXP05 key-norm profile
+    decision: Use the registered training-only development row and each seed's unweighted EXP02 step-1024 export to compute a fixed per-layer median key norm. Initialize candidate training with the matched step-zero weights and fresh AdamW. Use a distinct model-only artifact and scorer for the opt-in gate.
+    rationale: The step-1024 sources supply key scales at the registered comparison horizon. A training-only row prevents validation leakage. The same seed and ordered work control training noise and the separate artifact prevents accidental baseline scoring.
+    consequences: Qualify the candidate before launching three matched candidate and freshly trained unweighted P3/L3 pairs. Reuse the reviewed EXP02 Exact scores as historical anchors once work and replay are verified. Report the observed effect for this calibration policy and horizon. Candidate resume, serving and GPU execution need separate qualification.
+    sources:
+      - experiments/RACEEXP05-norm-information/CALIBRATION.yaml
+      - experiments/RACEEXP05-norm-information/TRAINING_REGISTRATION.md
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI42, rel: related}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI43, rel: governs}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI44, rel: governs}
+      - {file: WORK_LOG.yaml, id: RACEW079, rel: related}
+      - {file: DECISIONS.yaml, id: RACEDEC086, rel: related}

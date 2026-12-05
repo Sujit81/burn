@@ -1,12 +1,16 @@
 //! Token-weighted teacher-forced evaluation for the example decoder.
 
-use burn::{module::Module, serde::Serialize, tensor::DType};
+use burn::{
+    module::Module,
+    serde::Serialize,
+    tensor::{DType, Tensor},
+};
 use std::error::Error;
 
 use crate::{
-    batch::{InputMode, TokenBatcher},
+    batch::{InputMode, TokenBatch, TokenBatcher},
     data::PreparedSplit,
-    model::Decoder,
+    model::{Decoder, ModelError},
     training::next_token_nll,
 };
 
@@ -33,7 +37,7 @@ pub fn evaluate_split(
     batcher: &TokenBatcher,
     batch_size: usize,
 ) -> Result<EvaluationMetrics, Box<dyn Error>> {
-    evaluate_split_inner(model, split, batcher, batch_size, false)
+    evaluate_split_inner(model, split, batcher, batch_size, false, ordinary_logits)
 }
 
 /// Score a prepared split in shard order, padding each paired batch to its longest window.
@@ -46,10 +50,30 @@ pub fn evaluate_split_length_aware(
     batcher: &TokenBatcher,
     batch_size: usize,
 ) -> Result<EvaluationMetrics, Box<dyn Error>> {
-    if batcher.input_mode != InputMode::Paired {
-        return Err("length-aware evaluation requires paired inputs".into());
-    }
-    evaluate_split_inner(model, split, batcher, batch_size, true)
+    evaluate_split_inner(model, split, batcher, batch_size, true, ordinary_logits)
+}
+
+fn ordinary_logits(model: &Decoder, batch: &TokenBatch) -> Result<Tensor<3>, ModelError> {
+    model.forward(batch.inputs.clone(), Some(&batch.input_validity), 0)
+}
+
+#[cfg(feature = "key-norm-gate-v1")]
+pub(crate) fn evaluate_key_norm(
+    model: &Decoder,
+    split: &PreparedSplit,
+    batcher: &TokenBatcher,
+    batch_size: usize,
+    length_aware: bool,
+    scales: &[f32],
+) -> Result<EvaluationMetrics, Box<dyn Error>> {
+    evaluate_split_inner(
+        model,
+        split,
+        batcher,
+        batch_size,
+        length_aware,
+        |model, batch| model.key_norm_logits(batch.inputs.clone(), &batch.input_validity, scales),
+    )
 }
 
 fn evaluate_split_inner(
@@ -58,7 +82,11 @@ fn evaluate_split_inner(
     batcher: &TokenBatcher,
     batch_size: usize,
     length_aware: bool,
+    logits: impl Fn(&Decoder, &TokenBatch) -> Result<Tensor<3>, ModelError>,
 ) -> Result<EvaluationMetrics, Box<dyn Error>> {
+    if length_aware && batcher.input_mode != InputMode::Paired {
+        return Err("length-aware evaluation requires paired inputs".into());
+    }
     if batch_size == 0 || split.windows.is_empty() {
         return Err(
             "evaluation requires a positive batch size and a nonempty validation split".into(),
@@ -95,7 +123,7 @@ fn evaluate_split_inner(
             batcher
         };
         let batch = batcher.collate(windows, &device)?;
-        let logits = model.forward(batch.inputs.clone(), Some(&batch.input_validity), 0)?;
+        let logits = logits(&model, &batch)?;
         let nll = next_token_nll(logits.clone(), &batch)?;
         let correct = logits
             .argmax(2)

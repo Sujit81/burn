@@ -1,0 +1,43 @@
+schema_version: 1
+requirement_id: RACEI43
+stage: I1
+argv:
+- env
+- -u
+- BURN_DEVICE
+- RAYON_NUM_THREADS=3
+- OMP_NUM_THREADS=3
+- python3
+- -B
+- race/scripts/race-exp05-key-norm.py
+- preflight
+- --trainer
+- target/race-quality-experiments/exp05-release-tools/tinystories-trial
+- --evaluator
+- target/race-quality-experiments/exp05-release-tools/race-quality-eval
+- --candidate
+- target/race-quality-experiments/exp05-release-tools/race-key-norm-gate
+- --legacy-trainer
+- target/race-quality-experiments/exp05-release-tools/legacy-tinystories-trial
+- --legacy-evaluator
+- target/race-quality-experiments/exp05-release-tools/legacy-race-quality-eval
+- --output
+- target/race-quality-experiments/RACEEXP05-qualification-1
+- --features
+- tinystories-trial,native-swiglu,race-quality-experiments,key-norm-gate-v1
+cwd: .
+started: '2026-12-05T15:46:32.036201+00:00'
+duration_seconds: 38.071
+candidate:
+  revision: be2b44b258c8005a3f737d519276ba97e5ea804b
+  fingerprint: 167a2583c1c63bc12e44c8a27806a496c5df2711fea942c40c6e565cf657cdfc
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI43/RACEI43-I1-932a9a757d65.log
+log_sha256: 8e53603e3c8c3778699a78c76e94d963f99dc3731622d0dec57656f6ea29aa16

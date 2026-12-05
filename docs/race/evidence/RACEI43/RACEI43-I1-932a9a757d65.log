@@ -1,0 +1,19 @@
+Start seed-a-calibrate
+Finish seed-a-calibrate in 5.43s
+Start seed-b-calibrate
+Finish seed-b-calibrate in 3.83s
+Start seed-c-calibrate
+Finish seed-c-calibrate in 4.06s
+Start seed-b-experimental-paper-ratio-train
+Finish seed-b-experimental-paper-ratio-train in 6.07s
+Start seed-b-experimental-key-norm-gate-v1-train
+Finish seed-b-experimental-key-norm-gate-v1-train in 4.73s
+Start seed-b-experimental-paper-ratio-primary-2
+Finish seed-b-experimental-paper-ratio-primary-2 in 2.91s
+Start seed-b-experimental-key-norm-gate-v1-primary-2
+Finish seed-b-experimental-key-norm-gate-v1-primary-2 in 1.75s
+Start seed-b-experimental-paper-ratio-feature-off-train
+Finish seed-b-experimental-paper-ratio-feature-off-train in 4.87s
+Start seed-b-experimental-paper-ratio-legacy-score
+Finish seed-b-experimental-paper-ratio-legacy-score in 3.84s
+Verified preflight evidence at /workspace/burn/target/race-quality-experiments/RACEEXP05-qualification-1/summary.json sha256 60e23d5cdbc25d9649fbfa7369811cfc1b954adec61d493c1350d68e2fa764af

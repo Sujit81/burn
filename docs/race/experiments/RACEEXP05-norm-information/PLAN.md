@@ -17,4 +17,8 @@ separable by token and agrees during prefill and generation.
 
 **Decision gate.** Advance if norm bins and matched loss support a gain without an uncontrolled parameter-capacity effect. Record any remaining gap attributable to angular scoring.
 
+The frozen key-only weight passed its context gate. The
+[trainable registration](TRAINING_REGISTRATION.md) fixes the next qualification
+and paired quality protocol. Query sharpness remains a separate treatment.
+
 [Campaign protocol](../README.md#common-protocol) · [Switch contract](../SWITCHES.md) · [Evidence](evidence/README.md) · [Running analysis](ANALYSIS.md) · [assignment_contract](../../assignment_contract.md)
