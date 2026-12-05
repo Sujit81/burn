@@ -38,6 +38,8 @@ The tracker, defect log, decision ledger, state trail and work log are the canon
 - Before assignment, after material changes, and at each conclusion, brief every participating
   agent on the current revision, card and stage, changed paths, conclusions and evidence, linked
   tracker updates, and the exact next action. Give each role the details relevant to its work.
+- Use one source-editing owner per card. With the existing coder assigned, main owns orchestration,
+  checks, tracker updates and publication, and routes source fixes back to the coder.
 - Reuse **`workflow_docs`**, pinned to **`gpt-6-luna` xhigh**, to maintain the resume guide in
   [dev_workflow.md](dev_workflow.md). Send it each workflow-related change with the revision,
   changed paths, role or environment changes, and relevant tracker IDs. Coordinate guide edits

@@ -1210,7 +1210,7 @@ decisions:
     title: Hold the full TinyStories pair during the optimization queue
     decision: Keep scored training held until the user explicitly releases it. Use existing agents to implement and test the five selected FP32 reference kernel paths and other optimizations in bounded, reviewed stages on dev/01_race. Drop AMX from the queue at the user's direction.
     rationale: The user requested the complete optimization pass and tests for the reference kernels before the full run. The matched baseline provides a CPU and model-quality control for each candidate.
-    consequences: Freeze the baseline and preserve the corpus, model, optimizer and order. Test isolated release candidates and keep numerical and performance evidence for both routes. Do not start the scored pair during this work.
+    consequences: Freeze the baseline and preserve the corpus, model, optimizer and order. The existing coder owns source changes and main owns verification, records and publication. Keep the scored pair held during this work.
     sources:
       - cpu_optimization_plan.md
       - performance_analysis_plan.md#cpu-implementation-reference
@@ -1219,3 +1219,29 @@ decisions:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI13, rel: governs}
       - {file: DECISIONS.yaml, id: RACEDEC071, rel: related}
       - {file: DECISIONS.yaml, id: RACEDEC072, rel: related}
+  - id: RACEDEC074
+    status: Accepted
+    level: Routine
+    title: Adapt shared kernels for both routes and preserve PaperRatio attention
+    decision: Exercise shared kernel changes on Exact and learned PaperRatio RACE. Compare tiled softmax within Exact and qualify native PaperRatio separately against composed RACE.
+    rationale: The common projection, rotary, normalization, vocabulary and loss work applies to both routes. Their attention normalization, validity rules and cache state differ.
+    consequences: Retain GELU in the held FP32 comparison, use separate SwiGLU fixtures, and require route-specific gradient, cache and timing evidence before enabling a specialized attention path.
+    sources:
+      - cpu_optimization_plan.md#i29-native-paperratio-kernel-adaptation
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI29, rel: governs}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI28, rel: related}
+      - {file: DECISIONS.yaml, id: RACEDEC073, rel: related}
+  - id: RACEDEC075
+    status: Accepted
+    level: Routine
+    title: Implement and verify kernels before the next route timing comparison
+    decision: Finish the in-flight I13 feature check, then prioritize the paired-route shared kernels and the distinct Exact and PaperRatio attention kernels. Do kernel-level release correctness checks before starting further tuning comparisons or a Burn Exact versus PaperRatio timing run.
+    rationale: The user prioritized implementation of the kernels and deferred the comparison of the attention routes.
+    consequences: Begin I18 after I13. Continue correctness checks with the full-run hold active. Keep one source-editing owner and record later timing separately.
+    sources:
+      - cpu_optimization_plan.md
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI18, rel: governs}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI28, rel: related}
+      - {file: DECISIONS.yaml, id: RACEDEC073, rel: related}

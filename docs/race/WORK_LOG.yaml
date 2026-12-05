@@ -6639,3 +6639,109 @@ cards:
             summary: Reconciled the independently reviewed release, complete prepared corpus, bounded matched calibration, validation
               overhead and report evidence. I12 remains deferred per user direction; the first isolated feature experiment is I13.
             fingerprint: dd33defd14d840f65950582ca3c005497688e7ff0f918f9f1fb167b852fe0c7c
+  - id: RACEW059
+    requirement_id: RACEI13
+    owner: main
+    base_revision: 1240352e77b89bf9aa43174c080d8c30ab48f9b6
+    brief:
+      goal: Measure opt-in SIMD and preserve the checked portable default and the full-run hold.
+      context: dev/01_race at 1240352e7. Brief refreshed from current sources.
+      inputs:
+        - docs/race/cpu_optimization_plan.md#i13-flex-simd-and-benchmark-controls
+        - examples/race-language-model/Cargo.toml
+        - race/scripts/race-tinystories-pilot.py
+        - docs/race/evidence/RACEI11/TINYSTORIES_CPU_PREFLIGHT.yaml
+      scope:
+        - examples/race-language-model/Cargo.toml
+        - race/scripts/race-tinystories-pilot.py
+        - docs/race
+      acceptance: Run locked release checks and identical bounded pilots on both artifact sets. Preserve trace, gradients
+        and quality, record actual build features, digests, timing and resource figures.
+      constraints: CPU only, 3 Rayon, 4 effective quota, unchanged B8/256/4096, no AMX, no full scored launch.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI13
+        rel: related
+      - file: STATE.yaml
+        id: RACEST189
+        rel: related
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-05'
+            summary: Added an opt-in Flex SIMD feature and additive pilot provenance for the declared Cargo features, executable
+              digests, host settings and actual worker limits. Mocked runner contracts passed.
+          - stage: Q1
+            result: Failed
+            actor: main
+            date: '2026-12-05'
+            summary: Cargo tree rejected the release-only build flag during pre-build feature attestation. Remove it from tree and
+              retain it for every build, lint and test.
+            receipt: docs/race/evidence/RACEI13/RACEI13-Q1-3463146e0dc8.yaml
+            findings:
+              - RACEDEF093
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Verified distinct locked release Cargo feature trees, compiled both artifact pairs, archived exact executable
+              digests, ran strict Clippy for both and compiled CUDA-gated targets on the host.
+            receipt: docs/race/evidence/RACEI13/RACEI13-Q1-fb791c8d2778.yaml
+          - stage: U1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Both portable and SIMD Flex autodiff configurations passed release tests including numerical losses and gradients,
+              shared initialization and checkpoint continuation.
+            receipt: docs/race/evidence/RACEI13/RACEI13-U1-2c106f278800.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: The isolated portable and SIMD release builds completed the same matched 1,024-row pilot. Both had the same
+              target and order digests and validation correct counts. All mean loss differences were below 0.000002.
+            receipt: docs/race/evidence/RACEI13/RACEI13-I1-92a5ca671fad.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-05'
+            summary: Independent review verified the default remains portable and the opt-in reaches Flex SIMD. Existing pilot workload
+              and arguments survive. Declared feature provenance is supported by exact binary digests and Cargo feature tree receipts.
+            fingerprint: 65aa3c540fb2df091d75ec76f0cf8d704cac42e482c9ea8819c6a95138ec47c6
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: No review source fixes required. The failed pre-build command flag was fixed and checked in Q1.
+          - stage: RV2
+            result: Skipped
+            actor: reviewer
+            date: '2026-12-05'
+            summary: Independent source review passed the unchanged candidate.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The reviewed candidate retains the current passing Q1 fingerprint.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The reviewed candidate retains the current passing U1 fingerprint.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The reviewed candidate retains the current matched feature pilot. Further timing is held while implementing
+              the kernels.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Reconciled the reviewed optional feature, locked artifact provenance, both release unit suites and the bounded
+              pilot. The user prioritized kernel verification next and held route timing and full scored work.
+            fingerprint: 65aa3c540fb2df091d75ec76f0cf8d704cac42e482c9ea8819c6a95138ec47c6

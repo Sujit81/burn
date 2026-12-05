@@ -7,7 +7,13 @@ remain fixed. Use the runnable Rayon baseline and the pinned `llm_free` referenc
 as evidence. Keep reference code out of the implementation.
 [Baseline and reference](performance_analysis_plan.md#cpu-implementation-reference)
 
-Run one scoped candidate at a time against the latest verified control. On this
+After the in-flight I13 feature check, implement and verify I18, I19, I20,
+I21, I26 and I29 before returning to other tuning work. At this step use
+kernel-level release correctness checks for both relevant routes. Schedule
+the Burn Exact versus PaperRatio timing comparison after kernel qualification.
+The full scored pair remains held.
+
+For later measurements, run one scoped candidate at a time against the latest verified control. On this
 host use three Rayon workers, batch eight, pool 256 and prefetch two, with one
 route active at a time. Record binary and data digests, accepted trace and target
 counts, warm-up and measurement intervals, wall, CPU seconds per supervised
@@ -23,6 +29,12 @@ opt-in SIMD feature. Reuse the same bucketed pilot and full-corpus prefix.
 Compare FP32 forward, gradients, warm-up and supervised metrics. Identify
 which paths change at the vocabulary operation threshold. Record the exact
 feature set and per-route timing, including an inconclusive or negative result.
+
+Each release arm committed the same 128 groups and 242,057 targets. The optional
+SIMD build took 17.19 s versus 23.45 s for Exact and 19.81 s versus 25.81 s for
+composed RACE in one small feature comparison. Validation correct counts matched
+and mean NLL differed by less than 0.000002. Keep the portable default. This
+isolated result does not establish full-run throughput. [I13 evidence](evidence/RACEI13/SIMD_AB.yaml)
 
 ## I14 x86-v4 GEMM
 
@@ -57,7 +69,7 @@ Replace repeat rotation setup in the example with precomputed sine and cosine
 tables and direct adjacent-pair rotation where supported. Retain the same
 absolute positions, rotary dimension, dtype, cache behavior and artifact
 policy. Verify Q and K outputs and gradients at nonzero offsets and on padded
-batches for both routes. Assess whole-update and inference time.
+batches for both routes. Record whole-update and inference timing separately.
 
 ## I19 Row-parallel RMSNorm
 
@@ -118,6 +130,31 @@ SwiGLU for FP32 output, both gradients, tail lengths and strided inputs. Check
 one- and three-worker results and benchmark matching SwiGLU workloads. Preserve
 GELU and the existing feed-forward geometry in the held TinyStories comparison.
 
+## I29 Native PaperRatio kernel adaptation
+
+Evaluate the existing native Flex projected-context, masked causal scan and
+compact A/U cache paths for the learned P3/L3 PaperRatio route. Apply the
+reference's buffer and kernel-organization ideas where the RACE equations and
+state format permit. Keep the composed route as the correctness reference and
+checked fallback. Test Q/K/V and learned beta gradients, positive denominators,
+near-zero normalization, validity holes, nonzero absolute positions, and full
+forward, prefill, append and rollback parity. Compare one and three workers and
+measure the same B8 prefixes before enabling an alternate RACE route. Tiled
+softmax attention remains an Exact implementation.
+
+First connect the existing `forward_native_training` path to an explicit
+diagnostic. Record native readout selection with build, run, and restart
+provenance. If the backward scan is material, measure an independent candidate
+that saves exclusive 16-token context boundaries during forward. Its FP32
+boundary tape uses 12.75 MiB per layer at B8, H4, D16, 24 slots and T4096.
+Account for its lifetime in the workspace admission check and keep inference
+free of backward tape. Include lengths around the replay boundary, masked NaN
+payloads, parked lanes, and a valid key that affects later queries even when its
+own query has zero overlap. Check bitwise preservation of parked A/U carries
+and unchanged cursor/state after a rejected append. [Native training](../../examples/race-language-model/src/model.rs#L283) ·
+[Backward replay](../../examples/race-language-model/src/race/native_flex_backward.rs#L187) ·
+[Compact cache paths](../../examples/race-language-model/src/cache.rs#L467)
+
 ## I28 Retained optimization stack
 
 Rerun the retained CPU controls and kernels as a combined bounded candidate.
@@ -129,6 +166,11 @@ The five selected reference paths are direct RoPE, RMSNorm, FP32 vocabulary
 head and NLL, tiled causal attention, and SwiGLU. Exercise exponential helpers
 with the paths that use them. Q/K/V and MLP projections use ordinary GEMMs.
 [Reference modules](https://github.com/Sujit81/llm_free/blob/6d185ef41e439d743dc1253e82521b6ff6a6b08e/crates/blm-kernels/src/lib.rs#L38-L46)
+
+Shared kernels must exercise both Exact and learned PaperRatio training.
+Test inference or cache paths on both routes when the changed kernel is used
+there. Use separate matching SwiGLU fixtures while the scored decoder retains
+GELU. The RACE attention-specific work is I29.
 
 The current bounded prefetch, separate Q/K/V projection, single-microbatch
 optimizer shortcut and last-row inference projection are already present.

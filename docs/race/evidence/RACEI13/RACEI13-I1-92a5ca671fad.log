@@ -1,0 +1,8 @@
+exact: training 1,024 pilot rows
+exact: 43.67 rows/s, 6.36 h per million-row epoch
+composed: training 1,024 pilot rows
+composed: 39.67 rows/s, 7.00 h per million-row epoch
+exact: training 1,024 pilot rows
+exact: 59.56 rows/s, 4.66 h per million-row epoch
+composed: training 1,024 pilot rows
+composed: 51.68 rows/s, 5.37 h per million-row epoch

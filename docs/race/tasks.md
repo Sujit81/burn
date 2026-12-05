@@ -21,7 +21,7 @@ All 26 Phase A–E requirements are verified. The single-request Flex CLI trains
 | F. Batched inference and serving | Add the exact cached comparator, mixed-length batching, slot lifecycle, service transport, and runtime measurements. | RACEF01–RACEF05 | After single-request parity. Require request isolation, cancellation and slot-reuse checks, and measured latency and throughput. |
 | G. Streaming training kernels | Optimize Flex forward and backward, measure peak memory and throughput, and bring up CubeCL when justified. | RACEG01–RACEG04 | After the reference gradients and model path are stable. This can proceed independently of serving. Require numerical parity and measured memory improvement. |
 | H. Native inference and backend coverage | Port prefill and decode, validate execution capabilities, and measure the target device. | RACEH01–RACEH04 | After cache correctness and a qualifying native backend. Require cache and logit parity before making speed or capacity claims. |
-| I. Quality and release scope | Compare matched model quality, measure performance crossover, decide on features, and verify CPU follow-through. | RACEI01–RACEI12 | Begin quality evaluation after runnable training and reproducible artifacts. Cite serving and kernel results only for configurations that passed those gates. |
+| I. Quality and release scope | Compare matched model quality, measure performance crossover, decide on features, and verify CPU follow-through. | RACEI01–RACEI29 | Begin quality evaluation after runnable training and reproducible artifacts. Cite serving and kernel results only for configurations that passed those gates. |
 | J. CUDA implementation and host validation | Implement projected CUDA context, compact summaries, single-request generation and a matched Exact comparison workload. Qualify CUDA-enabled release binaries on the host. | RACEJ01–RACEJ09 | Separate source review, host build and regression evidence from CUDA device execution and measurements. |
 
 Phase summaries show delivery order. Use each requirement's dependencies in the tracker to choose work that is ready. Deliver one requirement at a time on `dev/01_race`. Agents may work on disjoint subtasks of that requirement in the same checkout.
@@ -139,7 +139,7 @@ context of 4,096, up to five common epochs, a seven-hour cap per route, and peak
 LR 0.003 with warm-up. [Saved checkpoint results](checkpoint_inference.md) ·
 [TinyStories plan](performance_analysis_plan.md#next-comparison-on-tinystories)
 
-**RACEI13–RACEI28** cover the requested CPU optimization and kernel checks while
+**RACEI13–RACEI29** cover the requested CPU optimization and kernel checks while
 the full pair stays deferred. Start with isolated release feature comparisons,
 then verify each kernel and the retained combination. [CPU optimization plan](cpu_optimization_plan.md)
 

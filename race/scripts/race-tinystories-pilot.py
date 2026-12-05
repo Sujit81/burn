@@ -35,12 +35,23 @@ def summarize_steps(path):
             "ordered_windows_sha256": order.hexdigest()}
 
 
+def build_features(value):
+    features = [name.strip() for name in value.split(",")]
+    if any(not name or any(char.isspace() for char in name) for name in features):
+        raise argparse.ArgumentTypeError("expected comma-separated Cargo feature names")
+    if len(set(features)) != len(features):
+        raise argparse.ArgumentTypeError("Cargo feature names must be distinct")
+    return features
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data", type=Path, required=True, help="Prepared manifest.json")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--binary", type=Path, default=ROOT / "target/release/race-language-model")
     parser.add_argument("--evaluator", type=Path, default=ROOT / "target/release/examples/race-quality-eval")
+    parser.add_argument("--build-features", type=build_features, metavar="FEATURES",
+                        help="Comma-separated Cargo features declared for both release binaries")
     parser.add_argument("--batch-size", type=int, default=8)
     parser.add_argument("--bucket-size", type=int, default=256, help="Zero uses the unbucketed seeded order")
     args = parser.parse_args()
@@ -59,6 +70,8 @@ def main():
         parser.error("pilot requires a TinyStories v2 manifest of at most 4,096 training rows")
     binary, evaluator = args.binary.resolve(), args.evaluator.resolve()
     host = support["capture_host"](binary, evaluator)
+    host.update(features=args.build_features,
+                features_source="operator_declared" if args.build_features is not None else "undeclared")
     if host["worker_count"] < 3:
         parser.error("the comparison pilot requires three effective CPU workers")
     env = support["worker_environment"](host)
@@ -102,10 +115,17 @@ def main():
               f"{rates['projected_million_rows_hours']:.2f} h per million-row epoch", flush=True)
     if results["exact"]["ordered_windows_sha256"] != results["composed"]["ordered_windows_sha256"]:
         raise ValueError("routes committed different ordered training windows")
+    digest = support["digest"]
+    if digest(binary) != host["binary_sha256"] or digest(evaluator) != host["evaluator_sha256"]:
+        raise ValueError("pilot executables changed after their initial SHA-256 capture")
     write_json(output / "pilot-summary.json", {
         "scope": "bounded one-epoch pilot; wall excludes separate export and validation",
         "rows": rows, "batch_size": args.batch_size, "bucket_size": args.bucket_size,
-        "rayon_threads": 3, "manifest_sha256": support["digest"](manifest_path), "runs": results,
+        "rayon_threads": 3, "manifest_sha256": digest(manifest_path), "runs": results,
+        "host": host, "executables": {"training": str(binary), "evaluator": str(evaluator)},
+        "worker_environment": {name: env.get(name) for name in
+                               ("RAYON_NUM_THREADS", "OMP_NUM_THREADS", "CARGO_BUILD_JOBS", "BURN_DEVICE")},
+        "process_address_limit_bytes": memory,
     })
 
 

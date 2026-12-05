@@ -1,0 +1,45 @@
+schema_version: 1
+requirement_id: RACEI13
+stage: Q1
+argv:
+- env
+- RAYON_NUM_THREADS=3
+- OMP_NUM_THREADS=3
+- bash
+- -ec
+- "\nroot=target/race-performance/cpu-optimizations/i13\nmkdir -p \"$root/portable\"\
+  \ \"$root/simd\"\nfor variant in portable simd; do\n    features=flex,autodiff\n\
+  \    if test \"$variant\" = simd; then features=flex,autodiff,simd; fi\n    printf\
+  \ \"BUILD_VARIANT %s %s\\n\" \"$variant\" \"$features\"\n    cargo +stable tree\
+  \ --locked --offline --no-default-features -p race-language-model --features \"\
+  $features\" -e features -i burn-flex > \"$root/$variant/feature-tree.txt\"\n   \
+  \ if test \"$variant\" = simd; then\n        rg -q \"burn-flex feature \\\"simd\\\
+  \"\" \"$root/$variant/feature-tree.txt\"\n    elif rg -q \"burn-flex feature \\\"\
+  simd\\\"\" \"$root/$variant/feature-tree.txt\"; then\n        printf \"%s\\n\" \"\
+  Portable control unexpectedly activates SIMD\"\n        exit 1\n    fi\n    cargo\
+  \ +stable clippy --release --locked --offline --no-default-features -p race-language-model\
+  \ --features \"$features\" --all-targets --no-deps -- -D warnings\n    cargo +stable\
+  \ build --release --locked --offline --no-default-features -p race-language-model\
+  \ --features \"$features\" --bin race-language-model --example race-quality-eval\n\
+  \    install -m 700 target/release/race-language-model target/release/examples/race-quality-eval\
+  \ \"$root/$variant/\"\n    sha256sum \"$root/$variant/\"{race-language-model,race-quality-eval,feature-tree.txt}\n\
+  done\ncargo +stable check --release --locked --offline --no-default-features -p\
+  \ race-language-model --features flex,autodiff,simd,native-flex,native-cubecl-cuda\
+  \ --all-targets\npython3 -B race/scripts/race-tinystories-pilot.py --help\ngit diff\
+  \ --check\n"
+cwd: .
+started: '2026-12-05T07:30:05.205539+00:00'
+duration_seconds: 184.98
+candidate:
+  revision: 1240352e77b89bf9aa43174c080d8c30ab48f9b6
+  fingerprint: 65aa3c540fb2df091d75ec76f0cf8d704cac42e482c9ea8819c6a95138ec47c6
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI13/RACEI13-Q1-fb791c8d2778.log
+log_sha256: 042900a6a29e315841ed2e6814a133e1f7c99ad871dc95ebd11bd74a75d2776b

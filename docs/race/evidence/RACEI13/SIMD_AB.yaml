@@ -1,0 +1,197 @@
+schema_version: 1
+scope: Bounded 1,024-row isolated feature check, portable then SIMD, same rows and
+  plan
+groups_per_route: 128
+rayon_threads: 3
+variants:
+  portable:
+    features:
+    - flex
+    - autodiff
+    binary_sha256: 6097cd8705cacc5916e89d8f49f3856246945c66bfc8140139c74a7713ab32b9
+    evaluator_sha256: 193ae0100944ac26abe3d22cd7600a6b998003596d3ba72c58028a10afbec420
+    manifest_sha256: 4a81405eacb2646479f7896d2989f16c7b0b7ba296aad121a5cae72d793232dd
+    summary_sha256: 6229862ce8f08e2eb3e563e74c38fab4b354c669a1e68642dd5efb473ebf7db4
+    runs:
+      exact:
+        targets: 242057
+        ordered_windows_sha256: 754a753ba147886f993c56a6d9c3c7f910fe112896f70d08fef731dafbc39f70
+        train_mean_nll: 6.385439119711474
+        validation:
+          accuracy: 0.21303518807418964
+          batch_count: 8
+          correct_count: 2458
+          mean_nll: 4.731639727828696
+          nll_sum: 54593.6591796875
+          perplexity: 113.48148862769924
+          supervised_count: 11538
+        wall_ns: 23450669477
+        resources:
+          user_cpu_ns: 22322303000
+          system_cpu_ns: 9521605000
+          minor_faults: 6983437
+          major_faults: 0
+          voluntary_switches: 54368
+          involuntary_switches: 20656
+          block_reads: 200
+          block_writes: 14232
+          sampled_rss_peak_bytes: 1080909824
+          sampled_threads_peak: 5
+          sample_count: 232
+          sample_file_sha256: f1d37c41b431cca6e8c477b3fd7326f25206e312db5c6f1ca709765fdb6d6426
+          cgroup_cpu_delta:
+            usage_usec: 32730618
+            user_usec: 23015290
+            system_usec: 9715327
+            nice_usec: 0
+            nr_periods: 234
+            nr_throttled: 0
+            throttled_usec: 0
+            nr_bursts: 0
+            burst_usec: 0
+          cgroup_memory_delta:
+            low: 0
+            high: 0
+            max: 0
+            oom: 0
+            oom_kill: 0
+            oom_group_kill: 0
+      composed:
+        targets: 242057
+        ordered_windows_sha256: 754a753ba147886f993c56a6d9c3c7f910fe112896f70d08fef731dafbc39f70
+        train_mean_nll: 6.391116179247033
+        validation:
+          accuracy: 0.2139018894089097
+          batch_count: 8
+          correct_count: 2468
+          mean_nll: 4.745997134807268
+          nll_sum: 54759.31494140625
+          perplexity: 115.1225409829477
+          supervised_count: 11538
+        wall_ns: 25810335810
+        resources:
+          user_cpu_ns: 26249510000
+          system_cpu_ns: 5440088000
+          minor_faults: 4697581
+          major_faults: 0
+          voluntary_switches: 51203
+          involuntary_switches: 26767
+          block_reads: 0
+          block_writes: 14336
+          sampled_rss_peak_bytes: 529092608
+          sampled_threads_peak: 5
+          sample_count: 254
+          sample_file_sha256: 65c617a134cc88df362e01e5adf5fca205cdc9cabb9b705ee3a4cdd180ed16ce
+          cgroup_cpu_delta:
+            usage_usec: 33477819
+            user_usec: 27520299
+            system_usec: 5957521
+            nice_usec: 0
+            nr_periods: 258
+            nr_throttled: 0
+            throttled_usec: 0
+            nr_bursts: 0
+            burst_usec: 0
+          cgroup_memory_delta:
+            low: 0
+            high: 0
+            max: 0
+            oom: 0
+            oom_kill: 0
+            oom_group_kill: 0
+  simd:
+    features:
+    - flex
+    - autodiff
+    - simd
+    binary_sha256: 14c1ff3c75b040c2a74281cbc64759a9da1898d475c3279d7b58fe00af3941d9
+    evaluator_sha256: defece31143885b40fc06b991efe82e324d0f7dc9e171ad982c75f06396704e4
+    manifest_sha256: 4a81405eacb2646479f7896d2989f16c7b0b7ba296aad121a5cae72d793232dd
+    summary_sha256: f670ab17d1c737d4217418ee79a544583dc1cd8d3cf3183edbdd53866fb4ac1e
+    runs:
+      exact:
+        targets: 242057
+        ordered_windows_sha256: 754a753ba147886f993c56a6d9c3c7f910fe112896f70d08fef731dafbc39f70
+        train_mean_nll: 6.3854401669854575
+        validation:
+          accuracy: 0.21303518807418964
+          batch_count: 8
+          correct_count: 2458
+          mean_nll: 4.731640912771928
+          nll_sum: 54593.6728515625
+          perplexity: 113.48162309690076
+          supervised_count: 11538
+        wall_ns: 17191952160
+        resources:
+          user_cpu_ns: 16657226000
+          system_cpu_ns: 14945505000
+          minor_faults: 6957731
+          major_faults: 0
+          voluntary_switches: 59362
+          involuntary_switches: 1533
+          block_reads: 0
+          block_writes: 14240
+          sampled_rss_peak_bytes: 1069895680
+          sampled_threads_peak: 5
+          sample_count: 171
+          sample_file_sha256: 342e2b584bf8f4678bb96786924d6ada81df660baac2aeb4fa2a6ac837a21522
+          cgroup_cpu_delta:
+            usage_usec: 32243675
+            user_usec: 16948984
+            system_usec: 15294692
+            nice_usec: 0
+            nr_periods: 172
+            nr_throttled: 0
+            throttled_usec: 0
+            nr_bursts: 0
+            burst_usec: 0
+          cgroup_memory_delta:
+            low: 0
+            high: 0
+            max: 0
+            oom: 0
+            oom_kill: 0
+            oom_group_kill: 0
+      composed:
+        targets: 242057
+        ordered_windows_sha256: 754a753ba147886f993c56a6d9c3c7f910fe112896f70d08fef731dafbc39f70
+        train_mean_nll: 6.391116431666925
+        validation:
+          accuracy: 0.2139018894089097
+          batch_count: 8
+          correct_count: 2468
+          mean_nll: 4.745997177126668
+          nll_sum: 54759.3154296875
+          perplexity: 115.12254585486471
+          supervised_count: 11538
+        wall_ns: 19812472275
+        resources:
+          user_cpu_ns: 20717035000
+          system_cpu_ns: 10564787000
+          minor_faults: 4421434
+          major_faults: 0
+          voluntary_switches: 54269
+          involuntary_switches: 7614
+          block_reads: 0
+          block_writes: 14264
+          sampled_rss_peak_bytes: 508313600
+          sampled_threads_peak: 5
+          sample_count: 197
+          sample_file_sha256: 940097b8482d7a3ecd5a2efa1a4d9d33e87e193ad137a7ca334483ed04b45514
+          cgroup_cpu_delta:
+            usage_usec: 31648618
+            user_usec: 20935312
+            system_usec: 10713307
+            nice_usec: 0
+            nr_periods: 198
+            nr_throttled: 0
+            throttled_usec: 0
+            nr_bursts: 0
+            burst_usec: 0
+          cgroup_memory_delta:
+            low: 0
+            high: 0
+            max: 0
+            oom: 0
+            oom_kill: 0
+            oom_group_kill: 0

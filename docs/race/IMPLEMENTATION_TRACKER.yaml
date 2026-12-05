@@ -2296,18 +2296,28 @@ phases:
         acceptance_evidence_required: Compare locked portable and SIMD release builds with the same prepared data, committed
           update prefix and worker count. Record forward and gradient parity, binary identities, normalized throughput and memory
           events.
-        status: Planned
+        status: Verified
         sources:
           - cpu_optimization_plan.md#i13-flex-simd-and-benchmark-controls
         refs:
+          - {file: DEFECTS.yaml, id: RACEDEF093, rel: defect}
+          - {file: WORK_LOG.yaml, id: RACEW059, rel: related}
           - file: IMPLEMENTATION_TRACKER.yaml
             id: RACEI11
             rel: depends_on
           - file: DECISIONS.yaml
             id: RACEDEC073
             rel: governs
-        implementation: []
-        verification: []
+        implementation:
+          - ref: ../../examples/race-language-model/Cargo.toml
+            summary: Opt-in Flex SIMD feature with an unchanged portable default.
+          - ref: ../../race/scripts/race-tinystories-pilot.py
+            summary: Bind declared features, executable digests and resource settings to each matched pilot.
+        verification:
+          - ref: evidence/RACEI13/SIMD_AB.yaml
+            command: python3 -B race/scripts/race-tinystories-pilot.py --build-features flex,autodiff,simd --data target/race-performance/tinystories-real-pilot-t4096/manifest.json --output target/race-performance/cpu-optimizations/i13/simd-pilot --binary target/race-performance/cpu-optimizations/i13/simd/race-language-model --evaluator target/race-performance/cpu-optimizations/i13/simd/race-quality-eval
+            result: Passed
+            scope: The matched portable and SIMD pilots committed identical work and validation correct counts. Mean NLL changes stayed below 0.000002 and wall time dropped 26.7% for Exact and 23.2% for RACE in this bounded exposure.
       - id: RACEI14
         requirement: x86-v4 GEMM
         acceptance_evidence_required: Qualify the optional x86-v4 GEMM build on supported hardware and compare its incremental
@@ -2317,7 +2327,7 @@ phases:
           - cpu_optimization_plan.md#i14-x86-v4-gemm
         refs:
           - file: IMPLEMENTATION_TRACKER.yaml
-            id: RACEI13
+            id: RACEI29
             rel: depends_on
           - file: DECISIONS.yaml
             id: RACEDEC073
@@ -2375,13 +2385,13 @@ phases:
       - id: RACEI18
         requirement: Precomputed rotary positions
         acceptance_evidence_required: Verify direct rotary outputs and gradients at absolute offsets across Exact and RACE,
-          including padding, model export and cache paths, and compare release whole-step and inference timings.
+          including padding, model export and cache paths, in release correctness checks. Defer whole-route timing.
         status: Planned
         sources:
           - cpu_optimization_plan.md#i18-precomputed-rotary-positions
         refs:
           - file: IMPLEMENTATION_TRACKER.yaml
-            id: RACEI17
+            id: RACEI13
             rel: depends_on
           - file: DECISIONS.yaml
             id: RACEDEC073
@@ -2445,7 +2455,7 @@ phases:
           - cpu_optimization_plan.md#i22-compact-prepared-window-cache
         refs:
           - file: IMPLEMENTATION_TRACKER.yaml
-            id: RACEI21
+            id: RACEI17
             rel: depends_on
           - file: DECISIONS.yaml
             id: RACEDEC073
@@ -2507,8 +2517,19 @@ phases:
         sources:
           - cpu_optimization_plan.md#i26-fused-swiglu-kernel
         refs:
-          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI25, rel: depends_on}
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI21, rel: depends_on}
           - {file: DECISIONS.yaml, id: RACEDEC073, rel: governs}
+        implementation: []
+        verification: []
+      - id: RACEI29
+        requirement: Native PaperRatio kernel adaptation
+        acceptance_evidence_required: Verify learned P3/L3 native Flex parity against the composed RACE route for masked causal output, all input and beta gradients, and compact cache prefill, append, offsets and rollback. Record matched release wall, work and memory across worker counts and preserve checked fallback.
+        status: Planned
+        sources:
+          - cpu_optimization_plan.md#i29-native-paperratio-kernel-adaptation
+        refs:
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI26, rel: depends_on}
+          - {file: DECISIONS.yaml, id: RACEDEC074, rel: governs}
         implementation: []
         verification: []
       - id: RACEI28
@@ -2518,7 +2539,7 @@ phases:
         sources:
           - cpu_optimization_plan.md#i28-retained-optimization-stack
         refs:
-          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI26, rel: depends_on}
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI25, rel: depends_on}
           - {file: DECISIONS.yaml, id: RACEDEC073, rel: governs}
         implementation: []
         verification: []

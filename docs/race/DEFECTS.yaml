@@ -2047,3 +2047,20 @@ defects:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI11, rel: affects}
       - {file: WORK_LOG.yaml, id: RACEW058, rel: related}
       - {file: DECISIONS.yaml, id: RACEDEC071, rel: related}
+  - id: RACEDEF093
+    summary: The SIMD feature attestation passed a build-only flag to Cargo tree.
+    status: Verified
+    severity: Low
+    owner: main
+    reported_on: '2026-12-05'
+    affected_revision: 1240352e77b89bf9aa43174c080d8c30ab48f9b6
+    steps_to_reproduce:
+      - Run the initial RACEI13 Q1 feature graph command with cargo tree --release.
+    expected: Capture the exact feature graph before the locked release builds.
+    observed: Cargo tree rejected --release before either executable built.
+    fix_ref: evidence/RACEI13/RACEI13-Q1-fb791c8d2778.yaml
+    verification:
+      - {result: Passed, ref: evidence/RACEI13/RACEI13-Q1-fb791c8d2778.yaml}
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI13, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW059, rel: related}

@@ -1,0 +1,28 @@
+schema_version: 1
+requirement_id: RACEI13
+stage: U1
+argv:
+- env
+- RAYON_NUM_THREADS=3
+- OMP_NUM_THREADS=3
+- bash
+- -ec
+- "\nfor features in flex,autodiff flex,autodiff,simd; do\n    printf \"TEST_FEATURES\
+  \ %s\\n\" \"$features\"\n    cargo +stable test --release --locked --offline --no-default-features\
+  \ -p race-language-model --features \"$features\" --lib\ndone\n"
+cwd: .
+started: '2026-12-05T07:33:12.342826+00:00'
+duration_seconds: 21.306
+candidate:
+  revision: 1240352e77b89bf9aa43174c080d8c30ab48f9b6
+  fingerprint: 65aa3c540fb2df091d75ec76f0cf8d704cac42e482c9ea8819c6a95138ec47c6
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI13/RACEI13-U1-2c106f278800.log
+log_sha256: 23ab9ea9a3c08987df33c7614bb62038dadd5a70444311e93a99a6fadfbdc8cd
