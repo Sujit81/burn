@@ -1695,8 +1695,8 @@ defects:
       - {file: DECISIONS.yaml, id: RACEDEC061, rel: related}
   - id: RACEDEF075
     summary: The public CUDA forward operator cannot stage otherwise valid plain Flex inputs.
-    status: Open
-    severity: High
+    status: Fixed pending verification
+    severity: Medium
     owner: main
     reported_on: '2026-12-05'
     affected_revision: 2a679a5bc90479f33909450f71745e6ec4646689
@@ -1706,7 +1706,76 @@ defects:
     observed: The operator rejects the Flex query as UnsupportedCudaDevice before attempting checked placement.
     diagnosis: The public operator delegates to the same CUDA-resident admission used by the internal cache path. That admission has no host input placement step.
     regression_test: On a driverless host, verify valid Flex inputs reach typed unavailable-device handling and malformed, mixed or over-budget inputs fail before discovery. Run staged numerical parity on a qualified CUDA host.
+    workaround: Callers can explicitly move all input tensors to CUDA before using the existing resident operator.
+    fix_ref: ../../examples/race-language-model/src/race/cubecl_cuda/flex.rs
+    resolution: Validate and charge all Flex staging inputs before checked placement. Host admission and actual CubeCL CPU staging passed. Successful CUDA placement and parity require a qualified device.
+    verification:
+      - {ref: evidence/RACEJ09/RACEJ09-U1-ad8e92433db0.yaml, result: Passed}
+      - {ref: evidence/RACEJ09/RACEJ09-I1-b408ba990389.yaml, result: Passed}
     refs:
+      - {file: WORK_LOG.yaml, id: RACEW053, rel: related}
+      - {file: DECISIONS.yaml, id: RACEDEC063, rel: related}
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ09, rel: affects}
       - {file: WORK_LOG.yaml, id: RACEW051, rel: related}
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ01, rel: related}
+  - id: RACEDEF076
+    summary: The first Flex staging draft checked CUDA destination settings after uploading tensors.
+    status: Verified
+    severity: Low
+    owner: main
+    reported_on: '2026-12-05'
+    affected_revision: 155556a2d90dd3e8b3b84f479024664752db1246
+    steps_to_reproduce:
+      - Trace the first J09 staging draft with a present CUDA device configured with a float default incompatible with the FP32 operator.
+    expected: The CUDA destination's supported mode is checked before allocating or transferring staging buffers.
+    observed: Independent review found that the draft reached the destination check only inside the resident forward path after staging.
+    diagnosis: Checked discovery established that the index existed and left the configured CUDA dtype check for the later resident boundary.
+    regression_test: Inspect placement order in the corrected bridge and compile both CUDA feature combinations with strict host lint. Exercise non-FP32 CUDA defaults on a qualified device when available.
+    fix_ref: ../../examples/race-language-model/src/race/cubecl_cuda/flex.rs
+    resolution: Check the selected destination defaults before any GPU upload. Independent source review and the feature build matrix passed. Non-FP32 CUDA configuration behavior remains a device case.
+    verification:
+      - {ref: evidence/RACEJ09/RACEJ09-Q1-a8cf8d4fade8.yaml, result: Passed}
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ09, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW053, rel: related}
+  - id: RACEDEF077
+    summary: The initial upload used the destination Boolean default despite the explicit U32 staging budget.
+    status: Verified
+    severity: Medium
+    owner: main
+    reported_on: '2026-12-05'
+    affected_revision: 155556a2d90dd3e8b3b84f479024664752db1246
+    steps_to_reproduce:
+      - Run the J09 real CubeCL CPU staging regression against the first upload implementation.
+    expected: The canonical four-byte validity upload reaches the backend as Bool(U32), with unchanged truth values.
+    observed: The staged mask was Bool(U8) on CubeCL CPU although the requested creation dtype and budget were U32.
+    diagnosis: The high-level Boolean constructor always resolves storage to the device's Boolean default. That also made fixtures requesting distinct mask types exercise the same source dtype.
+    regression_test: Stage Native and U8 Flex masks through the real CubeCL CPU bridge and verify the destination dtype, mask payload and other optional tensors.
+    fix_ref: ../../examples/race-language-model/src/race/cubecl_cuda/flex.rs
+    resolution: Use the raw CubeCL Boolean constructor for canonical U32 storage. Both actual Flex mask storage formats and the four-byte destination payload passed the real CPU integration test.
+    verification:
+      - {ref: evidence/RACEJ09/INITIAL_BOOL_STAGE.log, result: Failed}
+      - {ref: evidence/RACEJ09/RACEJ09-I1-b408ba990389.yaml, result: Passed}
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ09, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW053, rel: related}
+  - id: RACEDEF078
+    summary: The refreshed guide repeated a stale state event in its generic file map.
+    status: Verified
+    severity: Low
+    owner: main
+    reported_on: '2026-12-05'
+    affected_revision: 155556a2d90dd3e8b3b84f479024664752db1246
+    steps_to_reproduce:
+      - Compare the active J09 snapshot at the top of the refreshed guide with the workflow file map.
+    expected: The snapshot identifies one documented revision and state event, with live queries for later status.
+    observed: Independent review found an older state event repeated in the file map beside the correct current snapshot.
+    diagnosis: The file map duplicated revision-dependent metadata already owned by the snapshot.
+    regression_test: Confirm the file map uses live queries and the versioned snapshot matches its state event.
+    fix_ref: ../../dev_workflow.md
+    resolution: Remove the outdated duplicate event and retain the versioned snapshot and live status queries. Independent rereview confirmed the final guide.
+    verification:
+      - {ref: evidence/RACEJ09/RACEJ09-Q1-a8cf8d4fade8.yaml, result: Passed}
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ09, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW053, rel: related}

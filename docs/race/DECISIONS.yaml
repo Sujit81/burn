@@ -1067,3 +1067,17 @@ decisions:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ08, rel: governs}
       - {file: WORK_LOG.yaml, id: RACEW052, rel: related}
       - {file: DEFECTS.yaml, id: RACEDEF073, rel: related}
+  - id: RACEDEC063
+    status: Accepted
+    level: Routine
+    title: Stage plain Flex inputs on CUDA zero through the explicit public CUDA operator
+    decision: Accept homogeneous plain FP32 Flex inputs in the public CUDA forward API when Flex is enabled. Validate and charge upload buffers before checked CUDA device-zero placement. Return CUDA-resident outputs and retain strict admission for the internal cache entry.
+    rationale: The user requested that explicit CUDA forward accept Flex inputs. The current public signature has no device selector, and existing CUDA-resident calls already carry their selected device.
+    consequences: Keep the existing public signature and resident CUDA behavior. Mixed devices and autodiff still fail admission. Driverless host evidence covers admission and typed discovery, and CUDA-device parity remains separate.
+    sources:
+      - operator_contract.md#inputs-and-inclusive-prefix
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ09, rel: governs}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH04, rel: related}
+      - {file: WORK_LOG.yaml, id: RACEW053, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF075, rel: related}

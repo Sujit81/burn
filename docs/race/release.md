@@ -123,6 +123,11 @@ The RACE config requires one KV head per query head. Supported artifacts keep th
 
 CUDA source covers the projected operator, an explicit single-request library cache loader and `generate --cuda-device <INDEX>` with `flex,native-cubecl-cuda`. The loader accepts verified RACE bundles. Generation uses the verified tokenizer, one-shot prefill and host sampling through the shared generation loop. The CUDA feature builds in release and its host-safe checks pass. CUDA device parity and performance remain deferred. [CUDA host evidence](evidence/RACEJ06/HOST_VALIDATION.yaml) [Operator source](evidence/RACEJ01/CUDA_SOURCE.yaml) · [Cache source](evidence/RACEJ02/CUDA_CACHE_SOURCE.yaml) · [Generation source](evidence/RACEJ03/CUDA_GENERATION_SOURCE.yaml)
 
+The public `cubecl_cuda_forward` API accepts plain FP32 Flex inputs with these features. It
+checks the input placement and the logical upload and workspace budget, stages tensors on CUDA
+device `0`, and returns CUDA-resident context and summaries. A driverless host returns a typed
+unavailable-device error. Actual CUDA staging parity awaits a qualified device. [CUDA input placement](operator_contract.md#cuda-input-placement) · [Flex staging evidence](evidence/RACEJ09/FLEX_CUDA_HOST.yaml)
+
 The Exact comparison cache has an explicit CUDA loader and a last-row append that projects one vocabulary row. The existing all-row Flex comparator still supports its scoring and benchmark workloads. Same-device CUDA parity and rollback remain deferred. [Exact comparator source](evidence/RACEJ04/CUDA_EXACT_SOURCE.yaml)
 
 The cache comparator accepts `--matched flex <exact-export> <race-export> <prompt-tokens> <repetitions>` for the paired last-row CPU workload. The CUDA selector uses `cuda:<INDEX>` with the CUDA feature. Reports include bundle digests, common token IDs, per-route logical cache bytes and pair-scoped memory readings. The CUDA-enabled comparator passed the Flex workload and returned the checked unavailable-device error for the CUDA selector on the host. CUDA parity and performance remain deferred. [Matched comparator evidence](evidence/RACEJ05/MATCHED_CACHE_SOURCE.yaml)

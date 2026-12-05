@@ -10,6 +10,11 @@ mod cubecl_cpu;
 mod cubecl_cuda;
 #[cfg(any(feature = "native-cubecl-cpu", feature = "native-cubecl-cuda"))]
 mod cubecl_storage;
+#[cfg(any(
+    feature = "native-flex",
+    all(feature = "flex", feature = "native-cubecl-cuda")
+))]
+mod flex_storage;
 #[cfg(all(test, feature = "flex", feature = "autodiff"))]
 mod gradients;
 #[cfg(feature = "native-flex")]
@@ -150,6 +155,11 @@ pub enum ReferenceInputError {
         tensor: &'static str,
         actual: Box<Device>,
     },
+    #[cfg(all(feature = "flex", feature = "native-cubecl-cuda"))]
+    CudaDeviceUnavailable {
+        index: usize,
+        reason: cubecl::device::DeviceUnavailable,
+    },
     #[cfg(feature = "native-cubecl-cuda")]
     InvalidCudaStorage {
         tensor: &'static str,
@@ -226,6 +236,10 @@ impl fmt::Display for ReferenceInputError {
                 f,
                 "RACE CUDA {tensor} is on {actual:?}, expected plain unfused CUDA without autodiff"
             ),
+            #[cfg(all(feature = "flex", feature = "native-cubecl-cuda"))]
+            Self::CudaDeviceUnavailable { index, reason } => {
+                write!(f, "RACE CUDA device {index} is unavailable ({reason})")
+            }
             #[cfg(feature = "native-cubecl-cuda")]
             Self::InvalidCudaStorage { tensor } => {
                 write!(f, "RACE CUDA {tensor} has incompatible storage")

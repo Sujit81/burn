@@ -289,33 +289,8 @@ fn contiguous(tensor: FlexTensor, name: &'static str) -> Result<FlexTensor, Refe
 }
 
 fn check_layout(tensor: &FlexTensor, name: &'static str) -> Result<(), ReferenceInputError> {
-    let invalid = || ReferenceInputError::InvalidNativeStorage { tensor: name };
-    let layout = tensor.layout();
-    let dims = layout.shape().as_slice();
-    let strides = layout.strides();
-    let bytes = tensor.bytes();
-    let element_size = tensor.dtype().size();
-    if dims.len() != strides.len()
-        || !bytes.len().is_multiple_of(element_size)
-        || bytes.as_ptr().align_offset(element_size) != 0
-    {
-        return Err(invalid());
-    }
-    let start = isize::try_from(layout.start_offset()).map_err(|_| invalid())?;
-    let (mut low, mut high) = (start, start);
-    for (&extent, &stride) in dims.iter().zip(strides) {
-        let last_index = extent
-            .checked_sub(1)
-            .and_then(|index| isize::try_from(index).ok())
-            .ok_or_else(invalid)?;
-        let displacement = last_index.checked_mul(stride).ok_or_else(invalid)?;
-        low = low.checked_add(displacement.min(0)).ok_or_else(invalid)?;
-        high = high.checked_add(displacement.max(0)).ok_or_else(invalid)?;
-    }
-    if low < 0 || high as usize >= bytes.len() / element_size {
-        return Err(invalid());
-    }
-    Ok(())
+    super::flex_storage::check_layout(tensor)
+        .ok_or(ReferenceInputError::InvalidNativeStorage { tensor: name })
 }
 
 fn contiguous_range(

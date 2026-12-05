@@ -21,6 +21,8 @@ use super::{
     validate_inputs,
 };
 
+#[cfg(feature = "flex")]
+mod flex;
 mod forward;
 #[cfg(test)]
 mod tests;
@@ -126,12 +128,16 @@ struct ReadoutBuffers {
 
 /// Compute projected v1 RACE context and compact inclusive summaries on CUDA.
 ///
-/// Plain unfused CUDA FP32 is the only intended route. The optional previous
-/// pair contains `[B,H,S]` mass and `[B,H,S,D]` weighted values from the prior
-/// prefix. The kernel writes a fresh context and summary pair. The budget
-/// includes logical assignment buffers, layout copies and output state.
+/// Homogeneous plain CUDA FP32 inputs run on their existing device. With the
+/// `flex` feature, homogeneous plain Flex FP32 inputs upload to checked CUDA
+/// device zero. Both paths require unfused execution and return CUDA-resident
+/// context and summaries. The optional previous pair contains `[B,H,S]` mass
+/// and `[B,H,S,D]` weighted values from the prior prefix on the input device.
 ///
-/// This opt-in source path is pending compilation and parity verification on CUDA.
+/// The budget covers logical assignment, readout and layout buffers. For Flex
+/// inputs it also includes the destination payload of every uploaded tensor,
+/// with four bytes per validity entry. Host copies and allocator overhead are
+/// outside this logical estimate.
 pub fn cubecl_cuda_forward(
     qkv: [Tensor<4>; 3],
     planes: &Tensor<3>,
@@ -144,22 +150,45 @@ pub fn cubecl_cuda_forward(
         mass,
         weighted_values,
     });
+    #[cfg(feature = "flex")]
+    if qkv[0].device() == Device::flex() {
+        return flex::forward(qkv, planes, validity, readout, budget_bytes, previous);
+    }
     cubecl_cuda_forward_with_prefix(qkv, planes, validity, readout, budget_bytes, previous)
 }
 
 pub(crate) fn cubecl_cuda_forward_with_prefix(
-    [query, key, value]: [Tensor<4>; 3],
+    qkv: [Tensor<4>; 3],
     planes: &Tensor<3>,
     validity: Option<&Tensor<2, Bool>>,
     readout: ReferenceReadout<'_>,
     budget_bytes: usize,
     previous: Option<PrefixInput<'_>>,
 ) -> Result<CausalOutput, ReferenceInputError> {
-    let dims = validate_inputs(
-        &query,
-        &key,
+    let dims = validate_forward(
+        qkv.each_ref(),
+        planes,
+        validity,
+        readout,
+        budget_bytes,
+        previous,
+    )?;
+    forward_resident(qkv, planes, validity, readout, previous, &dims)
+}
+
+fn validate_forward(
+    [query, key, value]: [&Tensor<4>; 3],
+    planes: &Tensor<3>,
+    validity: Option<&Tensor<2, Bool>>,
+    readout: ReferenceReadout<'_>,
+    budget_bytes: usize,
+    previous: Option<PrefixInput<'_>>,
+) -> Result<ReferenceDimensions, ReferenceInputError> {
+    validate_inputs(
+        query,
+        key,
         Some(ReadoutInput {
-            value: &value,
+            value,
             readout,
             previous,
             workspace: ReadoutWorkspace::CubeclCudaForward,
@@ -167,8 +196,18 @@ pub(crate) fn cubecl_cuda_forward_with_prefix(
         planes,
         validity,
         budget_bytes,
-    )?;
-    let geometry = Geometry::checked(&dims)?;
+    )
+}
+
+fn forward_resident(
+    [query, key, value]: [Tensor<4>; 3],
+    planes: &Tensor<3>,
+    validity: Option<&Tensor<2, Bool>>,
+    readout: ReferenceReadout<'_>,
+    previous: Option<PrefixInput<'_>>,
+    dims: &ReferenceDimensions,
+) -> Result<CausalOutput, ReferenceInputError> {
+    let geometry = Geometry::checked(dims)?;
     // Validate every externally supplied primitive before issuing device operations.
     cuda_float(query.clone(), "query")?;
     cuda_float(key.clone(), "key")?;
@@ -194,7 +233,7 @@ pub(crate) fn cubecl_cuda_forward_with_prefix(
         None => ones(value.device.clone(), [batch, tokens].into(), DType::F32),
     });
     let Assignments { query, key } =
-        causal_assignments([query, key], planes, validity, readout, &dims);
+        causal_assignments([query, key], planes, validity, readout, dims);
     let inputs = ReadoutBuffers {
         query: into_contiguous(cuda_float(query, "query assignments")?),
         key: into_contiguous(cuda_float(key, "key assignments")?),

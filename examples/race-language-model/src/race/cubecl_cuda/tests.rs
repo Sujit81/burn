@@ -1,14 +1,17 @@
 //! Host checks for the shared forward kernel and deferred CUDA correctness tests.
 
-use burn::tensor::{Bool, BoolStore, DType, Device, Tensor, TensorData};
-use burn_cubecl::CubeDevice;
+use burn::{
+    backend::ops::BoolTensorOps,
+    tensor::{Bool, BoolStore, DType, Device, Tensor, TensorData},
+};
+use burn_cubecl::{Cube, CubeBackend, CubeDevice};
 use cubecl::device::CudaDevice;
 
 use super::super::{
     CausalOutput, RaceMode, ReferenceInputError, ReferenceReadout, cubecl_cuda_forward,
     learned_paper_ratio_forward, paper_ratio_forward, repo_bucket_mean_forward,
 };
-use super::{checked_cuda_storage, cuda_float};
+use super::{cast_primitive, checked_cuda_storage, cuda_float};
 
 const BATCH: usize = 2;
 const HEADS: usize = 3;
@@ -50,10 +53,27 @@ fn strided_inputs(device: &Device) -> [Tensor<4>; 3] {
     })
 }
 
-fn strided_validity(device: &Device, store: BoolStore) -> Tensor<2, Bool> {
+fn strided_validity_data(store: BoolStore) -> TensorData {
     let rows: [[bool; BATCH]; TOKENS] =
         std::array::from_fn(|token| std::array::from_fn(|batch| VALID[batch][token]));
-    let validity = Tensor::from_data(rows, (device, DType::Bool(store))).transpose();
+    TensorData::from(rows).convert_dtype(DType::Bool(store))
+}
+
+fn strided_cuda_validity(store: BoolStore) -> Tensor<2, Bool> {
+    let device = CubeDevice::Cuda(CudaDevice::new(0));
+    let raw = CubeBackend::bool_from_data(strided_validity_data(store), &device);
+    let validity =
+        Tensor::<2, Bool>::from_primitive::<Cube>(cast_primitive(raw).unwrap()).transpose();
+    assert_eq!(validity.dtype(), DType::Bool(store));
+    validity
+}
+
+#[cfg(feature = "flex")]
+fn strided_flex_validity(store: BoolStore) -> Tensor<2, Bool> {
+    use burn::backend::{Flex, FlexDevice};
+
+    let raw = Flex::bool_from_data(strided_validity_data(store), &FlexDevice);
+    let validity = Tensor::<2, Bool>::from_primitive::<Flex>(raw).transpose();
     assert_eq!(validity.dtype(), DType::Bool(store));
     validity
 }
@@ -183,7 +203,7 @@ fn cuda_profiles_match_composed_with_strides_poisoned_padding_and_irregular_carr
     let planes = planes(&device);
     let theta = Tensor::from_data([0.76f32], (&device, DType::F32));
     for store in [BoolStore::U8, BoolStore::U32] {
-        let valid = strided_validity(&device, store);
+        let valid = strided_cuda_validity(store);
         for mode in [
             ReferenceReadout::Fixed(RaceMode::PaperRatio),
             ReferenceReadout::LearnedPaperRatio(&theta),
@@ -363,11 +383,12 @@ fn cuda_paper_zero_overlap_and_exact_public_budget_admission() {
 
 #[cfg(feature = "flex")]
 #[test]
-#[ignore = "Requires a CUDA-feature build for deferred runtime validation"]
-fn cuda_route_rejects_plain_flex_inputs_without_a_fallback() {
+fn cuda_resident_path_rejects_plain_flex_inputs() {
+    use super::cubecl_cuda_forward_with_prefix;
+
     let device = Device::flex();
     let qkv = strided_inputs(&device);
-    let result = cubecl_cuda_forward(
+    let result = cubecl_cuda_forward_with_prefix(
         qkv,
         &planes(&device),
         None,
@@ -380,4 +401,192 @@ fn cuda_route_rejects_plain_flex_inputs_without_a_fallback() {
         Err(ReferenceInputError::UnsupportedCudaDevice { tensor: "query", actual })
             if *actual == device
     ));
+}
+
+#[cfg(feature = "flex")]
+struct FlexFixture {
+    qkv: [Tensor<4>; 3],
+    planes: Tensor<3>,
+    validity: Tensor<2, Bool>,
+    theta: Tensor<1>,
+    mass: Tensor<3>,
+    weighted: Tensor<4>,
+}
+
+#[cfg(feature = "flex")]
+impl FlexFixture {
+    // Assignment and learned beta: 85 FP32 cells. Readout: 26 FP32 cells.
+    // Upload: Q/K/V 6, plane 1, U32 validity 2, theta 1, carry A/U 4.
+    const COMPLETE_BUDGET: usize = (85 + 26 + 14) * 4;
+
+    fn new() -> Self {
+        let device = Device::flex();
+        let fp32 = (&device, DType::F32);
+        let projected = Tensor::from_data([[[[2.0f32], [3.0]]]], fp32);
+        let validity = Tensor::<2, Bool>::from_data(
+            [[true, false], [false, true]],
+            (&device, DType::Bool(BoolStore::Native)),
+        )
+        .slice([0..2, 0..1])
+        .transpose();
+        Self {
+            qkv: [projected.clone(), projected.clone(), projected],
+            planes: Tensor::from_data([[[0.8f32]]], fp32),
+            validity,
+            theta: Tensor::from_data([0.76f32], fp32),
+            mass: Tensor::from_data([[[1.0f32, -0.0]]], fp32),
+            weighted: Tensor::from_data([[[[2.0f32], [-0.0]]]], fp32),
+        }
+    }
+
+    fn forward(&self, budget: usize) -> Result<CausalOutput, ReferenceInputError> {
+        cubecl_cuda_forward(
+            self.qkv.clone(),
+            &self.planes,
+            Some(&self.validity),
+            ReferenceReadout::LearnedPaperRatio(&self.theta),
+            budget,
+            Some((&self.mass, &self.weighted)),
+        )
+    }
+}
+
+#[cfg(feature = "flex")]
+#[test]
+fn cuda_flex_staging_checks_shapes_storage_and_complete_budget_before_discovery() {
+    use burn::{
+        backend::{
+            Flex,
+            flex::{FlexTensor, Layout},
+        },
+        tensor::{Bytes, Shape},
+    };
+
+    let device = Device::flex();
+    let mut fixture = FlexFixture::new();
+    assert!(matches!(
+        fixture.forward(FlexFixture::COMPLETE_BUDGET - 1),
+        Err(ReferenceInputError::BudgetExceeded {
+            estimated_bytes: 500,
+            budget_bytes: 499
+        })
+    ));
+    fixture.planes = Tensor::zeros([1, 1, 2], (&device, DType::F32));
+    assert!(matches!(
+        fixture.forward(BUDGET),
+        Err(ReferenceInputError::ShapeMismatch {
+            tensor: "planes",
+            ..
+        })
+    ));
+
+    let mut fixture = FlexFixture::new();
+    fixture.qkv[0] = Tensor::<4>::from_primitive::<Flex>(FlexTensor::new(
+        Bytes::from_elems(vec![1.0f32]),
+        Layout::contiguous(Shape::new([1, 1, 2, 1])),
+        DType::F32,
+    ));
+    assert!(matches!(
+        fixture.forward(BUDGET),
+        Err(ReferenceInputError::InvalidCudaStorage { tensor: "query" })
+    ));
+
+    let mut fixture = FlexFixture::new();
+    fixture.validity = Tensor::<2, Bool>::from_primitive::<Flex>(FlexTensor::new(
+        Bytes::from_elems(vec![1u8, 2]),
+        Layout::contiguous(Shape::new([1, 2])),
+        DType::Bool(BoolStore::Native),
+    ));
+    assert!(matches!(
+        fixture.forward(BUDGET),
+        Err(ReferenceInputError::InvalidCudaStorage { tensor: "validity" })
+    ));
+}
+
+#[cfg(all(feature = "flex", feature = "autodiff"))]
+#[test]
+fn cuda_flex_staging_rejects_autodiff_theta_on_the_same_physical_device() {
+    let mut fixture = FlexFixture::new();
+    let autodiff = Device::flex().autodiff();
+    fixture.theta = Tensor::from_data([0.76f32], (&autodiff, DType::F32)).require_grad();
+    assert_eq!(fixture.theta.device(), fixture.qkv[0].device());
+    assert!(fixture.theta.device().is_autodiff());
+    assert!(matches!(
+        fixture.forward(BUDGET),
+        Err(ReferenceInputError::UnsupportedCudaDevice {
+            tensor: "theta",
+            ..
+        })
+    ));
+}
+
+#[cfg(feature = "flex")]
+#[test]
+#[ignore = "Requires a host without a CUDA device"]
+fn cuda_flex_staging_reports_unavailable_device_zero_on_driverless_host() {
+    use cubecl::{RuntimeId, device::DeviceUnavailable};
+
+    assert!(matches!(
+        FlexFixture::new().forward(FlexFixture::COMPLETE_BUDGET),
+        Err(ReferenceInputError::CudaDeviceUnavailable {
+            index: 0,
+            reason: DeviceUnavailable::NoSuchDevice {
+                runtime: RuntimeId::Cuda,
+                available: 0
+            },
+        })
+    ));
+}
+
+#[cfg(feature = "flex")]
+#[test]
+#[ignore = "Requires a CUDA device and authorization for deferred runtime validation"]
+fn cuda_flex_staging_matches_resident_learned_readout_with_strided_views_and_carry() {
+    fn carry(device: &Device) -> (Tensor<3>, Tensor<4>) {
+        let fp32 = (device, DType::F32);
+        let mass = (0..BATCH * HEADS * 8)
+            .map(|cell| (cell % 7 + 1) as f32 / 8.0)
+            .collect();
+        let weighted = (0..BATCH * HEADS * 8 * WIDTH)
+            .map(|cell| (cell % 13) as f32 / 8.0 - 0.75)
+            .collect();
+        (
+            Tensor::from_data(TensorData::new(mass, [BATCH, HEADS, 8]), fp32),
+            Tensor::from_data(TensorData::new(weighted, [BATCH, HEADS, 8, WIDTH]), fp32),
+        )
+    }
+
+    let cpu = Device::flex();
+    let cuda = Device::cuda(0);
+    let (cuda_mass, cuda_weighted) = carry(&cuda);
+    let cuda_theta = Tensor::from_data([0.76f32], (&cuda, DType::F32));
+    let expected = cubecl_cuda_forward(
+        strided_inputs(&cuda),
+        &planes(&cuda),
+        Some(&strided_cuda_validity(BoolStore::U32)),
+        ReferenceReadout::LearnedPaperRatio(&cuda_theta),
+        BUDGET,
+        Some((&cuda_mass, &cuda_weighted)),
+    )
+    .unwrap();
+    let (cpu_mass, cpu_weighted) = carry(&cpu);
+    let cpu_theta = Tensor::from_data([0.76f32], (&cpu, DType::F32));
+    for store in [BoolStore::Native, BoolStore::U8] {
+        let actual = cubecl_cuda_forward(
+            strided_inputs(&cpu),
+            &planes(&cpu),
+            Some(&strided_flex_validity(store)),
+            ReferenceReadout::LearnedPaperRatio(&cpu_theta),
+            BUDGET,
+            Some((&cpu_mass, &cpu_weighted)),
+        )
+        .unwrap();
+        assert_close(&actual.context, &expected.context, &cuda);
+        assert_close(&actual.final_mass, &expected.final_mass, &cuda);
+        assert_close(
+            &actual.final_weighted_values,
+            &expected.final_weighted_values,
+            &cuda,
+        );
+    }
 }

@@ -5926,3 +5926,142 @@ cards:
             date: '2026-12-05'
             summary: Verified standalone no-std compatibility and the existing std and RACE checkpoint behavior.
             fingerprint: 35f18389e753ff29d302ac34ea71016e16ffe1943f4a5e978d143f8f5e14dad7
+  - id: RACEW053
+    requirement_id: RACEJ09
+    owner: main
+    base_revision: 155556a2d90dd3e8b3b84f479024664752db1246
+    brief:
+      goal: Accept valid all-Flex FP32 projected inputs at public CUDA forward, stage on checked CUDA device zero, preserve
+        CUDA-resident and strict internal cache paths
+      context: dev/01_race at 155556a2d. Brief refreshed from current sources.
+      inputs:
+        - AGENTS.md
+        - docs/race/operator_contract.md
+        - docs/race/evidence/RACEJ07/CARRY_CPU.yaml
+        - docs/race/evidence/RACEJ06/HOST_VALIDATION.yaml
+        - docs/race/evidence/RACEH04/HARDWARE.yaml
+        - examples/race-language-model/src/race.rs
+        - examples/race-language-model/src/race/cubecl_cuda.rs
+        - examples/race-language-model/src/race/native_flex.rs
+        - examples/race-language-model/src/cache.rs
+        - crates/burn-tensor/src/tensor/api/base.rs
+      scope:
+        - examples/race-language-model/src/race.rs
+        - examples/race-language-model/src/race/cubecl_cuda.rs
+        - examples/race-language-model/src/race/cubecl_cuda
+        - examples/race-language-model/src/race/native_flex.rs
+        - examples/race-language-model/src/race/flex_storage.rs
+        - docs/race
+      acceptance: Driverless host verifies validation and upload budget before discovery, typed CUDA unavailable for valid
+        Flex inputs, unchanged strict resident cache admission; compile CUDA-only and Flex CUDA feature matrices and prepare
+        actual CUDA staging parity fixture
+      constraints: Keep public signature and explicit CUDA intent. No GPU execution on this CPU-only host, no performance
+        work, release Cargo and effective four workers. Preserve homogeneous input placement and document output device
+        and logical upload budget.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - {file: DEFECTS.yaml, id: RACEDEF075, rel: related}
+      - {file: DECISIONS.yaml, id: RACEDEC063, rel: related}
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEJ09
+        rel: related
+      - file: STATE.yaml
+        id: RACEST163
+        rel: related
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-05'
+            summary: Added checked public Flex placement, preserved resident admission, and repaired the two prefreeze findings
+              on destination check order and canonical mask upload. All author build matrices and exact host checks passed.
+            findings:
+              - RACEDEF075
+              - RACEDEF076
+              - RACEDEF077
+          - stage: Q1
+            result: Passed
+            actor: runner
+            date: '2026-12-05'
+            summary: CUDA-only all-target release checking, minimal and full Flex CUDA strict Clippy and dual-native strict Clippy
+              passed. Formatting, whitespace and the lockfile passed.
+            receipt: docs/race/evidence/RACEJ09/RACEJ09-Q1-b1e1ce281c16.yaml
+          - stage: U1
+            result: Passed
+            actor: runner
+            date: '2026-12-05'
+            summary: All 145 ordinary test executions and the exact driverless CUDA-zero admission fixture passed on the initial
+              guide fingerprint.
+            receipt: docs/race/evidence/RACEJ09/RACEJ09-U1-523c3711684e.yaml
+      - number: 2
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Removed a stale duplicate guide state reference found in review. Product source and test fixtures are byte-identical
+              to the prior passing host candidate.
+            findings:
+              - RACEDEF078
+          - stage: Q1
+            result: Passed
+            actor: runner
+            date: '2026-12-05'
+            summary: Formatting, CUDA-only release check and scoped strict minimal, full and dual backend Clippy passed on the final
+              candidate with the lockfile unchanged.
+            receipt: docs/race/evidence/RACEJ09/RACEJ09-Q1-a8cf8d4fade8.yaml
+          - stage: U1
+            result: Passed
+            actor: runner
+            date: '2026-12-05'
+            summary: All 145 ordinary tests and five exact driver-independent CUDA admission tests passed. The valid Flex call reported
+              typed unavailable CUDA zero, and the selected legacy cache admission checks passed.
+            receipt: docs/race/evidence/RACEJ09/RACEJ09-U1-ad8e92433db0.yaml
+          - stage: I1
+            result: Passed
+            actor: runner
+            date: '2026-12-05'
+            summary: The exact bridge integration staged strided Flex input and both mask formats on a real CubeCL CPU device, verifying
+              canonical U32 and optional payload bits. Mixed device admission was rejected.
+            receipt: docs/race/evidence/RACEJ09/RACEJ09-I1-b408ba990389.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-05'
+            summary: Independent review verified the Flex source and resident checks, logical budget, checked CUDA destination and
+              raw mask upload, corrected guide and exact host and real CPU staging receipts.
+            fingerprint: 2ca98b7fb2a0f92819b6c639c3b74bb61af2597fbe52ddf580715b2014f448c8
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final independently reviewed host candidate required no further repairs.
+          - stage: RV2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final independently reviewed host candidate required no further repairs.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final independently reviewed host candidate required no further repairs.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final independently reviewed host candidate required no further repairs.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final independently reviewed host candidate required no further repairs.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Closed source and host acceptance. RACEJ09 remains Implemented and RACEDEF075 remains Fixed pending verification
+              until actual CUDA upload and parity can run.
+            fingerprint: 2ca98b7fb2a0f92819b6c639c3b74bb61af2597fbe52ddf580715b2014f448c8

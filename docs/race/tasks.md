@@ -136,17 +136,19 @@ At 2,048 training positions, native PaperRatio took 91.83 ms per median AdamW st
 **RACEW050** verified **RACEJ06** on the available host. CUDA-feature release compilation and independent review passed, followed by 142 ordinary tests and five selected driver-independent fixtures. The CUDA-enabled binaries passed Flex checkpoint resume, export, generation and matched comparison, and returned checked unavailable-device errors for both CUDA selectors. Nine fixtures, device parity and GPU measurements still require a qualified CUDA device. [CUDA host evidence](evidence/RACEJ06/HOST_VALIDATION.yaml)
 
 **RACEW051** verified **RACEJ07** and **RACEDEF059** through both optional carry launch
-specializations on a real CubeCL CPU runtime. Context and summary bits matched, and public CUDA
-admission still rejected Flex input. CUDA execution and device qualification remain pending.
+specializations on a real CubeCL CPU runtime. Context and summary bits matched. At that
+checkpoint, the separate admission fixture exercised public Flex rejection. J09 updates that
+public API, and CUDA device qualification remains pending.
 [Shared carry evidence](evidence/RACEJ07/CARRY_CPU.yaml)
 
 **RACEW052** verified **RACEJ08** and **RACEDEF073**. The standalone no-default optimizer release
 build now passes. Std scheduler and legacy restore checks passed, as did CUDA-enabled Flex
 checkpoint resume and export. [Optimizer compatibility evidence](evidence/RACEJ08/OPTIMIZER_NO_STD.yaml)
 
-**RACEJ09** adds checked Flex input placement to the public CUDA forward operator. The resident
-cache route retains its admission and device semantics. Driverless tests exercise validation and
-checked device selection. Positive staging parity needs a qualified CUDA device. [RACEDEF075](DEFECTS.yaml)
+**RACEW053** implemented **RACEJ09**, checked Flex input placement for the public CUDA forward
+operator. Release host compilation, 145 ordinary tests, five named driverless checks and real
+CubeCL CPU staging passed. On CUDA hardware, the staged-versus-resident parity fixture must
+still pass before device qualification. [Flex staging evidence](evidence/RACEJ09/FLEX_CUDA_HOST.yaml)
 
 ## Keep the plan and trackers aligned
 

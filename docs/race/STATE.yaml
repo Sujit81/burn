@@ -27,11 +27,11 @@ current:
   status: Active
   refs:
     - file: STATE.yaml
-      id: RACEST162
+      id: RACEST164
       rel: head
     - file: IMPLEMENTATION_TRACKER.yaml
       id: RACEJ09
-      rel: next
+      rel: related
 trail:
   - id: RACEST001
     date: '2026-12-04'
@@ -2332,4 +2332,32 @@ trail:
         rel: records
       - file: IMPLEMENTATION_TRACKER.yaml
         id: RACEJ08
+        rel: records
+  - id: RACEST163
+    date: '2026-12-05'
+    status: Active
+    summary: Opened RACEW053 for checked Flex input placement for public CUDA forward on the sequential branch.
+    changes:
+      - requirement_id: RACEJ09
+        status: In progress
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW053
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEJ09
+        rel: records
+  - id: RACEST164
+    date: '2026-12-05'
+    status: Active
+    summary: Implemented public Flex staging for CUDA and passed the host gates. Actual CUDA staging, parity and H04 performance remain deferred while the host has no exposed CUDA device.
+    changes:
+      - requirement_id: RACEJ09
+        status: Implemented
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW053
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEJ09
         rel: records

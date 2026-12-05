@@ -8,11 +8,11 @@ The main session owns scope decisions, user replies, record updates, evidence ch
 
 ## Live checkpoint
 
-The original guide audit started from `98a5c41327bfd6816199afc722f94db4f93e691c`. The guide and RACEDEC057 were published at `30b80adb9c8c36166b21127a9bbbce542099d8e9` and main verified the remote. This refresh is based on the published `dev/01_race` revision `22d79db1878c47053e36254c6dd1d3f6e2735a63`. The original audit's state through RACEST153 and its check counts remain historical. The original audit did not run a build or test; later J06 checks are recorded in RACEW050.
+The original guide audit started from `98a5c41327bfd6816199afc722f94db4f93e691c`. The guide and RACEDEC057 were published at `30b80adb9c8c36166b21127a9bbbce542099d8e9` and main verified the remote. This versioned refresh is based on published `dev/01_race` revision `155556a2d90dd3e8b3b84f479024664752db1246`, with current state through RACEST163. The initial audit and J06/J07/J08 results remain historical evidence. Read live status and the active brief before resuming because this snapshot does not track later card progress.
 
-At this snapshot, [RACEJ06](docs/race/IMPLEMENTATION_TRACKER.yaml) is Verified and [RACEJ07](docs/race/IMPLEMENTATION_TRACKER.yaml) is In progress under [RACEW051](docs/race/WORK_LOG.yaml), opened by RACEST157. `workflow.py status` reports 44 Verified, 5 Implemented, 1 Deferred, 1 In progress and 1 Planned requirement, with J07 active and J08 queued, no ready requirement, no worktree and no blocking decision. RACEH04 remains Deferred. RACEDEF054, RACEDEF059–061 and RACEDEF073 remain open. Read current status and the J07 brief again before continuing because the active card and defect set can change.
+At this snapshot, [RACEJ06](docs/race/IMPLEMENTATION_TRACKER.yaml), [RACEJ07](docs/race/IMPLEMENTATION_TRACKER.yaml) and [RACEJ08](docs/race/IMPLEMENTATION_TRACKER.yaml) are Verified. [RACEJ09](docs/race/IMPLEMENTATION_TRACKER.yaml) is In progress under [RACEW053](docs/race/WORK_LOG.yaml), opened by RACEST163. No second card is ready. RACEH04 remains Deferred. RACEDEF054 is Open for device qualification, RACEDEF060–061 are Fixed pending device verification, and RACEDEF075 tracks the active Flex-input behavior. Read current status and brief RACEJ09 before continuing.
 
-J06's host validation is recorded in [HOST_VALIDATION.yaml](docs/race/evidence/RACEJ06/HOST_VALIDATION.yaml), including the [passing CUDA-feature test receipt](docs/race/evidence/RACEJ06/RACEJ06-U1-87b2f1315fe8.yaml) and [CLI integration receipt](docs/race/evidence/RACEJ06/RACEJ06-I1-3ef4d1e1a71b.yaml). The CUDA-enabled release suite passed with `BURN_DEVICE` unset, including the repaired Flex checkpoint path. Five individually selected driver-safe CUDA fixtures passed. Nine device fixtures remain deferred. These results establish host compilation and driver-independent behavior. CUDA device execution and performance need separate evidence. RACEDEC058–060 govern the host-validation scope. RACEDEC061 requires notifying the user before starting a performance requirement, including its workload and hardware prerequisites. Continue correctness work. Send the advance notice before opening the performance requirement.
+J06's host validation is recorded in [HOST_VALIDATION.yaml](docs/race/evidence/RACEJ06/HOST_VALIDATION.yaml), including the passing CUDA-feature suite and CLI integration. J07 verified the shared carry kernel with a real CubeCL CPU launch. Neither result claims CUDA device execution. J08 restored the standalone optimizer no-default build and is Verified. J09 now follows [RACEDEC063](docs/race/DECISIONS.yaml): the explicit public CUDA forward operator accepts homogeneous plain FP32 Flex inputs, validates them and the logical upload budget before checked CUDA device-zero placement, then returns CUDA-resident outputs. The CUDA-resident internal cache path remains strict. Mixed devices and autodiff inputs remain invalid. Current J09 host validation checks admission, ordering and typed device-unavailable handling. Actual CUDA staging parity still requires a CUDA device. RACEDEC061's advance notice before performance work remains in force. Continue correctness work without starting performance measurement.
 
 ## Resume checklist
 
@@ -29,13 +29,13 @@ python3 -B docs/race/workflow.py list decisions --status Proposed
 python3 -B docs/race/workflow.py list defects
 ```
 
-Then read the current [workflow policy](docs/race/WORKFLOW.yaml), [state](docs/race/STATE.yaml), [implementation tracker](docs/race/IMPLEMENTATION_TRACKER.yaml), [work log](docs/race/WORK_LOG.yaml), [decisions](docs/race/DECISIONS.yaml), [defects](docs/race/DEFECTS.yaml) and [roadmap](docs/race/tasks.md). Use `show <ID>` and `brief <requirement-ID>` for the active or next requirement, and inspect its exact prerequisites, acceptance, scope, evidence and decision links. At this snapshot RACEJ07 is active and no second card is ready. Resume W051 from its latest receipt and current fingerprint. Do not open overlapping work or infer future eligibility from `tasks.md` alone.
+Then read the current [workflow policy](docs/race/WORKFLOW.yaml), [state](docs/race/STATE.yaml), [implementation tracker](docs/race/IMPLEMENTATION_TRACKER.yaml), [work log](docs/race/WORK_LOG.yaml), [decisions](docs/race/DECISIONS.yaml), [defects](docs/race/DEFECTS.yaml) and [roadmap](docs/race/tasks.md). Use `show <ID>` and `brief <requirement-ID>` for the active or next requirement, and inspect its exact prerequisites, acceptance, scope, evidence and decision links. At this snapshot RACEJ09 is active and no second card is ready. Resume W053 from its latest receipt and current fingerprint. Do not open overlapping work or infer future eligibility from `tasks.md` alone.
 
 Use these read-only queries to inspect the current J07 card and the completed J06 host-validation trail.
 
 ```sh
-python3 -B docs/race/workflow.py show RACEJ07
-python3 -B docs/race/workflow.py brief RACEJ07
+python3 -B docs/race/workflow.py show RACEJ09
+python3 -B docs/race/workflow.py brief RACEJ09
 python3 -B docs/race/workflow.py show RACEJ06
 python3 -B docs/race/workflow.py brief RACEJ06
 python3 -B docs/race/workflow.py list requirements --phase J
@@ -147,7 +147,7 @@ GitHub Actions under `.github/workflows/` are a separate upstream Burn CI and re
 
 The six canonical YAML files have schema version 1. `validate_project.py` rejects duplicate YAML keys, unsupported schemas, unresolved references, unknown relation types, missing source anchors, dependency cycles, illegal status transitions, inconsistent state heads, malformed defects and unverified evidence. Requirement IDs use `RACE<phase><number>`, work cards use `RACEW<number>`, decisions use `RACEDEC<number>`, defects use `RACEDEF<number>`, and state events use `RACEST<number>`. References have a target file, ID and relation. Requirement sources are paths relative to `docs/race/`, optionally followed by a checked Markdown anchor.
 
-`STATE.yaml` directs selection. `IMPLEMENTATION_TRACKER.yaml` defines the dependency graph. A requirement is ready when every dependency is Verified and no applicable blocking proposed decision remains. `WORK_LOG.yaml` carries the detailed handoff for that requirement. Status transitions and state events are checked as one historical sequence. Use `status` and `check` for live counts. This snapshot follows RACEST157.
+`STATE.yaml` directs selection. `IMPLEMENTATION_TRACKER.yaml` defines the dependency graph. A requirement is ready when every dependency is Verified and no applicable blocking proposed decision remains. `WORK_LOG.yaml` carries the detailed handoff for that requirement. Status transitions and state events are checked as one historical sequence. Use `status` and `check` for live counts.
 
 ### Fixtures, artifact evidence and receipt provenance
 
@@ -277,7 +277,7 @@ The upstream Burn workspace is the tensor framework under `crates/`, its `xtask`
 
 Start from `status`, then filter `requirements` by phase and status if the queue is large. `ready` requires all `depends_on` requirements to be Verified and no applicable blocking Proposed decision. Read `show <ID>` for the full requirement, prerequisites and incoming refs. `brief <ID>` is requirement-specific and returns the current work card, design line ranges, delegation pins, handoff rules, blockers and recent state events. Read source and current evidence before opening or resuming a card.
 
-The current query has RACEJ07 In progress and no second ready card. J01–J05 remain Implemented, J06 is Verified for its host-validation scope, and H04 remains Deferred for device evidence. J07 exercises the raw shared CUDA carry launch through a real CubeCL CPU client. It does not relax the public CUDA admission rules or establish CUDA execution. A new scope or hardware qualification requires the applicable user authority and a corresponding tracker/decision update. Before a performance requirement starts, notify the user with its workload and hardware prerequisites under RACEDEC061. Continue correctness and compatibility checks until the next eligible performance requirement.
+The current query has RACEJ09 In progress and no second ready card. J01–J05 remain Implemented, J06–J08 are Verified for their recorded scopes, and H04 remains Deferred for device evidence. J07 was the raw shared carry CPU validation. J09 accepts homogeneous plain FP32 Flex inputs in the explicit public CUDA forward path by staging them to checked device zero. Mixed device placements and autodiff remain invalid, and the internal CUDA-resident cache entry keeps strict admission. A new scope or hardware qualification requires the applicable user authority and a corresponding tracker/decision update. Before a performance requirement starts, notify the user with its workload and hardware prerequisites under RACEDEC061. Continue correctness and compatibility checks until the next eligible performance requirement.
 
 Main opens one work card for a ready requirement and records the selected concrete scope, prerequisites, acceptance criteria, constraints, inputs and exact handoff. The `race-card.py open` helper writes the work-log card, tracker status and state event in sequence. The argument form below uses task-specific environment variables.
 
@@ -534,7 +534,7 @@ Read the live RACE policy before trusting a prior brief. The currently loaded `b
 
 ### Resume an active correctness card
 
-At this snapshot, W051 was active for J07. Its acceptance is the shared carry kernel’s two CubeCL CPU launches and a separate public admission check. Read the current stage and evidence from W051 before resuming. J08 follows J07 for the standalone optimizer compatibility repair. Use the live dependency graph and status before opening the next card.
+At this snapshot, W053 is active for J09. Its acceptance covers valid homogeneous Flex staging to checked CUDA device zero, pre-discovery validation and budget checks, typed unavailable-device errors on this driverless host, and retention of strict internal CUDA admission. The real CUDA staging parity fixture is prepared for later device evidence. Read the current stage and evidence from W053 before resuming. Use the live dependency graph and status before opening another card.
 
 ### Strict lint or smoke assertion fails
 
@@ -582,7 +582,7 @@ The shell wrapper `race-run-stage.sh` exits if its workflow command fails, so it
 
 J06 authorized CUDA-feature host compilation, selected driver-independent fixtures and CLI smoke. Its first strict Clippy run exposed dependency lint scope, followed by actual CubeCL macro and fixture compile errors. The unit suite then exposed a Flex checkpoint restore that selected the default CUDA device for AdamW moments. Main logged RACEDEF067–071 and verified the repairs in the same development cycle with refreshed receipts and independent review. [J06 host evidence](docs/race/evidence/RACEJ06/HOST_VALIDATION.yaml)
 
-RACEH04 remains Deferred and RACEDEF054 remains Open because the workspace exposes no CUDA device for the RACE and Exact cache routes. Nine hardware tests, device parity, rollback and accelerator measurements need a qualified CUDA host. RACEDEF060 and RACEDEF061 still need backing and device service evidence. Notify the user before starting any performance requirement under RACEDEC061.
+RACEH04 remains Deferred and RACEDEF054 remains Open because the workspace exposes no CUDA device for the RACE and Exact cache routes. J09 allows a host to verify Flex admission and pre-discovery errors, but it does not prove that staging or the kernel is correct on CUDA hardware. Mixed placements and autodiff remain rejected, and the internal cache path remains CUDA-resident. Device parity and any performance measurement need separate CUDA evidence. Notify the user before starting a performance requirement under RACEDEC061.
 
 ### Blocking decision or unavailable agent
 

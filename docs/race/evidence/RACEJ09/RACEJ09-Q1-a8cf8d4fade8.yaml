@@ -1,0 +1,45 @@
+schema_version: 1
+requirement_id: RACEJ09
+stage: Q1
+argv:
+- env
+- -u
+- BURN_DEVICE
+- bash
+- -euo
+- pipefail
+- -c
+- 'cargo +stable fmt --check -p race-language-model
+
+  cargo +stable check --release --offline --locked --no-default-features -p race-language-model
+  --features native-cubecl-cuda --all-targets
+
+  cargo +stable clippy --release --offline --locked --no-default-features -p race-language-model
+  --features flex,native-cubecl-cuda --all-targets --no-deps -- -D warnings
+
+  cargo +stable clippy --release --offline --locked --no-default-features -p race-language-model
+  --features flex,native-cubecl-cuda,native-flex,autodiff,service --all-targets --no-deps
+  -- -D warnings
+
+  cargo +stable clippy --release --offline --locked --no-default-features -p race-language-model
+  --features native-cubecl-cpu,native-cubecl-cuda --all-targets --no-deps -- -D warnings
+
+  git diff --check
+
+  git diff --exit-code HEAD -- Cargo.lock'
+cwd: .
+started: '2026-12-05T03:20:16.237526+00:00'
+duration_seconds: 1.872
+candidate:
+  revision: 155556a2d90dd3e8b3b84f479024664752db1246
+  fingerprint: 2ca98b7fb2a0f92819b6c639c3b74bb61af2597fbe52ddf580715b2014f448c8
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEJ09/RACEJ09-Q1-a8cf8d4fade8.log
+log_sha256: 2d6ab2d2aef9680cace164abcf4b40085cb74fc47c57c67de48340b321d7cd85

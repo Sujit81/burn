@@ -32,6 +32,20 @@ Q/K/V before Q/K processing and the value outer product, and to gate updates and
 keeps masked NaN payloads from entering the prefix. The initial dtype for the inputs and prefix
 accumulation is FP32.
 
+### CUDA input placement
+
+With `flex,native-cubecl-cuda`, the public `cubecl_cuda_forward` accepts plain FP32 Flex
+inputs and stages them on CUDA device `0`. Q, K, V, planes, optional learned scale and validity,
+and both optional carry tensors share one input device. A CUDA-resident call uses its existing
+device. The result context and summaries reside on the selected CUDA device.
+
+The Flex path validates shapes, storage and the logical byte budget before checking for a CUDA
+device. Its budget includes the resident CUDA workspace and uploaded inputs, including four
+bytes per validity element in the staged Boolean mask. The estimate excludes host conversion
+buffers and allocator padding. An unavailable device returns `CudaDeviceUnavailable`. For a
+subsequent call using returned CUDA summaries, place the other inputs on the same CUDA device.
+The model cache continues to use its CUDA-resident entry point. [RACEDEC063](DECISIONS.yaml)
+
 ## Mode readout
 
 For `PaperRatio`, sum over every table and bucket before dividing.

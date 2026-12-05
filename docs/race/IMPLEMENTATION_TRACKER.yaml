@@ -1837,6 +1837,8 @@ phases:
           - {file: DEFECTS.yaml, id: RACEDEF054, rel: defect}
           - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ04, rel: related}
           - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ05, rel: related}
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ09, rel: related}
+          - {file: DECISIONS.yaml, id: RACEDEC061, rel: related}
           - file: IMPLEMENTATION_TRACKER.yaml
             id: RACEF01
             rel: depends_on
@@ -2377,15 +2379,34 @@ phases:
       - id: RACEJ09
         requirement: Accept plain Flex tensors in the public CUDA projected forward operator
         acceptance_evidence_required: Preserve the CUDA-resident path and strict internal cache admission. Validate all Flex inputs and the full logical CUDA budget before checked device selection, then transfer every participating tensor and return CUDA-resident context and summaries. Verify driverless admission and error ordering locally. Record CUDA device execution separately.
-        status: Planned
+        status: Implemented
         sources:
           - tasks.md#phase-j
           - operator_contract.md#inputs-and-inclusive-prefix
         refs:
+          - {file: WORK_LOG.yaml, id: RACEW053, rel: related}
           - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ08, rel: depends_on}
           - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ01, rel: related}
           - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH04, rel: related}
           - {file: DEFECTS.yaml, id: RACEDEF075, rel: defect}
+          - {file: DEFECTS.yaml, id: RACEDEF076, rel: defect}
+          - {file: DEFECTS.yaml, id: RACEDEF077, rel: defect}
+          - {file: DEFECTS.yaml, id: RACEDEF078, rel: defect}
           - {file: DECISIONS.yaml, id: RACEDEC061, rel: related}
-        implementation: []
-        verification: []
+          - {file: DECISIONS.yaml, id: RACEDEC063, rel: related}
+        implementation:
+          - ref: examples/race-language-model/src/race/cubecl_cuda.rs
+            summary: Extend the explicit public CUDA forward boundary for plain Flex uploads.
+          - ref: examples/race-language-model/src/race/cubecl_cuda/flex.rs
+            summary: Validate source data, account for staged bytes and upload to checked CUDA device zero.
+          - ref: examples/race-language-model/src/race/flex_storage.rs
+            summary: Share the existing direct Flex storage extent checks.
+          - ref: examples/race-language-model/src/race/cubecl_cuda/tests.rs
+            summary: Verify the host admission contract and compile staged versus resident CUDA parity.
+          - ref: evidence/RACEJ09/FLEX_CUDA_HOST.yaml
+            summary: Release host checks and real CubeCL CPU upload, with actual CUDA parity deferred.
+        verification:
+          - {ref: evidence/RACEJ09/RACEJ09-Q1-a8cf8d4fade8.yaml, command: CUDA-only build and strict Flex CUDA release lint matrix, result: Passed, scope: Host compilation and unchanged lockfile.}
+          - {ref: evidence/RACEJ09/RACEJ09-U1-ad8e92433db0.yaml, command: Full package suite and exact driverless fixtures, result: Passed, scope: 145 ordinary and five selected host-safe tests.}
+          - {ref: evidence/RACEJ09/RACEJ09-I1-b408ba990389.yaml, command: Real CubeCL CPU staging integration, result: Passed, scope: Strided tensors, U32 mask, optional scale and carry and actual mixed-device rejection.}
+          - {ref: evidence/RACEJ09/FLEX_CUDA_HOST.yaml, command: Actual CUDA staging and resident output parity, result: Deferred, scope: Requires qualified CUDA hardware.}

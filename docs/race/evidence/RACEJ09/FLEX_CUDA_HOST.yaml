@@ -1,0 +1,49 @@
+schema_version: 1
+requirement_id: RACEJ09
+source_base_revision: 155556a2d90dd3e8b3b84f479024664752db1246
+reviewed_fingerprint: 2ca98b7fb2a0f92819b6c639c3b74bb61af2597fbe52ddf580715b2014f448c8
+status: Implemented
+scope:
+  execution: Release host admission and real CubeCL CPU staging.
+  cpu_workers: 4
+  backend_override: BURN_DEVICE unset
+  cuda_preflight:
+    exposed_nvidia_nodes: []
+    exposed_render_nodes: []
+    libcuda: unavailable
+    nvrtc: unavailable
+    nvidia_smi: unavailable
+verification:
+  quality:
+    receipt: RACEJ09-Q1-a8cf8d4fade8.yaml
+    result: Passed
+    summary: CUDA-only release check and strict package Clippy on minimal Flex CUDA, full Flex CUDA and dual CubeCL features. Formatting, whitespace and lockfile checks passed.
+  unit:
+    receipt: RACEJ09-U1-ad8e92433db0.yaml
+    result: Passed
+    ordinary_executions: 145
+    individually_selected_driver_independent_executions: 5
+    device_fixtures_deferred: 10
+    summary: Shape, storage, budget, autodiff and strict resident rejection checks passed. Valid Flex at the exact total budget reached typed CUDA-zero unavailability. Four existing cache admission cases passed.
+  integration:
+    receipt: RACEJ09-I1-b408ba990389.yaml
+    result: Passed
+    summary: The shared upload path staged exact strided projected values, plane, learned scale, both carry summaries and both Flex Boolean formats on a real CubeCL CPU device. Mask digits and canonical U32 storage and the inactive carry bits matched. Actual mixed-device inputs were rejected.
+initial_mask_failure:
+  log: INITIAL_BOOL_STAGE.log
+  log_sha256: 189f2cb7c7e595d18387579768638e316d90e35fc24c75e17d073ef4631403c2
+  candidate_fingerprint: e41f1af88e47415594b83f4511c6fba6180172d9d2a3dc19260f4adfac88b107
+  result: Failed
+  diagnostic: High-level tensor creation resolved Boolean storage to U8 on the genuine CPU client. Direct backend upload preserves U32.
+device_verification:
+  status: Deferred
+  fixture: race::cubecl_cuda::tests::cuda_flex_staging_matches_resident_learned_readout_with_strided_views_and_carry
+  requirement: A real CUDA device with a working driver, resident comparison and actual CUDA output readback.
+refs:
+  - {file: ../../WORK_LOG.yaml, id: RACEW053, rel: related}
+  - {file: ../../DECISIONS.yaml, id: RACEDEC063, rel: related}
+  - {file: ../../DEFECTS.yaml, id: RACEDEF075, rel: related}
+  - {file: ../../DEFECTS.yaml, id: RACEDEF076, rel: related}
+  - {file: ../../DEFECTS.yaml, id: RACEDEF077, rel: related}
+  - {file: ../../DEFECTS.yaml, id: RACEDEF078, rel: related}
+  - {file: ../../IMPLEMENTATION_TRACKER.yaml, id: RACEH04, rel: related}
