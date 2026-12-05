@@ -18,6 +18,7 @@ native-cubecl-cuda = ["burn/cuda", "burn/extension", "dep:burn-cubecl", "burn-cu
 native-flex = ["flex", "burn/extension", "dep:rayon"]
 native-rmsnorm = ["flex", "burn/extension", "dep:rayon"]
 native-swiglu = ["flex", "autodiff", "burn/extension", "dep:rayon"]
+paper-ratio-boundary-experiment = ["flex", "autodiff", "burn/extension", "dep:rayon"]
 service = ["flex", "dep:axum", "dep:futures-util", "dep:tokio"]
 simd = ["flex", "burn/simd"]
 tiled-exact-attention = ["flex", "autodiff", "burn/extension"]
@@ -31,6 +32,11 @@ required-features = ["flex"]
 name = "cache-comparator-bench"
 path = "examples/race-cache-bench.rs"
 required-features = ["flex"]
+
+[[example]]
+name = "paper-ratio-boundary-check"
+path = "src/paper_ratio_boundary_experiment/switch.rs"
+required-features = ["paper-ratio-boundary-experiment"]
 
 [[example]]
 name = "race-train-bench"

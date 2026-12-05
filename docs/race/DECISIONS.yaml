@@ -1269,3 +1269,15 @@ decisions:
     refs:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI29, rel: governs}
       - {file: DECISIONS.yaml, id: RACEDEC074, rel: related}
+  - id: RACEDEC078
+    status: Accepted
+    level: Routine
+    title: Select either attention kernel in the standalone diagnostic
+    decision: Keep the projected experiment in its own opt-in feature and expose an explicit supplied or experiment kernel selector in a separate diagnostic using matched inputs. Default the diagnostic to supplied.
+    rationale: The user wants to switch between implementations while preserving the existing PaperRatio code and training dispatch.
+    consequences: Exercise both selector modes and reject invalid values. Keep the ordinary trainer, inference and cache entry points and defaults unchanged.
+    sources:
+      - cpu_optimization_plan.md#i29-native-paperratio-kernel-adaptation
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI29, rel: governs}
+      - {file: DECISIONS.yaml, id: RACEDEC077, rel: related}

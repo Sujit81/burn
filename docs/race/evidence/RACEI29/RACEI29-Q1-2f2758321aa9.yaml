@@ -1,0 +1,47 @@
+schema_version: 1
+requirement_id: RACEI29
+stage: Q1
+argv:
+- env
+- -u
+- BURN_DEVICE
+- RAYON_NUM_THREADS=3
+- OMP_NUM_THREADS=3
+- bash
+- -ec
+- "\nexp_feature=paper-ratio-boundary-experiment\ncargo +stable fmt --check -p race-language-model\n\
+  for features in flex,autodiff,native-flex \"$exp_feature\" \"$exp_feature,native-flex\"\
+  ; do\n    printf \"CLIPPY_FEATURES %s\\n\" \"$features\"\n    cargo +stable clippy\
+  \ --release --locked --offline --no-default-features -p race-language-model --features\
+  \ \"$features\" --all-targets --no-deps -- -D warnings\ndone\nfeature_tree=$(cargo\
+  \ +stable tree --locked --offline --no-default-features -p race-language-model --features\
+  \ \"$exp_feature\" -e features -i race-language-model)\nprintf \"%s\\n\" \"$feature_tree\"\
+  \nprintf \"%s\\n\" \"$feature_tree\" | rg -q \"feature \\\"paper-ratio-boundary-experiment\\\
+  \"\"\nif printf \"%s\\n\" \"$feature_tree\" | rg -q \"feature \\\"native-flex\\\"\
+  \"; then exit 1; fi\nif off_output=$(cargo +stable check --release --locked --offline\
+  \ --no-default-features -p race-language-model --features flex,autodiff --example\
+  \ paper-ratio-boundary-check 2>&1); then exit 1; fi\nprintf \"%s\\n\" \"$off_output\"\
+  \nprintf \"%s\\n\" \"$off_output\" | rg -q \"requires the features:.*paper-ratio-boundary-experiment\"\
+  \ngit diff --exit-code 3ccf7b1e71205e943c2d8581e7b6deda93618030 -- Cargo.lock crates\
+  \ examples/race-language-model/src/race.rs examples/race-language-model/src/race\
+  \ examples/race-language-model/src/model.rs examples/race-language-model/src/model\
+  \ examples/race-language-model/src/cache.rs examples/race-language-model/src/training.rs\
+  \ examples/race-language-model/src/training examples/race-language-model/src/checkpoint.rs\
+  \ examples/race-language-model/src/main.rs examples/race-language-model/src/config.rs\
+  \ examples/race-language-model/src/artifact.rs\ngit diff --check\n"
+cwd: .
+started: '2026-12-05T08:59:42.701889+00:00'
+duration_seconds: 7.651
+candidate:
+  revision: 3ccf7b1e71205e943c2d8581e7b6deda93618030
+  fingerprint: 4bb563edde1e9dd3d8f7443882368d989a1804992e3a06bb1ec77ebcfb5467e8
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI29/RACEI29-Q1-2f2758321aa9.log
+log_sha256: 5849cca5b80a3728ab120365339627476f0baed6ff2c835051ab04336f08cbaf

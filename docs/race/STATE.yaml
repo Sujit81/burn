@@ -27,10 +27,10 @@ current:
   status: Active
   refs:
     - file: STATE.yaml
-      id: RACEST206
+      id: RACEST209
       rel: head
     - file: IMPLEMENTATION_TRACKER.yaml
-      id: RACEI29
+      id: RACEI14
       rel: next
 trail:
   - id: RACEST001
@@ -2927,4 +2927,49 @@ trail:
         rel: records
       - file: IMPLEMENTATION_TRACKER.yaml
         id: RACEI26
+        rel: records
+  - id: RACEST207
+    date: '2026-12-05'
+    status: Active
+    summary: Opened RACEW065 for isolated PaperRatio boundary replay and added the standalone kernel selector to the brief.
+    changes:
+      - requirement_id: RACEI29
+        status: In progress
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW065
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI29
+        rel: records
+      - file: DECISIONS.yaml
+        id: RACEDEC078
+        rel: records
+  - id: RACEST208
+    date: '2026-12-05'
+    status: Active
+    summary: Implemented RACEI29 and recorded its artifacts.
+    changes:
+      - requirement_id: RACEI29
+        status: Implemented
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW065
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI29
+        rel: records
+  - id: RACEST209
+    date: '2026-12-05'
+    status: Active
+    summary: Verified and closed RACEI29. RACEI14 is next.
+    changes:
+      - requirement_id: RACEI29
+        status: Verified
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW065
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI29
         rel: records

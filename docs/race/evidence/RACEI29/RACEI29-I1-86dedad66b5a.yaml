@@ -1,0 +1,54 @@
+schema_version: 1
+requirement_id: RACEI29
+stage: I1
+argv:
+- env
+- -u
+- BURN_DEVICE
+- RAYON_NUM_THREADS=3
+- OMP_NUM_THREADS=3
+- bash
+- -ec
+- "\nexp_feature=paper-ratio-boundary-experiment\ncargo +stable build --release --locked\
+  \ --offline --no-default-features -p race-language-model --features \"$exp_feature\"\
+  \ --example paper-ratio-boundary-check\nsha256sum target/release/examples/paper-ratio-boundary-check\n\
+  python3 -B - <<\\PY\nimport json\nimport math\nimport subprocess\n\nexecutable =\
+  \ \"target/release/examples/paper-ratio-boundary-check\"\ndef run_valid(*args):\n\
+  \    outcome = subprocess.run([executable, *args], check=True, capture_output=True,\
+  \ text=True)\n    return json.loads(outcome.stdout)\n\nsupplied = run_valid(\"--kernel\"\
+  , \"supplied\")\nexperimental = run_valid(\"--kernel\", \"experiment\")\nassert\
+  \ run_valid() == supplied\nassert (supplied[\"kernel\"], experimental[\"kernel\"\
+  ]) == (\"supplied\", \"experiment\")\nfor record in (supplied, experimental):\n\
+  \    assert record[\"schema_version\"] == 1\n    assert record[\"fixture\"] == \"\
+  learned-p3-l3-t17\"\n    assert record[\"shape\"] == [2, 2, 17, 4]\nfor field, count\
+  \ in ((\"context\", 272), (\"dq\", 272), (\"dk\", 272), (\"dv\", 272), (\"dtheta\"\
+  , 1)):\n    reference, actual = supplied[field], experimental[field]\n    assert\
+  \ len(reference) == len(actual) == count\n    pairs = list(zip(actual, reference,\
+  \ strict=True))\n    assert all(math.isfinite(a) and math.isfinite(b) for a, b in\
+  \ pairs)\n    assert all(abs(a - b) <= 6e-5 * (1 + abs(b)) for a, b in pairs)\n\
+  \    assert any(value != 0 for value in reference)\n    print(field, \"maximum absolute\
+  \ delta\", max(abs(a - b) for a, b in pairs))\ninvalid = subprocess.run([executable,\
+  \ \"--kernel\", \"unknown\"], capture_output=True, text=True)\nassert invalid.returncode\
+  \ == 2 and not invalid.stdout\nassert \"invalid value\" in invalid.stderr\nprint(\"\
+  default matches supplied; invalid selector rejected with exit 2\")\nPY\ncargo +stable\
+  \ test --release --locked --offline --no-default-features -p race-language-model\
+  \ --features \"$exp_feature,native-flex\" --lib paper_ratio_boundary_experiment::diagnostic::\
+  \ -- --test-threads=3 --nocapture\ncargo +stable test --release --locked --offline\
+  \ --no-default-features -p race-language-model --features \"$exp_feature,native-flex\"\
+  \ --lib carried_readout_mixed_absolute_offsets_and_masked_rollback -- --test-threads=3\n"
+cwd: .
+started: '2026-12-05T09:00:53.237248+00:00'
+duration_seconds: 1.275
+candidate:
+  revision: 3ccf7b1e71205e943c2d8581e7b6deda93618030
+  fingerprint: 4bb563edde1e9dd3d8f7443882368d989a1804992e3a06bb1ec77ebcfb5467e8
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI29/RACEI29-I1-86dedad66b5a.log
+log_sha256: e5f2c6e460c2cfe9a5cc03a3e1df07abd3de8d306a3698612ede179dbb3cb739

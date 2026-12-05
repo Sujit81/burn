@@ -1,0 +1,32 @@
+schema_version: 1
+requirement_id: RACEI29
+stage: U1
+argv:
+- env
+- -u
+- BURN_DEVICE
+- RAYON_NUM_THREADS=3
+- OMP_NUM_THREADS=3
+- bash
+- -ec
+- "\nexp_feature=paper-ratio-boundary-experiment\nfor features in flex,autodiff,native-flex\
+  \ \"$exp_feature\" \"$exp_feature,native-flex\"; do\n    printf \"TEST_FEATURES\
+  \ %s\\n\" \"$features\"\n    cargo +stable test --release --locked --offline --no-default-features\
+  \ -p race-language-model --features \"$features\" --all-targets -- --test-threads=3\n\
+  done\n"
+cwd: .
+started: '2026-12-05T09:00:01.913059+00:00'
+duration_seconds: 28.353
+candidate:
+  revision: 3ccf7b1e71205e943c2d8581e7b6deda93618030
+  fingerprint: 4bb563edde1e9dd3d8f7443882368d989a1804992e3a06bb1ec77ebcfb5467e8
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI29/RACEI29-U1-34e48bd98ea9.log
+log_sha256: 14cbf7dce3e6b392746442a2d8a0adb32dc44af5d9fb1b6f5f2727950cff062d

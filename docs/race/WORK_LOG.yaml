@@ -7282,3 +7282,117 @@ cards:
             summary: Closed standalone SwiGLU correctness with release host, unit and two-route projection checks and an independent
               scoped review. PaperRatio and decoder GELU were preserved. Timing stays deferred.
             fingerprint: c9287d33cf64b68978b15de6a6c6c019ed4f931195f1ab86bd82e228f97af95e
+  - id: RACEW065
+    requirement_id: RACEI29
+    owner: main
+    base_revision: 3ccf7b1e71205e943c2d8581e7b6deda93618030
+    brief:
+      goal: Qualify the existing explicit native route as a read-only control and implement a separate optional projected
+        readout with exclusive forward boundaries and bounded adjoint replay.
+      context: dev/01_race at 3ccf7b1e7. Brief refreshed from current sources.
+      inputs:
+        - docs/race/cpu_optimization_plan.md#i29-native-paperratio-kernel-adaptation
+        - docs/race/DECISIONS.yaml#racedec077
+        - docs/race/DECISIONS.yaml#racedec078
+        - examples/race-language-model/src/model.rs#L318
+        - examples/race-language-model/src/race/native_flex_backward.rs#L187
+        - examples/race-language-model/src/cache.rs#L467
+      scope:
+        - examples/race-language-model/Cargo.toml
+        - examples/race-language-model/src/lib.rs
+        - examples/race-language-model/src/paper_ratio_boundary_experiment
+        - docs/race
+      acceptance: Verify masked projected output, learned P3/L3 Q/K/V and beta gradients, memory admission, replay boundaries,
+        one/three workers and separate projected carry/cache parity, offsets and rollback. Explicit native full-decoder
+        training and existing cache are read-only controls. The standalone switch selects supplied and experiment on the same
+        fixture, defaults to supplied, and rejects invalid modes.
+      constraints: RACEDEC077 freezes all existing supplied PaperRatio code, native/composed paths and default dispatch.
+        Existing coder is sole source editor. Feature must not imply native-flex or alter any decoder, cache, artifact,
+        checkpoint, service or training path. Release CPU correctness only. Timing, AMX and scored training stay held.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI29
+        rel: related
+      - file: STATE.yaml
+        id: RACEST207
+        rel: related
+      - file: DECISIONS.yaml
+        id: RACEDEC078
+        rel: related
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-05'
+            summary: Implemented a separate projected boundary readout, guarded autodiff, transactional carry and the supplied versus
+              experiment diagnostic. Preserved the existing source and dispatch. Corrected two experimental fixture findings before
+              final checks.
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Strict release Clippy passed on the existing route, the independent feature and explicit native oracle stack.
+              The experiment does not enable native-flex. The standalone example requires the opt-in feature. The protected source
+              diff is empty.
+            receipt: docs/race/evidence/RACEI29/RACEI29-Q1-2f2758321aa9.yaml
+          - stage: U1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: All-target release suites passed with the experiment off, independently enabled and combined with the existing
+              native reference. Final fixtures cover strided upstream, tight tiny-row and analytic denominator checks, bounded replay,
+              rollback and one/three workers.
+            receipt: docs/race/evidence/RACEI29/RACEI29-U1-34e48bd98ea9.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Built and ran the independent release selector in both modes on the same learned P3/L3 fixture. Context matched
+              exactly and the largest absolute derivative difference was 1.1920929e-7. Default and invalid selector checks passed,
+              as did the read-only native decoder and cache controls and experimental cache rollback.
+            receipt: docs/race/evidence/RACEI29/RACEI29-I1-86dedad66b5a.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-05'
+            summary: Independently reviewed the exact source scope, selector branches, exclusive boundary and bounded replay, transactional
+              carry and the fixed tiny-gradient and actual strided-upstream checks. Both fixture defects were resolved.
+            fingerprint: 4bb563edde1e9dd3d8f7443882368d989a1804992e3a06bb1ec77ebcfb5467e8
+            findings:
+              - RACEDEF101
+              - RACEDEF102
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The coder repaired both fixture findings before the final release checks and final independent review.
+          - stage: RV2
+            result: Skipped
+            actor: reviewer
+            date: '2026-12-05'
+            summary: The final source, including the two repaired fixtures, passed independent review at RV.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed source matches Q1.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed source matches U1.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final reviewed source matches I1 and the standalone selector binary.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Closed the separate projected experiment and standalone runtime switch after verification of both paths and
+              preservation of the supplied code. The next performance requirement is I14. Timing and the full scored pair stay held.
+            fingerprint: 4bb563edde1e9dd3d8f7443882368d989a1804992e3a06bb1ec77ebcfb5467e8

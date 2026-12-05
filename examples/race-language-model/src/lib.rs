@@ -19,6 +19,8 @@ pub mod exact_cache;
 pub mod inference;
 #[cfg(feature = "flex")]
 pub mod model;
+#[cfg(feature = "paper-ratio-boundary-experiment")]
+pub mod paper_ratio_boundary_experiment;
 pub mod race;
 #[cfg(feature = "flex")]
 pub mod scheduler;

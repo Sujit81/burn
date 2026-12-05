@@ -2187,3 +2187,38 @@ defects:
     refs:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI21, rel: affects}
       - {file: WORK_LOG.yaml, id: RACEW063, rel: related}
+  - id: RACEDEF101
+    summary: The near-zero learned-query fixture exceeded the usual raw-gradient tolerance.
+    status: Verified
+    severity: Low
+    owner: coder
+    reported_on: '2026-12-05'
+    affected_revision: 3ccf7b1e71205e943c2d8581e7b6deda93618030
+    steps_to_reproduce:
+      - Use a learned projected input row scaled by 2^-80 in the experimental versus supplied PaperRatio gradient fixture.
+      - Run the mixed-feature release library suite with the initial 0.00006 element-relative comparison on raw Q gradients.
+    expected: The fixture discriminates a lost or inaccurate derivative in this ill-conditioned row and retains standard tolerances for ordinary adjoints.
+    observed: The raw Q element comparison failed at 2.3573788e20 versus 2.356994e20. The initial mixed-feature run passed 147 of 148 tests. Review found the first normalized-unit adjustment allowed about 31 percent error at the affected component and requested a tighter bound for that row.
+    fix_ref: ../../examples/race-language-model/src/paper_ratio_boundary_experiment/tests.rs
+    verification:
+      - {result: Passed, ref: evidence/RACEI29/RACEI29-U1-34e48bd98ea9.yaml}
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI29, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW065, rel: related}
+  - id: RACEDEF102
+    summary: The experimental adjoint fixtures did not exercise strided upstream gradients.
+    status: Verified
+    severity: Low
+    owner: coder
+    reported_on: '2026-12-05'
+    affected_revision: 3ccf7b1e71205e943c2d8581e7b6deda93618030
+    steps_to_reproduce:
+      - Inspect the upstream tensors supplied by the projected adjoint fixtures.
+    expected: Verify that the boundary replay receives and correctly materializes a noncontiguous adjoint.
+    observed: Existing upstream test tensors were contiguous. The layout rejection fixture covered strided projected input only.
+    fix_ref: ../../examples/race-language-model/src/paper_ratio_boundary_experiment/tests.rs
+    verification:
+      - {result: Passed, ref: evidence/RACEI29/RACEI29-U1-34e48bd98ea9.yaml}
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI29, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW065, rel: related}

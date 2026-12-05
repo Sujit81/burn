@@ -206,24 +206,49 @@ confirmed the existing GELU, PaperRatio and cache implementations were preserved
 Use the existing native Flex projected-context, masked causal scan and compact
 A/U cache as read-only references for learned P3/L3 PaperRatio. Preserve their
 source, current composed and native entry points, state and default dispatch.
-Keep reference-inspired changes in a separate opt-in experiment and prove the
-source scope before verification. Test Q/K/V and learned beta gradients,
+Put the projected readout in a separate `paper-ratio-boundary-experiment`
+feature. Enable `native-flex` explicitly when running the reference fixtures
+so the experiment alone preserves the cache's existing automatic selection.
+Use a standalone diagnostic with an explicit `supplied` or `experiment` kernel
+selector and identical inputs for both modes. Default that diagnostic to
+`supplied` and keep existing trainer and inference dispatch intact.
+Run the fixed fixture from the repository root. Use `--kernel supplied` for
+Burn's implementation and `--kernel experiment` for the separate readout.
+
+```sh
+cargo run --release --locked -p race-language-model --no-default-features \
+  --features paper-ratio-boundary-experiment --example paper-ratio-boundary-check \
+  -- --kernel experiment
+```
+
+The diagnostic reports context and Q/K/V/beta adjoints as JSON.
+Verify the source scope before closing the card. Test Q/K/V and learned beta gradients,
 positive denominators, near-zero normalization, validity holes, nonzero
 absolute positions, and full forward, prefill, append and rollback parity at
 one and three workers. Tiled softmax remains an Exact implementation.
 
 First call the existing `forward_native_training` path from a separate
 diagnostic. Record the readout and preserve current training and restart fields.
-An isolated experimental kernel can test saving exclusive 16-token context
-boundaries during forward, with no change to the existing backward code. Its FP32
-boundary tape uses 12.75 MiB per layer at B8, H4, D16, 24 slots and T4096.
+The experiment takes projected assignments and values as inputs. It saves
+exclusive 16-token context boundaries during forward and uses its own adjoint.
+Its FP32 boundary tape uses 12.75 MiB per layer at B8, H4, D16, 24 slots and T4096.
 Account for its lifetime in the workspace admission check and keep inference
 free of backward tape. Include lengths around the replay boundary, masked NaN
 payloads, parked lanes, and a valid key that affects later queries even when its
 own query has zero overlap. Check bitwise preservation of parked A/U carries
-and unchanged cursor/state after a rejected append. [Native training](../../examples/race-language-model/src/model.rs#L283) ·
+and unchanged cursor/state after a rejected append. [Native training](../../examples/race-language-model/src/model.rs#L318) ·
 [Backward replay](../../examples/race-language-model/src/race/native_flex_backward.rs#L187) ·
 [Compact cache paths](../../examples/race-language-model/src/cache.rs#L467)
+
+The release diagnostic produced identical context in both modes. The largest
+absolute gradient difference was `1.19e-7` across Q, K, V and beta. The default
+selected `supplied`, and an invalid selector exited with status 2. The supplied
+decoder update and cache lifecycle passed as independent controls. The experiment
+passed mixed-offset, rollback, tiny-denominator and strided-adjoint tests, with
+forward and gradient agreement at one and three workers. The boundary tape
+size is a checked allocation bound. Timing and peak RSS measurements are deferred.
+[Unit checks](evidence/RACEI29/RACEI29-U1-34e48bd98ea9.yaml) ·
+[Selector and controls](evidence/RACEI29/RACEI29-I1-86dedad66b5a.yaml)
 
 ## I28 Retained optimization stack
 

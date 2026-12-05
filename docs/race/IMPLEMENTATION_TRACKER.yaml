@@ -2593,16 +2593,42 @@ phases:
               Timing stays deferred.
       - id: RACEI29
         requirement: Native PaperRatio kernel adaptation
-        acceptance_evidence_required: Keep the existing PaperRatio source, default dispatch, entry points and cache state unchanged. Verify a separate opt-in learned P3/L3 experiment against the existing route for masked causal output, input/beta gradients and cache prefill, append, offsets and rollback. Defer route timing.
-        status: Planned
+        acceptance_evidence_required: Keep the existing PaperRatio source, default dispatch, entry points and cache state unchanged. Verify a separate opt-in learned P3/L3 experiment against the existing route for masked causal output, input/beta gradients and cache prefill, append, offsets and rollback. Verify explicit supplied and experiment selections on matched inputs in the separate diagnostic. Defer route timing.
+        status: Verified
         sources:
           - cpu_optimization_plan.md#i29-native-paperratio-kernel-adaptation
         refs:
+          - {file: WORK_LOG.yaml, id: RACEW065, rel: related}
           - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI26, rel: depends_on}
           - {file: DECISIONS.yaml, id: RACEDEC074, rel: governs}
           - {file: DECISIONS.yaml, id: RACEDEC077, rel: governs}
-        implementation: []
-        verification: []
+          - {file: DECISIONS.yaml, id: RACEDEC078, rel: governs}
+          - {file: DEFECTS.yaml, id: RACEDEF101, rel: defect}
+          - {file: DEFECTS.yaml, id: RACEDEF102, rel: defect}
+        implementation:
+          - ref: ../../examples/race-language-model/src/paper_ratio_boundary_experiment/mod.rs
+            summary: Standalone projected FP32 training and carried readout with checked workspace, exclusive boundary tape and
+              bounded replay. Preserves the supplied implementation.
+          - ref: ../../examples/race-language-model/src/paper_ratio_boundary_experiment/switch.rs
+            summary: Feature-gated standalone selector for the supplied Burn PaperRatio and the separate experiment on matched
+              inputs.
+        verification:
+          - ref: evidence/RACEI29/RACEI29-Q1-2f2758321aa9.yaml
+            command: Run scoped strict release Clippy, inspect the experiment feature tree and check protected source scope.
+            result: Passed
+            scope: Experiment-off, experiment-only and mixed builds passed. The diagnostic requires the experiment feature, which
+              leaves native-flex selection independent. Supplied source and dispatch match the base.
+          - ref: evidence/RACEI29/RACEI29-U1-34e48bd98ea9.yaml
+            command: Run all-target release tests with the experiment off, enabled alone, and enabled with native-flex.
+            result: Passed
+            scope: 147 existing, 127 experiment-only and 155 mixed test executions passed. Checked tiny-denominator, real strided
+              adjoint, offset and rollback fixtures, and deterministic one/three workers.
+          - ref: evidence/RACEI29/RACEI29-I1-86dedad66b5a.yaml
+            command: Run both standalone selector modes and the separate supplied decoder/update, supplied cache and experimental
+              carried fixtures.
+            result: Passed
+            scope: Identical context, maximum gradient difference 1.1920929e-7, default supplied and invalid switch rejected.
+              Existing production paths and their selection remain intact. Timing deferred.
       - id: RACEI28
         requirement: Retained optimization stack
         acceptance_evidence_required: Verify the retained CPU build, prepared corpus, numerical parity, matched committed work and report path in a bounded integration. Record all applicable kernel checks and device deferrals without starting the full pair.
