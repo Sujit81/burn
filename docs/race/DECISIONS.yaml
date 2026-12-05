@@ -1353,3 +1353,16 @@ decisions:
       - performance_analysis_plan.md#muon-at-8096-positions
     refs:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI33, rel: governs}
+  - id: RACEDEC085
+    status: Accepted
+    level: Routine
+    title: Bound SIMD roundoff in the RepoBucketMean autodiff fixture
+    decision: Require finite FP32 outputs within four ULPs in this SIMD fixture and retain exact comparison in the scalar build. Check output shape, dtype, device and autodiff metadata directly.
+    rationale: Plain Flex and untracked autodiff use different softmax arithmetic. The reproduced difference is one ULP. Four ULPs allow for vector-width variation while staying below 1e-6 at the pinned context magnitudes and within the existing 3e-6 native context tolerance.
+    consequences: Apply the bound only to this regression test. Keep the full mixed release suite enabled and preserve the supplied PaperRatio source and dispatch.
+    sources:
+      - performance_analysis_plan.md#repobucketmean-simd-precision-check
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI34, rel: governs}
+      - {file: DEFECTS.yaml, id: RACEDEF106, rel: related}
+      - {file: DECISIONS.yaml, id: RACEDEC077, rel: related}

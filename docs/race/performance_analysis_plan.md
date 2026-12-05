@@ -757,3 +757,14 @@ Both runs committed 410 updates and 26,554,880 targets. Muon reached 25.55%
 final validation accuracy versus 24.28% for AdamW, at 29,615 versus 29,644
 targets per wall second. At step 256, Muon scored slightly lower accuracy and
 slightly lower NLL. [Optimizer comparison](race_8096_muon_report.md)
+
+## RepoBucketMean SIMD precision check
+
+The release regression reproduced a one-ULP difference at context index 4
+between plain Flex and untracked autodiff with SIMD. It now checks finite
+FP32 agreement within four ULPs for this fixture. The scalar configuration
+continues to require exact equality. Both configurations also verify shape,
+dtype, device and autodiff context. The mixed release suite passed all 184
+tests with this fixture included. The change is confined to the test.
+[Targeted release evidence](evidence/RACEI34/RACEI34-U1-33953fe2e067.yaml) ·
+[Mixed suite evidence](evidence/RACEI34/RACEI34-I1-a72f39b0e541.yaml)

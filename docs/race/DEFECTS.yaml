@@ -2278,7 +2278,7 @@ defects:
       - {file: WORK_LOG.yaml, id: RACEW066, rel: related}
   - id: RACEDEF106
     summary: The existing RepoBucketMean SIMD assertion requires bitwise equality across plain and untracked autodiff.
-    status: Open
+    status: Verified
     severity: Low
     owner: main
     reported_on: '2026-12-05'
@@ -2286,9 +2286,15 @@ defects:
     steps_to_reproduce:
       - Run the native_training_untracked_preserves_default_autodiff_context_and_plain_results release test with simd, native-flex and autodiff only.
     expected: Plain and untracked autodiff results meet the documented native RepoBucketMean numerical contract.
-    observed: The existing bitwise assertion differs by one FP32 ULP for one component. The same failure occurs with the standalone trial and shared chunked head disabled.
-    diagnosis: Plain Flex and untracked autodiff use different assignment dispatch. The tested difference precedes the trial changes and does not exercise the selected learned PaperRatio training routes.
-    verification: []
+    observed: At d89289e9a, context index 4 was 1.5328712463378906 for plain Flex and 1.5328713655471802 for untracked autodiff, a difference of 1.1920928955078125e-7 or one FP32 ULP. Reproduced without standalone trial and shared chunked head features. The scalar fixture passed exactly.
+    diagnosis: Plain Flex uses fused SIMD softmax with reciprocal multiplication. Untracked autodiff uses the decomposed softmax with division. Their FP32 arithmetic can round differently. This fixture covers RepoBucketMean.
+    fix_ref: ../../examples/race-language-model/src/race/native_flex_autodiff_tests.rs
+    verification:
+      - {result: Passed, ref: evidence/RACEI34/RACEI34-U1-33953fe2e067.yaml}
+      - {result: Passed, ref: evidence/RACEI34/RACEI34-I1-a72f39b0e541.yaml}
     refs:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEG02, rel: affects}
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI30, rel: related}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI34, rel: affects}
+      - {file: DECISIONS.yaml, id: RACEDEC085, rel: related}
+      - {file: WORK_LOG.yaml, id: RACEW070, rel: related}

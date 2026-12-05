@@ -7788,3 +7788,94 @@ cards:
             date: '2026-12-05'
             summary: Completed the controlled 15-minute Muon comparison and recorded matched-work results.
             fingerprint: 82e3e472e299044c0d54c5cbdbe512ca98ff4f4ad6685c2ef699bedcb95301e9
+  - id: RACEW070
+    requirement_id: RACEI34
+    owner: main
+    base_revision: d89289e9a4273086eb227176d2b16edb476acd12
+    brief:
+      goal: Resolve RACEDEF106 and restore the full release suite.
+      context: dev/01_race at d89289e9a. Brief refreshed from current sources.
+      inputs:
+        - docs/race/DEFECTS.yaml
+        - examples/race-language-model/src/race/native_flex_autodiff_tests.rs
+      scope:
+        - examples/race-language-model/src/race/native_flex_autodiff_tests.rs
+        - docs/race
+      acceptance: Reproduce and check the specific plain versus untracked fixture with and without SIMD. Pass the previously
+        skipped mixed release test and review the numerical contract.
+      constraints: Protect supplied PaperRatio runtime code and defaults.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI34
+        rel: related
+      - file: STATE.yaml
+        id: RACEST222
+        rel: related
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-05'
+            summary: Reproduced one FP32 ULP at context index 4 in the base SIMD release build. The candidate retains scalar equality
+              and checks finite SIMD FP32 agreement, shape, device, checkpointing and tracking in the existing RepoBucketMean fixture.
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Formatting, strict mixed-feature release Clippy and protected source checks passed.
+            receipt: docs/race/evidence/RACEI34/RACEI34-Q1-6825f0e92a6f.yaml
+          - stage: U1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: The exact fixture passed with and without SIMD. The SIMD build measured one ULP and the scalar build retained
+              equality.
+            receipt: docs/race/evidence/RACEI34/RACEI34-U1-33953fe2e067.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Mixed release all-targets suite passed 184 tests, including the previously skipped RepoBucketMean fixture.
+            receipt: docs/race/evidence/RACEI34/RACEI34-I1-a72f39b0e541.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-05'
+            summary: Verified the exact candidate. The four-ULP cap is appropriate for the finite SIMD fixture, scalar equality
+              remains exact, metadata checks are stronger, and production scope is unchanged. No actionable findings.
+            fingerprint: 4aae0418d98278b729b5e6a579d1bd1b09af7b8a67fcdb1a0938f068023cf0c0
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Independent review found no actionable defect. The verified source candidate is unchanged.
+          - stage: RV2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Independent review found no actionable defect. The verified source candidate is unchanged.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Independent review found no actionable defect. The verified source candidate is unchanged.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Independent review found no actionable defect. The verified source candidate is unchanged.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Independent review found no actionable defect. The verified source candidate is unchanged.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Closed after checking the baseline reproduction, both feature profiles and the complete mixed release suite
+              against the independently reviewed candidate.
+            fingerprint: 4aae0418d98278b729b5e6a579d1bd1b09af7b8a67fcdb1a0938f068023cf0c0

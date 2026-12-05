@@ -1,0 +1,32 @@
+schema_version: 1
+requirement_id: RACEI34
+stage: Q1
+argv:
+- env
+- -u
+- BURN_DEVICE
+- RAYON_NUM_THREADS=3
+- OMP_NUM_THREADS=3
+- bash
+- -ec
+- "\n  cargo +stable fmt --check -p race-language-model\n  cargo +stable clippy --release\
+  \ --locked --offline --no-default-features -p race-language-model --features tinystories-trial,native-swiglu\
+  \ --all-targets --no-deps -- -D warnings\n  git diff --exit-code d89289e9a4273086eb227176d2b16edb476acd12\
+  \ -- . \":(exclude)docs/race\" \":(exclude)examples/race-language-model/src/race/native_flex_autodiff_tests.rs\"\
+  \n  git diff --check\n"
+cwd: .
+started: '2026-12-05T12:12:22.355638+00:00'
+duration_seconds: 1.171
+candidate:
+  revision: d89289e9a4273086eb227176d2b16edb476acd12
+  fingerprint: 4aae0418d98278b729b5e6a579d1bd1b09af7b8a67fcdb1a0938f068023cf0c0
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI34/RACEI34-Q1-6825f0e92a6f.log
+log_sha256: cc1b1ccd8f195fccb2c3f69e2e6ec203c8ab4c335a64173bb3f040b7b220e122

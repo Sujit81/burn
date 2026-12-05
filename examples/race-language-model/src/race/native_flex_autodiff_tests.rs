@@ -251,10 +251,49 @@ fn native_training_untracked_preserves_default_autodiff_context_and_plain_result
         native_flex_training_context(fixture_inputs(&device), &planes, None, mode, BUDGET).unwrap();
     assert!(!plain_output.is_autodiff() && !plain_output.is_tracked());
     assert!(ad_output.is_autodiff() && !ad_output.is_tracked());
+    assert_eq!(plain_output.device(), plain);
+    assert_eq!(ad_output.device(), device);
     assert_eq!(
-        plain_output.to_data().as_slice::<f32>().unwrap(),
-        ad_output.to_data().as_slice::<f32>().unwrap()
+        ad_output.device().gradient_checkpointing_strategy(),
+        Some(burn::tensor::GradientCheckpointingStrategy::Disabled)
     );
+    for output in [&plain_output, &ad_output] {
+        assert_eq!(output.dims(), [1, 1, VALUE.len(), VALUE[0].len()]);
+        assert_eq!(output.dtype(), DType::F32);
+    }
+    let plain_data = plain_output.to_data();
+    let ad_data = ad_output.to_data();
+    let plain = plain_data.as_slice::<f32>().unwrap();
+    let autodiff = ad_data.as_slice::<f32>().unwrap();
+    #[cfg(not(feature = "simd"))]
+    assert_eq!(plain, autodiff);
+    #[cfg(feature = "simd")]
+    {
+        // Plain Flex uses fused SIMD softmax. Autodiff composes the same operation
+        // from separate FP32 ops, including division instead of reciprocal multiplication.
+        // One ULP was observed. Four allows for SIMD widths and bounds the
+        // absolute error below 1e-6 at every magnitude in this fixture.
+        const MAX_ULPS: u32 = 4;
+        assert_eq!(plain.len(), autodiff.len());
+        let mut maximum = 0;
+        for (index, (&plain, &autodiff)) in plain.iter().zip(autodiff).enumerate() {
+            assert!(
+                plain.is_finite() && autodiff.is_finite(),
+                "context index {index}"
+            );
+            let ulps = if plain == autodiff {
+                0
+            } else {
+                plain.to_bits().abs_diff(autodiff.to_bits())
+            };
+            assert!(
+                ulps <= MAX_ULPS,
+                "context index {index}: {plain} versus {autodiff}, {ulps} ULP"
+            );
+            maximum = maximum.max(ulps);
+        }
+        eprintln!("SIMD RepoBucketMean plain/ad max ULP difference: {maximum}");
+    }
 }
 
 #[test]

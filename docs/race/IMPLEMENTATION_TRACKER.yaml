@@ -2769,6 +2769,37 @@ phases:
             result: Passed
             scope: 410 updates match AdamW. Final Muon accuracy improved by 1.27 percentage points and throughput differed by
               about 0.1 percent.
+      - id: RACEI34
+        requirement: Resolve RepoBucketMean SIMD precision validation
+        acceptance_evidence_required: Reproduce RACEDEF106, verify the numerical and autodiff contracts with and without SIMD, and run the mixed release suite with the previously skipped test included. Preserve supplied PaperRatio runtime behavior.
+        status: Verified
+        sources:
+          - performance_analysis_plan.md#repobucketmean-simd-precision-check
+        refs:
+          - {file: WORK_LOG.yaml, id: RACEW070, rel: related}
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEG02, rel: depends_on}
+          - {file: DEFECTS.yaml, id: RACEDEF106, rel: defect}
+          - {file: DECISIONS.yaml, id: RACEDEC085, rel: related}
+        implementation:
+          - ref: ../../examples/race-language-model/src/race/native_flex_autodiff_tests.rs
+            summary: Scope the numerical assertion to the RepoBucketMean regression.
+        verification:
+          - ref: evidence/RACEI34/RACEI34-Q1-6825f0e92a6f.yaml
+            command: Check formatting, strict release Clippy, source scope and whitespace.
+            result: Passed
+            scope: Mixed CPU features with supplied PaperRatio runtime preserved.
+          - ref: evidence/RACEI34/RACEI34-U1-33953fe2e067.yaml
+            command: Run the exact RepoBucketMean release fixture with and without SIMD.
+            result: Passed
+            scope: One ULP with SIMD and exact scalar equality.
+          - ref: evidence/RACEI34/RACEI34-I1-a72f39b0e541.yaml
+            command: Run the complete mixed release all-targets suite.
+            result: Passed
+            scope: 184 tests passed and the previously skipped test ran.
+          - ref: WORK_LOG.yaml
+            command: python3 -B docs/race/workflow.py gate RACEI34
+            result: Passed
+            scope: Independent review and closure gate.
   - id: J
     title: CUDA source implementation and host validation
     former_anchor: '#phase-j-cuda-source-implementation'
