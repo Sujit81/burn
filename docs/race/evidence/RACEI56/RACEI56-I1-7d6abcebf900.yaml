@@ -1,0 +1,46 @@
+schema_version: 1
+requirement_id: RACEI56
+stage: I1
+argv:
+- env
+- -u
+- BURN_DEVICE
+- CARGO_BUILD_JOBS=3
+- RAYON_NUM_THREADS=3
+- OMP_NUM_THREADS=3
+- bash
+- -ec
+- '
+
+  root=target/race-quality-experiments
+
+  tool="$root/exp09-optimizer-qualification-tools"
+
+  plan=docs/race/experiments/RACEEXP09-optimizer-schedule/OPTIMIZER_QUALIFICATION.yaml
+
+  run="$root/exp09-optimizer-qualification-1"
+
+  printf ''%s  %s\n'' e860f91d6678fa63f41dd314a35a43d06c47ed28b0ccbe3a7a43049c9e1b2327
+  "$tool/tinystories-trial" f75283c3f91226d98e3bfbfc859357299fc472305267a727cdde910b218de503
+  "$tool/race-quality-eval" | sha256sum -c
+
+  python3 -B race/scripts/race-exp09-optimizer-qualification.py --plan "$plan" --trainer
+  "$tool/tinystories-trial" --scorer "$tool/race-quality-eval" --output "$run"
+
+  sha256sum "$run/qualification.yaml"'
+cwd: .
+started: '2026-12-05T19:23:28.141593+00:00'
+duration_seconds: 21.9
+candidate:
+  revision: c7b8c3179774c8b729d5dab52434e491a2c70bef
+  fingerprint: ac336bc2659cc752803c6f89dcc02480c4cb88188080f5d7e5b4e80eb244494e
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI56/RACEI56-I1-7d6abcebf900.log
+log_sha256: 5a4907aa7b61321bb5578a0568ba603bc74bb645ea4a0c7ccec2e9f00f6ddde9

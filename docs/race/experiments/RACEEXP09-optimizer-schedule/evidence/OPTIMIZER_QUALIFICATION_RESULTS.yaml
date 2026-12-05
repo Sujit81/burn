@@ -1,0 +1,366 @@
+schema_version: 1
+requirement: RACEI56
+experiment: RACEEXP09
+qualification: passed
+scope: Verify both existing optimizer paths and scorer under exactly matched work.
+  Four updates cannot establish optimizer quality.
+plan_sha256: 8d1b8568ee42ebd4d19c9e549f495b18f8f24092ab6d963042e958b3db30f82e
+script_sha256: 88bf3d53a496f839d5369b8c20836cd47dffeaa53003f893f033f97a2d49e1cd
+executables:
+  trainer: e860f91d6678fa63f41dd314a35a43d06c47ed28b0ccbe3a7a43049c9e1b2327
+  scorer: f75283c3f91226d98e3bfbfc859357299fc472305267a727cdde910b218de503
+host:
+  revision: c7b8c3179774c8b729d5dab52434e491a2c70bef
+  lock_sha256: c62f2734ed88decf3955d0fe7e82e0f6065f299a42ace909897776e2a7785544
+  system: Linux 6.18.64 (x86_64)
+  cpu_model: AMD EPYC 9V45 96-Core Processor
+  cpu_affinity:
+  - 0
+  - 1
+  - 2
+  - 3
+  - 4
+  cpu_quota: 400000 100000
+  memory_limit: '34359738368'
+execution:
+  route: experimental-paper-ratio
+  optimizer_order:
+  - adamw
+  - muon
+  trainer_features:
+  - tinystories-trial
+  - native-swiglu
+  scorer_features:
+  - flex
+  - autodiff
+  worker_wait: spin
+  cpu_workers: 3
+  batch_size: 8
+  base_learning_rate: 0.003
+  warmup_updates: 100
+  data_seed: 29
+  weight_seed: 42
+  plane_seed: 99
+  maximum_updates: 4
+  snapshot_every: 4
+  train_wall_seconds: 180
+  final_save_seconds: 15
+  train_supervisor_wall_seconds: 210
+  score_wall_seconds: 60
+  maximum_child_rss_bytes: 8589934592
+  training_targets_per_arm: 6492
+  actual_context_widths:
+  - 185
+  - 225
+  - 231
+  - 178
+  output_root: target/race-quality-experiments/exp09-optimizer-qualification-1
+source:
+  study: ../RACEEXP02-matched-baselines/STUDY.yaml
+  previous_muon: ../../evidence/RACEI33/MUON_COMPARISON.yaml
+  archived_configuration: target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/experimental-paper-ratio.json
+  archived_configuration_sha256: 390109aa2bd5d8dc269e9adcc932822108586c429bfad28796c1531fc00ca601
+  archived_anchor: target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-a/experimental-paper-ratio
+  archived_trace_sha256: 54487562bff2f5e72a834085a7fac30519360c6aa06980e90aa512d8e2cf0d0f
+  archived_first_four_trace_bytes_sha256: 751c66e364869ed4e6ffe6db95846a6369fbcf7f5f2cb0f8f91c5f4b5bf894b7
+  ordered_work_sha256: c2ecc039561577c7b37e5a6251bd03ff685003ac8d867c0c6117d475a06e01dd
+  initial_manifest_sha256: 94ac04f5bd579eb83e65499ef1166f6ba267f064f38ff6316bd51f7b5f9370db
+  initial_whole_burnpack_payload_sha256: 931f077c8dcb69f3af53209c847ed8c36d06837a9fb0a10ee0a1b3e9d6bd17d5
+  train_manifest: target/race-performance/tinystories-data/manifest.json
+  train_manifest_sha256: ec743747b590a8a493ca7000409d7a085459b0b44f131f570abb2356fd419417
+  tokenizer_sha256: 773799eedfe3bca48ad97c763dac99bf801a59c7d6d50868e81728697ef00d46
+  score_manifest: target/race-performance/tinystories-three-way.dMPWN6/story-cases/longer_stories/manifest.json
+  score_manifest_sha256: 108f413123545c7980fcb61d4c40256c000ce01cf18a44e9d440e64f2b06e7e1
+  score_targets: 85082
+verified_inputs:
+  config:
+    schema_version: 1
+    model:
+      width: 64
+      heads: 4
+      kv_heads: 4
+      head_dim: 16
+      layers: 2
+      ffn_width: 128
+      vocab_size: 4096
+      max_positions: 4096
+      rotary_dim: 16
+      rotary_base: 10000.0
+    attention:
+      mode: race_paper_ratio
+      semantics_version: 1
+      tables: 3
+      planes_per_table: 3
+      beta:
+        kind: learned
+    execution:
+      device: flex
+      reference_budget_bytes: 1073741824
+  options:
+    step:
+      batch_size: 8
+      data_seed: 29
+      weight_seed: 42
+      plane_seed: 99
+      learning_rate: 0.003
+    accumulation_steps: 1
+    warmup_updates: 100
+  initial_payload_sha256: 931f077c8dcb69f3af53209c847ed8c36d06837a9fb0a10ee0a1b3e9d6bd17d5
+  initial_descriptors:
+    parameter_ids: 23
+    descriptor_sha256_without_ids: 9c5e530f31bc9778130922008ef106a6b087042653bdf78dbfb85fed627a4640
+  initial_shared_weights_sha256: 1469dfe0263152fc6dfd5dba599dc8ff8159ea9664d3efaea4c4b6fcc8039bb9
+  archive_adamw_train_receipt_sha256: 97b940b9d190928dfa1c7a0506b3353932eb6480a94c50534b79fafbecf16620
+  archive_initial_score_receipt_sha256: cff03421adf085c23de8f3205a05cf489e1d8d95f6e4e04e6f69e3b68a00f891
+  muon_policy_evidence_sha256: b069d535ac0f4c995843b2270ef137d006dd4444fe1ff4f1d7fe34c02198cc69
+  optimizer_configs:
+    adamw:
+      amsgrad: false
+      beta_1: 0.9
+      beta_2: 0.999
+      cautious_weight_decay: false
+      epsilon: 1.0e-05
+      grad_clipping: null
+      weight_decay: 0.0001
+    muon:
+      base_learning_rate: 0.003
+      fallback_adamw:
+        amsgrad: false
+        beta_1: 0.9
+        beta_2: 0.999
+        cautious_weight_decay: false
+        epsilon: 1.0e-05
+        grad_clipping: null
+        weight_decay: 0.0001
+      kind: muon_with_adamw
+      muon:
+        adjust_lr_fn: MatchRmsAdamW
+        epsilon: 1.0000000116860974e-07
+        momentum:
+          dampening: 0.0
+          momentum: 0.95
+          nesterov: true
+        ns_coefficients:
+        - 3.444499969482422
+        - -4.775000095367432
+        - 2.0315001010894775
+        ns_steps: 5
+        weight_decay:
+          penalty: 9.999999747378752e-05
+      muon_group:
+      - query.weight
+      - key.weight
+      - value.weight
+      - output.weight
+      - ffn_in.weight
+      - ffn_out.weight
+  work:
+    ordered_work_sha256: c2ecc039561577c7b37e5a6251bd03ff685003ac8d867c0c6117d475a06e01dd
+    updates: 4
+    positions_per_sequence:
+    - 185
+    - 225
+    - 231
+    - 178
+    targets: 6492
+    targets_per_update:
+    - 1471
+    - 1782
+    - 1830
+    - 1409
+    applied_learning_rates:
+    - 3.0e-05
+    - 6.0e-05
+    - 8.999999999999999e-05
+    - 0.00012
+arms:
+  adamw:
+    training:
+      optimizer_parameter_counts:
+        muon_tensors: 0
+        muon_parameters: 0
+        adamw_tensors: 21
+        adamw_parameters: 590146
+        frozen_tensors: 2
+        frozen_parameters: 288
+      optimizer_config:
+        amsgrad: false
+        beta_1: 0.9
+        beta_2: 0.999
+        cautious_weight_decay: false
+        epsilon: 1.0e-05
+        grad_clipping: null
+        weight_decay: 0.0001
+      ordered_work:
+        ordered_work_sha256: c2ecc039561577c7b37e5a6251bd03ff685003ac8d867c0c6117d475a06e01dd
+        updates: 4
+        positions_per_sequence:
+        - 185
+        - 225
+        - 231
+        - 178
+        targets: 6492
+        targets_per_update:
+        - 1471
+        - 1782
+        - 1830
+        - 1409
+        applied_learning_rates:
+        - 3.0e-05
+        - 6.0e-05
+        - 8.999999999999999e-05
+        - 0.00012
+      admissions:
+        experimental_paper_ratio_layers: 8
+        tiled_exact_layers: 0
+        supplied_native_paper_ratio_layers: 0
+        chunked_vocab_updates: 4
+        dense_vocab_small_updates: 0
+      trace_sha256: f58965ebed848f3b9a803ca8529d4374af498314b27ab4169bc2225979621dd3
+      result_sha256: ef4605d9797eba198bf659ebe68eb2314798f6a25678323091b3aa5bf8f9851b
+      initial_export:
+        manifest_sha256: 140ffcb91b12b849a643a4d9f970592900610385d34b660efdfe40998612248e
+        record_sha256: da125d99e189ed2ffb370d6872809874ddfe19092a0fbdcc2dffe796c984be27
+        whole_payload_sha256: 931f077c8dcb69f3af53209c847ed8c36d06837a9fb0a10ee0a1b3e9d6bd17d5
+        parameter_ids: 23
+        descriptor_sha256_without_ids: 9c5e530f31bc9778130922008ef106a6b087042653bdf78dbfb85fed627a4640
+      checkpoint:
+        step: 4
+        manifest_sha256: 64acb88e8dba2202135b6d49664f15ff54ade1ce2390483a803a262db06afbff
+        record_sha256: 399cba5783f2001c77acf54b448ac27ae468a51ca6550262b8d9f9973945b73a
+        boundary_sha256: 146bc6a06a52d00c889bf3bf8a66481843ff930d1a98fd03b5d91aebf31a311d
+        restart_manifest_sha256: d2a99e4047704df9555c0bcef2e64124948fbf4908a34dc5aa725f5979b27161
+        restart_kind: update_restart
+    validation:
+      model_manifest_sha256: 64acb88e8dba2202135b6d49664f15ff54ade1ce2390483a803a262db06afbff
+      dataset_manifest_sha256: 108f413123545c7980fcb61d4c40256c000ce01cf18a44e9d440e64f2b06e7e1
+      tokenizer_sha256: 773799eedfe3bca48ad97c763dac99bf801a59c7d6d50868e81728697ef00d46
+      metrics:
+        accuracy: 0.0006229284690063703
+        batch_count: 20
+        correct_count: 53
+        mean_nll: 8.501667807416668
+        nll_sum: 723338.900390625
+        perplexity: 4922.9725674390675
+        supervised_count: 85082
+    training_runtime:
+      receipt: target/race-quality-experiments/exp09-optimizer-qualification-1/receipts/adamw-train/runtime.json
+      receipt_sha256: d87f3f034605d62dd902cf44fb2c08b06667c17b85e232393c2c291437cddb7d
+      wall_seconds: 7.7294953420059755
+      cpu_seconds: 7.987276
+      peak_rss_bytes: 1470480384
+      exit_code: 0
+    scoring_runtime:
+      receipt: target/race-quality-experiments/exp09-optimizer-qualification-1/receipts/adamw-score/runtime.json
+      receipt_sha256: d6eaa94db2a9a8bcc859a5ba237a012dec4a86eceaf0744e080d81848f3c4719
+      wall_seconds: 3.9556562710058643
+      cpu_seconds: 5.880285
+      peak_rss_bytes: 341594112
+      exit_code: 0
+  muon:
+    training:
+      optimizer_parameter_counts:
+        muon_tensors: 12
+        muon_parameters: 65536
+        adamw_tensors: 9
+        adamw_parameters: 524610
+        frozen_tensors: 2
+        frozen_parameters: 288
+      optimizer_config:
+        base_learning_rate: 0.003
+        fallback_adamw:
+          amsgrad: false
+          beta_1: 0.9
+          beta_2: 0.999
+          cautious_weight_decay: false
+          epsilon: 1.0e-05
+          grad_clipping: null
+          weight_decay: 0.0001
+        kind: muon_with_adamw
+        muon:
+          adjust_lr_fn: MatchRmsAdamW
+          epsilon: 1.0000000116860974e-07
+          momentum:
+            dampening: 0.0
+            momentum: 0.95
+            nesterov: true
+          ns_coefficients:
+          - 3.444499969482422
+          - -4.775000095367432
+          - 2.0315001010894775
+          ns_steps: 5
+          weight_decay:
+            penalty: 9.999999747378752e-05
+        muon_group:
+        - query.weight
+        - key.weight
+        - value.weight
+        - output.weight
+        - ffn_in.weight
+        - ffn_out.weight
+      ordered_work:
+        ordered_work_sha256: c2ecc039561577c7b37e5a6251bd03ff685003ac8d867c0c6117d475a06e01dd
+        updates: 4
+        positions_per_sequence:
+        - 185
+        - 225
+        - 231
+        - 178
+        targets: 6492
+        targets_per_update:
+        - 1471
+        - 1782
+        - 1830
+        - 1409
+        applied_learning_rates:
+        - 3.0e-05
+        - 6.0e-05
+        - 8.999999999999999e-05
+        - 0.00012
+      admissions:
+        experimental_paper_ratio_layers: 8
+        tiled_exact_layers: 0
+        supplied_native_paper_ratio_layers: 0
+        chunked_vocab_updates: 4
+        dense_vocab_small_updates: 0
+      trace_sha256: 79d8140f3ddacbfce8b735636a3d767ed5ee5a2d7b1b65780468a5730e7d4695
+      result_sha256: 271453db10a1dd43705a7e363070cb6b8d8cf124f2cf7cf8106da3ee493ba05c
+      initial_export:
+        manifest_sha256: 5af80a3ca0f8cc34049b71ecfd1ebd3bedeae6425582818b0c6e2ceeb25d11f7
+        record_sha256: 3ff9604b3eeda3c85140284126161805ce46dcc29d88f9394af2c1ee0a44bcdc
+        whole_payload_sha256: 931f077c8dcb69f3af53209c847ed8c36d06837a9fb0a10ee0a1b3e9d6bd17d5
+        parameter_ids: 23
+        descriptor_sha256_without_ids: 9c5e530f31bc9778130922008ef106a6b087042653bdf78dbfb85fed627a4640
+      checkpoint:
+        step: 4
+        manifest_sha256: 743ca400fc4be91b20fca5bfe3bc174b06b6d4a16c8a244d00396e6284beb7bd
+        record_sha256: c3a21127adbef48278bed33a6e94bc9ff23dca331a0ea5454a6abf0e15639246
+        boundary_sha256: 3c464c88bbcefc31cea4bb307b1b4be132a7b84648bd54ff7e7d5819603b9cb1
+        restart_manifest_sha256: null
+        restart_kind: model_only
+    validation:
+      model_manifest_sha256: 743ca400fc4be91b20fca5bfe3bc174b06b6d4a16c8a244d00396e6284beb7bd
+      dataset_manifest_sha256: 108f413123545c7980fcb61d4c40256c000ce01cf18a44e9d440e64f2b06e7e1
+      tokenizer_sha256: 773799eedfe3bca48ad97c763dac99bf801a59c7d6d50868e81728697ef00d46
+      metrics:
+        accuracy: 0.0006229284690063703
+        batch_count: 20
+        correct_count: 53
+        mean_nll: 8.508853109169683
+        nll_sum: 723950.240234375
+        perplexity: 4958.472998777479
+        supervised_count: 85082
+    training_runtime:
+      receipt: target/race-quality-experiments/exp09-optimizer-qualification-1/receipts/muon-train/runtime.json
+      receipt_sha256: 948e2e91f848eb7275dad3fe77a0f9bf73c95ab7cc00729800177c4b50916aec
+      wall_seconds: 5.701576063991524
+      cpu_seconds: 6.138115
+      peak_rss_bytes: 1470164992
+      exit_code: 0
+    scoring_runtime:
+      receipt: target/race-quality-experiments/exp09-optimizer-qualification-1/receipts/muon-score/runtime.json
+      receipt_sha256: dd10f3c147eee9075eb9aec86430944bb3f3c8bae8f129df0f9cb6e04cba6c9a
+      wall_seconds: 3.765777776003233
+      cpu_seconds: 5.686908000000001
+      peak_rss_bytes: 341282816
+      exit_code: 0

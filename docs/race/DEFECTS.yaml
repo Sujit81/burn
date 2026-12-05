@@ -2648,3 +2648,20 @@ defects:
     refs:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI55, rel: affects}
       - {file: WORK_LOG.yaml, id: RACEW091, rel: related}
+  - id: RACEDEF126
+    summary: The draft deferred optimizer comparison lacked the workflow's required deferral fields and trail entry.
+    status: Verified
+    severity: Low
+    owner: main
+    reported_on: '2026-12-06'
+    affected_revision: c7b8c3179774c8b729d5dab52434e491a2c70bef
+    steps_to_reproduce:
+      - Validate the RACEI56 closeout with the first draft of RACEI57 marked Deferred.
+    expected: A deferred requirement records the documented reason, affected scope, and state transition. A related reference preserves the hold without selecting it as executable work.
+    observed: The workflow gate rejected the draft with incomplete deferral fields and a next reference to ineligible work.
+    fix_ref: IMPLEMENTATION_TRACKER.yaml
+    verification:
+      - {result: Passed, ref: STATE.yaml}
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI57, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW092, rel: related}

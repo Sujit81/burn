@@ -1,0 +1,61 @@
+schema_version: 1
+requirement_id: RACEI56
+stage: Q1
+argv:
+- env
+- -u
+- BURN_DEVICE
+- CARGO_BUILD_JOBS=3
+- RAYON_NUM_THREADS=3
+- OMP_NUM_THREADS=3
+- bash
+- -ec
+- '
+
+  plan=docs/race/experiments/RACEEXP09-optimizer-schedule/OPTIMIZER_QUALIFICATION.yaml
+
+  printf ''%s  %s\n'' 8d1b8568ee42ebd4d19c9e549f495b18f8f24092ab6d963042e958b3db30f82e
+  "$plan" | sha256sum -c
+
+  cargo +stable fmt --check -p race-language-model
+
+  cargo +stable clippy --release --locked --offline --no-default-features -p race-language-model
+  --features tinystories-trial,native-swiglu --all-targets --no-deps -- -D warnings
+
+  cargo +stable build --release --locked --offline --no-default-features -p race-language-model
+  --features tinystories-trial,native-swiglu --example tinystories-trial
+
+  mkdir -p "$1"
+
+  install -m 700 target/release/examples/tinystories-trial "$1/tinystories-trial"
+
+  cargo +stable build --release --locked --offline --no-default-features -p race-language-model
+  --features flex,autodiff --example race-quality-eval
+
+  install -m 700 target/release/examples/race-quality-eval "$1/race-quality-eval"
+
+  python3 -B race/scripts/race-exp09-optimizer-qualification.py --verify-only --plan
+  "$plan" --trainer "$1/tinystories-trial" --scorer "$1/race-quality-eval" --output
+  target/race-quality-experiments/exp09-optimizer-qualification-1
+
+  sha256sum "$1/tinystories-trial" "$1/race-quality-eval"
+
+  git diff --check'
+- _
+- target/race-quality-experiments/exp09-optimizer-qualification-tools
+cwd: .
+started: '2026-12-05T19:22:37.422784+00:00'
+duration_seconds: 2.575
+candidate:
+  revision: c7b8c3179774c8b729d5dab52434e491a2c70bef
+  fingerprint: ac336bc2659cc752803c6f89dcc02480c4cb88188080f5d7e5b4e80eb244494e
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI56/RACEI56-Q1-dd5c1e5493dd.log
+log_sha256: 7a6c2e4db24e45825492bd040a1e29c69b5c10b4502c2db2018b509115393098

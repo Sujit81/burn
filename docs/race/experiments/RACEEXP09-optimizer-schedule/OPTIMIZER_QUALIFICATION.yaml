@@ -1,0 +1,55 @@
+schema_version: 1
+requirement: RACEI56
+work_card: RACEW092
+experiment: RACEEXP09
+base_revision: c7b8c3179774c8b729d5dab52434e491a2c70bef
+purpose: Verify both existing optimizer paths and scorer under exactly matched work. Four updates cannot establish optimizer quality.
+source:
+  study: ../RACEEXP02-matched-baselines/STUDY.yaml
+  previous_muon: ../../evidence/RACEI33/MUON_COMPARISON.yaml
+  archived_configuration: target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/experimental-paper-ratio.json
+  archived_configuration_sha256: 390109aa2bd5d8dc269e9adcc932822108586c429bfad28796c1531fc00ca601
+  archived_anchor: target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-a/experimental-paper-ratio
+  archived_trace_sha256: 54487562bff2f5e72a834085a7fac30519360c6aa06980e90aa512d8e2cf0d0f
+  archived_first_four_trace_bytes_sha256: 751c66e364869ed4e6ffe6db95846a6369fbcf7f5f2cb0f8f91c5f4b5bf894b7
+  ordered_work_sha256: c2ecc039561577c7b37e5a6251bd03ff685003ac8d867c0c6117d475a06e01dd
+  initial_manifest_sha256: 94ac04f5bd579eb83e65499ef1166f6ba267f064f38ff6316bd51f7b5f9370db
+  initial_whole_burnpack_payload_sha256: 931f077c8dcb69f3af53209c847ed8c36d06837a9fb0a10ee0a1b3e9d6bd17d5
+  train_manifest: target/race-performance/tinystories-data/manifest.json
+  train_manifest_sha256: ec743747b590a8a493ca7000409d7a085459b0b44f131f570abb2356fd419417
+  tokenizer_sha256: 773799eedfe3bca48ad97c763dac99bf801a59c7d6d50868e81728697ef00d46
+  score_manifest: target/race-performance/tinystories-three-way.dMPWN6/story-cases/longer_stories/manifest.json
+  score_manifest_sha256: 108f413123545c7980fcb61d4c40256c000ce01cf18a44e9d440e64f2b06e7e1
+  score_targets: 85082
+execution:
+  route: experimental-paper-ratio
+  optimizer_order: [adamw, muon]
+  trainer_features: [tinystories-trial, native-swiglu]
+  scorer_features: [flex, autodiff]
+  worker_wait: spin
+  cpu_workers: 3
+  batch_size: 8
+  base_learning_rate: 0.003
+  warmup_updates: 100
+  data_seed: 29
+  weight_seed: 42
+  plane_seed: 99
+  maximum_updates: 4
+  snapshot_every: 4
+  train_wall_seconds: 180
+  final_save_seconds: 15
+  train_supervisor_wall_seconds: 210
+  score_wall_seconds: 60
+  maximum_child_rss_bytes: 8589934592
+  training_targets_per_arm: 6492
+  actual_context_widths: [185, 225, 231, 178]
+  output_root: target/race-quality-experiments/exp09-optimizer-qualification-1
+required_groups:
+  adamw: {muon_tensors: 0, muon_parameters: 0, adamw_tensors: 21, adamw_parameters: 590146, frozen_tensors: 2, frozen_parameters: 288}
+  muon: {muon_tensors: 12, muon_parameters: 65536, adamw_tensors: 9, adamw_parameters: 524610, frozen_tensors: 2, frozen_parameters: 288}
+checks:
+  initialization: Both independently created initial exports have the exact archived whole model tensor payload.
+  training: Commit four updates each with identical archived token order, widths, target counts and LR. Require two experimental layer admissions and one chunked loss update per step.
+  validation: Verify each step-four model and score all registered longer-story validation targets with the same separate length-aware batch-eight scorer.
+  publication: Preserve compact stage receipts and final checkpoint hashes with raw run files ignored.
+final_decision: Advance only to registration of a larger matched optimizer study if the technical checks pass. Do not infer comparative quality from four updates.

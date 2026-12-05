@@ -3583,13 +3583,51 @@ phases:
       - id: RACEI56
         requirement: Qualify a short matched AdamW and hidden-matrix Muon replay using the existing experimental optimizer routes
         acceptance_evidence_required: Bind the original seed-A TinyStories configuration and establish exact shared initialization, ordered B8 token work, common LR schedule, route admission, partitioned optimizer parameters, and independent model-export scoring for four fresh updates per arm. Keep the measurement scoped to technical qualification before any larger training comparison.
-        status: Planned
+        status: Verified
         sources:
           - experiments/RACEEXP09-optimizer-schedule/PLAN.md
+          - experiments/RACEEXP09-optimizer-schedule/OPTIMIZER_QUALIFICATION.yaml
           - experiments/RACEEXP12-transfer-distillation/ANALYSIS.md#2026-12-06--frozen-reciprocal-readout-result
         refs:
+          - {file: WORK_LOG.yaml, id: RACEW092, rel: related}
           - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI55, rel: depends_on}
           - {file: DECISIONS.yaml, id: RACEDEC105, rel: governs}
+        implementation:
+          - ref: experiments/RACEEXP09-optimizer-schedule/OPTIMIZER_QUALIFICATION.yaml
+            summary: Seal the shared archive, original four B8 updates, distinct optimizer partitions and independent validation.
+          - ref: ../../race/scripts/race-exp09-optimizer-qualification.py
+            summary: Reuse the existing trainer, evaluator and exact-PID supervision and verify all trace, tensor and checkpoint
+              identities.
+        verification:
+          - ref: evidence/RACEI56/RACEI56-Q1-dd5c1e5493dd.yaml
+            command: Verify input bindings, strict release lint, separate trainer and scorer
+            result: Passed
+            scope: Exact sealed preregistration, archival tensors and target order.
+          - ref: evidence/RACEI56/RACEI56-U1-a855df994700.yaml
+            command: Exercise the actual parameter-wise optimizer test and reject altered workload
+            result: Passed
+            scope: Named hidden matrix isolation plus rejected reverse, truncated and unregistered cases.
+          - ref: evidence/RACEI56/RACEI56-I1-7d6abcebf900.yaml
+            command: Run both four-update optimizer arms and independent artifact scoring
+            result: Passed
+            scope: 6492 matched training targets and 85082 matching validation targets per optimizer.
+          - ref: experiments/RACEEXP09-optimizer-schedule/evidence/OPTIMIZER_QUALIFICATION_RESULTS.yaml
+            command: Verify complete technical qualification receipts
+            result: Passed
+            scope: Exact initialization, matched work, distinct intentional export rules. No optimizer-quality inference.
+      - id: RACEI57
+        requirement: Compare AdamW and hidden-matrix Muon at matched experimental P3/L3 training work across seeds
+        acceptance_evidence_required: After the existing run hold is lifted, separately preregister exact matched initial tensors, data and LR progression, seeds, committed update and checkpoint boundaries, scorer targets, quality criteria, and CPU/resource observations. Report paired loss effects across all seeds and the same-work Exact anchor where comparable.
+        status: Deferred
+        reason: The user requested the larger training campaign stay on hold and asked for advance notice before performance measurement.
+        affected_scope: The multi-seed optimizer quality and resource comparison. The four-update qualification is complete.
+        sources:
+          - experiments/RACEEXP09-optimizer-schedule/PLAN.md
+          - experiments/RACEEXP09-optimizer-schedule/ANALYSIS.md#2026-12-06--matched-four-update-qualification
+        refs:
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI56, rel: depends_on}
+          - {file: DECISIONS.yaml, id: RACEDEC106, rel: governs}
+          - {file: DEFECTS.yaml, id: RACEDEF126, rel: defect}
         implementation: []
         verification: []
   - id: J

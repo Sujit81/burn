@@ -1661,3 +1661,18 @@ decisions:
       - {file: WORK_LOG.yaml, id: RACEW091, rel: related}
       - {file: DECISIONS.yaml, id: RACEDEC104, rel: related}
       - {file: DECISIONS.yaml, id: RACEDEC061, rel: related}
+  - id: RACEDEC106
+    status: Accepted
+    level: Routine
+    title: Record the matched optimizer prerequisite and retain the larger-run hold
+    decision: Close the technical four-update qualification. Hold the larger matched optimizer quality and resource comparison as requested.
+    rationale: Both optimizer paths replayed the exact first four archived ordered updates and produced verified, independently scored exports. The difference after four warm-up updates cannot establish which optimizer gives better trained quality.
+    consequences: Any later comparison must use a separately sealed multi-seed protocol and record its launch boundary. Keep the existing optimizer implementations, model shape and relevant quality anchors for that comparison.
+    sources:
+      - experiments/RACEEXP09-optimizer-schedule/OPTIMIZER_QUALIFICATION.yaml
+      - experiments/RACEEXP09-optimizer-schedule/evidence/OPTIMIZER_QUALIFICATION_RESULTS.yaml
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI56, rel: governs}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI57, rel: governs}
+      - {file: WORK_LOG.yaml, id: RACEW092, rel: related}
+      - {file: DECISIONS.yaml, id: RACEDEC105, rel: related}

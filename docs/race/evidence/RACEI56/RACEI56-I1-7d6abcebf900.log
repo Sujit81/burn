@@ -1,0 +1,12 @@
+target/race-quality-experiments/exp09-optimizer-qualification-tools/tinystories-trial: OK
+target/race-quality-experiments/exp09-optimizer-qualification-tools/race-quality-eval: OK
+Starting adamw-train
+Completed adamw-train
+Starting adamw-score
+Completed adamw-score
+Starting muon-train
+Completed muon-train
+Starting muon-score
+Completed muon-score
+/workspace/burn/target/race-quality-experiments/exp09-optimizer-qualification-1/qualification.yaml
+abbd21b0cab72bc00dd6dcf4b514f4def6d5ee1f315d72c0ff793928c755509b  target/race-quality-experiments/exp09-optimizer-qualification-1/qualification.yaml

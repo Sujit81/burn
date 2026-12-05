@@ -203,9 +203,10 @@ precision, signed cancellation, and chunked loss on one archived batch.
 The measured forward matched the archived loss within `4.51e-8` nats per
 target. **RACEI55** verified that immediate frozen transfer to the Exact-trained
 trunk raised NLL by 0.45634 with the same all-P3/L3 readout. **RACEI56**
-qualifies four matched updates of the existing experimental AdamW and Muon
-options before registering a larger quality or performance comparison.
-[Masked readout evidence](experiments/RACEEXP07-readout-conditioning/ANALYSIS.md) · [Frozen transfer evidence](experiments/RACEEXP12-transfer-distillation/ANALYSIS.md) · [Optimizer plan](experiments/RACEEXP09-optimizer-schedule/PLAN.md)
+qualified four matched updates of the existing experimental AdamW and Muon
+options, including independent scoring of both exports. **RACEI57** records
+the larger comparison, which remains on hold.
+[Masked readout evidence](experiments/RACEEXP07-readout-conditioning/ANALYSIS.md) · [Frozen transfer evidence](experiments/RACEEXP12-transfer-distillation/ANALYSIS.md) · [Optimizer qualification](experiments/RACEEXP09-optimizer-schedule/ANALYSIS.md)
 [Recent-key attribution](experiments/RACEEXP10-recency-hybrid/ANALYSIS.md#2026-12-05--frozen-last-layer-outcome) · [Fixed-plane experiment](experiments/RACEEXP06-plane-geometry/PLAN.md)
 [Nested L6 results](experiments/RACEEXP03-sketch-capacity/ANALYSIS.md#2026-12-05--nested-six-table-frozen-result) ·
 [Positive F48 results](experiments/RACEEXP11-softmax-features/ANALYSIS.md#2026-12-05--fixed-48-feature-gaussian-screen) ·

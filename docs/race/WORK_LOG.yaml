@@ -10129,3 +10129,104 @@ cards:
             summary: Close the frozen reciprocal readout study with no transfer-only nomination. Next qualify the short existing
               Muon and AdamW routes at identical work.
             fingerprint: ae460f2f1db139594f5a2e4a9fc3b1d8b1c01d22bcfcfccceaa9da8566be628f
+  - id: RACEW092
+    requirement_id: RACEI56
+    owner: main
+    base_revision: c7b8c3179774c8b729d5dab52434e491a2c70bef
+    brief:
+      goal: Verify the existing experimental P3/L3 optimizer paths under four identical updates and common independent validation
+        scoring.
+      context: dev/01_race at c7b8c3179. Brief refreshed from current sources.
+      inputs:
+        - experiments/RACEEXP09-optimizer-schedule/OPTIMIZER_QUALIFICATION.yaml
+        - experiments/RACEEXP02-matched-baselines/STUDY.yaml
+        - ../../race/scripts/race-exp05-key-norm.py
+        - ../../race/scripts/race-frozen-probe-supervise.py
+        - ../../examples/race-language-model/examples/tinystories-trial.rs
+        - ../../examples/race-language-model/src/training/step/tinystories_trial.rs
+      scope:
+        - Two fresh one-seed runs of four B8 updates each
+        - Same raw tensor start, exact archived first-four work and warm-up, verified 12 hidden Muon tensors and the AdamW
+          remainder
+        - Exactly matched validation target score and checkpoint receipts
+      acceptance: Gate on sealed four-update parity and independent scorer acceptance. Do not treat a short score difference
+        as a training-quality effect.
+      constraints: I55 published at c7b8c317, DEC105. CPU Flex FP32 release locked offline three workers. No new training
+        algorithm, no GPU, no larger performance run.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI56
+        rel: related
+      - file: STATE.yaml
+        id: RACEST288
+        rel: related
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-06'
+            summary: Added a bounded comparison harness for the existing optimizer paths with exact archive, startup tensor, ordered
+              work, restart, and validation evidence. No Rust optimizer or trainer changes.
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-06'
+            summary: Passed strict CPU release lint and formatting, built separate pinned trainer and evaluator, and passed input-only
+              matched-work and policy registration.
+            receipt: docs/race/evidence/RACEI56/RACEI56-Q1-dd5c1e5493dd.yaml
+          - stage: U1
+            result: Passed
+            actor: main
+            date: '2026-12-06'
+            summary: Passed the actual named hidden-matrix optimizer isolation fixture and verified rejection of reversed and truncated
+              work and an unregistered output.
+            receipt: docs/race/evidence/RACEI56/RACEI56-U1-a855df994700.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-06'
+            summary: Completed four fresh ordered updates and independent 85082-target scores per optimizer, verified exact initial
+              tensor payloads and expected distinct final export roles.
+            receipt: docs/race/evidence/RACEI56/RACEI56-I1-7d6abcebf900.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-06'
+            summary: Verified the exact archived work, all 23 initial tensor bytes, 12 changed hidden matrices after step one, frozen
+              planes, four exact-PID receipts, checkpoint roles and independent common scorer.
+            fingerprint: ac336bc2659cc752803c6f89dcc02480c4cb88188080f5d7e5b4e80eb244494e
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-06'
+            summary: Formal quality, unit and integration stages and independent review passed without actionable defects.
+          - stage: RV2
+            result: Skipped
+            actor: main
+            date: '2026-12-06'
+            summary: Formal quality, unit and integration stages and independent review passed without actionable defects.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-06'
+            summary: Formal quality, unit and integration stages and independent review passed without actionable defects.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-06'
+            summary: Formal quality, unit and integration stages and independent review passed without actionable defects.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-06'
+            summary: Formal quality, unit and integration stages and independent review passed without actionable defects.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-06'
+            summary: Closed matched optimizer execution and artifact qualification at four updates. Larger quality and performance
+              measurement remains held.
+            fingerprint: ac336bc2659cc752803c6f89dcc02480c4cb88188080f5d7e5b4e80eb244494e

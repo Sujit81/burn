@@ -275,11 +275,22 @@ experiments:
   runs: []
 - id: RACEEXP09
   title: Optimizer and learning-rate exposure
-  status: conditional
+  status: matched-four-update-optimizer-qualification-passed
   plan: RACEEXP09-optimizer-schedule/PLAN.md
   analysis: RACEEXP09-optimizer-schedule/ANALYSIS.md
   evidence: RACEEXP09-optimizer-schedule/evidence/README.md
-  runs: []
+  runs:
+  - run_id: exp09-optimizer-qualification-1
+    requirement: RACEI56
+    status: completed-technical-qualification
+    kind: matched_experimental_optimizer_routing_smoke
+    training_updates_per_arm: 4
+    training_targets_per_arm: 6492
+    score_targets_per_arm: 85082
+    seed_pairs: 1
+    qualified_optimizers: [adamw, muon]
+    quality_result: null
+    evidence: RACEEXP09-optimizer-schedule/evidence/OPTIMIZER_QUALIFICATION_RESULTS.yaml
 - id: RACEEXP10
   title: Recency and local Exact plus global sketch
   status: frozen-last-layer-gate-missed

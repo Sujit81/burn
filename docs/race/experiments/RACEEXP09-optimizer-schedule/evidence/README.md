@@ -1,6 +1,6 @@
 # RACEEXP09 evidence
 
-No campaign receipts have been recorded. The links below are historical sources.
+RACEI56 archives the matched four-update qualification, ordered work and initialization hashes, distinct optimizer partitions and export types, and both independent validation receipts. The ignored `target/race-quality-experiments/exp09-optimizer-qualification-1/` directory holds raw model and run files. [Structured evidence](OPTIMIZER_QUALIFICATION_RESULTS.yaml) · [Integration receipt](../../../evidence/RACEI56/RACEI56-I1-7d6abcebf900.yaml)
 
 [race_8096_muon_report](../../../race_8096_muon_report.md) · [MUON_COMPARISON](../../../evidence/RACEI33/MUON_COMPARISON.yaml)
 

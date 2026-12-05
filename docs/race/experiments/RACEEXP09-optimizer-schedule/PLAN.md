@@ -20,4 +20,8 @@ optimizer–architecture interaction.
 
 **Decision gate.** Select an optimization setting that improves paired held-out NLL across predeclared checkpoints. Do not infer recipe effects from equal wall time.
 
+## RACEI56 four-update optimizer qualification
+
+Run the existing experimental P3/L3 trainer from the original EXP02 seed-A configuration with plain AdamW and with Muon for hidden matrices plus AdamW for the remaining trainable parameters. Use the same four B8 updates, the same archived scratch initialization and warm-up, and a single common held-out score. Verify the distinct optimizer partition, checkpoint evidence and executable route admission before registering a larger quality comparison. [Qualification registration](OPTIMIZER_QUALIFICATION.yaml)
+
 [Campaign protocol](../README.md#common-protocol) · [Switch contract](../SWITCHES.md) · [Evidence](evidence/README.md) · [Running analysis](ANALYSIS.md) · [race_8096_muon_report](../../race_8096_muon_report.md) · [MUON_COMPARISON](../../evidence/RACEI33/MUON_COMPARISON.yaml)

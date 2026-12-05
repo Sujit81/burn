@@ -1,0 +1,47 @@
+schema_version: 1
+requirement_id: RACEI56
+stage: U1
+argv:
+- env
+- -u
+- BURN_DEVICE
+- CARGO_BUILD_JOBS=3
+- RAYON_NUM_THREADS=3
+- OMP_NUM_THREADS=3
+- bash
+- -ec
+- "\ncargo +stable test --release --locked --offline --no-default-features -p race-language-model\
+  \ --features tinystories-trial,native-swiglu --lib training::step::tinystories_trial::optimizer\
+  \ -- --test-threads=3\ncargo +stable test --release --locked --offline --no-default-features\
+  \ -p race-language-model --features tinystories-trial,native-swiglu --example tinystories-trial\
+  \ -- --test-threads=3\npython3 -B race/scripts/race-exp09-optimizer-qualification.py\
+  \ --help\npython3 -B - <<'PY'\n\nimport json\nfrom pathlib import Path\nimport runpy\n\
+  import yaml\n\np=Path(\"docs/race/experiments/RACEEXP09-optimizer-schedule/OPTIMIZER_QUALIFICATION.yaml\"\
+  )\nplan=yaml.safe_load(p.read_bytes())\nharness=runpy.run_path(\"race/scripts/race-exp09-optimizer-qualification.py\"\
+  )\nsource, execution=plan[\"source\"], plan[\"execution\"]\ntrace=(Path(source[\"\
+  archived_anchor\"])/\"steps.jsonl\").read_bytes()\nrows=[json.loads(line) for line\
+  \ in trace.splitlines()[:4]]\nharness[\"check_step_work\"](rows, execution, source[\"\
+  ordered_work_sha256\"])\nfor invalid in (rows[::-1], rows[:3]):\n    try:\n    \
+  \    harness[\"check_step_work\"](invalid, execution, source[\"ordered_work_sha256\"\
+  ])\n    except ValueError as error:\n        print(\"Verified wrong work rejection:\"\
+  , error)\n    else:\n        raise AssertionError(\"unmatched ordered work accepted\"\
+  )\ntry:\n    harness[\"verify_plan\"](p.resolve(), Path(\"target/unregistered-optimizer-scope\"\
+  ).resolve())\nexcept ValueError as error:\n    print(\"Verified unregistered output\
+  \ rejection:\", error)\nelse:\n    raise AssertionError(\"unregistered output accepted\"\
+  )\n\nPY"
+cwd: .
+started: '2026-12-05T19:23:12.114298+00:00'
+duration_seconds: 1.319
+candidate:
+  revision: c7b8c3179774c8b729d5dab52434e491a2c70bef
+  fingerprint: ac336bc2659cc752803c6f89dcc02480c4cb88188080f5d7e5b4e80eb244494e
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI56/RACEI56-U1-a855df994700.log
+log_sha256: 7a4e6d78f8117ebf08108667c0e17c8c6a6b39fe5c0cc439402031c3434ae6de
