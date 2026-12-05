@@ -5821,3 +5821,108 @@ cards:
             summary: Verified the shared carry specializations on CubeCL CPU and public CUDA admission. Kept actual device qualification
               and performance deferred.
             fingerprint: be3240f81c4b7a900fac23576240ba6eb0b018d230aca1a3f2ebfa252635a410
+  - id: RACEW052
+    requirement_id: RACEJ08
+    owner: main
+    base_revision: 2a679a5bc90479f33909450f71745e6ec4646689
+    brief:
+      goal: Resolve the proven pre-existing optimizer no-default build failure while keeping the public scheduler type path,
+        rate precedence, and existing checkpoint behavior
+      context: dev/01_race at 2a679a5bc. Brief refreshed from current sources.
+      inputs:
+        - AGENTS.md
+        - docs/race/evidence/RACEJ06/OPTIMIZER_COMPATIBILITY.yaml
+        - docs/race/DEFECTS.yaml
+        - crates/burn-optim/src/lib.rs
+        - crates/burn-optim/src/lr_scheduler/module_lr_scheduler.rs
+        - crates/burn-optim/src/optim/module/module_optimizer.rs
+        - crates/burn-optim/Cargo.toml
+        - examples/race-language-model/src/training.rs
+      scope:
+        - crates/burn-optim/src/optim/module/module_optimizer.rs
+        - crates/burn-optim/src/lr_scheduler/module_lr_scheduler.rs
+        - burn-book/src/changelog.md
+        - docs/race
+      acceptance: Pass the exact locked release no-default optimizer build, strict scoped std optimizer Clippy, std scheduler
+        and legacy optimizer tests and the CUDA-feature Flex checkpoint resume regression.
+      constraints: Preserve scheduler std gating, public type import compatibility, learning-rate precedence, existing state
+        formats, and four effective CPU workers. Run no GPU work or performance workload. Notify the user before the next
+        performance requirement.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEJ08
+        rel: related
+      - file: STATE.yaml
+        id: RACEST160
+        rel: related
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-05'
+            summary: Moved the learning-rate value into the always-built optimizer and retained its legacy scheduler export and
+              step semantics. The coder passed exact no-default, strict Clippy, scheduler and legacy restore checks.
+            findings:
+              - RACEDEF073
+          - stage: Q1
+            result: Passed
+            actor: runner
+            date: '2026-12-05'
+            summary: The original standalone no-default release check now compiles. Package formatting, strict all-target Flex Clippy
+              and unchanged lockfile passed.
+            receipt: docs/race/evidence/RACEJ08/RACEJ08-Q1-17c712c3ec1b.yaml
+          - stage: U1
+            result: Passed
+            actor: runner
+            date: '2026-12-05'
+            summary: Seven std scheduler tests passed, including parameter grouping and save/load, plus the exact legacy optimizer
+              restore and next-update round-trip.
+            receipt: docs/race/evidence/RACEJ08/RACEJ08-U1-7df006248efe.yaml
+          - stage: I1
+            result: Passed
+            actor: runner
+            date: '2026-12-05'
+            summary: Both CUDA-feature Flex checkpoint resume and checkpoint-export parity regressions passed separately with BURN_DEVICE
+              unset.
+            receipt: docs/race/evidence/RACEJ08/RACEJ08-I1-0e7f2dd778be.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-05'
+            summary: Independently verified source compatibility, the exact standalone no-default repair and all three final release
+              evidence receipts, including both CUDA-feature Flex regressions.
+            fingerprint: 35f18389e753ff29d302ac34ea71016e16ffe1943f4a5e978d143f8f5e14dad7
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final independently reviewed candidate required no further repairs.
+          - stage: RV2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final independently reviewed candidate required no further repairs.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final independently reviewed candidate required no further repairs.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final independently reviewed candidate required no further repairs.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final independently reviewed candidate required no further repairs.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Verified standalone no-std compatibility and the existing std and RACE checkpoint behavior.
+            fingerprint: 35f18389e753ff29d302ac34ea71016e16ffe1943f4a5e978d143f8f5e14dad7

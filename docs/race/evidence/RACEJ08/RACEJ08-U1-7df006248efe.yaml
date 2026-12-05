@@ -1,0 +1,41 @@
+schema_version: 1
+requirement_id: RACEJ08
+stage: U1
+argv:
+- env
+- -u
+- BURN_DEVICE
+- bash
+- -euo
+- pipefail
+- -c
+- 'output=$(cargo +stable test --release --offline --locked -p burn-optim --features
+  burn-core/flex --lib lr_scheduler::module_lr_scheduler::tests:: -- --test-threads=4)
+
+  printf ''%s\n'' "$output"
+
+  grep -F ''test result: ok. 7 passed'' <<< "$output"
+
+  output=$(cargo +stable test --release --offline --locked -p burn-optim --features
+  burn-core/flex --lib optim::module::module_optimizer::tests::default_optimizer_state_survives_round_trip
+  -- --exact --test-threads=4)
+
+  printf ''%s\n'' "$output"
+
+  grep -F ''test result: ok. 1 passed'' <<< "$output"'
+cwd: .
+started: '2026-12-05T03:00:32.580420+00:00'
+duration_seconds: 0.92
+candidate:
+  revision: 2a679a5bc90479f33909450f71745e6ec4646689
+  fingerprint: 35f18389e753ff29d302ac34ea71016e16ffe1943f4a5e978d143f8f5e14dad7
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEJ08/RACEJ08-U1-7df006248efe.log
+log_sha256: 0e535a14e603f59494c17a313d613c4d02da3c56da0ca44ccb9374abce38acd8

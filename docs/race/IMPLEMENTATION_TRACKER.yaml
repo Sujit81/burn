@@ -2341,12 +2341,51 @@ phases:
       - id: RACEJ08
         requirement: Restore the standalone no-std build for ModuleOptimizer
         acceptance_evidence_required: The locked release burn-optim no-default build passes. Existing std scheduler import paths, learning-rate group order, default optimizer state restore and CUDA-enabled Flex checkpoint resume retain their behavior.
-        status: Planned
+        status: Verified
         sources:
           - tasks.md#phase-j
         refs:
+          - {file: WORK_LOG.yaml, id: RACEW052, rel: related}
           - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ07, rel: depends_on}
           - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ06, rel: related}
           - {file: DEFECTS.yaml, id: RACEDEF073, rel: defect}
+          - {file: DECISIONS.yaml, id: RACEDEC062, rel: related}
+        implementation:
+          - ref: crates/burn-optim/src/optim/module/module_optimizer.rs
+            summary: Make the learning-rate value available in no-std while preserving optimizer step and load behavior.
+          - ref: crates/burn-optim/src/lr_scheduler/module_lr_scheduler.rs
+            summary: Re-export the same type and preserve std scheduler order.
+          - ref: evidence/RACEJ08/OPTIMIZER_NO_STD.yaml
+            summary: Capture the original failing build now passing and the compatibility regressions.
+        verification:
+          - ref: evidence/RACEJ08/RACEJ08-Q1-17c712c3ec1b.yaml
+            command: Exact no-default release build and scoped strict Clippy
+            result: Passed
+            scope: Standalone no-std build and std Flex all-target compilation.
+          - ref: evidence/RACEJ08/RACEJ08-U1-7df006248efe.yaml
+            command: Seven scheduler regressions and exact legacy optimizer restore
+            result: Passed
+            scope: std Flex scheduling and compatible optimizer state.
+          - ref: evidence/RACEJ08/RACEJ08-I1-0e7f2dd778be.yaml
+            command: CUDA-feature Flex checkpoint resume and export regression
+            result: Passed
+            scope: Both exact cross-package regressions passed with default override unset.
+          - ref: evidence/RACEJ08/OPTIMIZER_NO_STD.yaml
+            command: Independent review and gate
+            result: Passed
+            scope: Preserved public std scheduler path, group precedence and state format.
+      - id: RACEJ09
+        requirement: Accept plain Flex tensors in the public CUDA projected forward operator
+        acceptance_evidence_required: Preserve the CUDA-resident path and strict internal cache admission. Validate all Flex inputs and the full logical CUDA budget before checked device selection, then transfer every participating tensor and return CUDA-resident context and summaries. Verify driverless admission and error ordering locally. Record CUDA device execution separately.
+        status: Planned
+        sources:
+          - tasks.md#phase-j
+          - operator_contract.md#inputs-and-inclusive-prefix
+        refs:
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ08, rel: depends_on}
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ01, rel: related}
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH04, rel: related}
+          - {file: DEFECTS.yaml, id: RACEDEF075, rel: defect}
+          - {file: DECISIONS.yaml, id: RACEDEC061, rel: related}
         implementation: []
         verification: []

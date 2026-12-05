@@ -892,6 +892,11 @@ For example, update custom progress logger implementations:
   correct the AlexNet checkpoint. Use `try_init_pretrained` or `try_load_pretrained_weights` to
   handle loading failures without panicking. ([#6067](https://github.com/tracel-ai/burn/pull/6067))
 
+#### Optimizer no-std support
+
+- Restore standalone `burn-optim` builds with default features disabled. Existing scheduler
+  imports for `ModuleLearningRate` remain valid.
+
 #### Optimizer-step metrics
 
 **Breaking:** Replace `metric_train_numeric(LearningRateMetric::new())` with

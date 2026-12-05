@@ -1,0 +1,25 @@
+schema_version: 1
+requirement_id: RACEJ08
+source_base_revision: 2a679a5bc90479f33909450f71745e6ec4646689
+reviewed_fingerprint: 35f18389e753ff29d302ac34ea71016e16ffe1943f4a5e978d143f8f5e14dad7
+status: Verified
+cpu_workers: 4
+baseline: ../RACEJ06/OPTIMIZER_COMPATIBILITY.yaml
+verification:
+  quality:
+    receipt: RACEJ08-Q1-17c712c3ec1b.yaml
+    result: Passed
+    summary: The original locked release no-default command now passes. Formatting, strict optimizer all-target Clippy with Flex and the lockfile checks passed.
+  unit:
+    receipt: RACEJ08-U1-7df006248efe.yaml
+    result: Passed
+    summary: Seven scheduler tests pass for parameter grouping, default rates and persisted grouped state. The legacy optimizer restore matches the next update.
+  integration:
+    receipt: RACEJ08-I1-0e7f2dd778be.yaml
+    result: Passed
+    summary: Both exact regressions pass in the CUDA-enabled release build with BURN_DEVICE unset. Flex learned-checkpoint resume matches uninterrupted state and checkpoint-source logits match the export.
+review_scope: Preserve the std scheduler import, scheduler stepping order and last-match rule, default optimizer API and checkpoint contents.
+refs:
+  - {file: ../../DEFECTS.yaml, id: RACEDEF073, rel: related}
+  - {file: ../../DECISIONS.yaml, id: RACEDEC062, rel: related}
+  - {file: ../../WORK_LOG.yaml, id: RACEW052, rel: related}

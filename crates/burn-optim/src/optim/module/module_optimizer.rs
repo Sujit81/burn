@@ -2,15 +2,16 @@ use burn_core as burn;
 use burn_core::module::ParamGroup;
 
 use super::{Optimizer, ParameterContext};
-use crate::lr_scheduler::module_lr_scheduler::ModuleLearningRate;
 use crate::{
-    DynOptimizer, DynState, MultiGradientsParams, OptimizerRecord, RecordTensor, StateSink,
-    StateSource, grad_clipping::GradientClipping, optim::GradientsParams, optim::state::join_path,
+    DynOptimizer, DynState, LearningRate, MultiGradientsParams, OptimizerRecord, RecordTensor,
+    StateSink, StateSource, grad_clipping::GradientClipping, optim::GradientsParams,
+    optim::state::join_path,
 };
 
 use alloc::collections::BTreeMap;
-use alloc::string::ToString;
+use alloc::string::{String, ToString};
 use alloc::sync::Arc;
+use alloc::vec;
 use alloc::vec::Vec;
 use burn::module::{Module, ModuleMapper, Param, ParamId};
 use burn::store::RecordError;
@@ -22,6 +23,62 @@ use hashbrown::HashMap;
 /// Reserved: a custom [`Optimizer::State`](crate::Optimizer::State) must not have a top-level
 /// scalar field named `__rank`, as it would collide with this key in the record.
 const RANK_KEY: &str = "__rank";
+
+#[derive(Clone)]
+struct LrGroup {
+    group: ParamGroup,
+    lr: f64,
+}
+
+/// Determines what learning rate to use for a given trainable parameter.
+#[derive(Clone, Default)]
+pub struct ModuleLearningRate {
+    groups: Vec<LrGroup>,
+}
+
+impl From<LearningRate> for ModuleLearningRate {
+    fn from(value: LearningRate) -> Self {
+        Self {
+            groups: vec![LrGroup {
+                group: ParamGroup::all(),
+                lr: value,
+            }],
+        }
+    }
+}
+
+impl ModuleLearningRate {
+    #[cfg(feature = "std")]
+    pub(crate) fn from_group_rates(
+        rates: impl Iterator<Item = (ParamGroup, LearningRate)>,
+    ) -> Self {
+        Self {
+            groups: rates.map(|(group, lr)| LrGroup { group, lr }).collect(),
+        }
+    }
+
+    /// Iterate over group rates in scheduler registration order, with the base rate first.
+    pub fn group_rates(&self) -> impl ExactSizeIterator<Item = LearningRate> + '_ {
+        self.groups.iter().map(|group| group.lr)
+    }
+
+    /// Get the effective learning rate for the given parameter.
+    pub fn lr_from_param(&self, id: ParamId, path: Option<&str>) -> LearningRate {
+        self.groups
+            .iter()
+            .filter_map(|val| val.group.matches(&id, path).then_some(val.lr))
+            .next_back()
+            .expect("Should match at least one parameter group.")
+    }
+
+    /// Get the base learning rate value which's group matches all parameters.
+    pub fn base(&self) -> LearningRate {
+        self.groups
+            .first()
+            .expect("Should have at least one learning rate.")
+            .lr
+    }
+}
 
 #[derive(Clone)]
 struct OptimizerGroup {
@@ -503,10 +560,7 @@ impl ModuleMapper for ModuleOptimizerMapper<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{
-        AdamConfig, GradientsParams, SgdConfig,
-        lr_scheduler::module_lr_scheduler::ModuleLearningRate,
-    };
+    use crate::{AdamConfig, GradientsParams, SgdConfig};
     use burn::module::ParamGroup;
     use burn::tensor::{Distribution, Tensor, Tolerance};
     use burn_derive::Module;

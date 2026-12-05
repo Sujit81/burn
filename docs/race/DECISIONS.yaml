@@ -1053,3 +1053,17 @@ decisions:
       - {file: WORKFLOW.yaml, id: RACEWORKFLOW, rel: governs}
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ07, rel: related}
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEH04, rel: related}
+  - id: RACEDEC062
+    status: Accepted
+    level: Routine
+    title: Keep learning-rate values available in standalone optimizers
+    decision: Place the parameter-group learning-rate value in the always-built optimizer module and re-export it from the existing std scheduler path.
+    rationale: The optimizer needs the rate value in no-std builds, while scheduler implementations use the separate std feature boundary.
+    consequences: Preserve the optimizer step signatures, std scheduler import path, group order and last-match selection. Validate both the standalone build and the std RACE checkpoint path.
+    sources:
+      - ../../crates/burn-optim/src/optim/module/module_optimizer.rs
+      - ../../crates/burn-optim/src/lr_scheduler/module_lr_scheduler.rs
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ08, rel: governs}
+      - {file: WORK_LOG.yaml, id: RACEW052, rel: related}
+      - {file: DEFECTS.yaml, id: RACEDEF073, rel: related}

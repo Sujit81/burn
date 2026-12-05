@@ -1,0 +1,33 @@
+schema_version: 1
+requirement_id: RACEJ08
+stage: I1
+argv:
+- env
+- -u
+- BURN_DEVICE
+- bash
+- -euo
+- pipefail
+- -c
+- "for name in \\\n  training::step::tests::learned_checkpoint_resume_matches_uninterrupted_update_and_state\
+  \ \\\n  inference::tests::checkpoint_source_and_model_export_report_identical_prompt_logits\n\
+  do\n  output=$(cargo +stable test --release --offline --locked --no-default-features\
+  \ -p race-language-model --features flex,native-cubecl-cuda,native-flex,autodiff,service\
+  \ --lib \"$name\" -- --exact --test-threads=4)\n  printf '%s\\n' \"$output\"\n \
+  \ grep -F 'test result: ok. 1 passed' <<< \"$output\"\ndone"
+cwd: .
+started: '2026-12-05T03:01:07.921983+00:00'
+duration_seconds: 20.781
+candidate:
+  revision: 2a679a5bc90479f33909450f71745e6ec4646689
+  fingerprint: 35f18389e753ff29d302ac34ea71016e16ffe1943f4a5e978d143f8f5e14dad7
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEJ08/RACEJ08-I1-0e7f2dd778be.log
+log_sha256: ec359d3533c8416cb425bf3893fe418a4b3f796a0cd363fa94a57299ae745def

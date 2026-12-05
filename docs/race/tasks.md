@@ -22,7 +22,7 @@ All 26 Phase A–E requirements are verified. The single-request Flex CLI trains
 | G. Streaming training kernels | Optimize Flex forward and backward, measure peak memory and throughput, and bring up CubeCL when justified. | RACEG01–RACEG04 | After the reference gradients and model path are stable. This can proceed independently of serving. Require numerical parity and measured memory improvement. |
 | H. Native inference and backend coverage | Port prefill and decode, validate execution capabilities, and measure the target device. | RACEH01–RACEH04 | After cache correctness and a qualifying native backend. Require cache and logit parity before making speed or capacity claims. |
 | I. Quality and release scope | Compare matched model quality, measure performance crossover, decide on features, and verify CPU follow-through. | RACEI01–RACEI05 | Begin quality evaluation after runnable training and reproducible artifacts. Cite serving and kernel results only for configurations that passed those gates. |
-| J. CUDA implementation and host validation | Implement projected CUDA context, compact summaries, single-request generation and a matched Exact comparison workload. Qualify CUDA-enabled release binaries on the host. | RACEJ01–RACEJ08 | Separate source review, host build and regression evidence from CUDA device execution and measurements. |
+| J. CUDA implementation and host validation | Implement projected CUDA context, compact summaries, single-request generation and a matched Exact comparison workload. Qualify CUDA-enabled release binaries on the host. | RACEJ01–RACEJ09 | Separate source review, host build and regression evidence from CUDA device execution and measurements. |
 
 Phase summaries show delivery order. Use each requirement's dependencies in the tracker to choose work that is ready. Deliver one requirement at a time on `dev/01_race`. Agents may work on disjoint subtasks of that requirement in the same checkout.
 
@@ -140,9 +140,13 @@ specializations on a real CubeCL CPU runtime. Context and summary bits matched, 
 admission still rejected Flex input. CUDA execution and device qualification remain pending.
 [Shared carry evidence](evidence/RACEJ07/CARRY_CPU.yaml)
 
-**RACEJ08** addresses the pre-existing standalone optimizer no-default build failure reproduced
-during J06. Its checks cover no-std compilation, std scheduler compatibility and the CUDA-enabled
-Flex checkpoint resume regression. [RACEDEF073 evidence](evidence/RACEJ06/OPTIMIZER_COMPATIBILITY.yaml)
+**RACEW052** verified **RACEJ08** and **RACEDEF073**. The standalone no-default optimizer release
+build now passes. Std scheduler and legacy restore checks passed, as did CUDA-enabled Flex
+checkpoint resume and export. [Optimizer compatibility evidence](evidence/RACEJ08/OPTIMIZER_NO_STD.yaml)
+
+**RACEJ09** adds checked Flex input placement to the public CUDA forward operator. The resident
+cache route retains its admission and device semantics. Driverless tests exercise validation and
+checked device selection. Positive staging parity needs a qualified CUDA device. [RACEDEF075](DEFECTS.yaml)
 
 ## Keep the plan and trackers aligned
 

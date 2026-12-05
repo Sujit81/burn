@@ -1,0 +1,31 @@
+schema_version: 1
+requirement_id: RACEJ08
+stage: Q1
+argv:
+- env
+- -u
+- BURN_DEVICE
+- bash
+- -euo
+- pipefail
+- -c
+- cargo +stable fmt --check -p burn-optim; cargo +stable check --release --offline
+  --locked --no-default-features -p burn-optim; cargo +stable clippy --release --offline
+  --locked -p burn-optim --features burn-core/flex --all-targets --no-deps -- -D warnings;
+  git diff --check; git diff --exit-code HEAD -- Cargo.lock
+cwd: .
+started: '2026-12-05T03:00:04.207844+00:00'
+duration_seconds: 1.169
+candidate:
+  revision: 2a679a5bc90479f33909450f71745e6ec4646689
+  fingerprint: 35f18389e753ff29d302ac34ea71016e16ffe1943f4a5e978d143f8f5e14dad7
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEJ08/RACEJ08-Q1-17c712c3ec1b.log
+log_sha256: 87ce890cf8264fa44966ce93df1544d59c26b4b431eab3ce170d0035a0800734

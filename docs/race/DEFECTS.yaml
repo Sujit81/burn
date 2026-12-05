@@ -1648,7 +1648,7 @@ defects:
       - {file: WORK_LOG.yaml, id: RACEW050, rel: related}
   - id: RACEDEF073
     summary: The standalone burn-optim no-default build fails in the module optimizer.
-    status: Open
+    status: Verified
     severity: Medium
     owner: main
     reported_on: '2026-12-05'
@@ -1659,10 +1659,16 @@ defects:
     observed: Parent and candidate both exited 101 with identical diagnostics for lr_scheduler, vec and String references.
     diagnosis: ModuleOptimizer depends on a std-gated scheduler type and uses alloc items that its no-std prelude does not import.
     regression_test: Verify the standalone no-default build and the existing std Flex optimizer state round-trip.
+    fix_ref: ../../crates/burn-optim/src/optim/module/module_optimizer.rs
+    resolution: Move the alloc-only rate value to the optimizer, retain its existing std scheduler export and import alloc String and vec. The standalone no-default build and both std and RACE regressions passed.
     verification:
       - {ref: evidence/RACEJ06/OPTIMIZER_NO_DEFAULT_BASELINE.log, result: Failed}
       - {ref: evidence/RACEJ06/OPTIMIZER_NO_DEFAULT_CANDIDATE.log, result: Failed}
+      - {ref: evidence/RACEJ08/RACEJ08-Q1-17c712c3ec1b.yaml, result: Passed}
+      - {ref: evidence/RACEJ08/RACEJ08-U1-7df006248efe.yaml, result: Passed}
+      - {ref: evidence/RACEJ08/RACEJ08-I1-0e7f2dd778be.yaml, result: Passed}
     refs:
+      - {file: WORK_LOG.yaml, id: RACEW052, rel: related}
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ08, rel: affects}
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ06, rel: related}
       - {file: WORK_LOG.yaml, id: RACEW050, rel: related}
@@ -1687,3 +1693,20 @@ defects:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ07, rel: affects}
       - {file: WORK_LOG.yaml, id: RACEW051, rel: related}
       - {file: DECISIONS.yaml, id: RACEDEC061, rel: related}
+  - id: RACEDEF075
+    summary: The public CUDA forward operator cannot stage otherwise valid plain Flex inputs.
+    status: Open
+    severity: High
+    owner: main
+    reported_on: '2026-12-05'
+    affected_revision: 2a679a5bc90479f33909450f71745e6ec4646689
+    steps_to_reproduce:
+      - Select the public cubecl_cuda_forward operator with consistent plain Flex FP32 projected inputs and sufficient budget.
+    expected: The explicit CUDA route validates and stages eligible Flex inputs on a checked CUDA target, then returns CUDA-resident outputs.
+    observed: The operator rejects the Flex query as UnsupportedCudaDevice before attempting checked placement.
+    diagnosis: The public operator delegates to the same CUDA-resident admission used by the internal cache path. That admission has no host input placement step.
+    regression_test: On a driverless host, verify valid Flex inputs reach typed unavailable-device handling and malformed, mixed or over-budget inputs fail before discovery. Run staged numerical parity on a qualified CUDA host.
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ09, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW051, rel: related}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEJ01, rel: related}
