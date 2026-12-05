@@ -2564,14 +2564,33 @@ phases:
       - id: RACEI26
         requirement: Fused SwiGLU kernel
         acceptance_evidence_required: Verify FP32 forward and both gradients against decomposed SwiGLU, including short, ragged and strided cases. Verify deterministic correctness at one and three workers and preserve GELU defaults. Defer timing.
-        status: Planned
+        status: Verified
         sources:
           - cpu_optimization_plan.md#i26-fused-swiglu-kernel
         refs:
+          - {file: WORK_LOG.yaml, id: RACEW064, rel: related}
           - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI21, rel: depends_on}
           - {file: DECISIONS.yaml, id: RACEDEC073, rel: governs}
-        implementation: []
-        verification: []
+        implementation:
+          - ref: ../../examples/race-language-model/src/swiglu.rs
+            summary: Opt-in fused projected SwiGLU with typed FP32 Flex admission, stable sigmoid and independently tracked gradient
+              parents. Existing model paths are preserved.
+        verification:
+          - ref: evidence/RACEI26/RACEI26-Q1-c976be325699.yaml
+            command: Run strict release Clippy, host feature compilation and the protected source diff check.
+            result: Passed
+            scope: Portable, feature and plain Flex Clippy passed. Host CUDA source compiled. The supplied PaperRatio, GELU and
+              cache sources match the base.
+          - ref: evidence/RACEI26/RACEI26-U1-35bdf0a31d4d.yaml
+            command: Run portable and native SwiGLU library tests plus focused plain Flex and stacked release cases.
+            result: Passed
+            scope: 141 portable and 147 feature tests. Six focused tests passed in each extra configuration. Results and gradients
+              matched bitwise on one and three workers.
+          - ref: evidence/RACEI26/RACEI26-I1-6f7ed9300270.yaml
+            command: Run separate Exact and learned PaperRatio decoder-output fixtures with matching appended test projections.
+            result: Passed
+            scope: Forward and both projection weight gradients matched the Burn SwiGlu control in both fixture configurations.
+              Timing stays deferred.
       - id: RACEI29
         requirement: Native PaperRatio kernel adaptation
         acceptance_evidence_required: Keep the existing PaperRatio source, default dispatch, entry points and cache state unchanged. Verify a separate opt-in learned P3/L3 experiment against the existing route for masked causal output, input/beta gradients and cache prefill, append, offsets and rollback. Defer route timing.

@@ -7184,3 +7184,101 @@ cards:
             summary: Closed tiled Exact correctness after independent review, release tests, host CUDA check and same-route update
               parity. Existing PaperRatio source and dispatch remain its own path. Full scored training and route timing are held.
             fingerprint: 367e7b337f648db88a465418124c7e56ac7d66998b859940745ee6d3a444b226
+  - id: RACEW064
+    requirement_id: RACEI26
+    owner: main
+    base_revision: 607a11ba0b5e861442edbfd0203ee465cc36712a
+    brief:
+      goal: Implement a standalone optional fused FP32 projected SwiGLU operation with the existing decoder GELU and PaperRatio
+        intact.
+      context: dev/01_race at 607a11ba0. Brief refreshed from current sources.
+      inputs:
+        - docs/race/cpu_optimization_plan.md#i26-fused-swiglu-kernel
+        - crates/burn-nn/src/activation/swiglu.rs
+        - examples/race-language-model/src/model/native_rmsnorm.rs
+      scope:
+        - examples/race-language-model/Cargo.toml
+        - examples/race-language-model/src/lib.rs
+        - examples/race-language-model/src/swiglu.rs
+        - docs/race
+      acceptance: Portable and native forward and both gradients, including strides, IEEE cases, one and three workers,
+        and matched route fixtures. Timing remains deferred.
+      constraints: Existing coder is sole source editor. Preserve the supplied PaperRatio source, native and composed paths,
+        and dispatch under RACEDEC077. Keep decoder GELU. CPU release checks only, AMX and scored runs excluded.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI26
+        rel: related
+      - file: STATE.yaml
+        id: RACEST204
+        rel: related
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-05'
+            summary: Implemented standalone feature-gated projected SwiGLU with checked Flex admission, typed autodiff and separate
+              matched test-only Exact and learned PaperRatio projections. Supplied sources and defaults are preserved.
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Strict release Clippy passed for portable, full native and plain feature builds. Host CUDA stack compiled and
+              the protected PaperRatio, decoder, cache and Burn portable source diff was empty.
+            receipt: docs/race/evidence/RACEI26/RACEI26-Q1-c976be325699.yaml
+          - stage: U1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Portable and enabled full release library suites passed. Focused plain Flex and mixed SIMD/kernel feature releases
+              passed, including the one/three worker and IEEE cases.
+            receipt: docs/race/evidence/RACEI26/RACEI26-U1-35bdf0a31d4d.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Separate Exact and learned PaperRatio test projections matched Burn SwiGlu forward and both projection weight
+              gradients in the standalone and stacked release builds.
+            receipt: docs/race/evidence/RACEI26/RACEI26-I1-6f7ed9300270.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-05'
+            summary: Reviewed the exact candidate for scope, typed Flex layout, IEEE order, alias and strided adjoints, real worker
+              splits and matching test-only route projections. No findings.
+            fingerprint: c9287d33cf64b68978b15de6a6c6c019ed4f931195f1ab86bd82e228f97af95e
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The first reviewed candidate had no actionable findings.
+          - stage: RV2
+            result: Skipped
+            actor: reviewer
+            date: '2026-12-05'
+            summary: The final fingerprint passed the independent RV review.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final candidate matches the source checked at Q1.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final candidate matches the source tested at U1.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The final candidate matches the source tested at I1.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Closed standalone SwiGLU correctness with release host, unit and two-route projection checks and an independent
+              scoped review. PaperRatio and decoder GELU were preserved. Timing stays deferred.
+            fingerprint: c9287d33cf64b68978b15de6a6c6c019ed4f931195f1ab86bd82e228f97af95e

@@ -27,10 +27,10 @@ current:
   status: Active
   refs:
     - file: STATE.yaml
-      id: RACEST203
+      id: RACEST206
       rel: head
     - file: IMPLEMENTATION_TRACKER.yaml
-      id: RACEI26
+      id: RACEI29
       rel: next
 trail:
   - id: RACEST001
@@ -2885,4 +2885,46 @@ trail:
         rel: records
       - file: IMPLEMENTATION_TRACKER.yaml
         id: RACEI21
+        rel: records
+  - id: RACEST204
+    date: '2026-12-05'
+    status: Active
+    summary: Opened RACEW064 for fused projected SwiGLU on the sequential branch.
+    changes:
+      - requirement_id: RACEI26
+        status: In progress
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW064
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI26
+        rel: records
+  - id: RACEST205
+    date: '2026-12-05'
+    status: Active
+    summary: Implemented RACEI26 and recorded its artifacts.
+    changes:
+      - requirement_id: RACEI26
+        status: Implemented
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW064
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI26
+        rel: records
+  - id: RACEST206
+    date: '2026-12-05'
+    status: Active
+    summary: Verified and closed RACEI26. RACEI29 is next.
+    changes:
+      - requirement_id: RACEI26
+        status: Verified
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW064
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI26
         rel: records

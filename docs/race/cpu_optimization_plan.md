@@ -191,6 +191,16 @@ operation order for saturated values, signed zero and nonfinite inputs. Keep
 GELU and the existing feed-forward geometry in the held TinyStories comparison.
 [Portable SwiGLU](../../crates/burn-nn/src/activation/swiglu.rs)
 
+The standalone `native-swiglu` feature passed 147 release library tests, with
+141 passing in the portable build. All six focused tests also passed on plain
+Flex and with SIMD and the previously verified kernels enabled. The one- and
+three-worker fixture produced bitwise identical results and gradients. Separate
+test projections on Exact and learned PaperRatio decoder outputs matched the
+portable SwiGLU output and both projection weight gradients. Source checks
+confirmed the existing GELU, PaperRatio and cache implementations were preserved.
+[Unit checks](evidence/RACEI26/RACEI26-U1-35bdf0a31d4d.yaml) ·
+[Integration checks](evidence/RACEI26/RACEI26-I1-6f7ed9300270.yaml)
+
 ## I29 Native PaperRatio kernel adaptation
 
 Use the existing native Flex projected-context, masked causal scan and compact

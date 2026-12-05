@@ -1,0 +1,32 @@
+schema_version: 1
+requirement_id: RACEI26
+stage: I1
+argv:
+- env
+- -u
+- BURN_DEVICE
+- RAYON_NUM_THREADS=3
+- OMP_NUM_THREADS=3
+- bash
+- -ec
+- "\ncore=flex,autodiff,native-flex,native-swiglu\nfor features in \"$core\" \"$core,simd,direct-rope,native-rmsnorm,chunked-vocab-loss,tiled-exact-attention\"\
+  ; do\n    printf \"SAME_ROUTE_TEST_FEATURES %s\\n\" \"$features\"\n    cargo +stable\
+  \ test --release --locked --offline --no-default-features -p race-language-model\
+  \ --features \"$features\" --lib swiglu::native::tests::matches_burn_swiglu_with_test_projections_on_exact_and_learned_paper_outputs\
+  \ -- --nocapture --test-threads=3\ndone\n"
+cwd: .
+started: '2026-12-05T08:38:09.963678+00:00'
+duration_seconds: 0.866
+candidate:
+  revision: 607a11ba0b5e861442edbfd0203ee465cc36712a
+  fingerprint: c9287d33cf64b68978b15de6a6c6c019ed4f931195f1ab86bd82e228f97af95e
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI26/RACEI26-I1-6f7ed9300270.log
+log_sha256: f0a02258a6b98d505094d461d755a272adddaa44ba74d7dadb2fb8560491b019

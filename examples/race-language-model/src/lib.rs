@@ -24,6 +24,7 @@ pub mod race;
 pub mod scheduler;
 #[cfg(feature = "service")]
 pub mod service;
+pub mod swiglu;
 #[cfg(feature = "flex")]
 pub mod training;
 #[cfg(feature = "flex")]

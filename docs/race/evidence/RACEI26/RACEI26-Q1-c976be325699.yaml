@@ -1,0 +1,40 @@
+schema_version: 1
+requirement_id: RACEI26
+stage: Q1
+argv:
+- env
+- -u
+- BURN_DEVICE
+- RAYON_NUM_THREADS=3
+- OMP_NUM_THREADS=3
+- bash
+- -ec
+- "\ncore=flex,autodiff,native-flex\ncargo +stable fmt --check -p race-language-model\n\
+  for features in \"$core\" \"$core,native-swiglu\" native-swiglu; do\n    printf\
+  \ \"CLIPPY_FEATURES %s\\n\" \"$features\"\n    cargo +stable clippy --release --locked\
+  \ --offline --no-default-features -p race-language-model --features \"$features\"\
+  \ --all-targets --no-deps -- -D warnings\ndone\ncargo +stable check --release --locked\
+  \ --offline --no-default-features -p race-language-model\ncargo +stable check --release\
+  \ --locked --offline --no-default-features -p race-language-model --features \"\
+  $core,direct-rope,native-rmsnorm,chunked-vocab-loss,tiled-exact-attention,native-swiglu,native-cubecl-cuda\"\
+  \ --all-targets\ngit diff --exit-code 607a11ba0b5e861442edbfd0203ee465cc36712a --\
+  \ examples/race-language-model/src/model.rs examples/race-language-model/src/model\
+  \ examples/race-language-model/src/race.rs examples/race-language-model/src/race\
+  \ examples/race-language-model/src/cache.rs crates/burn-nn/src/activation/swiglu.rs\
+  \ Cargo.lock\ngit diff --check\n"
+cwd: .
+started: '2026-12-05T08:36:49.752002+00:00'
+duration_seconds: 8.405
+candidate:
+  revision: 607a11ba0b5e861442edbfd0203ee465cc36712a
+  fingerprint: c9287d33cf64b68978b15de6a6c6c019ed4f931195f1ab86bd82e228f97af95e
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI26/RACEI26-Q1-c976be325699.log
+log_sha256: 9eccdc027c94935b737d6aa968d6fda77cb03d7778e8c517a59dcf9e7e2c4f28

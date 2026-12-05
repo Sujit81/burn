@@ -140,8 +140,10 @@ LR 0.003 with warm-up. [Saved checkpoint results](checkpoint_inference.md) ·
 [TinyStories plan](performance_analysis_plan.md#next-comparison-on-tinystories)
 
 **RACEI13–RACEI29** cover the requested CPU optimization and kernel checks while
-the full pair stays deferred. Start with isolated release feature comparisons,
-then verify each kernel and the retained combination. [CPU optimization plan](cpu_optimization_plan.md)
+the full pair stays deferred. **RACEI18–RACEI21** and **RACEI26** have verified
+the five isolated kernels. **RACEI29** is next with a separate opt-in RACE
+attention experiment that uses the supplied PaperRatio implementation as a
+read-only reference. [CPU optimization plan](cpu_optimization_plan.md)
 
 ## Phase J
 

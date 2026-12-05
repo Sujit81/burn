@@ -1,0 +1,35 @@
+schema_version: 1
+requirement_id: RACEI26
+stage: U1
+argv:
+- env
+- -u
+- BURN_DEVICE
+- RAYON_NUM_THREADS=3
+- OMP_NUM_THREADS=3
+- bash
+- -ec
+- "\ncore=flex,autodiff,native-flex\nfor features in \"$core\" \"$core,native-swiglu\"\
+  ; do\n    printf \"TEST_FEATURES %s\\n\" \"$features\"\n    cargo +stable test --release\
+  \ --locked --offline --no-default-features -p race-language-model --features \"\
+  $features\" --lib -- --test-threads=3\ndone\ncargo +stable test --release --locked\
+  \ --offline --no-default-features -p race-language-model --features native-swiglu\
+  \ --lib swiglu:: -- --test-threads=3\ncargo +stable test --release --locked --offline\
+  \ --no-default-features -p race-language-model --features \"$core,simd,direct-rope,native-rmsnorm,chunked-vocab-loss,tiled-exact-attention,native-swiglu\"\
+  \ --lib swiglu:: -- --test-threads=3\n"
+cwd: .
+started: '2026-12-05T08:37:10.363309+00:00'
+duration_seconds: 36.552
+candidate:
+  revision: 607a11ba0b5e861442edbfd0203ee465cc36712a
+  fingerprint: c9287d33cf64b68978b15de6a6c6c019ed4f931195f1ab86bd82e228f97af95e
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI26/RACEI26-U1-35bdf0a31d4d.log
+log_sha256: e3afd2b34fa47383e02255978bbe16fcdbcd202e6ae880d2ea0893eca1f4fe3e
