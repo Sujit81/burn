@@ -1,0 +1,43 @@
+schema_version: 1
+requirement_id: RACEI53
+stage: I1
+argv:
+- env
+- -u
+- BURN_DEVICE
+- CARGO_BUILD_JOBS=3
+- RAYON_NUM_THREADS=3
+- OMP_NUM_THREADS=3
+- bash
+- -ec
+- "\nroot=target/race-quality-experiments\ndir=docs/race/experiments/RACEEXP06-plane-geometry\n\
+  probe=\"$root/exp06-table-phase-release-tools/race-quality-experiment\"\nsup=race/scripts/race-frozen-probe-supervise.py\n\
+  parent=\"$root/exp06-table-phase-runs\"\nreplays=\"$root/exp06-table-phase-replays\"\
+  \nrun=\"$parent/RACEEXP06-table-phase-bank-seeds3-1\"\nprintf '%s  %s\\n' 88383b7ce8fd5d84e321014e48db6b7b853ad8a4cd3969bcb2ddf46bdaa32093\
+  \ \"$probe\" | sha256sum -c\nreplay() {\n    python3 -B \"$sup\" \"$probe\" \"$1\"\
+  \ \"$replays\"\n    cmp \"$replays/$2/probe.jsonl\" \"$3\"\n    printf 'Byte-identical\
+  \ legacy replay %s\\n' \"$2\"\n}\nreplay docs/race/experiments/RACEEXP01-frozen-operators/probe-spec.json\
+  \ RACEEXP01-operators-seed29-1 \"$root/RACEEXP01-operators-seed29-1/probe.jsonl\"\
+  \nreplay docs/race/experiments/RACEEXP10-recency-hybrid/recency-attribution-spec.json\
+  \ RACEEXP10-last-layer-recency-seeds3-1 \"$root/exp10-recency-runs-fixed/RACEEXP10-last-layer-recency-seeds3-1/probe.jsonl\"\
+  \nreplay \"$dir/rope-shift-spec.json\" RACEEXP06-final-layer-rope-shift-seeds3-1\
+  \ \"$root/exp06-rope-shift-runs/RACEEXP06-final-layer-rope-shift-seeds3-1/probe.jsonl\"\
+  \npython3 -B \"$sup\" \"$probe\" \"$dir/table-phase-spec.json\" \"$parent\"\npython3\
+  \ -B race/scripts/race-exp06-table-phase-report.py \"$run\" --output \"$run/summary.yaml\"\
+  \nsha256sum \"$run/probe.jsonl\" \"$run/runtime.json\" \"$run/summary.yaml\""
+cwd: .
+started: '2026-12-05T18:45:27.158297+00:00'
+duration_seconds: 8.342
+candidate:
+  revision: ee45eca793164aac4da5699384d68c3494ab8ad0
+  fingerprint: 99097fb622a84f7775fe639d3964e647cf4df06ba2f43908da38a1ee2834cb5e
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI53/RACEI53-I1-0a986d732522.log
+log_sha256: 584bc74f64c7cfbcae72293e7ab923a6feb597f0790798c6de68d1bd4ec0819d

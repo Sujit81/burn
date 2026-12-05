@@ -195,8 +195,10 @@ recent-key mass and local context on three frozen models. Both substitutions
 and the full raw-softmax reference raised pooled held-out NLL. **RACEI52**
 verified fixed-plane sensitivity to a common RoPE shift. The primary
 sketch shift changed matched NLL by 0.30185 nats per target on average in
-absolute terms while the raw reference replayed exactly. **RACEI53** will
-test a same-capacity plane treatment on fresh validation spans.
+absolute terms while the raw reference replayed exactly. **RACEI53** tested
+a same-capacity plane treatment on four fresh validation spans. It raised
+deployment-offset loss and reduced shift sensitivity by 11.48%, below the
+25% floor. **RACEI54** isolates readout conditioning on masked B8 inputs.
 [Recent-key attribution](experiments/RACEEXP10-recency-hybrid/ANALYSIS.md#2026-12-05--frozen-last-layer-outcome) · [Fixed-plane experiment](experiments/RACEEXP06-plane-geometry/PLAN.md)
 [Nested L6 results](experiments/RACEEXP03-sketch-capacity/ANALYSIS.md#2026-12-05--nested-six-table-frozen-result) ·
 [Positive F48 results](experiments/RACEEXP11-softmax-features/ANALYSIS.md#2026-12-05--fixed-48-feature-gaussian-screen) ·

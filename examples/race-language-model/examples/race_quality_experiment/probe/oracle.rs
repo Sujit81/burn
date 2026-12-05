@@ -14,6 +14,7 @@ pub(super) mod query_norm;
 pub(super) mod recency;
 pub(super) mod rope_shift;
 pub(super) mod symmetric_beta;
+pub(super) mod table_phase;
 
 const TABLES: usize = 3;
 const BITS: usize = 3;

@@ -1,0 +1,338 @@
+schema_version: 1
+requirement: RACEI53
+run_id: RACEEXP06-table-phase-bank-seeds3-1
+registration_sha256: aea3bef78cca88c599f98bebb32449eeae3e7a4e3d52a9f2423f4c0f34340cad
+resolved_spec_sha256: 8bf957452543579db2e7ee7705c954cac8d4fc880b6e60967f9d6981a3a3da51
+runtime:
+  schema_version: 1
+  run_id: RACEEXP06-table-phase-bank-seeds3-1
+  argv:
+  - /workspace/burn/target/race-quality-experiments/exp06-table-phase-release-tools/race-quality-experiment
+  - --spec
+  - /workspace/burn/docs/race/experiments/RACEEXP06-plane-geometry/table-phase-spec.json
+  - probe
+  binary_sha256: 88383b7ce8fd5d84e321014e48db6b7b853ad8a4cd3969bcb2ddf46bdaa32093
+  spec_file_sha256: d6cb8b820d0b302734fdefe75f1cd644b5457abf21d59a1268b914ce3a9e1ad4
+  platform: Linux-6.18.64-x86_64-with-glibc2.41
+  limits:
+    batch_size: 1
+    rayon_workers: 3
+    omp_workers: 3
+    wall_seconds: 600
+    max_rss_bytes: 8589934592
+  workers: 3
+  child_pid: 482563
+  exit_code: 0
+  cutoff: null
+  wall_seconds: 0.6032376809889683
+  cpu_seconds: 0.693774
+  cpu_user_seconds: 0.571188
+  cpu_system_seconds: 0.122586
+  peak_rss_bytes: 94498816
+  wait4_peak_rss_bytes: 94498816
+  sampled_vm_hwm_peak_bytes: 94498816
+  telemetry_method:
+    cpu: Linux wait4 for the selected child PID; user plus system CPU time
+    rss: max of Linux wait4 ru_maxrss and sampled /proc child VmHWM, converted from
+      KiB
+    wall: monotonic from child launch through reap
+    sample_interval_seconds: 0.05
+    cutoff: SIGKILL to the isolated process group when a deadline, RSS sample or signal
+      is detected
+  stdout: /workspace/burn/target/race-quality-experiments/exp06-table-phase-runs/RACEEXP06-table-phase-bank-seeds3-1/probe.jsonl
+  stdout_sha256: 8f11685eb42bf2c0ad52c9d41281675b8daacd38b841c60a38a4be84967aafd8
+  stderr: /workspace/burn/target/race-quality-experiments/exp06-table-phase-runs/RACEEXP06-table-phase-bank-seeds3-1/stderr.log
+  stderr_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+completion:
+  event: probe_complete
+  first_key_controls: 12
+  measured_captures: 12
+  measured_layer_head_queries: 432
+  primary_queries: 96
+  resolved_spec_sha256: 8bf957452543579db2e7ee7705c954cac8d4fc880b6e60967f9d6981a3a3da51
+  run_id: RACEEXP06-table-phase-bank-seeds3-1
+  scored_queries: 108
+  scores_per_arm: 108
+  source_calibrations: 0
+  verified_inputs: 12
+  verified_models:
+  - config_sha256: 2d18d8f8145b93663d1adffa1d314f8355272f2e80d9471d89bb38577d0084a3
+    max_positions: 4096
+    model_record_sha256: c01f116289528bb023b54b6145212850b8880d3bd4da5bb482ac776cf307398a
+    source:
+      manifest_sha256: 15e355230ef1f76283e8866e5063f022596d2e93cda7ab7f1c592573c31d8137
+      model_dir: target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-a/experimental-paper-ratio/snapshots/step-0000001024/model
+      profile: experimental-p3-l3-v1
+    tokenizer_sha256: 773799eedfe3bca48ad97c763dac99bf801a59c7d6d50868e81728697ef00d46
+  - config_sha256: 2d18d8f8145b93663d1adffa1d314f8355272f2e80d9471d89bb38577d0084a3
+    max_positions: 4096
+    model_record_sha256: 2e6cccdd68e72485da0928226b81f9e39b7b82192191a9ae256019168e3a6f50
+    source:
+      manifest_sha256: c7b62475ddc35399dd085fab7a317348b01e38d5288a32985ccd7a77419e9826
+      model_dir: target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-b/experimental-paper-ratio/snapshots/step-0000001024/model
+      profile: experimental-p3-l3-v1
+    tokenizer_sha256: 773799eedfe3bca48ad97c763dac99bf801a59c7d6d50868e81728697ef00d46
+  - config_sha256: 2d18d8f8145b93663d1adffa1d314f8355272f2e80d9471d89bb38577d0084a3
+    max_positions: 4096
+    model_record_sha256: 7b08cbf6d4b887c78c9a3ea3fed5ae13d0eb3ffe17d2fc75e24ad42797a4bd7c
+    source:
+      manifest_sha256: 2f79e7cb069f82bda5058228c9ab896fcc21a14b63375bdb9dad18e40911569d
+      model_dir: target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-c/experimental-paper-ratio/snapshots/step-0000001024/model
+      profile: experimental-p3-l3-v1
+    tokenizer_sha256: 773799eedfe3bca48ad97c763dac99bf801a59c7d6d50868e81728697ef00d46
+primary:
+  targets: 96
+  arms:
+    native:
+      mean_nll: 3.7391623591433016
+      top1_accuracy: 0.2916666666666667
+    candidate_zero:
+      mean_nll: 3.757304993304136
+      top1_accuracy: 0.2708333333333333
+    native_shift_1024:
+      mean_nll: 3.7474209269233008
+      top1_accuracy: 0.2916666666666667
+    candidate_shift_1024:
+      mean_nll: 3.7410096379171205
+      top1_accuracy: 0.2708333333333333
+    raw_zero:
+      mean_nll: 5.208174513916304
+      top1_accuracy: 0.09375
+  zero_nll_gain: -0.01814263416083446
+  shifted_nll_gain: 0.006411289006180412
+  native_signed_shift: 0.008258567779999443
+  candidate_signed_shift: -0.01629535538701543
+  native_absolute_shift: 0.18840658213611292
+  candidate_absolute_shift: 0.16677118222744203
+  absolute_shift_relative_reduction: 0.11483356718949744
+by_seed:
+  seed-a:
+    targets: 32
+    arms:
+      native:
+        mean_nll: 3.895695823735772
+        top1_accuracy: 0.25
+      candidate_zero:
+        mean_nll: 3.903411609470476
+        top1_accuracy: 0.21875
+      native_shift_1024:
+        mean_nll: 3.8734887738587838
+        top1_accuracy: 0.25
+      candidate_shift_1024:
+        mean_nll: 3.8999443733258095
+        top1_accuracy: 0.1875
+      raw_zero:
+        mean_nll: 5.9348688607164375
+        top1_accuracy: 0.125
+    zero_nll_gain: -0.007715785734704042
+    shifted_nll_gain: -0.026455599467025546
+    native_signed_shift: -0.022207049876987992
+    candidate_signed_shift: -0.0034672361446664874
+    native_absolute_shift: 0.1684982791785307
+    candidate_absolute_shift: 0.18832414873287737
+    absolute_shift_relative_reduction: -0.11766214854538881
+  seed-b:
+    targets: 32
+    arms:
+      native:
+        mean_nll: 3.631279331764782
+        top1_accuracy: 0.28125
+      candidate_zero:
+        mean_nll: 3.696299640324128
+        top1_accuracy: 0.25
+      native_shift_1024:
+        mean_nll: 3.6648849302237023
+        top1_accuracy: 0.25
+      candidate_shift_1024:
+        mean_nll: 3.6647405087766964
+        top1_accuracy: 0.28125
+      raw_zero:
+        mean_nll: 4.671566062904136
+        top1_accuracy: 0.0625
+    zero_nll_gain: -0.06502030855934604
+    shifted_nll_gain: 0.00014442144700594663
+    native_signed_shift: 0.03360559845892062
+    candidate_signed_shift: -0.03155913154743137
+    native_absolute_shift: 0.19772906988452849
+    candidate_absolute_shift: 0.18791803600514786
+    absolute_shift_relative_reduction: 0.04961857093198363
+  seed-c:
+    targets: 32
+    arms:
+      native:
+        mean_nll: 3.6905119219293505
+        top1_accuracy: 0.34375
+      candidate_zero:
+        mean_nll: 3.6722037301178037
+        top1_accuracy: 0.34375
+      native_shift_1024:
+        mean_nll: 3.703889076687416
+        top1_accuracy: 0.375
+      candidate_shift_1024:
+        mean_nll: 3.658344031648855
+        top1_accuracy: 0.34375
+      raw_zero:
+        mean_nll: 5.018088618128339
+        top1_accuracy: 0.09375
+    zero_nll_gain: 0.01830819181154669
+    shifted_nll_gain: 0.045545045038560834
+    native_signed_shift: 0.01337715475806571
+    candidate_signed_shift: -0.013859698468948436
+    native_absolute_shift: 0.19899239734527954
+    candidate_absolute_shift: 0.12407136194430085
+    absolute_shift_relative_reduction: 0.3765019990737649
+by_story:
+  1-validation-00002493:
+    targets: 24
+    arms:
+      native:
+        mean_nll: 5.0197723683824895
+        top1_accuracy: 0.20833333333333334
+      candidate_zero:
+        mean_nll: 5.084663608839468
+        top1_accuracy: 0.25
+      native_shift_1024:
+        mean_nll: 5.062102220376723
+        top1_accuracy: 0.25
+      candidate_shift_1024:
+        mean_nll: 4.993916749432247
+        top1_accuracy: 0.25
+      raw_zero:
+        mean_nll: 5.959782161332434
+        top1_accuracy: 0.041666666666666664
+    zero_nll_gain: -0.06489124045697774
+    shifted_nll_gain: 0.06818547094447656
+    native_signed_shift: 0.04232985199423354
+    candidate_signed_shift: -0.09074685940722077
+    native_absolute_shift: 0.20816979238552533
+    candidate_absolute_shift: 0.21387515967138881
+    absolute_shift_relative_reduction: -0.02740727759048389
+  1-validation-00004300:
+    targets: 24
+    arms:
+      native:
+        mean_nll: 2.9768773914132436
+        top1_accuracy: 0.3333333333333333
+      candidate_zero:
+        mean_nll: 2.9796338926099737
+        top1_accuracy: 0.2916666666666667
+      native_shift_1024:
+        mean_nll: 3.000947653445681
+        top1_accuracy: 0.2916666666666667
+      candidate_shift_1024:
+        mean_nll: 3.031586100070715
+        top1_accuracy: 0.2916666666666667
+      raw_zero:
+        mean_nll: 3.9419777692648084
+        top1_accuracy: 0.25
+    zero_nll_gain: -0.002756501196730307
+    shifted_nll_gain: -0.030638446625034427
+    native_signed_shift: 0.024070262032437284
+    candidate_signed_shift: 0.0519522074607414
+    native_absolute_shift: 0.15186030201224776
+    candidate_absolute_shift: 0.10595159223555606
+    absolute_shift_relative_reduction: 0.30230882704940953
+  1-validation-00011078:
+    targets: 24
+    arms:
+      native:
+        mean_nll: 3.1426588165077436
+        top1_accuracy: 0.375
+      candidate_zero:
+        mean_nll: 3.124884794928684
+        top1_accuracy: 0.2916666666666667
+      native_shift_1024:
+        mean_nll: 3.0638773532463226
+        top1_accuracy: 0.375
+      candidate_shift_1024:
+        mean_nll: 3.0745516829990294
+        top1_accuracy: 0.3333333333333333
+      raw_zero:
+        mean_nll: 5.079657557274378
+        top1_accuracy: 0.041666666666666664
+    zero_nll_gain: 0.017774021579059298
+    shifted_nll_gain: -0.01067432975270712
+    native_signed_shift: -0.07878146326142073
+    candidate_signed_shift: -0.05033311192965431
+    native_absolute_shift: 0.2500506105310341
+    candidate_absolute_shift: 0.19538913826329538
+    absolute_shift_relative_reduction: 0.21860163489164774
+  1-validation-00007013:
+    targets: 24
+    arms:
+      native:
+        mean_nll: 3.817340860269729
+        top1_accuracy: 0.25
+      candidate_zero:
+        mean_nll: 3.8400376768384175
+        top1_accuracy: 0.25
+      native_shift_1024:
+        mean_nll: 3.8627564806244763
+        top1_accuracy: 0.25
+      candidate_shift_1024:
+        mean_nll: 3.8639840191664896
+        top1_accuracy: 0.20833333333333334
+      raw_zero:
+        mean_nll: 5.851280567793595
+        top1_accuracy: 0.041666666666666664
+    zero_nll_gain: -0.0226968165686891
+    shifted_nll_gain: -0.0012275385420133789
+    native_signed_shift: 0.045415620354747686
+    candidate_signed_shift: 0.023946342328071957
+    native_absolute_shift: 0.14354562361564446
+    candidate_absolute_shift: 0.15186883873952786
+    absolute_shift_relative_reduction: -0.057983064298564146
+model_banks:
+  seed-a:
+    prefix_planes_sha256: 530d4aedd6000fcd0b63323c1fcefb1be1045f2326a01d01c4e19eca87e6f934
+    candidate_planes_sha256: 336be2a8fa141052d26ad8285b56d283e961ea9ed22d357faab7a4fc2fd19f5a
+    saved_beta: 2.2019598484039307
+  seed-b:
+    prefix_planes_sha256: 4b5a1cd59e192c8c369553f7ec7a2354404fa33c983ca2eba35d0a2213fe3202
+    candidate_planes_sha256: 41a9cf8aced52099e6dee6f33ac23c11bda69e782c1e44720b1f6930f9f9c1f3
+    saved_beta: 2.4174916744232178
+  seed-c:
+    prefix_planes_sha256: a6447a30400f77b5befdc79227d50f645657ab4f91704b0401b259524d6fcd6e
+    candidate_planes_sha256: 3fe883aadbbdc6cf7fdb92cff44b8bc258c6c0474fc5727798fa34bdbf9bb9b2
+    saved_beta: 2.3174116611480713
+first_key_controls:
+  targets: 12
+  arms:
+    native:
+      mean_nll: 2.310555632210449
+      top1_accuracy: 0.5
+    candidate_zero:
+      mean_nll: 2.310555632210449
+      top1_accuracy: 0.5
+    native_shift_1024:
+      mean_nll: 2.310555632210449
+      top1_accuracy: 0.5
+    candidate_shift_1024:
+      mean_nll: 2.310555632210449
+      top1_accuracy: 0.5
+    raw_zero:
+      mean_nll: 2.310555632210449
+      top1_accuracy: 0.5
+  zero_nll_gain: 0.0
+  shifted_nll_gain: 0.0
+  native_signed_shift: 0.0
+  candidate_signed_shift: 0.0
+  native_absolute_shift: 0.0
+  candidate_absolute_shift: 0.0
+  absolute_shift_relative_reduction: null
+maximum_scaled_errors:
+  raw_dot_scaled_error: 1.533615958367387e-14
+  raw_context_scaled_error: 4.375190821319749e-15
+  co_rotation_context_scaled_error: 5.361979845450941e-16
+  co_rotation_affinity_scaled_error: 5.172841847962164e-16
+  native_context_scaled_error: 4.255033649818375e-07
+primary_mean_context_l2:
+  candidate_zero_context_l2: 0.7255794848438737
+  native_shift_context_l2: 0.8121348061331122
+  candidate_shift_context_l2: 0.7125422284269026
+gate:
+  zero_quality: false
+  zero_group_consistency: false
+  shift_sensitivity: false
+  shifted_quality: true
+  broader_frozen_test_nominated: false

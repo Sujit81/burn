@@ -24,6 +24,7 @@ mod query_norm;
 mod recency;
 mod rope_shift;
 mod symmetric_beta;
+mod table_phase;
 
 pub(crate) fn available(spec: &ProbeSpec) -> bool {
     matches!(spec.treatment, Treatment::NestedL6) || spec.plane_draws.is_empty()
@@ -398,6 +399,9 @@ pub(crate) fn run(spec: &ProbeSpec, digest: &str) -> Result<(), Box<dyn Error>> 
     }
     if matches!(spec.treatment, Treatment::FinalLayerRopeShift) {
         return rope_shift::run(&mut out, spec, digest, start);
+    }
+    if matches!(spec.treatment, Treatment::TablePhaseBank) {
+        return table_phase::run(&mut out, spec, digest, start);
     }
     let mut start_receipt = json!({
             "event": "probe_start",

@@ -27,10 +27,10 @@ current:
   status: Active
   refs:
     - file: STATE.yaml
-      id: RACEST278
+      id: RACEST281
       rel: head
     - file: IMPLEMENTATION_TRACKER.yaml
-      id: RACEI53
+      id: RACEI54
       rel: next
 trail:
   - id: RACEST001
@@ -3938,4 +3938,46 @@ trail:
         rel: records
       - file: IMPLEMENTATION_TRACKER.yaml
         id: RACEI52
+        rel: records
+  - id: RACEST279
+    date: '2026-12-06'
+    status: Active
+    summary: Opened RACEW089 for EXP06 same-state table-wise rotary geometry on the sequential branch.
+    changes:
+      - requirement_id: RACEI53
+        status: In progress
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW089
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI53
+        rel: records
+  - id: RACEST280
+    date: '2026-12-06'
+    status: Active
+    summary: Implemented RACEI53 and recorded its artifacts.
+    changes:
+      - requirement_id: RACEI53
+        status: Implemented
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW089
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI53
+        rel: records
+  - id: RACEST281
+    date: '2026-12-06'
+    status: Active
+    summary: Verified and closed RACEI53. RACEI54 is next.
+    changes:
+      - requirement_id: RACEI53
+        status: Verified
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW089
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI53
         rel: records

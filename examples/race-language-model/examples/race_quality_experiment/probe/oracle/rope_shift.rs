@@ -35,7 +35,7 @@ impl PairRotation {
         Ok(Self { coefficients })
     }
 
-    fn apply(&self, row: &[f32]) -> Vec<f64> {
+    pub(super) fn apply(&self, row: &[impl Copy + Into<f64>]) -> Vec<f64> {
         let (pairs, tail) = row.as_chunks::<2>();
         assert!(tail.is_empty());
         assert_eq!(pairs.len(), self.coefficients.len());
@@ -43,14 +43,14 @@ impl PairRotation {
             .iter()
             .zip(&self.coefficients)
             .flat_map(|(&[even, odd], &(sin, cos))| {
-                let (even, odd) = (f64::from(even), f64::from(odd));
+                let (even, odd) = (even.into(), odd.into());
                 [even * cos - odd * sin, even * sin + odd * cos]
             })
             .collect()
     }
 }
 
-fn unit_direction(row: &[f64]) -> Vec<f64> {
+pub(super) fn unit_direction(row: &[f64]) -> Vec<f64> {
     let norm = dot(row, row).sqrt();
     if norm == 0.0 {
         row.to_vec()
@@ -108,7 +108,7 @@ pub(in crate::spec::probe) struct HeadReplay {
     pub(in crate::spec::probe) replacement: [Vec<f32>; 4],
 }
 
-fn bound_ratio(candidate: &[f64], reference: &[f64]) -> f64 {
+pub(super) fn bound_ratio(candidate: &[f64], reference: &[f64]) -> f64 {
     candidate
         .iter()
         .zip(reference)
@@ -117,7 +117,7 @@ fn bound_ratio(candidate: &[f64], reference: &[f64]) -> f64 {
 }
 
 impl Head<'_> {
-    fn raw_context(&self, dots: &[f64]) -> Result<Vec<f64>, Box<dyn Error>> {
+    pub(super) fn raw_context(&self, dots: &[f64]) -> Result<Vec<f64>, Box<dyn Error>> {
         let (probabilities, log_partition) = softmax(dots, (self.width as f64).sqrt().recip());
         if !log_partition.is_finite() {
             return Err("RoPE-shift raw scores require a finite log-partition".into());
@@ -132,7 +132,13 @@ impl Head<'_> {
         bank: &SketchBank,
     ) -> Result<Vec<f64>, Box<dyn Error>> {
         let query = Features::new(query, bank, self.width);
-        let affinity: Vec<_> = keys.iter().map(|key| query.soft_overlap(key)).collect();
+        self.positive_sketch_context(keys.iter().map(|key| query.soft_overlap(key)).collect())
+    }
+
+    pub(super) fn positive_sketch_context(
+        &self,
+        affinity: Vec<f64>,
+    ) -> Result<Vec<f64>, Box<dyn Error>> {
         if affinity
             .iter()
             .any(|&weight| !weight.is_finite() || weight <= 0.0)

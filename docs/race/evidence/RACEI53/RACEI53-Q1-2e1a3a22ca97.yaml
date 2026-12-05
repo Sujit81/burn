@@ -1,0 +1,79 @@
+schema_version: 1
+requirement_id: RACEI53
+stage: Q1
+argv:
+- env
+- -u
+- BURN_DEVICE
+- CARGO_BUILD_JOBS=3
+- RAYON_NUM_THREADS=3
+- OMP_NUM_THREADS=3
+- bash
+- -ec
+- '
+
+  dir=docs/race/experiments/RACEEXP06-plane-geometry
+
+  spec="$dir/table-phase-spec.json"
+
+  plan="$dir/TABLE_PHASE_REGISTRATION.yaml"
+
+  printf ''%s  %s\n'' aea3bef78cca88c599f98bebb32449eeae3e7a4e3d52a9f2423f4c0f34340cad
+  "$plan" d6cb8b820d0b302734fdefe75f1cd644b5457abf21d59a1268b914ce3a9e1ad4 "$spec"
+  | sha256sum -c
+
+  cargo +stable fmt --check -p race-language-model
+
+  cargo +stable clippy --release --locked --offline --no-default-features -p race-language-model
+  --features race-quality-experiments --all-targets --no-deps -- -D warnings
+
+  cargo +stable build --release --locked --offline --no-default-features -p race-language-model
+  --features race-quality-experiments --example race-quality-experiment
+
+  mkdir -p "$1"
+
+  install -m 700 target/release/examples/race-quality-experiment "$1/race-quality-experiment"
+
+  "$1/race-quality-experiment" --spec "$spec" preflight > "$1/preflight.json"
+
+  python3 -B - "$1/preflight.json" <<''PY''
+
+  import json
+
+  import sys
+
+  p=json.load(open(sys.argv[1]))
+
+  assert p["admission"] == "models-verified" and p["execution_available"] and not
+  p["probe_executed"] and len(p["verified_models"]) == 3
+
+  assert p["resolved_spec_sha256"] == "8bf957452543579db2e7ee7705c954cac8d4fc880b6e60967f9d6981a3a3da51"
+
+  print("Verified three original model bundles and twelve preregistered fresh geometry
+  captures.")
+
+  PY
+
+  python3 -B race/scripts/race-exp06-table-phase-report.py
+
+  sha256sum "$1/race-quality-experiment"
+
+  git diff --check'
+- _
+- target/race-quality-experiments/exp06-table-phase-release-tools
+cwd: .
+started: '2026-12-05T18:44:41.175079+00:00'
+duration_seconds: 6.796
+candidate:
+  revision: ee45eca793164aac4da5699384d68c3494ab8ad0
+  fingerprint: 99097fb622a84f7775fe639d3964e647cf4df06ba2f43908da38a1ee2834cb5e
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI53/RACEI53-Q1-2e1a3a22ca97.log
+log_sha256: c52159632d532a2e82b7ed3d07e50b4f75731d0fab01923700202d0de135f250

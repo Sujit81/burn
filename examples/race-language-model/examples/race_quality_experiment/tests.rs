@@ -677,3 +677,37 @@ fn rope_shift_admission_checks_the_shifted_exclusive_end_and_full_rotary_dimensi
             .contains("full-head")
     );
 }
+
+#[test]
+fn table_phase_accepts_only_the_registered_fresh_captures_and_five_arms() {
+    let registered: Value = serde_json::from_str(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../docs/race/experiments/RACEEXP06-plane-geometry/table-phase-spec.json"
+    )))
+    .unwrap();
+    let spec = checked(registered.clone()).unwrap();
+    assert_eq!(spec.captures.len(), 12);
+    assert_eq!(spec.arms, TABLE_PHASE_ARMS);
+    let error = "requires the registered fresh validation captures and five phase-bank arms";
+    let mut changed = registered.clone();
+    changed["arms"].as_array_mut().unwrap().swap(1, 2);
+    rejected(changed, error);
+    let mut changed = registered.clone();
+    changed["captures"][1]["plane_source"] = changed["captures"][1]["source"].clone();
+    rejected(changed, error);
+    let mut changed = registered.clone();
+    changed["captures"][1]["input"]["query_rows"][1] = 64.into();
+    rejected(changed, error);
+    let mut changed = registered.clone();
+    changed["plane_draws"] = json!([{"seed": 1, "tables": 6}]);
+    rejected(changed, error);
+    let mut changed = registered.clone();
+    changed["feature_draws"] = json!([]);
+    rejected(changed, "feature_draws requires RACEEXP11");
+    let mut changed = registered;
+    changed["treatment"] = "final-layer-rope-shift-v1".into();
+    rejected(
+        changed,
+        "requires the registered held-out captures and five RoPE-shift arms",
+    );
+}

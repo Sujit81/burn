@@ -85,6 +85,8 @@ registered probe specification with the `race-quality-experiments`
 feature. [Executable spec](RACEEXP06-plane-geometry/rope-shift-spec.json) ·
 [Registration](RACEEXP06-plane-geometry/ROPE_SHIFT_REGISTRATION.yaml)
 
+The `table-phase-bank-v1` treatment selects one static three-table plane rotation at the same 24 slot count. It measures quality at zero and shifted offsets on the registered fresh cohort, and checks full-bank co-rotation only as an algebraic control. [Executable spec](RACEEXP06-plane-geometry/table-phase-spec.json) · [Registration](RACEEXP06-plane-geometry/TABLE_PHASE_REGISTRATION.yaml)
+
 ## Two levels of opt-in
 
 | Level | Proposed switch | Required behavior |

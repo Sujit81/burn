@@ -9813,3 +9813,111 @@ cards:
             summary: Verified frozen position sensitivity and nominated a separate fixed-capacity geometry screen on fresh validation
               spans. No training result.
             fingerprint: fd86bc7d91870681b56b6744f4fe2fd2250f0460630cb508603c126a98b0a4de
+  - id: RACEW089
+    requirement_id: RACEI53
+    owner: main
+    base_revision: ee45eca793164aac4da5699384d68c3494ab8ad0
+    brief:
+      goal: Test one fixed table-phase bank for simultaneous zero-offset next-token improvement and common-shift robustness
+        on fresh-for-intervention validation spans.
+      context: dev/01_race at ee45eca79. Brief refreshed from current sources.
+      inputs:
+        - experiments/RACEEXP06-plane-geometry/TABLE_PHASE_REGISTRATION.yaml
+        - experiments/RACEEXP06-plane-geometry/table-phase-spec.json
+        - experiments/RACEEXP06-plane-geometry/evidence/ROPE_SHIFT_RESULTS.yaml
+        - ../../examples/race-language-model/examples/race_quality_experiment/probe/oracle/rope_shift.rs
+        - ../../examples/race-language-model/src/model/quality_probe/last_layer.rs
+      scope:
+        - Exactly four fresh official validation stories by fixed width-band hash and three archived models
+        - Rotate the three saved tables at fixed phases 0, 256 and 1024 without changing the 24-slot state or learned beta
+        - Score baseline and candidate at zero and 1024, with immutable raw and first-key replay controls
+      acceptance: Preregister exact corpus/source/rows, reject eligibility or limit drift, run bitwise native and causal
+        controls, and verify pooled and grouped NLL plus robustness under the registered quality and shift gates.
+      constraints: RACEI52 published ee45eca79, DEC102. Flex FP32 release/locked, three workers, no GPU or new training,
+        older experiment results byte-identical, shared state capacity unchanged.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI53
+        rel: related
+      - file: STATE.yaml
+        id: RACEST279
+        rel: related
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-06'
+            summary: Implemented one fixed-capacity table phase bank with exact cohort captures, full causal shared normalization,
+              and independently controlled downstream scoring. Repaired three draft findings before formal checks.
+            findings:
+              - RACEDEF121
+              - RACEDEF122
+              - RACEDEF123
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-06'
+            summary: Verified exact sealed table-phase spec, recreated four fresh story selections with 1284 exclusions, verified
+              three bound model bundles, and passed release formatting and strict Clippy.
+            receipt: docs/race/evidence/RACEI53/RACEI53-Q1-2e1a3a22ca97.yaml
+          - stage: U1
+            result: Passed
+            actor: main
+            date: '2026-12-06'
+            summary: Feature-off CPU release check and full mixed release tests passed, along with six synthetic report rejections
+              and independent positive and negative gate cases.
+            receipt: docs/race/evidence/RACEI53/RACEI53-U1-c97178a4cb5d.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-06'
+            summary: Scored 108 aligned targets across 12 verified captures and matched all three prior probe files byte for byte.
+              Confirmed raw and co-rotation precision and independent provenance for the three fixed banks.
+            receipt: docs/race/evidence/RACEI53/RACEI53-I1-0a986d732522.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-06'
+            summary: Independently reconstructed all actual target IDs, verified saved and candidate bank bytes, all receipts and
+              legacy replays, and confirmed the four separate gate outcomes. No broader table-phase nomination.
+            fingerprint: 99097fb622a84f7775fe639d3964e647cf4df06ba2f43908da38a1ee2834cb5e
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-06'
+            summary: Draft findings were corrected before successful formal quality, unit and integration stages and the final independent
+              review.
+          - stage: RV2
+            result: Skipped
+            actor: main
+            date: '2026-12-06'
+            summary: Draft findings were corrected before successful formal quality, unit and integration stages and the final independent
+              review.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-06'
+            summary: Draft findings were corrected before successful formal quality, unit and integration stages and the final independent
+              review.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-06'
+            summary: Draft findings were corrected before successful formal quality, unit and integration stages and the final independent
+              review.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-06'
+            summary: Draft findings were corrected before successful formal quality, unit and integration stages and the final independent
+              review.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-06'
+            summary: Verified a negative geometry treatment result at fixed capacity on fresh validation spans. Keep the demonstrated
+              position sensitivity and move to a masked readout audit.
+            fingerprint: 99097fb622a84f7775fe639d3964e647cf4df06ba2f43908da38a1ee2834cb5e

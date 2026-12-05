@@ -1,0 +1,111 @@
+schema_version: 1
+requirement_id: RACEI53
+stage: U1
+argv:
+- env
+- -u
+- BURN_DEVICE
+- CARGO_BUILD_JOBS=3
+- RAYON_NUM_THREADS=3
+- OMP_NUM_THREADS=3
+- bash
+- -ec
+- "\ncargo +stable check --release --locked --offline --no-default-features -p race-language-model\
+  \ --lib\ncargo +stable test --release --locked --offline --no-default-features -p\
+  \ race-language-model --features race-quality-experiments,tinystories-trial,native-swiglu,key-norm-gate-v1,double-beta-v1\
+  \ --all-targets -- --test-threads=3\npython3 -B - <<'PY'\n\nimport copy\nfrom hashlib\
+  \ import sha256\nimport json\nfrom pathlib import Path\nimport runpy\nfrom tempfile\
+  \ import TemporaryDirectory\nimport yaml\n\nreport = runpy.run_path(\"race/scripts/race-exp06-table-phase-report.py\"\
+  )\nplan = yaml.safe_load(report[\"PLAN\"].read_bytes())\nspec, models, targets,\
+  \ archived_banks = report[\"preflight\"](plan)\noperator = plan[\"operator\"]\n\
+  resolved = report[\"digest\"](report[\"canonical\"](spec))\nidentity = {\"run_id\"\
+  : spec[\"run_id\"], \"resolved_spec_sha256\": resolved}\nstart = {\n    **identity,\
+  \ \"event\": \"probe_start\", \"resolved_spec\": spec,\n    \"logits_nll_measured\"\
+  : True, \"downstream_substitutions\": True,\n    \"table_phase_protocol\": {\n \
+  \       **{key: operator[key] for key in (\"table_phases\", \"slot_count\", \"robustness_shift\"\
+  , \"tables\", \"planes_per_table\")},\n        \"layer\": \"last\", \"budget\":\
+  \ spec[\"budget\"], \"executed_arms\": operator[\"arms\"],\n    },\n}\ndone = {\n\
+  \    **identity, \"event\": \"probe_complete\", \"verified_models\": models,\n \
+  \   \"verified_inputs\": 12, \"measured_captures\": 12, \"primary_queries\": 96,\
+  \ \"scored_queries\": 108,\n    \"scores_per_arm\": 108, \"measured_layer_head_queries\"\
+  : 432, \"source_calibrations\": 0,\n}\nruntime = {\n    \"run_id\": spec[\"run_id\"\
+  ], \"spec_file_sha256\": plan[\"execution\"][\"spec_file_sha256\"],\n    \"exit_code\"\
+  : 0, \"cutoff\": None, \"workers\": 3, \"limits\": spec[\"budget\"], \"wall_seconds\"\
+  : 1.0,\n    \"peak_rss_bytes\": 1048576, \"stderr_sha256\": sha256(b\"\").hexdigest(),\n\
+  \    \"cpu_seconds\": 1.1, \"cpu_user_seconds\": 1.0, \"cpu_system_seconds\": 0.1,\n\
+  \    \"wait4_peak_rss_bytes\": 1048576, \"sampled_vm_hwm_peak_bytes\": 1048576,\n\
+  }\nevents = []\nfor index, binding in enumerate(spec[\"captures\"]):\n    source\
+  \ = binding[\"source\"][\"manifest_sha256\"]\n    doc = binding[\"input\"][\"document_id\"\
+  ]\n    width = binding[\"input\"][\"width\"]\n    event = {\n        **identity,\
+  \ \"event\": \"capture\", \"capture_index\": index, \"binding\": binding,\n    \
+  \    \"source_manifest_sha256\": source, \"plane_manifest_sha256\": source,\n  \
+  \      \"actual_shape\": [1,4,width,16], \"layer\": 1, \"rotary_dimension\": 16,\
+  \ \"rotary_base\": 10000,\n        \"source_max_positions\": 4096, \"input_validity\"\
+  : \"all-valid\", \"target_validity\": \"all-valid\",\n        \"verified_next_tokens\"\
+  : width, \"native_noop_logits_bitwise\": True,\n        \"scored_queries\": 9, \"\
+  scores_per_arm\": 9, \"primary_queries\": 8, \"plane_norm_scaled_error\": 0.0,\n\
+  \        **archived_banks[source],\n        \"candidate_planes_sha256\": sha256((source+\"\
+  phase\").encode()).hexdigest(),\n        \"rows\": [],\n    }\n    for q, target\
+  \ in zip(binding[\"input\"][\"query_rows\"], targets[doc], strict=True):\n     \
+  \   values = [4.2,4.16,4.4,4.18,4.5] if q else [4.2]*5\n        heads = []\n   \
+  \     for head in range(4):\n            heads.append({\n                \"head\"\
+  : head, \"raw_dot_scaled_error\": 0.0, \"raw_context_scaled_error\": 0.0,\n    \
+  \            \"co_rotation_context_scaled_error\": 0.0, \"co_rotation_affinity_scaled_error\"\
+  : 0.0,\n                \"native_context_scaled_error\": 0.0,\n                **{field:\
+  \ 0.02 if q else 0.0 for field in report[\"CONTEXT_METRICS\"]},\n            })\n\
+  \        event[\"rows\"].append({\n            \"query_row\": q, \"target_id\":\
+  \ target, \"primary\": q >=64, \"first_key_logits_bitwise\": True if q == 0 else\
+  \ None,\n            \"heads\": heads, \"arms\": {arm: {\"nll\": nll, \"greedy_id\"\
+  : target} for arm, nll in zip(operator[\"arms\"], values)},\n        })\n    events.append(event)\n\
+  \ndef write(root, start, captures):\n    output = \"\".join(json.dumps(row) + \"\
+  \\n\" for row in (start, *captures, done)).encode()\n    (root / \"probe.jsonl\"\
+  ).write_bytes(output)\n    runtime[\"stdout_sha256\"] = sha256(output).hexdigest()\n\
+  \    (root / \"runtime.json\").write_text(json.dumps(runtime))\n\ndef rejected(root,\
+  \ start, changed, expected):\n    write(root, start, changed)\n    try:\n      \
+  \  report[\"summarize\"](root, plan, spec, models, targets, archived_banks)\n  \
+  \  except ValueError as error:\n        assert expected in str(error), error\n \
+  \       print(\"Verified synthetic rejection:\", error)\n    else:\n        raise\
+  \ AssertionError(\"invalid synthetic receipt accepted\")\n\nwith TemporaryDirectory(dir=\"\
+  target\", prefix=\"RACEI53-report-fixture-\") as tmp:\n    root = Path(tmp)\n  \
+  \  binary = root / \"synthetic-probe.bin\"\n    binary.write_bytes(b\"synthetic\
+  \ binary identity for report tests\")\n    runtime.update(binary_sha256=sha256(binary.read_bytes()).hexdigest(),\
+  \ argv=[str(binary), \"--spec\", str(report[\"PLAN\"].with_name(plan[\"execution\"\
+  ][\"spec\"])), \"probe\"])\n    (root / \"stderr.log\").write_bytes(b\"\")\n   \
+  \ write(root, start, events)\n    result = report[\"summarize\"](root, plan, spec,\
+  \ models, targets, archived_banks)\n    assert result[\"gate\"][\"broader_frozen_test_nominated\"\
+  ]\n    assert abs(result[\"primary\"][\"zero_nll_gain\"] - 0.04) < 1e-12\n    assert\
+  \ abs(result[\"primary\"][\"absolute_shift_relative_reduction\"] - 0.90) < 1e-12\n\
+  \    altered = copy.deepcopy(events)\n    altered[0][\"rows\"][0][\"target_id\"\
+  ] ^= 1\n    rejected(root, start, altered, \"actual next tokens\")\n    altered\
+  \ = copy.deepcopy(events)\n    altered[0][\"rows\"][1][\"heads\"][0][\"co_rotation_affinity_scaled_error\"\
+  ] = 1e-8\n    rejected(root, start, altered, \"numerical controls\")\n    altered\
+  \ = copy.deepcopy(events)\n    altered[1][\"candidate_planes_sha256\"] = \"0\"*64\n\
+  \    rejected(root, start, altered, \"model-constant bank\")\n    altered = copy.deepcopy(events)\n\
+  \    for event in altered[:4]:\n        event[\"saved_beta\"] += 0.02\n    rejected(root,\
+  \ start, altered, \"archived bank and beta\")\n    altered = copy.deepcopy(events)\n\
+  \    altered[0][\"rows\"][0][\"first_key_logits_bitwise\"] = False\n    rejected(root,\
+  \ start, altered, \"first-key identity\")\n    wrong = copy.deepcopy(start)\n  \
+  \  wrong[\"table_phase_protocol\"][\"slot_count\"] = 48\n    rejected(root, wrong,\
+  \ events, \"table phases and slot capacity\")\n    altered = copy.deepcopy(events)\n\
+  \    for event in altered:\n        for row in event[\"rows\"][1:]:\n          \
+  \  row[\"arms\"][\"candidate_shift_1024\"][\"nll\"] = 4.6\n    write(root, start,\
+  \ altered)\n    assert not report[\"summarize\"](root, plan, spec, models, targets,\
+  \ archived_banks)[\"gate\"][\"broader_frozen_test_nominated\"]\nprint(\"Synthetic\
+  \ prereg validation and both quality and geometry gate directions passed.\")\n\n\
+  PY"
+cwd: .
+started: '2026-12-05T18:45:01.629894+00:00'
+duration_seconds: 6.458
+candidate:
+  revision: ee45eca793164aac4da5699384d68c3494ab8ad0
+  fingerprint: 99097fb622a84f7775fe639d3964e647cf4df06ba2f43908da38a1ee2834cb5e
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI53/RACEI53-U1-c97178a4cb5d.log
+log_sha256: 824f4877e95bab62673465fb013789950ebb97a2e0a138b29966df0258ad3484

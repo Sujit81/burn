@@ -2560,3 +2560,57 @@ defects:
     refs:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI52, rel: affects}
       - {file: WORK_LOG.yaml, id: RACEW088, rel: related}
+  - id: RACEDEF121
+    summary: The draft table-phase report hashed the prior receipt's JSON field order as if it were the typed spec order.
+    status: Verified
+    severity: Low
+    owner: main
+    reported_on: '2026-12-06'
+    affected_revision: ee45eca793164aac4da5699384d68c3494ab8ad0
+    steps_to_reproduce:
+      - Regenerate the table-phase captures from the published I52 completion and the pinned validation cohort.
+      - Hash the reconstructed object with the prior model receipt's property order in the draft preflight.
+    expected: Compare the reconstructed captures structurally and verify the independent digest against the exact typed spec order.
+    observed: The reconstructed captures matched, but hash verification rejected the prior receipt's different ordering of source properties.
+    fix_ref: ../../race/scripts/race-exp06-table-phase-report.py
+    verification:
+      - {result: Passed, ref: evidence/RACEI53/RACEI53-Q1-2e1a3a22ca97.yaml}
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI53, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW089, rel: related}
+  - id: RACEDEF122
+    summary: The draft table-phase report verified per-model bank consistency without authenticating the saved bank against I52.
+    status: Verified
+    severity: Medium
+    owner: main
+    reported_on: '2026-12-06'
+    affected_revision: ee45eca793164aac4da5699384d68c3494ab8ad0
+    steps_to_reproduce:
+      - Change the saved plane digest or beta uniformly across all four reported story captures for one source model.
+      - Regenerate the runtime hash for the changed raw receipt and summarize it.
+    expected: Every saved plane hash and beta equals the archived values in the published I52 evidence chain.
+    observed: The draft report only checked that these values were the same within a source model, so a consistent substitute would pass.
+    fix_ref: ../../race/scripts/race-exp06-table-phase-report.py
+    verification:
+      - {result: Passed, ref: evidence/RACEI53/RACEI53-U1-c97178a4cb5d.yaml}
+      - {result: Passed, ref: evidence/RACEI53/RACEI53-I1-0a986d732522.yaml}
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI53, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW089, rel: related}
+  - id: RACEDEF123
+    summary: The draft co-rotation rejection fixture inferred a phase-bank borrow that outlived a test call.
+    status: Verified
+    severity: Low
+    owner: coder
+    reported_on: '2026-12-06'
+    affected_revision: ee45eca793164aac4da5699384d68c3494ab8ad0
+    steps_to_reproduce:
+      - Compile the initial Rust fixture that runs the valid co-rotation case before changing one bank for the rejection case.
+    expected: Each fixture invocation borrows the phase bank only for that call, allowing the later deliberate invalid mutation.
+    observed: The initial inferred closure lifetime kept the first borrow active and release compilation rejected the fixture with E0506.
+    fix_ref: ../../examples/race-language-model/examples/race_quality_experiment/probe/oracle/table_phase.rs
+    verification:
+      - {result: Passed, ref: evidence/RACEI53/RACEI53-U1-c97178a4cb5d.yaml}
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI53, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW089, rel: related}

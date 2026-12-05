@@ -1615,3 +1615,18 @@ decisions:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI53, rel: governs}
       - {file: WORK_LOG.yaml, id: RACEW088, rel: related}
       - {file: DECISIONS.yaml, id: RACEDEC101, rel: related}
+  - id: RACEDEC103
+    status: Accepted
+    level: Routine
+    title: Close the fixed table-phase candidate and audit masked readout conditioning
+    decision: Retain the table-phase diagnostic and withhold broader validation of this bank. Run a separate Experimental PaperRatio boundary readout audit on one sealed masked B8 replay and a controlled signed-cancellation fixture.
+    rationale: The fixed-capacity rotation raised zero-offset NLL by 0.01814 nats and reduced mean absolute shift by 11.48 percent. It missed both pooled floors and the consistency gate. An independent numerical audit on the active batch path can test a different possible source of the quality gap.
+    consequences: Preserve the established fixed-plane sensitivity result, keep supplied PaperRatio intact, and investigate numerical mass and weighted-value readouts before qualifying a new intervention. The audit uses archived weights without an optimizer update and keeps its numerical scope separate from trained quality.
+    sources:
+      - experiments/RACEEXP06-plane-geometry/evidence/TABLE_PHASE_RESULTS.yaml
+      - experiments/RACEEXP07-readout-conditioning/PLAN.md
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI53, rel: governs}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI54, rel: governs}
+      - {file: WORK_LOG.yaml, id: RACEW089, rel: related}
+      - {file: DECISIONS.yaml, id: RACEDEC102, rel: related}

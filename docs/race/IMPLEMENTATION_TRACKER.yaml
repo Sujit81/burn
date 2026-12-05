@@ -3461,13 +3461,55 @@ phases:
       - id: RACEI53
         requirement: Screen a static table-wise rotary plane bank on fresh validation spans at unchanged sketch capacity
         acceptance_evidence_required: Preregister an outcome-independent cohort and fixed phases for the three saved tables. Compare zero-offset downstream NLL against the native plane bank and measure paired common-shift sensitivity before any training qualification. Keep causal support, models, target IDs, beta and slot count matched. Archive raw-oracle and no-op controls, group evidence and the nomination decision.
-        status: Planned
+        status: Verified
         sources:
           - experiments/RACEEXP06-plane-geometry/PLAN.md
+          - experiments/RACEEXP06-plane-geometry/TABLE_PHASE_REGISTRATION.yaml
           - experiments/RACEEXP06-plane-geometry/ANALYSIS.md#2026-12-06--frozen-common-shift-result
         refs:
+          - {file: WORK_LOG.yaml, id: RACEW089, rel: related}
           - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI52, rel: depends_on}
           - {file: DECISIONS.yaml, id: RACEDEC102, rel: governs}
+          - {file: DEFECTS.yaml, id: RACEDEF121, rel: defect}
+          - {file: DEFECTS.yaml, id: RACEDEF122, rel: defect}
+          - {file: DEFECTS.yaml, id: RACEDEF123, rel: defect}
+        implementation:
+          - ref: experiments/RACEEXP06-plane-geometry/TABLE_PHASE_REGISTRATION.yaml
+            summary: Register one predetermined same-capacity candidate, deterministic fresh validation spans and both quality
+              and robustness gates.
+          - ref: ../../examples/race-language-model/examples/race_quality_experiment/probe/oracle/table_phase.rs
+            summary: Construct the fixed FP64 table bank and verify direct causal raw and co-rotation invariance.
+          - ref: ../../examples/race-language-model/examples/race_quality_experiment/probe/table_phase.rs
+            summary: Replay native and fixed bank contexts through the same frozen decoder and score matched targets.
+          - ref: ../../race/scripts/race-exp06-table-phase-report.py
+            summary: Regenerate the sealed cohort and independently validate effects and provenance.
+        verification:
+          - ref: evidence/RACEI53/RACEI53-Q1-2e1a3a22ca97.yaml
+            command: Verify exact preregistration, dataset selection, inputs, artifacts and strict release controls
+            result: Passed
+            scope: Regenerated four validated story selections and verified twelve capture bindings plus three model exports.
+          - ref: evidence/RACEI53/RACEI53-U1-c97178a4cb5d.yaml
+            command: Validate feature isolation, mixed CPU release tests and independent synthetic discrepancy rejections
+            result: Passed
+            scope: 231 tests passed, one optional archive fixture ignored and six synthetic rejections verified.
+          - ref: evidence/RACEI53/RACEI53-I1-0a986d732522.yaml
+            command: Reproduce three earlier probes and run twelve sealed candidate captures
+            result: Passed
+            scope: 108 exact targets, 540 ordered scores, unchanged support and all numerical controls.
+          - ref: experiments/RACEEXP06-plane-geometry/evidence/TABLE_PHASE_RESULTS.yaml
+            command: Independently verify the held-out zero and shifted NLL, robustness and advancement
+            result: Passed
+            scope: Deployment NLL rose 0.01814 and shift reduction was 11.48 percent. Candidate missed three criteria.
+      - id: RACEI54
+        requirement: Audit runtime PaperRatio readout conditioning on a verified masked B8 training batch and a signed-value cancellation fixture
+        acceptance_evidence_required: Reconstruct a sealed archived batch and start from its matching pre-update model. Compare the actual experimental boundary scan's causal mass, weighted-value summary and context with independent FP64 prefix formulas for valid, padded and cross-block rows. Verify cancellation behavior on a separate controlled fixture and use downstream NLL or numerical evidence under preregistered tolerances to decide whether a readout change warrants qualification.
+        status: Planned
+        sources:
+          - experiments/RACEEXP07-readout-conditioning/PLAN.md
+          - experiments/RACEEXP06-plane-geometry/ANALYSIS.md#2026-12-06--fixed-table-phase-bank-outcome
+        refs:
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI53, rel: depends_on}
+          - {file: DECISIONS.yaml, id: RACEDEC103, rel: governs}
         implementation: []
         verification: []
   - id: J

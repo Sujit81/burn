@@ -1,0 +1,92 @@
+schema_version: 1
+experiment: RACEEXP06
+requirement: RACEI53
+work_card: RACEW089
+base_revision: ee45eca793164aac4da5699384d68c3494ab8ad0
+source:
+  prior_result: evidence/ROPE_SHIFT_RESULTS.yaml
+  prior_result_sha256: c05982adbf574a2ec37445a06511a7105bced87811fd391a714fb5061131e145
+  prior_probe: target/race-quality-experiments/exp06-rope-shift-runs/RACEEXP06-final-layer-rope-shift-seeds3-1/probe.jsonl
+  checkpoint_bindings: rope-shift-spec.json
+  corpus_manifest: target/race-performance/tinystories-data/manifest.json
+  corpus_manifest_sha256: ec743747b590a8a493ca7000409d7a085459b0b44f131f570abb2356fd419417
+  validation_shard_sha256: 24a9e2d65338fafae375fdc8db85b6630602570feeefc6d62a905f60ada76587
+  tokenizer_sha256: 773799eedfe3bca48ad97c763dac99bf801a59c7d6d50868e81728697ef00d46
+  excluded_spec_revision: ee45eca793164aac4da5699384d68c3494ab8ad0
+  excluded_cohort_root: target/race-performance/tinystories-three-way.dMPWN6/story-cases
+  excluded_cohort_validation_sha256:
+    animal_stories: e42af7d756fdc02e3e8eeec04f40e90ad344f7025d6e2ea1f15c6dc8c1ab5d83
+    cause_and_consequence: ec48d407b2ac12bccd2b47b9bae59d670a0d120bc071a7b39f66d922e6034c08
+    dialogue: d2d7f023cf54d47559540c02bc926d5671da653618ebb99683e9c94ab0cdfe9e
+    everyday_places: 4342d1aa7e28079f5e5cb7ecaf31702ad2e2af7ca448371aa333e7ed23c9b736
+    fantasy: c5e12d9dab92a4bdc0069016aa72bd81e616434706411e8128c2a38e7a511230
+    friendship_and_feelings: 7df0b8d55b195f9af3a9f1f048e8781c2b9c464dcfbb57afdcd586093997d7ea
+    longer_stories: 21e84b41d8a7d137dd0180c675f8928dac92682d9bd01390d65a8f2f8825908c
+    short_stories: bc84634c8b697b740c1b36d442c497e279f74e13cef0cde7c00aafb5eebfbc10
+cohort:
+  selection: In each inclusive width band, select the lowest SHA-256 of the ASCII prefix followed by the document ID after excluding previous individual spec and I30 cohort validation IDs.
+  exclusion_count: 1284
+  exclusion_ids_sha256: 3f7f7168070dcd58ca3583e88104eb6cae3df9cca73318b635c1106d3cf47cff
+  exclusion_ids_serialization: Sorted full ASCII document IDs followed by newlines.
+  salt: RACEI53/fresh-validation/v1/
+  width_bands: [[96,127], [128,255], [256,511], [512,1118]]
+  eligible_counts: [303, 7566, 1524, 261]
+  start: 0
+  position_start: 0
+  primary_query_rule: q_j = 64 + ((2*j + 1)*(width - 65)) // 16 for j in 0 through 7
+  query_zero: Technical first-key control
+  fresh_scope: Stories were not previously named in individual diagnostic specs or I30 cohorts. The full validation split was previously scored in aggregate.
+  spans:
+    - id: 1-validation-00002493
+      width: 99
+      token_ids_sha256: 5c5db90481b0a843ed1a0f00ec7e082de45e70b689115629e1e4faa6c45cf8bc
+      query_rows: [0,66,70,74,78,83,87,91,95]
+    - id: 1-validation-00004300
+      width: 201
+      token_ids_sha256: 9b57b8c2a991061231985394be5ac8e5f7705ae9760386260397a3684a588d2d
+      query_rows: [0,72,89,106,123,140,157,174,191]
+    - id: 1-validation-00011078
+      width: 365
+      token_ids_sha256: f25379d15403abef4c73f6f5d6e3ee5f38f27599895a7be3141f4b60e1da5678
+      query_rows: [0,82,120,157,195,232,270,307,345]
+    - id: 1-validation-00007013
+      width: 547
+      token_ids_sha256: 7486ad52d14aa4c7b79da71c429ee9041fd6b95c615266fa947a5d403f2e29ab
+      query_rows: [0,94,154,214,274,335,395,455,515]
+execution:
+  spec: table-phase-spec.json
+  spec_file_sha256: d6cb8b820d0b302734fdefe75f1cd644b5457abf21d59a1268b914ce3a9e1ad4
+  resolved_capture_sha256: 9855b3980ce795bad87b95e6f90ef5474fbcf18c8cff8d23a41e6344b6034aa2
+  treatment: table-phase-bank-v1
+  feature: race-quality-experiments
+  profile: release
+  backend: plain-flex-fp32
+  models: 3
+  captures: 12
+  primary_targets: 96
+  controls: 12
+  workers: 3
+  batch: 1
+  wall_seconds_max: 600
+  rss_bytes_max: 8589934592
+operator:
+  tables: 3
+  planes_per_table: 3
+  slot_count: 24
+  table_phases: [0, 256, 1024]
+  robustness_shift: 1024
+  candidate: Rotate all three saved plane vectors of each table by its fixed phase. Use the same bank for queries and keys. Preserve plane norms, V, beta, layers outside the final attention, and one shared causal prefix normalization.
+  arms: [native, candidate_zero, native_shift_1024, candidate_shift_1024, raw_zero]
+  replacement: For shifted native and candidate sketch contexts, anchor the FP64 difference to the actual saved FP32 native context before one cast and replay through the unchanged decoder suffix. Replay the direct raw context for the raw reference.
+checks:
+  raw_dot_and_context_scaled_bound: 1.0e-10
+  co_rotation_context_scaled_bound: 1.0e-10
+  source_context_scaled_bound: 6.0e-5
+  first_key: Compare independently computed single-key contexts against V, then verify actual saved FP32 reinsertion and ordinary logits bitwise.
+gate:
+  zero_minimum_pooled_nll_gain: 0.01
+  zero_minimum_each_seed_and_story_nll_gain_exclusive: 0.0002
+  minimum_relative_reduction_mean_absolute_shift: 0.25
+  maximum_pooled_shifted_candidate_nll_increase: 0.0002
+  rule: All controls and quality and robustness thresholds must pass. A pass nominates a broader frozen validation screen before training qualification.
+  coverage: Treat 96 observations as repeated measures over 32 positions in four stories across three source models.

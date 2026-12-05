@@ -210,7 +210,7 @@ experiments:
     resource_correction: ../evidence/RACEI47/FROZEN_TELEMETRY.yaml
 - id: RACEEXP06
   title: Plane geometry and position sensitivity
-  status: frozen-common-shift-sensitivity-confirmed
+  status: position-sensitivity-confirmed-table-phase-gate-missed
   plan: RACEEXP06-plane-geometry/PLAN.md
   analysis: RACEEXP06-plane-geometry/ANALYSIS.md
   evidence: RACEEXP06-plane-geometry/evidence/README.md
@@ -230,6 +230,22 @@ experiments:
     raw_maximum_nll_change: 0.0
     geometry_follow_up_nominated: true
     evidence: RACEEXP06-plane-geometry/evidence/ROPE_SHIFT_RESULTS.yaml
+  - run_id: RACEEXP06-table-phase-bank-seeds3-1
+    requirement: RACEI53
+    status: completed-gate-missed
+    kind: frozen_same_capacity_table_phase_quality_and_robustness
+    profile: table-phase-bank-v1
+    registered_stories: 4
+    unique_primary_positions: 32
+    primary_targets: 96
+    first_key_controls: 12
+    table_phases: [0, 256, 1024]
+    state_slots: 24
+    zero_offset_candidate_nll_gain: -0.01814263416083446
+    shifted_candidate_nll_gain: 0.006411289006180412
+    mean_absolute_shift_relative_reduction: 0.11483356718949744
+    broader_frozen_test_nominated: false
+    evidence: RACEEXP06-plane-geometry/evidence/TABLE_PHASE_RESULTS.yaml
 - id: RACEEXP07
   title: Readout stability and value information
   status: conditional

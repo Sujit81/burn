@@ -35,6 +35,8 @@ const NESTED_L6_DRAW_SHA256: &str =
     "849566110a20e746ddd98c239b7b2efb137afed9746c3830dab3edcc72ab6ca5";
 const HELD_OUT_CAPTURE_SHA256: &str =
     "d85d4210ab5c2d3c880f2b3d9fc403038bd67fc563cc725eeae8e7f239a62c85";
+const TABLE_PHASE_CAPTURE_SHA256: &str =
+    "9855b3980ce795bad87b95e6f90ef5474fbcf18c8cff8d23a41e6344b6034aa2";
 const POSITIVE_F48_DRAW_SHA256: &str =
     "1e826aca6d0fd17b2d1221eb02f4296c30f6717c3ef2d8434ec66766adb8b6f6";
 const ROPE_PRIMARY_SHIFT: usize = 1024;
@@ -114,6 +116,8 @@ enum Treatment {
     LastLayerRecency,
     #[serde(rename = "final-layer-rope-shift-v1")]
     FinalLayerRopeShift,
+    #[serde(rename = "table-phase-bank-v1")]
+    TablePhaseBank,
     #[serde(rename = "positive-gaussian-f48-v1")]
     PositiveF48,
 }
@@ -385,6 +389,14 @@ enum Arm {
     SketchShift1024,
     #[serde(rename = "sketch_shift_256")]
     SketchShift256,
+    #[serde(rename = "candidate_zero")]
+    CandidateZero,
+    #[serde(rename = "native_shift_1024")]
+    NativeShift1024,
+    #[serde(rename = "candidate_shift_1024")]
+    CandidateShift1024,
+    #[serde(rename = "raw_zero")]
+    RawZero,
 }
 
 const CORE_ARMS: [Arm; 5] = [
@@ -409,6 +421,14 @@ const ROPE_SHIFT_ARMS: [Arm; 5] = [
     Arm::RawShift1024,
     Arm::SketchShift1024,
     Arm::SketchShift256,
+];
+
+const TABLE_PHASE_ARMS: [Arm; 5] = [
+    Arm::Native,
+    Arm::CandidateZero,
+    Arm::NativeShift1024,
+    Arm::CandidateShift1024,
+    Arm::RawZero,
 ];
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -550,8 +570,17 @@ impl ProbeSpec {
                     return Err("RACEEXP06 requires the registered held-out captures and five RoPE-shift arms without draws".into());
                 }
             }
+            (ExperimentId::PlaneGeometry, Treatment::TablePhaseBank) => {
+                if sha256(&serde_json::to_vec(&self.captures)?) != TABLE_PHASE_CAPTURE_SHA256
+                    || !self.plane_draws.is_empty()
+                    || self.arms != TABLE_PHASE_ARMS
+                    || self.attention.profile != Profile::Experimental
+                {
+                    return Err("RACEEXP06 table phase requires the registered fresh validation captures and five phase-bank arms without draws".into());
+                }
+            }
             (ExperimentId::PlaneGeometry, _) => {
-                return Err("RACEEXP06 requires the final-layer-rope-shift-v1 treatment".into());
+                return Err("RACEEXP06 requires the final-layer-rope-shift-v1 treatment or the table-phase-bank-v1 treatment".into());
             }
             (ExperimentId::Recency, Treatment::LastLayerRecency) => {
                 if sha256(&serde_json::to_vec(&self.captures)?) != HELD_OUT_CAPTURE_SHA256
@@ -590,7 +619,9 @@ impl ProbeSpec {
         self.budget.validate()?;
         if !matches!(
             self.treatment,
-            Treatment::LastLayerRecency | Treatment::FinalLayerRopeShift
+            Treatment::LastLayerRecency
+                | Treatment::FinalLayerRopeShift
+                | Treatment::TablePhaseBank
         ) && (self.arms.len() != CORE_ARMS.len()
             || CORE_ARMS.iter().any(|arm| !self.arms.contains(arm)))
         {
@@ -690,6 +721,7 @@ impl ProbeSpec {
                 | Treatment::SymmetricBeta
                 | Treatment::LastLayerRecency
                 | Treatment::FinalLayerRopeShift
+                | Treatment::TablePhaseBank
         ) && self.captures.iter().any(|capture| {
             capture.input.role != InputRole::Development
                 && !development_sources.contains(&capture.source.manifest_sha256)
@@ -749,7 +781,10 @@ impl ProbeSpec {
                     "capture span exceeds the verified source model's position limit".into(),
                 );
             }
-            if matches!(self.treatment, Treatment::FinalLayerRopeShift) {
+            if matches!(
+                self.treatment,
+                Treatment::FinalLayerRopeShift | Treatment::TablePhaseBank
+            ) {
                 validate_rope_shift(&manifest.model, input.position_start, input.width)?;
             }
             if manifest.tokenizer.artifact.sha256 != input.tokenizer_sha256 {

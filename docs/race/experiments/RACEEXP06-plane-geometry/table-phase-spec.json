@@ -1,0 +1,408 @@
+{
+  "schema_version": 1,
+  "experiment_id": "RACEEXP06",
+  "stage": "probe",
+  "run_id": "RACEEXP06-table-phase-bank-seeds3-1",
+  "attention": {
+    "profile": "experimental-p3-l3-v1",
+    "implementation": "boundary-scan"
+  },
+  "recipe": {
+    "profile": "frozen-input-v1"
+  },
+  "seed_tuple": {
+    "data": 29,
+    "weights": 42,
+    "planes": 99
+  },
+  "budget": {
+    "batch_size": 1,
+    "rayon_workers": 3,
+    "omp_workers": 3,
+    "wall_seconds": 600,
+    "max_rss_bytes": 8589934592
+  },
+  "captures": [
+    {
+      "source": {
+        "profile": "experimental-p3-l3-v1",
+        "model_dir": "target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-a/experimental-paper-ratio/snapshots/step-0000001024/model",
+        "manifest_sha256": "15e355230ef1f76283e8866e5063f022596d2e93cda7ab7f1c592573c31d8137"
+      },
+      "plane_source": null,
+      "input": {
+        "manifest": "target/race-performance/tinystories-data/manifest.json",
+        "manifest_sha256": "ec743747b590a8a493ca7000409d7a085459b0b44f131f570abb2356fd419417",
+        "tokenizer_sha256": "773799eedfe3bca48ad97c763dac99bf801a59c7d6d50868e81728697ef00d46",
+        "split": "validation",
+        "role": "validation",
+        "document_id": "1-validation-00002493",
+        "start": 0,
+        "position_start": 0,
+        "width": 99,
+        "token_ids_sha256": "5c5db90481b0a843ed1a0f00ec7e082de45e70b689115629e1e4faa6c45cf8bc",
+        "query_rows": [
+          0,
+          66,
+          70,
+          74,
+          78,
+          83,
+          87,
+          91,
+          95
+        ]
+      }
+    },
+    {
+      "source": {
+        "profile": "experimental-p3-l3-v1",
+        "model_dir": "target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-a/experimental-paper-ratio/snapshots/step-0000001024/model",
+        "manifest_sha256": "15e355230ef1f76283e8866e5063f022596d2e93cda7ab7f1c592573c31d8137"
+      },
+      "plane_source": null,
+      "input": {
+        "manifest": "target/race-performance/tinystories-data/manifest.json",
+        "manifest_sha256": "ec743747b590a8a493ca7000409d7a085459b0b44f131f570abb2356fd419417",
+        "tokenizer_sha256": "773799eedfe3bca48ad97c763dac99bf801a59c7d6d50868e81728697ef00d46",
+        "split": "validation",
+        "role": "validation",
+        "document_id": "1-validation-00004300",
+        "start": 0,
+        "position_start": 0,
+        "width": 201,
+        "token_ids_sha256": "9b57b8c2a991061231985394be5ac8e5f7705ae9760386260397a3684a588d2d",
+        "query_rows": [
+          0,
+          72,
+          89,
+          106,
+          123,
+          140,
+          157,
+          174,
+          191
+        ]
+      }
+    },
+    {
+      "source": {
+        "profile": "experimental-p3-l3-v1",
+        "model_dir": "target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-a/experimental-paper-ratio/snapshots/step-0000001024/model",
+        "manifest_sha256": "15e355230ef1f76283e8866e5063f022596d2e93cda7ab7f1c592573c31d8137"
+      },
+      "plane_source": null,
+      "input": {
+        "manifest": "target/race-performance/tinystories-data/manifest.json",
+        "manifest_sha256": "ec743747b590a8a493ca7000409d7a085459b0b44f131f570abb2356fd419417",
+        "tokenizer_sha256": "773799eedfe3bca48ad97c763dac99bf801a59c7d6d50868e81728697ef00d46",
+        "split": "validation",
+        "role": "validation",
+        "document_id": "1-validation-00011078",
+        "start": 0,
+        "position_start": 0,
+        "width": 365,
+        "token_ids_sha256": "f25379d15403abef4c73f6f5d6e3ee5f38f27599895a7be3141f4b60e1da5678",
+        "query_rows": [
+          0,
+          82,
+          120,
+          157,
+          195,
+          232,
+          270,
+          307,
+          345
+        ]
+      }
+    },
+    {
+      "source": {
+        "profile": "experimental-p3-l3-v1",
+        "model_dir": "target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-a/experimental-paper-ratio/snapshots/step-0000001024/model",
+        "manifest_sha256": "15e355230ef1f76283e8866e5063f022596d2e93cda7ab7f1c592573c31d8137"
+      },
+      "plane_source": null,
+      "input": {
+        "manifest": "target/race-performance/tinystories-data/manifest.json",
+        "manifest_sha256": "ec743747b590a8a493ca7000409d7a085459b0b44f131f570abb2356fd419417",
+        "tokenizer_sha256": "773799eedfe3bca48ad97c763dac99bf801a59c7d6d50868e81728697ef00d46",
+        "split": "validation",
+        "role": "validation",
+        "document_id": "1-validation-00007013",
+        "start": 0,
+        "position_start": 0,
+        "width": 547,
+        "token_ids_sha256": "7486ad52d14aa4c7b79da71c429ee9041fd6b95c615266fa947a5d403f2e29ab",
+        "query_rows": [
+          0,
+          94,
+          154,
+          214,
+          274,
+          335,
+          395,
+          455,
+          515
+        ]
+      }
+    },
+    {
+      "source": {
+        "profile": "experimental-p3-l3-v1",
+        "model_dir": "target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-b/experimental-paper-ratio/snapshots/step-0000001024/model",
+        "manifest_sha256": "c7b62475ddc35399dd085fab7a317348b01e38d5288a32985ccd7a77419e9826"
+      },
+      "plane_source": null,
+      "input": {
+        "manifest": "target/race-performance/tinystories-data/manifest.json",
+        "manifest_sha256": "ec743747b590a8a493ca7000409d7a085459b0b44f131f570abb2356fd419417",
+        "tokenizer_sha256": "773799eedfe3bca48ad97c763dac99bf801a59c7d6d50868e81728697ef00d46",
+        "split": "validation",
+        "role": "validation",
+        "document_id": "1-validation-00002493",
+        "start": 0,
+        "position_start": 0,
+        "width": 99,
+        "token_ids_sha256": "5c5db90481b0a843ed1a0f00ec7e082de45e70b689115629e1e4faa6c45cf8bc",
+        "query_rows": [
+          0,
+          66,
+          70,
+          74,
+          78,
+          83,
+          87,
+          91,
+          95
+        ]
+      }
+    },
+    {
+      "source": {
+        "profile": "experimental-p3-l3-v1",
+        "model_dir": "target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-b/experimental-paper-ratio/snapshots/step-0000001024/model",
+        "manifest_sha256": "c7b62475ddc35399dd085fab7a317348b01e38d5288a32985ccd7a77419e9826"
+      },
+      "plane_source": null,
+      "input": {
+        "manifest": "target/race-performance/tinystories-data/manifest.json",
+        "manifest_sha256": "ec743747b590a8a493ca7000409d7a085459b0b44f131f570abb2356fd419417",
+        "tokenizer_sha256": "773799eedfe3bca48ad97c763dac99bf801a59c7d6d50868e81728697ef00d46",
+        "split": "validation",
+        "role": "validation",
+        "document_id": "1-validation-00004300",
+        "start": 0,
+        "position_start": 0,
+        "width": 201,
+        "token_ids_sha256": "9b57b8c2a991061231985394be5ac8e5f7705ae9760386260397a3684a588d2d",
+        "query_rows": [
+          0,
+          72,
+          89,
+          106,
+          123,
+          140,
+          157,
+          174,
+          191
+        ]
+      }
+    },
+    {
+      "source": {
+        "profile": "experimental-p3-l3-v1",
+        "model_dir": "target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-b/experimental-paper-ratio/snapshots/step-0000001024/model",
+        "manifest_sha256": "c7b62475ddc35399dd085fab7a317348b01e38d5288a32985ccd7a77419e9826"
+      },
+      "plane_source": null,
+      "input": {
+        "manifest": "target/race-performance/tinystories-data/manifest.json",
+        "manifest_sha256": "ec743747b590a8a493ca7000409d7a085459b0b44f131f570abb2356fd419417",
+        "tokenizer_sha256": "773799eedfe3bca48ad97c763dac99bf801a59c7d6d50868e81728697ef00d46",
+        "split": "validation",
+        "role": "validation",
+        "document_id": "1-validation-00011078",
+        "start": 0,
+        "position_start": 0,
+        "width": 365,
+        "token_ids_sha256": "f25379d15403abef4c73f6f5d6e3ee5f38f27599895a7be3141f4b60e1da5678",
+        "query_rows": [
+          0,
+          82,
+          120,
+          157,
+          195,
+          232,
+          270,
+          307,
+          345
+        ]
+      }
+    },
+    {
+      "source": {
+        "profile": "experimental-p3-l3-v1",
+        "model_dir": "target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-b/experimental-paper-ratio/snapshots/step-0000001024/model",
+        "manifest_sha256": "c7b62475ddc35399dd085fab7a317348b01e38d5288a32985ccd7a77419e9826"
+      },
+      "plane_source": null,
+      "input": {
+        "manifest": "target/race-performance/tinystories-data/manifest.json",
+        "manifest_sha256": "ec743747b590a8a493ca7000409d7a085459b0b44f131f570abb2356fd419417",
+        "tokenizer_sha256": "773799eedfe3bca48ad97c763dac99bf801a59c7d6d50868e81728697ef00d46",
+        "split": "validation",
+        "role": "validation",
+        "document_id": "1-validation-00007013",
+        "start": 0,
+        "position_start": 0,
+        "width": 547,
+        "token_ids_sha256": "7486ad52d14aa4c7b79da71c429ee9041fd6b95c615266fa947a5d403f2e29ab",
+        "query_rows": [
+          0,
+          94,
+          154,
+          214,
+          274,
+          335,
+          395,
+          455,
+          515
+        ]
+      }
+    },
+    {
+      "source": {
+        "profile": "experimental-p3-l3-v1",
+        "model_dir": "target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-c/experimental-paper-ratio/snapshots/step-0000001024/model",
+        "manifest_sha256": "2f79e7cb069f82bda5058228c9ab896fcc21a14b63375bdb9dad18e40911569d"
+      },
+      "plane_source": null,
+      "input": {
+        "manifest": "target/race-performance/tinystories-data/manifest.json",
+        "manifest_sha256": "ec743747b590a8a493ca7000409d7a085459b0b44f131f570abb2356fd419417",
+        "tokenizer_sha256": "773799eedfe3bca48ad97c763dac99bf801a59c7d6d50868e81728697ef00d46",
+        "split": "validation",
+        "role": "validation",
+        "document_id": "1-validation-00002493",
+        "start": 0,
+        "position_start": 0,
+        "width": 99,
+        "token_ids_sha256": "5c5db90481b0a843ed1a0f00ec7e082de45e70b689115629e1e4faa6c45cf8bc",
+        "query_rows": [
+          0,
+          66,
+          70,
+          74,
+          78,
+          83,
+          87,
+          91,
+          95
+        ]
+      }
+    },
+    {
+      "source": {
+        "profile": "experimental-p3-l3-v1",
+        "model_dir": "target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-c/experimental-paper-ratio/snapshots/step-0000001024/model",
+        "manifest_sha256": "2f79e7cb069f82bda5058228c9ab896fcc21a14b63375bdb9dad18e40911569d"
+      },
+      "plane_source": null,
+      "input": {
+        "manifest": "target/race-performance/tinystories-data/manifest.json",
+        "manifest_sha256": "ec743747b590a8a493ca7000409d7a085459b0b44f131f570abb2356fd419417",
+        "tokenizer_sha256": "773799eedfe3bca48ad97c763dac99bf801a59c7d6d50868e81728697ef00d46",
+        "split": "validation",
+        "role": "validation",
+        "document_id": "1-validation-00004300",
+        "start": 0,
+        "position_start": 0,
+        "width": 201,
+        "token_ids_sha256": "9b57b8c2a991061231985394be5ac8e5f7705ae9760386260397a3684a588d2d",
+        "query_rows": [
+          0,
+          72,
+          89,
+          106,
+          123,
+          140,
+          157,
+          174,
+          191
+        ]
+      }
+    },
+    {
+      "source": {
+        "profile": "experimental-p3-l3-v1",
+        "model_dir": "target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-c/experimental-paper-ratio/snapshots/step-0000001024/model",
+        "manifest_sha256": "2f79e7cb069f82bda5058228c9ab896fcc21a14b63375bdb9dad18e40911569d"
+      },
+      "plane_source": null,
+      "input": {
+        "manifest": "target/race-performance/tinystories-data/manifest.json",
+        "manifest_sha256": "ec743747b590a8a493ca7000409d7a085459b0b44f131f570abb2356fd419417",
+        "tokenizer_sha256": "773799eedfe3bca48ad97c763dac99bf801a59c7d6d50868e81728697ef00d46",
+        "split": "validation",
+        "role": "validation",
+        "document_id": "1-validation-00011078",
+        "start": 0,
+        "position_start": 0,
+        "width": 365,
+        "token_ids_sha256": "f25379d15403abef4c73f6f5d6e3ee5f38f27599895a7be3141f4b60e1da5678",
+        "query_rows": [
+          0,
+          82,
+          120,
+          157,
+          195,
+          232,
+          270,
+          307,
+          345
+        ]
+      }
+    },
+    {
+      "source": {
+        "profile": "experimental-p3-l3-v1",
+        "model_dir": "target/race-quality-experiments/RACEEXP02-paired-baselines-seeds3-1/seed-c/experimental-paper-ratio/snapshots/step-0000001024/model",
+        "manifest_sha256": "2f79e7cb069f82bda5058228c9ab896fcc21a14b63375bdb9dad18e40911569d"
+      },
+      "plane_source": null,
+      "input": {
+        "manifest": "target/race-performance/tinystories-data/manifest.json",
+        "manifest_sha256": "ec743747b590a8a493ca7000409d7a085459b0b44f131f570abb2356fd419417",
+        "tokenizer_sha256": "773799eedfe3bca48ad97c763dac99bf801a59c7d6d50868e81728697ef00d46",
+        "split": "validation",
+        "role": "validation",
+        "document_id": "1-validation-00007013",
+        "start": 0,
+        "position_start": 0,
+        "width": 547,
+        "token_ids_sha256": "7486ad52d14aa4c7b79da71c429ee9041fd6b95c615266fa947a5d403f2e29ab",
+        "query_rows": [
+          0,
+          94,
+          154,
+          214,
+          274,
+          335,
+          395,
+          455,
+          515
+        ]
+      }
+    }
+  ],
+  "arms": [
+    "native",
+    "candidate_zero",
+    "native_shift_1024",
+    "candidate_shift_1024",
+    "raw_zero"
+  ],
+  "plane_draws": [],
+  "treatment": "table-phase-bank-v1"
+}
