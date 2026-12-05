@@ -2352,3 +2352,20 @@ defects:
     refs:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI37, rel: affects}
       - {file: WORK_LOG.yaml, id: RACEW073, rel: related}
+  - id: RACEDEF110
+    summary: The draft campaign did not define a distinct temperature contrast or a transactional retry check.
+    status: Verified
+    severity: Low
+    owner: main
+    reported_on: '2026-12-05'
+    affected_revision: ef6952d75f14999ed75371cc8bb0cab9c2ecc8bd
+    steps_to_reproduce:
+      - Inspect RACEEXP04's arms and the proposed switch contract at draft campaign SHA a0027a03748ed3807fef4cc958b7184b69c050fae35daadfeb2fc2ac7c84f975.
+    expected: The treatment changes one identifiable temperature policy and future switch checks cover mutation rollback and exact retry from committed state.
+    observed: The draft could be read as comparing identical fixed beta policies. It rejected incompatible reuse without specifying state and cache recovery after mid-stage failure.
+    fix_ref: experiments/SWITCHES.md#artifacts-resume-and-caches
+    verification:
+      - {result: Passed, ref: evidence/RACEI38/RACEI38-Q2-127e0afbc9e1.yaml}
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI38, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW074, rel: related}

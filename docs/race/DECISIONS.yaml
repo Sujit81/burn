@@ -1366,3 +1366,16 @@ decisions:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI34, rel: governs}
       - {file: DEFECTS.yaml, id: RACEDEF106, rel: related}
       - {file: DECISIONS.yaml, id: RACEDEC077, rel: related}
+  - id: RACEDEC086
+    status: Accepted
+    level: Routine
+    title: Scope quality experiments to explicit opt-in profiles
+    decision: Plan a dedicated feature-gated campaign entry point with a typed versioned spec for each experiment arm. Record evidence and analysis per experiment and use one campaign-wide results index.
+    rationale: The user wants reproducible experiments with controls and switches that let unfinished or rejected variants remain off by default and known controls remain available.
+    consequences: Keep runtime selectors and artifact contracts proposed during planning. Implement and verify the switch separately before running new experiments. Publish each closed experiment with its reviewed evidence, analysis, results and tracker updates, then check the remote revision before proceeding. Preserve supplied attention, defaults, artifacts and dispatch under RACEDEC077.
+    sources:
+      - experiments/SWITCHES.md
+      - experiments/EVIDENCE.md
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI38, rel: governs}
+      - {file: DECISIONS.yaml, id: RACEDEC077, rel: related}

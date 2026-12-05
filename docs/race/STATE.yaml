@@ -27,10 +27,10 @@ current:
   status: Active
   refs:
     - file: STATE.yaml
-      id: RACEST233
+      id: RACEST236
       rel: head
     - file: IMPLEMENTATION_TRACKER.yaml
-      id: RACEI14
+      id: RACEI39
       rel: next
 trail:
   - id: RACEST001
@@ -3308,4 +3308,46 @@ trail:
         rel: records
       - file: IMPLEMENTATION_TRACKER.yaml
         id: RACEI37
+        rel: records
+  - id: RACEST234
+    date: '2026-12-05'
+    status: Active
+    summary: Opened RACEW074 for plan the switchable quality campaign on the sequential branch.
+    changes:
+      - requirement_id: RACEI38
+        status: In progress
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW074
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI38
+        rel: records
+  - id: RACEST235
+    date: '2026-12-05'
+    status: Active
+    summary: Implemented RACEI38 and recorded its artifacts.
+    changes:
+      - requirement_id: RACEI38
+        status: Implemented
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW074
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI38
+        rel: records
+  - id: RACEST236
+    date: '2026-12-05'
+    status: Active
+    summary: Verified and closed RACEI38. RACEI39 is next.
+    changes:
+      - requirement_id: RACEI38
+        status: Verified
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW074
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI38
         rel: records

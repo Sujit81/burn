@@ -813,3 +813,9 @@ effects. Prioritize frozen-input numerical probes, then matched training
 ablations. Require evidence for changes to the architecture and account for
 quality alongside training and inference resource costs. Record proposed
 work before implementation. [Running analysis](race_softmax_quality_analysis.md)
+
+RACEI38 specifies each experiment, its evidence and analysis directory, and
+the separate versioned selector for future code. RACEEXP01 is the bounded
+frozen-operator probe. The campaign index distinguishes its empty run list
+from the historical comparisons. [Experiment plan](experiments/README.md) ·
+[Results index](experiments/RESULTS.yaml)

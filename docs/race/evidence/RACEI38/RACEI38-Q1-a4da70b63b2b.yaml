@@ -1,0 +1,70 @@
+schema_version: 1
+requirement_id: RACEI38
+stage: Q1
+argv:
+- bash
+- -ec
+- "\n python3 -B docs/race/workflow.py check\n git diff --check\n git diff --exit-code\
+  \ HEAD -- . \":(exclude)docs/race\"\n test -z \"$(git ls-files --others --exclude-standard\
+  \ -- . \":(exclude)docs/race\")\"\n python3 -B -c \"$1\"\n"
+- _
+- "from hashlib import sha256\nfrom math import exp, isclose\nfrom pathlib import\
+  \ Path\nimport re\nimport yaml\nfrom docs.race.validate_project import UniqueKeysLoader\n\
+  \nroot = Path(\"docs/race/experiments\")\nindex = yaml.load((root / \"RESULTS.yaml\"\
+  ).read_text(), Loader=UniqueKeysLoader)\nassert index[\"schema_version\"] == 1 and\
+  \ index[\"planning_requirement\"] == \"RACEI38\"\nrows = index[\"experiments\"]\n\
+  assert [row[\"id\"] for row in rows] == [f\"RACEEXP{i:02}\" for i in range(1, 14)]\n\
+  campaign = (root / \"README.md\").read_text()\nassert {ref for _, ref in re.findall(r\"\
+  \\[(RACEEXP[0-9]+)\\]\\(([^)]+)\\)\", campaign)} == {row[\"plan\"] for row in rows}\n\
+  expected = {root / name for name in (\"README.md\",\"SWITCHES.md\",\"EVIDENCE.md\"\
+  ,\"RESULTS.yaml\")}\nfor row in rows:\n    assert row[\"runs\"] == []\n    assert\
+  \ row[\"status\"] == (\"planned\" if row[\"id\"] in {\"RACEEXP01\",\"RACEEXP02\"\
+  } else \"conditional\")\n    plan, analysis, evidence = [root / row[key] for key\
+  \ in (\"plan\",\"analysis\",\"evidence\")]\n    assert plan.parent == analysis.parent\
+  \ == evidence.parent.parent\n    assert plan.parent.name.startswith(row[\"id\"]\
+  \ + \"-\")\n    assert all(path.read_text().startswith(f\"# {row['id']} \") for\
+  \ path in (plan, analysis, evidence))\n    assert all(marker in plan.read_text()\
+  \ for marker in (\"**Hypothesis.**\",\"**Arms.**\",\"**Evidence.**\",\"**Decision\
+  \ gate.**\"))\n    expected.update((plan,analysis,evidence))\nactual = {path for\
+  \ path in root.rglob(\"*\") if path.is_file()}\nassert expected == actual\ncount\
+  \ = 0\nfor path in sorted(actual):\n    content = path.read_text()\n    assert all(line\
+  \ == line.rstrip() for line in content.splitlines()), path\n    if path.suffix !=\
+  \ \".md\":\n        continue\n    for link in re.findall(r\"\\[[^\\]]+\\]\\(([^)]+)\\\
+  )\", content):\n        target, _, fragment = link.partition(\"#\")\n        if\
+  \ \"://\" in target:\n            continue\n        linked = path.parent / target\
+  \ if target else path\n        assert linked.is_file(), (path,link)\n        if\
+  \ fragment and linked.suffix == \".md\":\n            headings = re.findall(r\"\
+  ^#+ (.+)$\", linked.read_text(), re.M)\n            anchors = [re.sub(r\"[^\\w -]\"\
+  , \"\", heading.lower()).replace(\" \", \"-\") for heading in headings]\n      \
+  \      assert fragment in anchors, (path,link)\n        count += 1\nrefs = {row[\"\
+  id\"]: row for row in index[\"historical\"]}\nfor row in refs.values():\n    assert\
+  \ (root / row[\"evidence\"]).is_file()\n    for score in row.get(\"scores\", {}).values():\n\
+  \        assert isclose(exp(score[\"mean_nll\"]), score[\"perplexity\"], rel_tol=1e-13)\n\
+  i30 = yaml.safe_load((root / refs[\"RACEI30\"][\"evidence\"]).read_text())\nfor\
+  \ name, score in refs[\"RACEI30\"][\"scores\"].items():\n    original = i30[\"routes\"\
+  ][{\"supplied_paper_ratio\":\"burn-native-paper-ratio\"}.get(name, name.replace(\"\
+  _\",\"-\"))][\"matched_validation\"]\n    assert all(original[key] == value for\
+  \ key, value in score.items())\ni33 = yaml.safe_load((root / refs[\"RACEI33\"][\"\
+  evidence\"]).read_text())\nfor name, key in ((\"experimental_adamw\",\"adamw\"),(\"\
+  experimental_muon_adamw\",\"muon\")):\n    assert all(i33[\"final_scores\"][\"full_validation\"\
+  ][key][k] == v for k, v in refs[\"RACEI33\"][\"scores\"][name].items())\ndigest\
+  \ = sha256()\nfor path in sorted(actual):\n    digest.update(f\"{sha256(path.read_bytes()).hexdigest()}\
+  \  {path.as_posix()}\\n\".encode())\nprint(f\"{len(rows)} experiments, {len(actual)}\
+  \ files and {count} local links verified\")\nprint(f\"Historical scores match receipts.\
+  \ Campaign runs recorded: 0. Campaign SHA-256: {digest.hexdigest()}\")\n"
+cwd: .
+started: '2026-12-05T13:22:47.053306+00:00'
+duration_seconds: 2.276
+candidate:
+  revision: ef6952d75f14999ed75371cc8bb0cab9c2ecc8bd
+  fingerprint: ae973076708ce032b0d05719899c259015ba0728aae5721f22e806e6c9378787
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI38/RACEI38-Q1-a4da70b63b2b.log
+log_sha256: 44a272ed3fcae99eff6c876ce00a6b1bb567f70fbb214c8f847a8b125de8cbca

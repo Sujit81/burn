@@ -1,0 +1,132 @@
+schema_version: 1
+planning_requirement: RACEI38
+scope: Historical entries are references. Experiment runs are empty until execution.
+historical:
+- id: RACEI30
+  comparison: Historical matched individual-story training
+  matched_updates: 10496
+  matched_training_targets: 19338761
+  scored_targets: 2443888
+  scores:
+    burn_exact:
+      mean_nll: 2.769107117341366
+      perplexity: 15.94439118176452
+    experimental_paper_ratio:
+      mean_nll: 2.962829749631322
+      perplexity: 19.352657520984238
+    supplied_paper_ratio:
+      mean_nll: 2.962829749631322
+      perplexity: 19.352657520984238
+  evidence: ../evidence/RACEI30/THREE_WAY_RESULTS.yaml
+- id: RACEI33
+  comparison: Historical matched packed training with common original-story evaluation
+  matched_updates: 410
+  matched_training_targets: 26554880
+  scored_targets: 2443888
+  scores:
+    experimental_adamw:
+      mean_nll: 3.8720977307286906
+      perplexity: 48.04306185572263
+    experimental_muon_adamw:
+      mean_nll: 3.825070378298714
+      perplexity: 45.83602611435854
+  evidence: ../evidence/RACEI33/MUON_COMPARISON.yaml
+- id: RACEI36
+  comparison: Numerical parity on one packed training window; no held-out scores
+  positions:
+  - 1118
+  - 4096
+  - 8096
+  evidence: ../evidence/RACEI36/RACEI36-I1-8c8b529f6f5f.yaml
+experiments:
+- id: RACEEXP01
+  title: Frozen Q/K/V operator comparisons
+  status: planned
+  plan: RACEEXP01-frozen-operators/PLAN.md
+  analysis: RACEEXP01-frozen-operators/ANALYSIS.md
+  evidence: RACEEXP01-frozen-operators/evidence/README.md
+  runs: []
+- id: RACEEXP02
+  title: Contemporary Exact and PaperRatio controls
+  status: planned
+  plan: RACEEXP02-matched-baselines/PLAN.md
+  analysis: RACEEXP02-matched-baselines/ANALYSIS.md
+  evidence: RACEEXP02-matched-baselines/evidence/README.md
+  runs: []
+- id: RACEEXP03
+  title: Table count and bits per table
+  status: conditional
+  plan: RACEEXP03-sketch-capacity/PLAN.md
+  analysis: RACEEXP03-sketch-capacity/ANALYSIS.md
+  evidence: RACEEXP03-sketch-capacity/evidence/README.md
+  runs: []
+- id: RACEEXP04
+  title: Assignment sharpness and beta
+  status: conditional
+  plan: RACEEXP04-temperature/PLAN.md
+  analysis: RACEEXP04-temperature/ANALYSIS.md
+  evidence: RACEEXP04-temperature/evidence/README.md
+  runs: []
+- id: RACEEXP05
+  title: Norm information in the implicit kernel
+  status: conditional
+  plan: RACEEXP05-norm-information/PLAN.md
+  analysis: RACEEXP05-norm-information/ANALYSIS.md
+  evidence: RACEEXP05-norm-information/evidence/README.md
+  runs: []
+- id: RACEEXP06
+  title: Plane geometry and position sensitivity
+  status: conditional
+  plan: RACEEXP06-plane-geometry/PLAN.md
+  analysis: RACEEXP06-plane-geometry/ANALYSIS.md
+  evidence: RACEEXP06-plane-geometry/evidence/README.md
+  runs: []
+- id: RACEEXP07
+  title: Readout stability and value information
+  status: conditional
+  plan: RACEEXP07-readout-conditioning/PLAN.md
+  analysis: RACEEXP07-readout-conditioning/ANALYSIS.md
+  evidence: RACEEXP07-readout-conditioning/evidence/README.md
+  runs: []
+- id: RACEEXP08
+  title: Packing, effective batch and context curriculum
+  status: conditional
+  plan: RACEEXP08-recipe-packing/PLAN.md
+  analysis: RACEEXP08-recipe-packing/ANALYSIS.md
+  evidence: RACEEXP08-recipe-packing/evidence/README.md
+  runs: []
+- id: RACEEXP09
+  title: Optimizer and learning-rate exposure
+  status: conditional
+  plan: RACEEXP09-optimizer-schedule/PLAN.md
+  analysis: RACEEXP09-optimizer-schedule/ANALYSIS.md
+  evidence: RACEEXP09-optimizer-schedule/evidence/README.md
+  runs: []
+- id: RACEEXP10
+  title: Recency and local Exact plus global sketch
+  status: conditional
+  plan: RACEEXP10-recency-hybrid/PLAN.md
+  analysis: RACEEXP10-recency-hybrid/ANALYSIS.md
+  evidence: RACEEXP10-recency-hybrid/evidence/README.md
+  runs: []
+- id: RACEEXP11
+  title: Positive features for dot-product softmax
+  status: conditional
+  plan: RACEEXP11-softmax-features/PLAN.md
+  analysis: RACEEXP11-softmax-features/ANALYSIS.md
+  evidence: RACEEXP11-softmax-features/evidence/README.md
+  runs: []
+- id: RACEEXP12
+  title: Exact initialization and teacher supervision
+  status: conditional
+  plan: RACEEXP12-transfer-distillation/PLAN.md
+  analysis: RACEEXP12-transfer-distillation/ANALYSIS.md
+  evidence: RACEEXP12-transfer-distillation/evidence/README.md
+  runs: []
+- id: RACEEXP13
+  title: Locked confirmation and serving qualification
+  status: conditional
+  plan: RACEEXP13-confirmation/PLAN.md
+  analysis: RACEEXP13-confirmation/ANALYSIS.md
+  evidence: RACEEXP13-confirmation/evidence/README.md
+  runs: []

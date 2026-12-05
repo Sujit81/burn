@@ -8183,3 +8183,103 @@ cards:
             summary: Closed the research report and verified the proposed study protocol. All proposed probes and ablations remain
               unexecuted.
             fingerprint: 3764eddf36699aef27484f55fe1eafaf1071bb23800561de8f2503139a9ad744
+  - id: RACEW074
+    requirement_id: RACEI38
+    owner: main
+    base_revision: ef6952d75f14999ed75371cc8bb0cab9c2ecc8bd
+    brief:
+      goal: Plan the experiments for closing RACE loss and perplexity toward standard attention and document how future
+        opt-in code and results will be maintained.
+      context: dev/01_race at ef6952d75. Brief refreshed from current sources.
+      inputs:
+        - docs/race/race_softmax_quality_analysis.md
+        - docs/race/race_full_width_parity_report.md
+        - examples/race-language-model/Cargo.toml
+        - examples/race-language-model/src/model/tinystories_trial.rs
+      scope:
+        - docs/race/experiments
+        - docs/race trackers and plan
+      acceptance: Produce sequenced experiment plans, individual evidence and analysis records, a result index, and an implementable
+        opt-in switch contract. Independently validate links, state, and scope.
+      constraints: Planning phase only. Preserve DEC077 and existing production behavior. No model experiments, profiling,
+        training or runtime changes.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI38
+        rel: related
+      - file: STATE.yaml
+        id: RACEST234
+        rel: related
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Registered 13 experiment plans, evidence and analysis directories, results index and opt-in switch contract.
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Validated campaign links and records, historical metrics, workflow and documentation-only scope.
+            receipt: docs/race/evidence/RACEI38/RACEI38-Q1-a4da70b63b2b.yaml
+          - stage: U1
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Campaign planning only. Q1 checks the documents and recorded results.
+          - stage: I1
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The draft switch is a design contract. Implementations and measurements require later experiment cards.
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-05'
+            summary: Reviewed draft campaign SHA a0027a03748ed3807fef4cc958b7184b69c050fae35daadfeb2fc2ac7c84f975. Temperature contrast
+              and transactional checks need clarification.
+            fingerprint: ae973076708ce032b0d05719899c259015ba0728aae5721f22e806e6c9378787
+            findings:
+              - RACEDEF110
+          - stage: FX
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Clarified the temperature contrast, added a warm-up trajectory guard and specified transactional run/checkpoint/cache
+              retry in campaign SHA 3bc4387802453ff879d44fc2f599d2518fe8c3ca0d1214deb172d019d17f85c6.
+            findings:
+              - RACEDEF110
+          - stage: RV2
+            result: Passed
+            actor: reviewer
+            date: '2026-12-05'
+            summary: Independent review validated the repaired campaign and publish after each experiment clause at aggregate SHA
+              8473f6aff7057cad93036d0f73587b1e88c72e02cb5798921ccc473963f1f77e.
+            fingerprint: ae973076708ce032b0d05719899c259015ba0728aae5721f22e806e6c9378787
+          - stage: Q2
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Verified final campaign records, historical result arithmetic, local references, scope and workflow after review
+              fixes.
+            receipt: docs/race/evidence/RACEI38/RACEI38-Q2-127e0afbc9e1.yaml
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Plan edits only. Protocol repairs and evidence links verified in Q2 and RV2.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The switched runner and frozen probe are planned in separate, unstarted cards.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Closed reviewed 13-experiment campaign plan, results index, evidence protocol and opt-in switch design. I39
+              and I40 remain planned.
+            fingerprint: ae973076708ce032b0d05719899c259015ba0728aae5721f22e806e6c9378787

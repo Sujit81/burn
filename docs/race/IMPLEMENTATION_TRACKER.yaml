@@ -2888,6 +2888,58 @@ phases:
             command: python3 -B docs/race/workflow.py gate RACEI37
             result: Passed
             scope: Independent review and closure gate.
+      - id: RACEI38
+        requirement: Specify the experimental RACE quality campaign and switch contract
+        acceptance_evidence_required: Plan individually identifiable experiments with hypotheses, controls, execution gates, evidence and analysis records, and a results index. Specify opt-in runtime selection, feature isolation, and checkpoint and cache compatibility without changing supplied paths.
+        status: Verified
+        sources:
+          - experiments/README.md
+        refs:
+          - {file: WORK_LOG.yaml, id: RACEW074, rel: related}
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI37, rel: depends_on}
+          - {file: DECISIONS.yaml, id: RACEDEC061, rel: related}
+          - {file: DECISIONS.yaml, id: RACEDEC077, rel: related}
+          - {file: DECISIONS.yaml, id: RACEDEC086, rel: related}
+          - {file: DEFECTS.yaml, id: RACEDEF110, rel: defect}
+        implementation:
+          - ref: experiments/README.md
+            summary: Campaign sequence, common protocol and experiment links.
+          - ref: experiments/SWITCHES.md
+            summary: Proposed build feature, runtime spec and artifact admission.
+          - ref: experiments/RESULTS.yaml
+            summary: Historical references and campaign-wide per-experiment results lookup.
+        verification:
+          - ref: evidence/RACEI38/RACEI38-Q2-127e0afbc9e1.yaml
+            command: Validate campaign links, status and historical scores.
+            result: Passed
+            scope: All 13 experiment records and 43 files reviewed; no experimental runs.
+          - ref: WORK_LOG.yaml
+            command: python3 -B docs/race/workflow.py gate RACEI38
+            result: Passed
+            scope: Independent review and closure gate.
+      - id: RACEI39
+        requirement: Implement and verify the opt-in campaign runner and result evidence seam
+        acceptance_evidence_required: Build a separate feature-gated entry point and explicit typed specs, verify disabled and enabled behavior, baseline and artifact compatibility, and fail-closed admission with no production default changes. Stage only the functionality needed by the first probe.
+        status: Planned
+        sources:
+          - experiments/SWITCHES.md
+          - experiments/EVIDENCE.md
+        refs:
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI38, rel: depends_on}
+          - {file: DECISIONS.yaml, id: RACEDEC086, rel: governs}
+        implementation: []
+        verification: []
+      - id: RACEI40
+        requirement: Execute and analyze bounded frozen-operator comparisons for RACEEXP01
+        acceptance_evidence_required: Lock the capture and split identities and actual widths. Run the bounded five-operator comparison with explicit cutoff handling, archive per-arm evidence and report a supported next training candidate or insufficient evidence.
+        status: Planned
+        sources:
+          - experiments/RACEEXP01-frozen-operators/PLAN.md
+        refs:
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI39, rel: depends_on}
+          - {file: DECISIONS.yaml, id: RACEDEC061, rel: related}
+        implementation: []
+        verification: []
   - id: J
     title: CUDA source implementation and host validation
     former_anchor: '#phase-j-cuda-source-implementation'
