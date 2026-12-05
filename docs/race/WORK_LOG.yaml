@@ -6956,3 +6956,114 @@ cards:
             summary: Closed the opt-in RMSNorm correctness scope after independent review, release suites, same-route offset parity
               and split-eligible worker checks. Timed performance and the full scored pair stay held.
             fingerprint: 90cd97a3e57d9c0d7226317b5a85be0915b97762d0736c6e10a192fc193c903b
+  - id: RACEW062
+    requirement_id: RACEI20
+    owner: main
+    base_revision: 23f44317ce4e6189cb2a68d17cae006600887689
+    brief:
+      goal: Implement the bounded vocabulary head and stable summed NLL shared by Exact and learned PaperRatio while preserving
+        the optimizer trajectory and portable fallback.
+      context: dev/01_race at 23f44317c. Brief refreshed from current sources.
+      inputs:
+        - docs/race/cpu_optimization_plan.md#i20-chunked-vocabulary-projection-and-exact-nll
+        - examples/race-language-model/src/training.rs
+        - examples/race-language-model/src/model.rs
+        - examples/race-language-model/src/race/native_flex_autodiff.rs
+      scope:
+        - examples/race-language-model/Cargo.toml
+        - examples/race-language-model/src/model.rs
+        - examples/race-language-model/src/training.rs
+        - examples/race-language-model/src/training
+        - docs/race
+      acceptance: Release correctness on both Exact and PaperRatio, including a multi-tile tail, stable masked objective,
+        both tracked gradients, unequal accumulation, unchanged optimizer on error, and deterministic same-feature checkpoint
+        continuation.
+      constraints: One existing coder owns source edits. Keep FP32, shared V4096 objective, GELU and artifact compatibility.
+        No timing or full scored pair, no AMX.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI20
+        rel: related
+      - file: STATE.yaml
+        id: RACEST198
+        rel: related
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-05'
+            summary: Implemented opt-in bounded exact NLL with one custom Flex node, explicit compact masks, stable full vocabulary
+              normalization and recomputed two-parent backward. Added 260-row, two-route, accumulation, error and replay tests.
+          - stage: Q1
+            result: Failed
+            actor: main
+            date: '2026-12-05'
+            summary: Strict release Clippy rejected the optional module unused import. The independent review also identified a
+              separate nonfinite projected-logit case under finite operands. Both fixes went to the source owner.
+            receipt: docs/race/evidence/RACEI20/RACEI20-Q1-9fa41e3b0a4f.yaml
+            findings:
+              - RACEDEF095
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Both locked release executables passed strict Clippy and have recorded digests. The combined optional kernels
+              with CUDA-gated source passed host compilation.
+            receipt: docs/race/evidence/RACEI20/RACEI20-Q1-a3d07604e3bb.yaml
+          - stage: U1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Both release suites passed, including dense/chunked gradient parity, projected overflow, malformed-mask handling,
+              group admission and same-feature replay. Combined-kernel tests passed.
+            receipt: docs/race/evidence/RACEI20/RACEI20-U1-7c43f3413e0d.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Same-route synthetic CLI checked one optimizer update over 512 targets each. Work digest and gradient tensor
+              counts matched portable behavior. NLL deltas were zero for RACE and 0.0000075 for Exact. No throughput comparison.
+            receipt: docs/race/evidence/RACEI20/RACEI20-I1-5fc23720862a.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-05'
+            summary: Final review verified bounded storage, both tracked parents, stable partition normalization, in-kernel IEEE
+              overflow behavior, and existing optimizer rejection order.
+            fingerprint: 117f561e348d3cca1db6069cc5ad3dc3188cbcb5cb58d3cc681db7542ac50855
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The source owner corrected the unused import and implemented in-kernel overflow handling before the passing
+              rerun and exact review. No later source repairs.
+          - stage: RV2
+            result: Skipped
+            actor: reviewer
+            date: '2026-12-05'
+            summary: Final candidate reviewed at RV.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Final candidate retains the passing Q1.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Final candidate retains the passing U1 suites and direct IEEE regression.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The exact candidate retains the passing same-route one-update correctness check. Route timing remains deferred.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Closed bounded chunked-loss correctness after reviewed in-kernel overflow handling, release test suites, same-feature
+              checkpoint replay and matched synthetic updates. Route timing and full training remain held.
+            fingerprint: 117f561e348d3cca1db6069cc5ad3dc3188cbcb5cb58d3cc681db7542ac50855

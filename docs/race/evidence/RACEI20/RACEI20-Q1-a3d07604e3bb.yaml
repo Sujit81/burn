@@ -1,0 +1,37 @@
+schema_version: 1
+requirement_id: RACEI20
+stage: Q1
+argv:
+- env
+- RAYON_NUM_THREADS=3
+- OMP_NUM_THREADS=3
+- bash
+- -ec
+- "\nroot=target/race-performance/cpu-optimizations/i20\nmkdir -p \"$root/portable\"\
+  \ \"$root/chunked\"\nfor variant in portable chunked; do\n    features=flex,autodiff,native-flex\n\
+  \    if test \"$variant\" = chunked; then features=flex,autodiff,native-flex,chunked-vocab-loss;\
+  \ fi\n    printf \"BUILD_VARIANT %s %s\\n\" \"$variant\" \"$features\"\n    cargo\
+  \ +stable clippy --release --locked --offline --no-default-features -p race-language-model\
+  \ --features \"$features\" --all-targets --no-deps -- -D warnings\n    cargo +stable\
+  \ build --release --locked --offline --no-default-features -p race-language-model\
+  \ --features \"$features\" --bin race-language-model\n    install -m 700 target/release/race-language-model\
+  \ \"$root/$variant/\"\n    sha256sum \"$root/$variant/race-language-model\"\ndone\n\
+  cargo +stable check --release --locked --offline --no-default-features -p race-language-model\
+  \ --features flex,autodiff,native-flex,direct-rope,native-rmsnorm,chunked-vocab-loss,native-cubecl-cuda\
+  \ --all-targets\ngit diff --check\n"
+cwd: .
+started: '2026-12-05T08:07:39.193636+00:00'
+duration_seconds: 15.216
+candidate:
+  revision: 23f44317ce4e6189cb2a68d17cae006600887689
+  fingerprint: 117f561e348d3cca1db6069cc5ad3dc3188cbcb5cb58d3cc681db7542ac50855
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI20/RACEI20-Q1-a3d07604e3bb.log
+log_sha256: 52e20b433510fb08520713a7dcbfb73ff1de5896976a943850c132d67f40f2b4

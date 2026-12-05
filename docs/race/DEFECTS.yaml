@@ -2081,3 +2081,39 @@ defects:
     refs:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI18, rel: affects}
       - {file: WORK_LOG.yaml, id: RACEW060, rel: related}
+  - id: RACEDEF095
+    summary: An unused Boolean import blocked the initial chunked-loss release lint.
+    status: Verified
+    severity: Low
+    owner: coder
+    reported_on: '2026-12-05'
+    affected_revision: 23f44317ce4e6189cb2a68d17cae006600887689
+    steps_to_reproduce:
+      - Run strict release Clippy with Flex, autodiff, native-flex and chunked-vocab-loss on all targets.
+    expected: The optional chunked-loss module and tests pass strict compilation.
+    observed: Clippy refused the unused Bool import in the chunked-loss module.
+    fix_ref: ../../examples/race-language-model/src/training/chunked_vocab_loss.rs
+    verification:
+      - {result: Passed, ref: evidence/RACEI20/RACEI20-Q1-a3d07604e3bb.yaml}
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI20, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW062, rel: related}
+  - id: RACEDEF096
+    summary: Finite operands can overflow in the vocabulary GEMM before chunked loss registration.
+    status: Verified
+    severity: Medium
+    owner: coder
+    reported_on: '2026-12-05'
+    affected_revision: 23f44317ce4e6189cb2a68d17cae006600887689
+    steps_to_reproduce:
+      - Project a finite FP32 activation near 1e38 with a finite weight of -4 in one non-target vocabulary column and zero in two other columns.
+      - Score a target in one of the zero-logit columns through the provisional overflow repair.
+    expected: A supported projection stays tiled, a negative-infinity non-target contributes zero probability, and an invalid supervised objective reaches the standard nonfinite-loss rejection.
+    observed: The provisional repair routed every nonfinite projected tile to the dense objective, including a valid ln(2) loss when only a non-target logit overflowed to negative infinity.
+    fix_ref: ../../examples/race-language-model/src/training/chunked_vocab_loss.rs
+    verification:
+      - {result: Passed, ref: evidence/RACEI20/RACEI20-U1-7c43f3413e0d.yaml}
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI20, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW062, rel: related}
+      - {file: DECISIONS.yaml, id: RACEDEC076, rel: related}

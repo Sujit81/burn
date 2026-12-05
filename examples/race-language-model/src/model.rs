@@ -282,6 +282,27 @@ impl Decoder {
         Ok(visibility.zero_rows(self.project_logits(hidden)))
     }
 
+    /// Return normalized decoder activations and the untied head for the bounded training loss.
+    #[cfg(feature = "chunked-vocab-loss")]
+    pub(crate) fn training_vocabulary(
+        &self,
+        tokens: Tensor<2, Int>,
+        validity: &Tensor<2, Bool>,
+    ) -> Result<(Tensor<3>, Tensor<2>), ModelError> {
+        let (hidden, _) = self.encode_hidden(
+            tokens,
+            Some(validity),
+            0,
+            None,
+            CacheReadout::Composed,
+            |_, _| {},
+        )?;
+        Ok((
+            apply_rms_norm(&self.final_norm, hidden),
+            self.vocabulary.weight.val(),
+        ))
+    }
+
     /// Run a full RACE decoder forward using the native Flex training context.
     ///
     /// Token IDs, visibility, absolute positions, and logits follow [`Self::forward`]. The

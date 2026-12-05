@@ -103,6 +103,25 @@ weights, invalid-row sanitization, full-vocabulary derivatives, accumulation
 and existing failure behavior. Measure peak RSS and time separately. Verify
 loss and parameter gradients with dense, padded and extreme-input fixtures.
 
+The implementation candidate tiles at most 256 original token rows. At V4096
+this bounds each vocabulary-shaped temporary to 4 MiB, with separate hidden,
+weight and gradient storage. Keep only the inputs and compact active-row and
+target indices on the custom backward tape. Recompute a tile, apply the group's
+actual upstream loss scale before the gradient products, and accumulate weight
+gradients in tile order. Keep the same training error and AdamW boundaries and
+test a 260-row input so the stock tile size actually reaches its tail.
+For supported finite operands, process projected overflow in the tile.
+Preserve a negative-infinity non-target as zero probability, and retain
+nonfinite supervised loss rejection without allocating dense logits.
+
+The opt-in kernel passed 146 release tests, including finite operands producing
+a negative-infinity non-target with native `ln(2)` loss and matching dense
+gradients. The portable build passed 141 tests and the combined kernel build
+passed six focused checks. A same-route update on 512 targets matched the
+portable result within 0.0000075 mean NLL for Exact and exactly for RACE.
+[Unit checks](evidence/RACEI20/RACEI20-U1-7c43f3413e0d.yaml) ·
+[One-update checks](evidence/RACEI20/RACEI20-I1-5fc23720862a.yaml)
+
 ## I21 Mask-aware Exact attention
 
 Prototype a checked tiled path only where its mask and layout semantics match
@@ -110,6 +129,15 @@ the existing Exact route. Test causal visibility, internal and padded invalid
 positions, absolute offsets, outputs and gradients. Preserve fallback for other
 layouts and accelerator source behavior. Keep this test separate from composed
 RACE because changing Exact alone changes its performance profile.
+
+Start with query tiles of at most 64 rows attending to their causal key prefix.
+Apply the existing key validity together with the causal boundary and keep the
+decoder's query-row zeroing. Save or replay stable row statistics, and accumulate
+key and value gradients in query-tile order. At B8, H4 and T4096, each FP32
+score-shaped tile is at most 32 MiB. Avoid forming a full mask or retaining tiles
+in the gradient tape. Test past two full tiles and a tail, including an empty
+causal prefix and internal holes. Existing inference caches and composed RACE
+keep their own attention paths.
 
 ## I22 Compact prepared-window cache
 

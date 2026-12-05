@@ -27,10 +27,10 @@ current:
   status: Active
   refs:
     - file: STATE.yaml
-      id: RACEST197
+      id: RACEST200
       rel: head
     - file: IMPLEMENTATION_TRACKER.yaml
-      id: RACEI20
+      id: RACEI21
       rel: next
 trail:
   - id: RACEST001
@@ -2801,4 +2801,46 @@ trail:
         rel: records
       - file: IMPLEMENTATION_TRACKER.yaml
         id: RACEI19
+        rel: records
+  - id: RACEST198
+    date: '2026-12-05'
+    status: Active
+    summary: Opened RACEW062 for FP32 chunked vocabulary projection and exact NLL on the sequential branch.
+    changes:
+      - requirement_id: RACEI20
+        status: In progress
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW062
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI20
+        rel: records
+  - id: RACEST199
+    date: '2026-12-05'
+    status: Active
+    summary: Implemented RACEI20 and recorded its artifacts.
+    changes:
+      - requirement_id: RACEI20
+        status: Implemented
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW062
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI20
+        rel: records
+  - id: RACEST200
+    date: '2026-12-05'
+    status: Active
+    summary: Verified and closed RACEI20. RACEI21 is next.
+    changes:
+      - requirement_id: RACEI20
+        status: Verified
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW062
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI20
         rel: records

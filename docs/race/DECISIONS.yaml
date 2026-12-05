@@ -1245,3 +1245,15 @@ decisions:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI18, rel: governs}
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI28, rel: related}
       - {file: DECISIONS.yaml, id: RACEDEC073, rel: related}
+  - id: RACEDEC076
+    status: Accepted
+    level: Routine
+    title: Handle projected numerical edge cases within the vocabulary tiles
+    decision: A supported FP32 projection with finite inputs stays inside the bounded objective even when arithmetic overflows a logit. Preserve a valid negative-infinity non-target as zero probability and use the existing supervised loss rejection for invalid resulting objectives.
+    rationale: The user requested a kernel fix in place of the provisional dense overflow fallback. This keeps the tile bound on supported cases and preserves the update admission contract.
+    consequences: Compare the native finite-loss overflow case and rejected nonfinite losses with the dense oracle. Preserve support restrictions, mask semantics and optimizer transaction order.
+    sources:
+      - cpu_optimization_plan.md#i20-chunked-vocabulary-projection-and-exact-nll
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI20, rel: governs}
+      - {file: DEFECTS.yaml, id: RACEDEF096, rel: related}

@@ -1,9 +1,12 @@
 //! Supervised next-token objective and Flex training.
 
-use burn::tensor::{Bool, DType, Int, Tensor};
+use burn::tensor::{Bool, DType, Device, Int, Tensor};
 use std::fmt;
 
 use crate::{batch::TokenBatch, model::ModelError};
+
+#[cfg(feature = "chunked-vocab-loss")]
+mod chunked_vocab_loss;
 
 /// Device-side negative log-likelihood of the valid targets in one batch.
 #[derive(Debug)]
@@ -86,34 +89,15 @@ pub fn next_token_nll(
     if count == 0 {
         return Err(TrainingError::NoSupervisedTargets);
     }
-    let targets = &batch.targets;
-    let valid = &batch.target_validity;
-    if logits.rank() != 3
-        || targets.rank() != 2
-        || valid.rank() != 2
-        || logits.dtype() != DType::F32
-        || !matches!(targets.dtype(), DType::I32 | DType::I64)
-        || !valid.dtype().is_bool()
-        || logits.device() != targets.device()
-        || logits.device() != valid.device()
-    {
+    if logits.rank() != 3 || logits.dtype() != DType::F32 {
         return Err(TrainingError::InvalidNllInputs);
     }
-    let [rows, time, vocab] = logits.dims();
-    if vocab == 0
-        || targets.dims() != [rows, time]
-        || valid.dims() != [rows, time]
-        || rows
-            .checked_mul(time)
-            .is_none_or(|positions| count > positions)
-    {
-        return Err(TrainingError::InvalidNllInputs);
-    }
-
-    let ignored = valid.clone().bool_not();
+    check_nll_targets(batch, &logits.device(), logits.dims())?;
+    let ignored = batch.target_validity.clone().bool_not();
     let ignored_rows: Tensor<3, Bool> = ignored.clone().unsqueeze_dim(2);
     // Replace both masked payloads before operations that can fail or propagate NaNs.
-    let safe_targets: Tensor<3, Int> = targets
+    let safe_targets: Tensor<3, Int> = batch
+        .targets
         .clone()
         .mask_fill(ignored.clone(), 0)
         .unsqueeze_dim(2);
@@ -131,6 +115,31 @@ pub fn next_token_nll(
         supervised_count: count,
         mean,
     })
+}
+
+fn check_nll_targets(
+    batch: &TokenBatch,
+    device: &Device,
+    [rows, time, vocab]: [usize; 3],
+) -> Result<(), TrainingError> {
+    let targets = &batch.targets;
+    let valid = &batch.target_validity;
+    if targets.rank() != 2
+        || valid.rank() != 2
+        || !matches!(targets.dtype(), DType::I32 | DType::I64)
+        || !valid.dtype().is_bool()
+        || targets.device() != *device
+        || valid.device() != *device
+        || vocab == 0
+        || targets.dims() != [rows, time]
+        || valid.dims() != [rows, time]
+        || rows
+            .checked_mul(time)
+            .is_none_or(|positions| batch.supervised_count > positions)
+    {
+        return Err(TrainingError::InvalidNllInputs);
+    }
+    Ok(())
 }
 
 #[cfg(feature = "autodiff")]
@@ -308,10 +317,7 @@ mod step {
         batch: &TokenBatch,
         group_target_count: usize,
     ) -> Result<(GradientsParams, StepMetrics), TrainingError> {
-        let logits = model
-            .forward(batch.inputs.clone(), Some(&batch.input_validity), 0)
-            .map_err(|error| TrainingError::Model(Box::new(error)))?;
-        let nll = next_token_nll(logits, batch)?;
+        let nll = batch_nll(model, batch)?;
         let objective = if nll.supervised_count == group_target_count {
             nll.mean.clone()
         } else {
@@ -370,6 +376,30 @@ mod step {
             gradient_tensors: grads.len(),
         };
         Ok((grads, metrics))
+    }
+
+    fn batch_nll(model: &Decoder, batch: &TokenBatch) -> Result<NextTokenNll, TrainingError> {
+        #[cfg(feature = "chunked-vocab-loss")]
+        if chunked_vocab_loss::eligible_batch(&batch.inputs, &model.device()) {
+            let (hidden, weight) = model
+                .training_vocabulary(batch.inputs.clone(), &batch.input_validity)
+                .map_err(|error| TrainingError::Model(Box::new(error)))?;
+            if let Some(nll) = chunked_vocab_loss::try_nll(&hidden, &weight, batch)? {
+                return Ok(nll);
+            }
+            let ignored = batch
+                .input_validity
+                .clone()
+                .bool_not()
+                .unsqueeze_dim::<3>(2);
+            let logits = burn::tensor::module::linear(hidden, weight, None).mask_fill(ignored, 0.0);
+            return next_token_nll(logits, batch);
+        }
+
+        let logits = model
+            .forward(batch.inputs.clone(), Some(&batch.input_validity), 0)
+            .map_err(|error| TrainingError::Model(Box::new(error)))?;
+        next_token_nll(logits, batch)
     }
 
     fn check_learning_rate(learning_rate: f64) -> Result<(), TrainingError> {
@@ -1559,6 +1589,99 @@ mod step {
             assert_eq!(expected_pack.metadata(), actual_pack.metadata());
             assert_eq!(expected_pack.scalars(), actual_pack.scalars());
             assert_eq!(tensor_bytes(expected), tensor_bytes(actual));
+        }
+
+        #[cfg(feature = "chunked-vocab-loss")]
+        #[test]
+        fn chunked_vocabulary_checkpoint_replays_updates_and_state() {
+            let root = Scratch::create();
+            let documents = root.0.join("documents.jsonl");
+            let text = (0..7)
+                .map(|index| {
+                    format!(
+                        "{{\"id\":\"doc-{index}\",\"text\":\"{}blue\"}}\n",
+                        "red ".repeat(128 - index)
+                    )
+                })
+                .collect::<String>();
+            fs::write(&documents, text).unwrap();
+            let tokenizer = Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures/tokenizer.json");
+            let data = prepare_data(
+                &documents,
+                &tokenizer,
+                &root.0.join("data"),
+                &PrepareOptions {
+                    seed: 17,
+                    window: 130,
+                    source_revision: None,
+                    source_license: None,
+                },
+            )
+            .unwrap();
+            let mut config = RunConfig::default();
+            config.model.width = 4;
+            config.model.heads = 2;
+            config.model.kv_heads = 2;
+            config.model.head_dim = 2;
+            config.model.rotary_dim = 2;
+            config.model.ffn_width = 7;
+            config.model.max_positions = 130;
+            config.attention = AttentionConfig::RacePaperRatio {
+                semantics_version: 1,
+                tables: 2,
+                planes_per_table: 2,
+                beta: PaperBeta::Learned {},
+            };
+            let options = EpochOptions {
+                step: PreparedStepOptions {
+                    batch_size: 2,
+                    learning_rate: 0.001,
+                    data_seed: 29,
+                    weight_seed: 42,
+                    plane_seed: 99,
+                },
+                accumulation_steps: 2,
+                warmup_updates: 4,
+            };
+            let first = root.0.join("first");
+            let full = root.0.join("full");
+            let intermediate = root.0.join("intermediate");
+            let replayed = root.0.join("replayed");
+            let initial = train_prepared_epochs(&config, &data, 1, &first, options).unwrap();
+            let restored = load_checkpoint(&first).unwrap();
+            let (train, batcher, _) = load_training(&config, &data).unwrap();
+            let batch = batcher
+                .collate(&train.windows[..2], &restored.model.device())
+                .unwrap();
+            let (hidden, weight) = restored
+                .model
+                .training_vocabulary(batch.inputs.clone(), &batch.input_validity)
+                .unwrap();
+            assert_eq!(batch.inputs.dims(), [2, 130]);
+            assert!(
+                chunked_vocab_loss::try_nll(&hidden, &weight, &batch)
+                    .unwrap()
+                    .is_some()
+            );
+
+            let continuous = resume_prepared_epochs(&first, &data, 2, Some(&full)).unwrap();
+            let partial = resume_prepared_epochs(&first, &data, 1, Some(&intermediate)).unwrap();
+            let resumed = resume_prepared_epochs(&intermediate, &data, 1, Some(&replayed)).unwrap();
+            assert_eq!(initial.progress.completed_epochs, 1);
+            assert_eq!(resumed.initial_progress, partial.progress);
+            assert_eq!(resumed.progress, continuous.progress);
+            assert_eq!(resumed.progress.completed_epochs, 3);
+            assert_eq!(
+                serde_json::to_string(&resumed.steps).unwrap(),
+                serde_json::to_string(&continuous.steps[partial.steps.len()..]).unwrap()
+            );
+            let full = load_checkpoint(&full).unwrap();
+            let replayed = load_checkpoint(&replayed).unwrap();
+            assert_eq!(
+                tensor_bytes(full.model.into_record().into_bytes().unwrap()),
+                tensor_bytes(replayed.model.into_record().into_bytes().unwrap())
+            );
+            assert_optimizer_state(&full.optimizer, &replayed.optimizer);
         }
 
         #[test]

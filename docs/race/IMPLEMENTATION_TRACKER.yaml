@@ -2441,22 +2441,35 @@ phases:
         requirement: Chunked vocabulary projection and exact NLL
         acceptance_evidence_required: Preserve exact full-vocabulary loss, weight gradients, invalid-row semantics and accumulated
           groups while bounding the projection and loss intermediates. Verify checkpoint progress and defer route timing and RSS measurement.
-        status: Planned
+        status: Verified
         sources:
           - cpu_optimization_plan.md#i20-chunked-vocabulary-projection-and-exact-nll
         refs:
+          - {file: DEFECTS.yaml, id: RACEDEF095, rel: defect}
+          - {file: DEFECTS.yaml, id: RACEDEF096, rel: defect}
+          - {file: WORK_LOG.yaml, id: RACEW062, rel: related}
           - file: IMPLEMENTATION_TRACKER.yaml
             id: RACEI19
             rel: depends_on
           - file: DECISIONS.yaml
             id: RACEDEC073
             rel: governs
-        implementation: []
-        verification: []
+        implementation:
+          - ref: ../../examples/race-language-model/src/training/chunked_vocab_loss.rs
+            summary: Optional exact full-vocabulary normalization in row tiles with recomputed gradients and in-kernel projected overflow handling.
+        verification:
+          - ref: evidence/RACEI20/RACEI20-U1-7c43f3413e0d.yaml
+            command: cargo +stable test --release --locked --offline --no-default-features -p race-language-model --features flex,autodiff,native-flex,chunked-vocab-loss --lib
+            result: Passed
+            scope: 146 feature tests, including native IEEE overflow, both gradients, real multi-tile Exact and learned PaperRatio groups and same-feature checkpoint replay. The portable 141 and six combined-kernel checks passed.
+          - ref: evidence/RACEI20/RACEI20-I1-5fc23720862a.yaml
+            command: Run matching B2 by T256 prepared synthetic training updates for each route with both portable and chunked release executables.
+            result: Passed
+            scope: Identical windows, 512 targets and gradient tensor counts for each same-route update. Mean NLL delta was zero for RACE and 0.0000075 for Exact. No throughput timed.
       - id: RACEI21
         requirement: Mask-aware Exact attention
         acceptance_evidence_required: Verify masked tiling on the Exact route against the portable reference for causal and
-          padded inputs, awkward layouts and gradient parity. Record matched work speed and memory and retain checked fallback.
+          padded inputs, awkward layouts and gradient parity. Retain checked fallback and verify the tile storage bound. Defer route timing and memory measurement.
         status: Planned
         sources:
           - cpu_optimization_plan.md#i21-mask-aware-exact-attention
