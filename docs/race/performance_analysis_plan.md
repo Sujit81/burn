@@ -803,3 +803,13 @@ coverage. Preserve the production implementations, training and dispatch.
 The three paths met the numerical bounds at all three widths. At exactly
 4,096 positions they returned the same mean NLL of 3.587591887. The test
 covered one real packed row and used a common dense loss. [Parity report](race_full_width_parity_report.md)
+
+## Closing the softmax quality gap
+
+Use contemporaneous Exact and experimental PaperRatio controls with paired
+held-out NLL in nats per target as the primary metric. Separate the angular
+operator, finite sketch and assignment choices from training and evaluation
+effects. Prioritize frozen-input numerical probes, then matched training
+ablations. Require evidence for changes to the architecture and account for
+quality alongside training and inference resource costs. Record proposed
+work before implementation. [Running analysis](race_softmax_quality_analysis.md)

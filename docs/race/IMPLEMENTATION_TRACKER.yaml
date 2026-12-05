@@ -2864,6 +2864,30 @@ phases:
             command: Execute the exact ignored real-checkpoint release test.
             result: Passed
             scope: B1 at 1118, 4096 and 8096 positions plus suffix causality.
+      - id: RACEI37
+        requirement: Plan how experimental RACE can close the quality gap with standard attention
+        acceptance_evidence_required: Maintain a living analysis of the measured gap and candidate causes. Rank analytical probes and controlled ablations for attention form, sketch capacity, training recipe and optional variants. Specify matched Exact and RACE controls, paired held-out NLL and perplexity, cost limits, stopping criteria and remaining uncertainties.
+        status: Verified
+        sources:
+          - performance_analysis_plan.md#closing-the-softmax-quality-gap
+        refs:
+          - {file: WORK_LOG.yaml, id: RACEW073, rel: related}
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI35, rel: depends_on}
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI36, rel: depends_on}
+          - {file: DECISIONS.yaml, id: RACEDEC077, rel: related}
+          - {file: DEFECTS.yaml, id: RACEDEF109, rel: defect}
+        implementation:
+          - ref: race_softmax_quality_analysis.md
+            summary: Living research analysis and decision criteria for closing the softmax gap.
+        verification:
+          - ref: evidence/RACEI37/RACEI37-Q2-712cf3324230.yaml
+            command: Validate evidence arithmetic, report references, scope and workflow.
+            result: Passed
+            scope: Analysis only; no proposed experiments started.
+          - ref: WORK_LOG.yaml
+            command: python3 -B docs/race/workflow.py gate RACEI37
+            result: Passed
+            scope: Independent review and closure gate.
   - id: J
     title: CUDA source implementation and host validation
     former_anchor: '#phase-j-cuda-source-implementation'

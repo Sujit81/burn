@@ -1,0 +1,49 @@
+schema_version: 1
+requirement_id: RACEI37
+stage: Q2
+argv:
+- bash
+- -ec
+- "\n python3 -B docs/race/workflow.py check\n git diff --check\n git diff --exit-code\
+  \ HEAD -- . \":(exclude)docs/race\"\n python3 -B -c \"$1\"\n"
+- _
+- "from pathlib import Path\nfrom math import exp, isclose\nimport re\nimport yaml\n\
+  r = Path(\"docs/race\")\npath = r / \"race_softmax_quality_analysis.md\"\nbody =\
+  \ path.read_text()\nbaseline = yaml.safe_load((r / \"evidence/RACEI30/THREE_WAY_RESULTS.yaml\"\
+  ).read_text())\nexact = baseline[\"routes\"][\"burn-exact\"][\"matched_validation\"\
+  ]\nrace = baseline[\"routes\"][\"experimental-paper-ratio\"][\"matched_validation\"\
+  ]\nnative = baseline[\"routes\"][\"burn-native-paper-ratio\"][\"matched_validation\"\
+  ]\nassert race == native and race[\"supervised_count\"] == exact[\"supervised_count\"\
+  ] == 2443888\ngap = race[\"mean_nll\"] - exact[\"mean_nll\"]\nassert isclose(gap,\
+  \ 0.19372263, abs_tol=1e-8)\nassert isclose(exp(gap), race[\"perplexity\"] / exact[\"\
+  perplexity\"], rel_tol=1e-12)\nreceipt = yaml.safe_load((r / \"evidence/RACEI36/RACEI36-I1-8c8b529f6f5f.yaml\"\
+  ).read_text())\nassert receipt[\"result\"] == \"Passed\"\nlog = Path(receipt[\"\
+  log\"]).read_text()\nfor route in (\"Composed\", \"Experimental\", \"Native\"):\n\
+  \    assert f\"{route} T=4096 NLL=3.587591887\" in log\nassert all(line.rstrip()\
+  \ == line for line in body.splitlines())\nlinks = set(re.findall(r\"\\[[^\\]]+\\\
+  ]\\(([^)]+)\\)\", body))\nlocal = sorted(link for link in links if \"://\" not in\
+  \ link)\nfor link in local:\n    name, _, fragment = link.partition(\"#\")\n   \
+  \ target = path.parent / name if name else path\n    assert target.is_file(), link\n\
+  \    if fragment.startswith(\"L\") and fragment[1:].isdigit():\n        assert int(fragment[1:])\
+  \ <= len(target.read_text().splitlines()), link\n    elif fragment and target.suffix\
+  \ == \".md\":\n        headings = re.findall(r\"^#+ (.+)$\", target.read_text(),\
+  \ re.M)\n        ids = [re.sub(r\"[^\\w -]\", \"\", heading.lower()).replace(\"\
+  \ \", \"-\") for heading in headings]\n        assert fragment in ids, link\nprint(f\"\
+  I30 gap={gap:.11f} nats/target, PPL ratio={exp(gap):.8f}; I36 literal 4096 verified;\
+  \ local references checked={len(local)}\")\n"
+cwd: .
+started: '2026-12-05T13:03:03.976402+00:00'
+duration_seconds: 2.269
+candidate:
+  revision: 08a8445dc2a963c41c9df7256dae59860673531b
+  fingerprint: 3764eddf36699aef27484f55fe1eafaf1071bb23800561de8f2503139a9ad744
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI37/RACEI37-Q2-712cf3324230.log
+log_sha256: b4fa86380bd38c0ecd2d6f9d6efcfb4f3c25def9c5850e9b1bfb5deda10ad0d3

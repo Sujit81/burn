@@ -160,6 +160,9 @@ full packed width remains open. [Investigation report](race_experimental_perplex
 **RACEI36** verified the trained-checkpoint diagnostic at 1,118, 4,096 and
 8,096 positions for the three PaperRatio paths on one preserved packed window.
 [Parity report](race_full_width_parity_report.md)
+**RACEI37** completed the analysis and proposed controlled experiments to close
+the loss and perplexity gap with standard softmax. The first proposed check
+holds Q/K/V fixed while comparing five attention controls. [Running analysis](race_softmax_quality_analysis.md)
 **RACEI14** remains queued for x86-v4 qualification after the trials.
 [Three-route results](three_route_15_min_report.md) ·
 [CPU optimization plan](cpu_optimization_plan.md)

@@ -8082,3 +8082,104 @@ cards:
             summary: Closed after release validation and independent review. Verified three-way parity on one real window at 1118,
               4096 and 8096 positions.
             fingerprint: 1c250dc32c45be331c86064b261c99ecd608a128fcf7c405983b7a1ce6311f5a
+  - id: RACEW073
+    requirement_id: RACEI37
+    owner: main
+    base_revision: 08a8445dc2a963c41c9df7256dae59860673531b
+    brief:
+      goal: Find opt-in approaches to bring experimental RACE held-out NLL and perplexity toward conventional softmax attention.
+      context: dev/01_race at 08a8445dc. Brief refreshed from current sources.
+      inputs:
+        - docs/race/race_experimental_perplexity_investigation.md
+        - docs/race/race_full_width_parity_report.md
+        - docs/race/assignment_contract.md
+        - docs/race/operator_contract.md
+        - docs/race/evidence/RACEI30/THREE_WAY_RESULTS.yaml
+      scope:
+        - docs/race/race_softmax_quality_analysis.md
+        - docs/race trackers and evidence
+      acceptance: Maintain a running analysis from measured facts to discriminating probes, matched ablations, success metrics,
+        costs and decisions. Independent review.
+      constraints: Read-only research on model behavior. Preserve DEC077 and launch no training, GPU, profiling or performance
+        workload.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI37
+        rel: related
+      - file: STATE.yaml
+        id: RACEST231
+        rel: related
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-05'
+            summary: Completed the living quality analysis with measured evidence, operator math, ranked levers, matched controls
+              and an analysis log.
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Reconciled baseline arithmetic and full-width evidence, checked local report references, tracked whitespace,
+              workflow and documentation-only scope.
+            receipt: docs/race/evidence/RACEI37/RACEI37-Q1-c2f7000c40a8.yaml
+          - stage: U1
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Research report only. Q1 reconciles cited code and historical evidence.
+          - stage: I1
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The report specifies future diagnostic and training comparisons. This card runs no model experiments.
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-05'
+            summary: Theory, baseline and controls verified in report SHA 52855afa60419782e706d416c8033c101fb7f4853bcfcc5043ade2f5efff9ed4.
+              First-probe limits and split roles require clarification before closure.
+            fingerprint: 3764eddf36699aef27484f55fe1eafaf1071bb23800561de8f2503139a9ad744
+            findings:
+              - RACEDEF109
+          - stage: FX
+            result: Passed
+            actor: coder
+            date: '2026-12-05'
+            summary: Repaired report-only DEF109 with explicit provisional frozen-probe limits, disjoint calibration and selection,
+              a pristine test split, and DEC061 notice.
+            findings:
+              - RACEDEF109
+          - stage: RV2
+            result: Passed
+            actor: reviewer
+            date: '2026-12-05'
+            summary: Exact repaired report c8e16dd371b798e875240c09f24d1bcc2fc65a46053b4d26ae2fddcb4263c0d1 passed. Split usage
+              and provisional resource ceilings now explicit.
+            fingerprint: 3764eddf36699aef27484f55fe1eafaf1071bb23800561de8f2503139a9ad744
+          - stage: Q2
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Verified the repaired report provenance, evidence arithmetic, local references and documentation scope.
+            receipt: docs/race/evidence/RACEI37/RACEI37-Q2-712cf3324230.yaml
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: No runtime code or unit regime changed. Repaired protocol was independently checked in Q2 and RV2.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: The report repair specifies limits for proposed future work. No new numerical run is involved.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Closed the research report and verified the proposed study protocol. All proposed probes and ablations remain
+              unexecuted.
+            fingerprint: 3764eddf36699aef27484f55fe1eafaf1071bb23800561de8f2503139a9ad744

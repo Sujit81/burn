@@ -2335,3 +2335,20 @@ defects:
     refs:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI36, rel: affects}
       - {file: WORK_LOG.yaml, id: RACEW072, rel: related}
+  - id: RACEDEF109
+    summary: The draft quality analysis lacked initial probe limits and did not clearly distinguish evaluation splits.
+    status: Verified
+    severity: Low
+    owner: main
+    reported_on: '2026-12-05'
+    affected_revision: 08a8445dc2a963c41c9df7256dae59860673531b
+    steps_to_reproduce:
+      - Read the proposed study protocol in draft report SHA 52855afa60419782e706d416c8033c101fb7f4853bcfcc5043ade2f5efff9ed4.
+    expected: The first proposed probe has explicit provisional size and resource ceilings and uses separate calibration, validation selection and final test data.
+    observed: The draft deferred all resource limits and referred to an official held-out split without distinguishing validation from final test.
+    fix_ref: race_softmax_quality_analysis.md#proposed-study-protocol
+    verification:
+      - {result: Passed, ref: evidence/RACEI37/RACEI37-Q2-712cf3324230.yaml}
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI37, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW073, rel: related}

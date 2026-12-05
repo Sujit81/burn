@@ -1,0 +1,7 @@
+status: Passed
+requirements: 84
+defects: 108
+decisions: 85
+events: 232
+cards: 73
+I30 gap=0.19372263229 nats/target, PPL ratio=1.21375958; I36 literal 4096 verified; local references checked=32

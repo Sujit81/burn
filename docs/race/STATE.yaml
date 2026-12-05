@@ -27,7 +27,7 @@ current:
   status: Active
   refs:
     - file: STATE.yaml
-      id: RACEST230
+      id: RACEST233
       rel: head
     - file: IMPLEMENTATION_TRACKER.yaml
       id: RACEI14
@@ -3266,4 +3266,46 @@ trail:
         rel: records
       - file: IMPLEMENTATION_TRACKER.yaml
         id: RACEI36
+        rel: records
+  - id: RACEST231
+    date: '2026-12-05'
+    status: Active
+    summary: Opened RACEW073 for analyze closing the softmax quality gap on the sequential branch.
+    changes:
+      - requirement_id: RACEI37
+        status: In progress
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW073
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI37
+        rel: records
+  - id: RACEST232
+    date: '2026-12-05'
+    status: Active
+    summary: Implemented RACEI37 and recorded its artifacts.
+    changes:
+      - requirement_id: RACEI37
+        status: Implemented
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW073
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI37
+        rel: records
+  - id: RACEST233
+    date: '2026-12-05'
+    status: Active
+    summary: Verified and closed RACEI37. RACEI14 is next.
+    changes:
+      - requirement_id: RACEI37
+        status: Verified
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW073
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI37
         rel: records
