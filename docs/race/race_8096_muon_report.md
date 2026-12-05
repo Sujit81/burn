@@ -47,3 +47,5 @@ Both checkpoints had consumed the same 16,580,608 training targets.
 The evaluation pack uses the original held-out story lengths, with a maximum of 1,118 targets. The results compare this Muon configuration with the existing AdamW run.
 
 [Run measurements](evidence/RACEI33/MUON_COMPARISON.yaml) · [AdamW trial](race_8096_15_min_report.md)
+
+[Ten generated text examples](race_8096_muon_text_examples.md)
