@@ -6294,3 +6294,134 @@ cards:
             summary: Closed the original comparison and evidence review and the verified pre-push SVG whitespace repair. I08 harness
               work is next.
             fingerprint: ea88c65b463fad34e465615f2e2921e03a6e49d4a2c89aa0cfb118e4f0333f3c
+  - id: RACEW056
+    requirement_id: RACEI08
+    owner: main
+    base_revision: fbe373ec5cc26b6bba6c151a9bfb4a0fadb35029
+    brief:
+      goal: Implement measured Flex update-group training, exact hour-cutoff model, common completed-epoch checkpoints,
+        paired provenance verification, and deterministic report. Validate bounded functional smoke without a scored run.
+      context: dev/01_race at fbe373ec5. Brief refreshed from current sources.
+      inputs:
+        - AGENTS.md
+        - docs/race/performance_analysis_plan.md
+        - docs/race/performance_reporting.md
+        - examples/race-language-model/src/main.rs
+        - examples/race-language-model/src/training.rs
+        - examples/race-language-model/src/artifact.rs
+        - examples/race-language-model/examples/race-quality-eval.rs
+        - race/scripts/race-i01-quality.py
+        - race/scripts/race-performance-report.py
+      scope:
+        - examples/race-language-model/src/main.rs
+        - examples/race-language-model/src/training.rs
+        - examples/race-language-model/src/training/
+        - race/scripts/race-performance-evaluate.py
+        - race/scripts/race-performance-report.py
+        - docs/race
+      acceptance: Use the real checked optimizer groups with independent monotonic cutoff and work accounting, stream bounded
+        traces, validate matching initialization and data/order, verify both quality splits at both boundaries, and generate
+        the independent campaign report.
+      constraints: Flex FP32 CPU only, full effective workers and release builds. Complete both code paths before any bounded
+        harness smoke. No scored trial in I08, pursuant to RACEDEC061 and RACEDEC065. No changes in checkpoint format or
+        legacy training semantics.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI08
+        rel: related
+      - file: STATE.yaml
+        id: RACEST172
+        rel: related
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Completed the measured Rust training command, Python evaluation and charting, platform and telemetry capture,
+              and optional 8,192-position qualification plan. Source review repairs are linked to the current work card.
+            findings:
+              - RACEDEF081
+              - RACEDEF082
+              - RACEDEF083
+              - RACEDEF084
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Host detected four effective workers, Debian and X86_64 toolchain. Historical report unchanged. Scoped Rust
+              formatting and strict Flex release Clippy, both Flex release binaries and additive native Flex/CUDA host checks passed.
+            receipt: docs/race/evidence/RACEI08/RACEI08-Q1-122f3b8069e7.yaml
+          - stage: U1
+            result: Passed
+            actor: runner
+            date: '2026-12-05'
+            summary: All 107 Flex release tests passed, with existing resume and update parity. Archive checks passed, and a requested
+              scored run below one hour failed before creating output.
+            receipt: docs/race/evidence/RACEI08/RACEI08-U1-08d28e17c751.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Verified both routes at actual T256 and T1024 widths, with verified cutoff and matched-work quality, source
+              and hardware data, resume and deterministic standalone report. Probed altered phase rejection, decreasing memory telemetry
+              and interrupted data preparation; equal boundary weights and legacy probe matched.
+            receipt: docs/race/evidence/RACEI08/RACEI08-I1-94dba8257963.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-05'
+            summary: Independent review verified the four-width-route bounded integration, matched work, cutoff and legacy parity,
+              hardware telemetry, release receipts and generated HTML. Found a source fingerprint qualification issue addressed
+              in FX.
+            fingerprint: aea7c6921871dadb438a1316154eed0b459f202f4d61dce030c623ba7a2ab806
+            findings:
+              - RACEDEF085
+          - stage: FX
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Changed to Burn baseline-first across cases at the user request. Added recorded-order validation, reviewed
+              scenario factors and raw log retention. Bound selected release executables to the current candidate Q1 source fingerprint.
+            findings:
+              - RACEDEF085
+          - stage: RV2
+            result: Passed
+            actor: reviewer
+            date: '2026-12-05'
+            summary: Verified model count, source fingerprint attestation, protected nested cgroup fit and actual baseline order
+              validation. Confirmed scenario plan and ignored artifact paths.
+            fingerprint: f0a3f623d4c6474a936a7ecdfc44d1e616147d74b43076f0ec95fb3cda0560a0
+            findings:
+              - RACEDEF085
+              - RACEDEF086
+          - stage: Q2
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Checked exact build and historical render, baseline-first order, frozen parameter declarations, stale source
+              receipt rejection, ignored logs and correctly nested cgroup headroom.
+            receipt: docs/race/evidence/RACEI08/RACEI08-Q2-4a2a5c8b7fbf.yaml
+          - stage: U2
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Repeated all Flex release unit tests and archive validation. Proved the scorer rejects durations below a measured
+              hour.
+            receipt: docs/race/evidence/RACEI08/RACEI08-U2-41dfe8607354.yaml
+          - stage: I2
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Verified real baseline-first paired smoke, observed parameter counts and report reproducibility, then tested
+              protected CPU fit with one actual optimizer update per route up to the admitted context ceiling.
+            receipt: docs/race/evidence/RACEI08/RACEI08-I2-59dbc60ca80b.yaml
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Closed the reviewed code, baseline-first plan and bounded proof including real 8192-position fit. I09 is eligible
+              for advance notice and measured CPU runs.
+            fingerprint: f0a3f623d4c6474a936a7ecdfc44d1e616147d74b43076f0ec95fb3cda0560a0

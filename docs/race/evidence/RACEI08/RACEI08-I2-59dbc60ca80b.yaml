@@ -1,0 +1,111 @@
+schema_version: 1
+requirement_id: RACEI08
+stage: I2
+argv:
+- bash
+- -euc
+- "set -e\nbinary=target/release/race-language-model\nevaluator=target/release/examples/race-quality-eval\n\
+  output=target/race-performance/i08-baseline-smoke\npython3 -B race/scripts/race-performance-evaluate.py\
+  \ --smoke --binary \"$binary\" --evaluator \"$evaluator\" --output \"$output\"\n\
+  python3 -B race/scripts/race-performance-evaluate.py --smoke --resume --binary \"\
+  $binary\" --evaluator \"$evaluator\" --output \"$output\"\npython3 -B - <<'PY'\n\
+  from pathlib import Path\nimport json\nimport os\nimport runpy\nfrom hashlib import\
+  \ sha256\nfrom html.parser import HTMLParser\n\nroot = Path.cwd()\ndriver = runpy.run_path(\"\
+  race/scripts/race-performance-evaluate.py\")\nout = Path(\"target/race-performance/i08-baseline-smoke\"\
+  ).resolve()\nbinary = Path(\"target/release/race-language-model\").resolve()\nevaluator\
+  \ = Path(\"target/release/examples/race-quality-eval\").resolve()\nevidence = driver[\"\
+  read_json\"](out / \"campaign.json\")\nassert evidence[\"mode\"] == \"smoke\" and\
+  \ [row[\"width\"] for row in evidence[\"cases\"]] == [256, 1024]\nassert evidence[\"\
+  environment\"][\"worker_count\"] == 4\nassert evidence[\"execution_order\"] == [{\"\
+  width\":256,\"route\":\"exact\"},{\"width\":1024,\"route\":\"exact\"},\n       \
+  \                               {\"width\":256,\"route\":\"composed\"},{\"width\"\
+  :1024,\"route\":\"composed\"}]\nassert all(run[\"provenance\"][\"initial_shared_parameter_count\"\
+  ] == 74048\n           for case in evidence[\"cases\"] for run in case[\"runs\"\
+  ])\nrenderer = runpy.run_path(\"race/scripts/race-performance-report.py\")\nevidence[\"\
+  execution_order\"] = list(reversed(evidence[\"execution_order\"]))\ntry:\n    renderer[\"\
+  validate_campaign\"](evidence)\nexcept ValueError as error:\n    assert \"baseline-first\"\
+  \ in str(error)\nelse:\n    raise AssertionError(\"Renderer accepted reversed scenario\
+  \ order\")\nevidence[\"execution_order\"] = list(reversed(evidence[\"execution_order\"\
+  ]))\nassert evidence[\"environment\"][\"platform\"][\"toolchain\"][\"rustc\"]\n\
+  assert all(len(case[\"runs\"]) == 2 and case[\"dataset\"][\"preparation\"][\"resources\"\
+  ][\"sample_count\"] > 0\n           for case in evidence[\"cases\"])\nassert all(run[\"\
+  provenance\"][\"invocations\"][\"training\"][\"resources\"][\"user_cpu_ns\"] > 0\n\
+  \           for case in evidence[\"cases\"] for run in case[\"runs\"])\n\nclass\
+  \ Structure(HTMLParser):\n    def __init__(self):\n        super().__init__()\n\
+  \        self.ids = set()\n        self.links = set()\n        self.charts = self.captions\
+  \ = 0\n\n    def handle_starttag(self, tag, attributes):\n        attrs = dict(attributes)\n\
+  \        if \"id\" in attrs:\n            assert attrs[\"id\"] not in self.ids\n\
+  \            self.ids.add(attrs[\"id\"])\n        if attrs.get(\"href\", \"\").startswith(\"\
+  #\"):\n            self.links.add(attrs[\"href\"][1:])\n        if tag == \"svg\"\
+  :\n            self.charts += 1\n            assert attrs[\"role\"] == \"img\"\n\
+  \            self.links.add(attrs[\"aria-labelledby\"])\n        if tag == \"caption\"\
+  :\n            self.captions += 1\n\nreport = out / \"performance_report.html\"\n\
+  initial = driver[\"digest\"](report)\nparsed = Structure()\nparsed.feed(report.read_text())\n\
+  assert parsed.links <= parsed.ids and parsed.charts >= 4 and parsed.captions >=\
+  \ 24\ndriver[\"render\"](out / \"campaign.json\", report)\nassert driver[\"digest\"\
+  ](report) == initial\n\npartial = out / \"recovery-check\"\npartial.mkdir()\nfailed_source\
+  \ = partial / \"prepare-t256-interrupted\"\nfailed_source.mkdir()\n(failed_source\
+  \ / \"source.jsonl\").write_text(\"partial input\")\ncase, dataset = driver[\"dataset_for_case\"\
+  ](partial, 256, 12, binary, os.environ)\nassert case.name == \"t256\" and dataset[\"\
+  manifest_sha256\"] == evidence[\"cases\"][0][\"dataset\"][\"manifest_sha256\"]\n\
+  assert (failed_source / \"source.jsonl\").read_text() == \"partial input\"\n\nrun\
+  \ = out / \"t256/exact-attempt-001\"\nmeasured = run / \"trained\"\nsummary = driver[\"\
+  read_json\"](measured / \"summary.json\")\nsummary[\"rss_bytes\"].update({\"startup\"\
+  : 200, \"after_warmup\": 800, \"cutoff\": 700, \"final\": 500})\nsettings = driver[\"\
+  config_for\"](256, \"exact\")\nobserved = driver[\"verify_trace\"](measured, summary,\
+  \ settings, dataset, 256, 20_000_000, 1)\nassert observed[\"memory\"][\"max_observed\"\
+  ] == 800 and observed[\"memory\"][\"final\"] == 500\naltered = out / \"altered-timing\"\
+  \naltered.mkdir()\n(altered / \"summary.json\").write_text(\"{}\")\nrows = [json.loads(row)\
+  \ for row in (measured / \"groups.jsonl\").read_text().splitlines()]\nassert sum(rows[0][\"\
+  timings_ns\"].values()) == rows[0][\"elapsed_ns\"]\nrows[0][\"timings_ns\"][\"optimizer\"\
+  ] -= 1\n(altered / \"groups.jsonl\").write_text(\"\".join(json.dumps(row) + \"\\\
+  n\" for row in rows))\ntry:\n    driver[\"verify_trace\"](altered, summary, settings,\
+  \ dataset, 256, 20_000_000, 1)\nexcept ValueError as error:\n    assert \"timing\
+  \ or phase\" in str(error)\nelse:\n    raise AssertionError(\"Accepted an update\
+  \ group whose phase times do not match wall\")\n\nsame = out / \"coincident-boundaries\"\
+  \nsame.mkdir()\nargs = [\"--data\", case / \"prepared/manifest.json\", \"--config\"\
+  , run / \"config.json\", \"--batch-size\", 2,\n        \"--learning-rate\", 0.001,\
+  \ \"--data-seed\", 29, \"--weight-seed\", 42, \"--plane-seed\", 99,\n        \"\
+  --accumulation-steps\", 1, \"--warmup-updates\", 0]\ndriver[\"call\"](binary, [\"\
+  train-measured\", *args, \"--measure-seconds\", \"0.000000001\",\n             \
+  \           \"--measurement-warmup-groups\", 4, \"--equal-work-epoch\", 1, \"--output-dir\"\
+  , same / \"trained\"],\n               same / \"measured.json\", os.environ)\ndriver[\"\
+  call\"](binary, [\"train-epochs\", *args, \"--epochs\", 1, \"--save\", same / \"\
+  legacy\"],\n               same / \"legacy.json\", os.environ)\nfresh = driver[\"\
+  read_json\"](same / \"measured.json\")\nlegacy = driver[\"read_json\"](same / \"\
+  legacy.json\")\nassert fresh[\"cutoff_step\"] == 5 and fresh[\"equal_work_progress\"\
+  ] == legacy[\"progress\"]\nassert driver[\"digest\"](same / \"trained/cutoff-model/model.bpk\"\
+  ) == driver[\"digest\"](same / \"trained/equal-work-checkpoint/model.bpk\")\nprobes\
+  \ = []\nfor label, checkpoint in ((\"measured\", same / \"trained/equal-work-checkpoint\"\
+  ), (\"legacy\", same / \"legacy\")):\n    path = same / f\"{label}-export.json\"\
+  \n    driver[\"call\"](binary, [\"export-model\", \"--checkpoint\", checkpoint,\
+  \ \"--output\", same / f\"{label}-model\",\n                            \"--probe-tokens\"\
+  , \"1,11,15,12,3\"], path, os.environ)\n    probes.append(driver[\"read_json\"](path)[\"\
+  source_probe\"])\nassert probes[0] == probes[1]\nprint(f\"Bounded paired campaign,\
+  \ deterministic HTML, resume, readable charts ({parsed.charts}) and legacy probes\
+  \ passed.\")\nprint(\"Independent cutoff snapshot, exact update phase partition,\
+  \ approximate HWM and partial preparation recovery passed.\")\nPY\npython3 -B race/scripts/race-performance-evaluate.py\
+  \ --fit --binary \"$binary\" --evaluator \"$evaluator\" --output target/race-performance/i08-model-fit\n\
+  python3 -B - <<'PY'\nfrom pathlib import Path\nimport json\nfit = json.loads(Path(\"\
+  target/race-performance/i08-model-fit/fit-summary.json\").read_text())\nassert fit[\"\
+  mode\"] == \"fit\" and fit[\"env\" + \"ironment\"][\"worker_count\"] == 4\nassert\
+  \ fit[\"shared_parameters\"] == 74048\nfor case in fit[\"cases\"]:\n    print(\"\
+  FIT qualified\", case[\"width\"], [(row[\"route\"], row[\"status\"],\n         \
+  \  row.get(\"invocation\", {}).get(\"resources\", {}).get(\"sampled_rss_peak_bytes\"\
+  )) for row in case[\"results\"]])\nPY"
+cwd: .
+started: '2026-12-05T04:34:21.676284+00:00'
+duration_seconds: 55.88
+candidate:
+  revision: fbe373ec5cc26b6bba6c151a9bfb4a0fadb35029
+  fingerprint: f0a3f623d4c6474a936a7ecdfc44d1e616147d74b43076f0ec95fb3cda0560a0
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI08/RACEI08-I2-59dbc60ca80b.log
+log_sha256: 35c32d14294cb994b662d6de411f28a266038b4b6527334b7829cd9b2b5833dd

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Rebuild the generated sections of the historical RACE report from local evidence."""
+"""Render validated RACE performance evidence as standalone HTML."""
 
 import argparse
+from datetime import datetime
 from hashlib import sha256
 from html import escape
 from io import StringIO
@@ -12,9 +13,6 @@ from pathlib import Path
 import re
 from statistics import median
 import sys
-
-import yaml
-
 
 ROOT = Path(__file__).resolve().parents[2]
 DOCS = ROOT / "docs/race"
@@ -100,6 +98,8 @@ def validate_metadata(value, context):
 
 
 def load_archives():
+    import yaml
+
     archives = {}
     for study, path in SOURCES.items():
         file = DOCS / f"evidence/{path}.yaml"
@@ -1036,12 +1036,571 @@ def replace_sections(shell, generated):
     return "".join(chunks)
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--check", action="store_true", help="validate the archive and require an up-to-date report")
-    mode.add_argument("--validate-data", action="store_true", help="validate the archive without reading or rendering the report")
-    args = parser.parse_args()
+CAMPAIGN_ROUTES = {"exact": "Burn Exact", "composed": "Composed RACE"}
+CAMPAIGN_CASES = {256: ("T1", ("exact", "composed")), 1024: ("T2", ("exact", "composed"))}
+CAMPAIGN_ORDER = [{"width": width, "route": route} for route in CAMPAIGN_ROUTES for width in CAMPAIGN_CASES]
+WORK_PHASES = {"warmup": "Warm-up", "measured": "Measured", "continuation": "Continuation"}
+GROUP_PHASES = {"selection_collation": "Selection and collation", "gradients": "Forward, loss and gradients",
+                "optimizer": "AdamW update"}
+MEMORY_STAGES = {"startup": "Startup", "after_warmup": "After warm-up", "cutoff": "Cutoff", "final": "Final"}
+INVOCATIONS = {"training": "Timed training", "export": "Equal-work export",
+               "cutoff_scoring": "Cutoff scoring", "equal_work_scoring": "Equal-work scoring"}
+NANOSECONDS = 10**9
+
+
+def campaign_integers(fields, keys, context):
+    for key in keys:
+        require(type(fields[key]) is int and fields[key] >= 0, f"{context}.{key}: expected a nonnegative integer")
+
+
+def validate_campaign_run(run, width, campaign, dataset):
+    context = f"width {width} {run['route']}"
+    config, work, timing = (run[key] for key in ("config", "work", "timings"))
+    equal(config["model"]["max_positions"], width, f"{context} model capacity")
+    attention = config["attention"]
+    if run["route"] == "exact":
+        equal(attention["mode"], "exact", f"{context} attention mode")
+    else:
+        equal((attention["mode"], attention["beta"]["kind"]), ("race_paper_ratio", "learned"),
+              f"{context} attention mode and scale")
+
+    work_keys = ("groups", "windows", "input_count", "supervised_count", "scheduled_positions",
+                 "padded_positions", "microbatch_count", "elapsed_ns")
+    for phase in WORK_PHASES:
+        part = work[phase]
+        campaign_integers(part, work_keys, f"{context}.{phase}")
+        require(part["groups"] == part["microbatch_count"] <= part["windows"] <= 2 * part["groups"]
+                and part["windows"] * width * 7 // 8 <= part["supervised_count"] == part["input_count"] <= part["scheduled_positions"]
+                and part["scheduled_positions"] == width * part["windows"]
+                and part["padded_positions"] == part["scheduled_positions"] - part["input_count"]
+                and (part["elapsed_ns"] > 0) == (part["groups"] > 0), f"{context}.{phase}: inconsistent work")
+    measured = work["measured"]
+    warmup = work["warmup"]
+    elapsed = measured["elapsed_ns"]
+    requested = campaign["requested_ns"]
+    equal(warmup["groups"], campaign["warmup_groups"], f"{context} warm-up groups")
+    campaign_integers(timing, ("prior_measured_ns", "cutoff_measured_ns", "overshoot_ns", "cutoff_step",
+                               "cutoff_epoch", "p50_ns", "p95_ns", "process_wall_ns", "setup_ns",
+                               "trace_io_ns", "artifact_io_ns"), context)
+    campaign_integers(timing["total_phase_ns"], GROUP_PHASES, f"{context} measured group phases")
+    require(timing["prior_measured_ns"] < requested <= elapsed == timing["cutoff_measured_ns"]
+            and timing["overshoot_ns"] == elapsed - requested
+            and timing["cutoff_step"] == warmup["groups"] + measured["groups"]
+            and timing["cutoff_epoch"] > 0 and 0 < timing["p50_ns"] <= timing["p95_ns"] <= elapsed
+            and sum(timing["total_phase_ns"][phase] for phase in GROUP_PHASES) == elapsed
+            and timing["process_wall_ns"] >= sum(work[phase]["elapsed_ns"] for phase in WORK_PHASES)
+            + sum(timing[key] for key in ("setup_ns", "trace_io_ns", "artifact_io_ns")),
+            f"{context}: inconsistent measured cutoff or timing")
+    snapshots = [run["memory"][stage] for stage in MEMORY_STAGES if run["memory"][stage] is not None]
+    require(all(type(value) is int and value > 0 for value in snapshots), f"{context}: invalid process memory snapshots")
+    if "max_observed" in run["memory"]:
+        equal(run["memory"]["max_observed"], max(snapshots, default=None), f"{context} maximum observed process memory")
+
+    trace_totals = (0, 0, 0)
+    for point in run["trace_samples"]:
+        interval = tuple(point[key] for key in ("interval_groups", "interval_elapsed_ns", "interval_targets"))
+        require(all(type(value) is int and value > 0 for value in interval)
+                and type(point["interval_nll_sum"]) in (int, float) and point["interval_nll_sum"] >= 0,
+                f"{context}: invalid measured trace bucket")
+        trace_totals = tuple(a + b for a, b in zip(trace_totals, interval, strict=True))
+        equal(tuple(point[key] for key in ("groups", "elapsed_ns", "supervised_count")), trace_totals,
+              f"{context} cumulative trace")
+    equal(trace_totals, tuple(measured[key] for key in ("groups", "elapsed_ns", "supervised_count")),
+          f"{context} complete measured trace")
+
+    progress = run["checkpoint"]["progress"]
+    epoch = campaign["equal_work_epoch"]
+    train = dataset["splits"]["train"]
+    batch = progress["options"]["step"]["batch_size"]
+    require(type(batch) is int and batch == 2, f"{context}: expected batch two")
+    groups_per_epoch = math.ceil(train["windows"] / batch)
+    groups = epoch * groups_per_epoch
+    equal((progress["completed_epochs"], progress["optimizer_steps"], progress["schedule_step"],
+           progress["trained_windows"], progress["trained_input_count"], progress["trained_supervised_count"],
+           progress["trained_microbatches"], progress["window_width"], progress["manifest_sha256"],
+           progress["tokenizer_sha256"]),
+          (epoch, groups, groups, epoch * train["windows"], epoch * train["targets"], epoch * train["targets"],
+           groups, width, dataset["manifest_sha256"], dataset["tokenizer_sha256"]), f"{context} common checkpoint")
+    for key, value in campaign["seed"].items():
+        equal(progress["options"]["step"][key], value, f"{context} {key}")
+    equal(timing["cutoff_epoch"], math.ceil(timing["cutoff_step"] / groups_per_epoch), f"{context} cutoff epoch")
+    equal(sum(work[phase]["groups"] for phase in WORK_PHASES), max(epoch, timing["cutoff_epoch"]) * groups_per_epoch,
+          f"{context} completed run groups")
+
+    for boundary in ("cutoff", "equal_work"):
+        for split in ("validation", "test"):
+            score = run["quality"][boundary]["splits"][split]
+            targets = dataset["splits"][split]["targets"]
+            campaign_integers(score, ("supervised_count", "correct_count", "batch_count"), f"{context} {boundary} {split}")
+            require(score["supervised_count"] == targets and score["batch_count"] == math.ceil(dataset["splits"][split]["windows"] / batch)
+                    and score["nll_sum"] >= 0 and score["correct_count"] <= targets, f"{context} {boundary} {split}: invalid score totals")
+            close(score["mean_nll"], score["nll_sum"] / targets, f"{context} {boundary} {split} mean NLL")
+            close(score["perplexity"], math.exp(score["mean_nll"]), f"{context} {boundary} {split} perplexity")
+            close(score["accuracy"], score["correct_count"] / targets, f"{context} {boundary} {split} accuracy")
+    provenance = run["provenance"]
+    positive(provenance["initial_shared_tensor_count"], f"{context} common initialization tensors")
+    equal(provenance["initial_shared_parameter_count"], 74_048, f"{context} shared model parameters")
+    route_parameters = (provenance["initial_route_trainable_parameter_count"],
+                        provenance["initial_route_frozen_parameter_count"])
+    equal(route_parameters, (0, 0) if run["route"] == "exact" else (2, 288), f"{context} attention parameters")
+    for name in INVOCATIONS:
+        invocation = provenance["invocations"][name]
+        argv = invocation["argv"]
+        require(isinstance(argv, list) and argv and all(isinstance(arg, str) for arg in argv),
+                f"{context} {name}: invalid command")
+        positive(invocation["wall_ns"], f"{context} {name} process wall")
+    equal(timing["process_wall_ns"], provenance["invocations"]["training"]["wall_ns"], f"{context} training wall time")
+
+
+def validate_campaign(campaign):
+    campaign_integers(campaign, ("schema_version", "requested_ns", "warmup_groups", "equal_work_epoch"), "campaign")
+    equal(campaign["schema_version"], 1, "campaign schema version")
+    mode = campaign["mode"]
+    requested = campaign["requested_ns"]
+    require((mode == "scored" and requested >= 3600 * NANOSECONDS)
+            or (mode == "smoke" and 0 < requested < 3600 * NANOSECONDS), "campaign mode and duration disagree")
+    positive(campaign["equal_work_epoch"], "campaign equal-work epoch")
+    equal(campaign["warmup_groups"], 2, "campaign warm-up groups")
+    equal(set(campaign["seed"]), {"data_seed", "weight_seed", "plane_seed"}, "campaign seeds")
+    campaign_integers(campaign["seed"], campaign["seed"], "campaign seeds")
+    environment = campaign["environment"]
+    equal((environment["backend"], environment["dtype"], environment["profile"]), ("flex", "f32", "release"),
+          "campaign backend, dtype and profile")
+    validate_metadata(campaign, "campaign")
+    cases = campaign["cases"]
+    equal([case["width"] for case in cases], list(CAMPAIGN_CASES), "campaign widths")
+    equal(campaign["execution_order"], CAMPAIGN_ORDER, "declared baseline-first execution order")
+    starts = {}
+    for case in cases:
+        width = case["width"]
+        dataset = case["dataset"]
+        for split in ("train", "validation", "test"):
+            part = dataset["splits"][split]
+            campaign_integers(part, ("windows", "targets"), f"width {width} {split}")
+            require(part["windows"] > 0 and part["windows"] * width * 7 // 8 <= part["targets"] <= part["windows"] * width,
+                    f"width {width} {split}: invalid prepared split totals")
+        runs = case["runs"]
+        equal(tuple(run["route"] for run in runs), CAMPAIGN_CASES[width][1], f"width {width} route order")
+        for run in runs:
+            validate_campaign_run(run, width, campaign, dataset)
+            timestamp = run["provenance"]["invocations"]["training"]["started_utc"]
+            starts[width, run["route"]] = datetime.fromisoformat(timestamp)
+            require(starts[width, run["route"]].utcoffset() is not None, "Training start must record its timezone")
+        first, second = runs
+        equal(first["config"]["model"], second["config"]["model"], f"width {width} paired decoder geometry")
+        execution = [{key: value for key, value in run["config"]["execution"].items() if key != "reference_budget_bytes"}
+                     for run in runs]
+        equal(execution[0], execution[1], f"width {width} paired execution settings")
+        source_matches(first["provenance"], second["provenance"],
+                       ("initial_shared_weights_sha256", "initial_shared_tensor_count", "initial_shared_parameter_count"),
+                       f"width {width} paired initialization")
+        source_matches(first["checkpoint"], second["checkpoint"], ("progress", "ordered_work_sha256"),
+                       f"width {width} paired ordered work")
+        for key in ("groups", "windows", "input_count", "supervised_count", "scheduled_positions", "padded_positions", "microbatch_count"):
+            equal(first["work"]["warmup"][key], second["work"]["warmup"][key], f"width {width} paired warm-up {key}")
+    observed = sorted(starts, key=starts.__getitem__)
+    equal(len(set(starts.values())), len(starts), "unique training start times")
+    equal(observed, [(item["width"], item["route"]) for item in CAMPAIGN_ORDER], "observed baseline-first execution order")
+
+
+def campaign_chart(chart_id, title, unit, series):
+    """Render independently sampled, linear time series as an inline SVG."""
+    xmax = max(x for points in series.values() for x, _ in points)
+    ymax = max(y for points in series.values() for _, y in points)
+    ymax = ymax * 1.05 if ymax else 1
+    left, top, width, height = 80, 28, 510, 195
+    bottom, right = top + height, left + width
+    svg = [f'<svg viewBox="0 0 620 302" role="img" aria-labelledby="{chart_id}-title" '
+           f'aria-describedby="{chart_id}-description">',
+           f'<title id="{chart_id}-title">{escape(title)}</title>',
+           f'<desc id="{chart_id}-description">{escape(unit)} by measured minutes. Exact values follow in the trace table.</desc>',
+           f'<text x="{left}" y="17">{escape(unit)}</text>']
+    for tick in range(5):
+        fraction = tick / 4
+        y, x = bottom - height * fraction, left + width * fraction
+        svg.append(f'<path class="gridline" d="M {left} {y} H {right}"/>')
+        svg.append(f'<text x="{left - 9}" y="{y + 4}" text-anchor="end">{ymax * fraction:.3g}</text>')
+        svg.append(f'<path class="axis" d="M {x} {bottom} v 5"/>')
+        svg.append(f'<text x="{x}" y="{bottom + 21}" text-anchor="middle">{xmax * fraction:.3g}</text>')
+    svg.append(f'<path class="axis" d="M {left} {top} V {bottom} H {right}"/>')
+    svg.append(f'<text x="{(left + right) / 2}" y="{bottom + 43}" text-anchor="middle">Measured minutes after warm-up</text>')
+    markers = []
+    for index, (label, points) in enumerate(series.items()):
+        color = COLORS[index]
+        dash = ' stroke-dasharray="6 4"' if index else ""
+        coordinates = [(left + x / xmax * width, bottom - y / ymax * height) for x, y in points]
+        line = " ".join(f"{x:.2f},{y:.2f}" for x, y in coordinates)
+        svg.append(f'<polyline points="{line}" fill="none" stroke="{color}" stroke-width="2"{dash}/>')
+        markers.extend(campaign_marker(x, y, color, index) for x, y in coordinates)
+        x = left + index * 185
+        svg.append(f'<path d="M {x} 287 h 24" stroke="{color}" stroke-width="2"{dash}/>')
+        svg.append(campaign_marker(x + 12, 287, color, index))
+        svg.append(f'<text x="{x + 32}" y="291">{escape(label)}</text>')
+    svg.extend(markers)
+    svg.append("</svg>")
+    return '<figure class="chart">' + "\n".join(svg) + f"<figcaption>{escape(title)}</figcaption></figure>"
+
+
+def campaign_marker(x, y, color, second):
+    if second:
+        return f'<rect x="{x - 4:.2f}" y="{y - 4:.2f}" width="8" height="8" fill="none" stroke="{color}"/>'
+    return f'<circle cx="{x:.2f}" cy="{y:.2f}" r="2.3" fill="{color}"/>'
+
+
+def campaign_section(anchor, title, body):
+    return f'<section id="{anchor}"><h2>{escape(title)}</h2>\n{body}\n</section>'
+
+
+def campaign_conditions(campaign):
+    environment = campaign["environment"]
+    runtime_fields = {"revision": "Source revision", "lock_sha256": "Cargo.lock SHA-256", "binary_sha256": "Executable SHA-256",
+                      "evaluator_sha256": "Evaluator SHA-256", "profile": "Build profile", "features": "Build features",
+                      "backend": "Backend", "dtype": "Dtype", "system": "Operating system", "cpu_model": "CPU model",
+                      "worker_count": "Worker count", "cpu_affinity": "CPU affinity", "cpu_quota": "CPU quota",
+                      "memory_limit": "Memory limit"}
+    platform_fields = {"os": "OS", "kernel": "Kernel", "architecture": "Architecture", "python": "Python",
+                       "libc": "C library", "virtualization": "Virtualization", "toolchain": "Toolchain",
+                       "clock": "Monotonic clock", "clock_resolution_seconds": "Monotonic clock resolution (s)"}
+    hardware_fields = {"logical_cpus": "Logical CPUs", "online_cpus": "Online CPUs", "physical_core_count": "Physical cores in affinity set",
+                       "cpu_flags": "CPU flags", "numa_nodes": "NUMA nodes", "cgroup_limits": "Cgroup limits",
+                       "ram_bytes": "RAM (bytes)", "swap_bytes": "Swap (bytes)", "scratch_fs_bytes": "Scratch storage (bytes)"}
+
+    def settings(fields, entries):
+        return [(label, campaign_value(entries.get(key))) for key, label in fields.items()]
+
+    return "\n".join([
+        table("Source, build and runtime", ("Setting", "Recorded value"),
+              settings(runtime_fields, environment)),
+        table("Platform details", ("Setting", "Recorded value"), settings(platform_fields, environment.get("platform") or {})),
+        table("Hardware and operating limits", ("Setting", "Recorded value"), settings(hardware_fields, environment.get("hardware") or {})),
+        note("A dash marks an unavailable value. Host CPU and memory inventories describe the platform. Affinity, quota, "
+             "worker count and cgroup limits describe the recorded workload allocation."),
+        metadata("Locked release build provenance", environment["build"]) if environment.get("build") else "",
+        table("Campaign settings", ("Setting", "Recorded value"), [
+            ("Start (UTC)", campaign["started_utc"]), ("Completion (UTC)", campaign["completed_utc"]),
+            ("Measured seconds requested per route and case", decimal(campaign["requested_ns"] / NANOSECONDS)),
+            ("Committed warm-up groups per route", campaign["warmup_groups"]),
+            ("Common completed epoch", campaign["equal_work_epoch"]),
+            ("Data order seed", campaign["seed"]["data_seed"]), ("Weight seed", campaign["seed"]["weight_seed"]),
+            ("RACE plane seed", campaign["seed"]["plane_seed"]),
+        ]),
+        table("Training process order", ("Position", "Case", "Route"), [
+            (index, f"{CAMPAIGN_CASES[item['width']][0]} ({item['width']:,} positions)", CAMPAIGN_ROUTES[item["route"]])
+            for index, item in enumerate(campaign["execution_order"], 1)
+        ]),
+        note("Each process trains a Flex FP32 decoder on deterministic prepared synthetic data with right padding. "
+             "Burn Exact uses masked exact softmax through the Flex autodiff decomposition in the same decoder. "
+             "Composed RACE uses learned PaperRatio. Both Burn baselines run first. "
+             "Width 1,024 is the longer initial training context. Compare routes within each case and consider time-order drift."),
+    ])
+
+
+def campaign_value(value):
+    if value is None:
+        return "—"
+    if isinstance(value, str):
+        return value
+    return json.dumps(value, ensure_ascii=False, sort_keys=True)
+
+
+def campaign_findings(campaign):
+    rows = []
+    for case in campaign["cases"]:
+        width = case["width"]
+        routes = {run["route"]: run for run in case["runs"]}
+        exact, race = (routes[key] for key in CAMPAIGN_ROUTES)
+        ex, ra = (run["work"]["measured"] for run in (exact, race))
+        rate_ratio = rates(ra["supervised_count"], ra["elapsed_ns"], "RACE active rate") / rates(
+            ex["supervised_count"], ex["elapsed_ns"], "Exact active rate")
+        p50_ratio = exact["timings"]["p50_ns"] / race["timings"]["p50_ns"]
+        difference = race["quality"]["equal_work"]["splits"]["test"]["mean_nll"] - exact["quality"]["equal_work"]["splits"]["test"]["mean_nll"]
+        rows.append((f"{CAMPAIGN_CASES[width][0]} · {width}", speed(rate_ratio), speed(p50_ratio), f"{difference:+.6f}"))
+    return "\n".join([
+        table("Observed paired comparisons", ("Case and width", "Active targets/s RACE ÷ Exact (×)",
+              "Update p50 Exact ÷ RACE (×)", "Equal-work test mean NLL RACE − Exact"), rows),
+        note("Ratios above 1 favor composed RACE. A positive mean NLL difference favors Burn Exact. "
+             "Both measured latency and throughput use successful optimizer groups after warm-up. Equal-work test scores "
+             "use the common ordered work prefix and exclude differences in number of updates at the measured cutoff."),
+    ])
+
+
+def campaign_provenance(run):
+    provenance = run["provenance"]
+    checkpoint = run["checkpoint"]
+    identities = [
+        ("Common initial weights SHA-256", provenance["initial_shared_weights_sha256"]),
+        ("Common initialized tensor count", provenance["initial_shared_tensor_count"]),
+        ("Raw update-group trace SHA-256", provenance["groups_sha256"]),
+        ("Training summary SHA-256", provenance["summary_sha256"]),
+        ("Common ordered training-work SHA-256", checkpoint["ordered_work_sha256"]),
+        ("Equal-work checkpoint manifest SHA-256", checkpoint["manifest_sha256"]),
+        ("Cutoff model export manifest SHA-256", run["quality"]["cutoff"]["model_manifest_sha256"]),
+        ("Equal-work model export manifest SHA-256", run["quality"]["equal_work"]["model_manifest_sha256"]),
+    ]
+    return details(CAMPAIGN_ROUTES[run["route"]] + " configuration, commands and provenance", "\n".join([
+        metadata("Resolved model, attention and execution configuration", run["config"]),
+        metadata("Equal-work checkpoint progress and optimizer settings", checkpoint["progress"]),
+        table("Run and artifact identities", ("Identity", "Recorded value"), identities),
+        campaign_commands((label, provenance["invocations"][key]) for key, label in INVOCATIONS.items()),
+    ]))
+
+
+def campaign_commands(invocations):
+    rows = [(label, invocation["started_utc"], decimal(invocation["wall_ns"] / NANOSECONDS),
+             invocation["stdout_sha256"], invocation["stderr_sha256"],
+             '<code>' + escape(json.dumps(invocation["argv"], ensure_ascii=False)) + '</code>')
+            for label, invocation in invocations]
+    return table("Executed commands and receipts", ("Operation", "Start (UTC)", "Process wall (s)",
+                 "Standard output SHA-256", "Standard error SHA-256", "Command argv (JSON)"), rows, markup_cols=(5,))
+
+
+def campaign_resources(case):
+    cpu_rows, activity_rows, sampled_rows, cgroup_rows = [], [], [], []
+    preparation = case["dataset"].get("preparation")
+    commands = [("Both routes", "Prepare data", preparation)] if preparation else []
+    commands.extend((CAMPAIGN_ROUTES[run["route"]], name, run["provenance"]["invocations"][key])
+                    for run in case["runs"] for key, name in INVOCATIONS.items())
+    for route, name, invocation in commands:
+        resources = invocation.get("resources") or {}
+        cpu = [decimal(resources[key] / NANOSECONDS) if resources.get(key) is not None else "—"
+               for key in ("user_cpu_ns", "system_cpu_ns")]
+        cpu_rows.append((route, name, decimal(invocation["wall_ns"] / NANOSECONDS), *cpu))
+        activity_rows.append((route, name, *(campaign_value(resources.get(field)) for field in (
+            "minor_faults", "major_faults", "voluntary_switches", "involuntary_switches", "block_reads", "block_writes"))))
+        sampled_rows.append((route, name, *(campaign_value(resources.get(field)) for field in (
+            "sample_count", "sampled_rss_peak_bytes", "sampled_threads_peak", "sample_file_sha256"))))
+        cgroup_rows.append((route, name, campaign_value(resources.get("cgroup_cpu_delta")),
+                            campaign_value(resources.get("cgroup_memory_delta"))))
+    return details("Per-command resource activity", "\n".join([
+        table("Command wall time and process CPU time", ("Route", "Command", "Wall (s)", "User CPU (s)", "System CPU (s)"), cpu_rows),
+        note("Each row describes the full command. Training wall includes warm-up, measured and continuation work plus setup and I/O. "
+             "The group timing table describes spans inside that wall interval. User plus system CPU time can exceed elapsed wall time "
+             "when threads run in parallel."),
+        table("Process activity counters", ("Route", "Command", "Minor faults", "Major faults", "Voluntary switches",
+              "Involuntary switches", "Block inputs (operations)", "Block outputs (operations)"), activity_rows),
+        table("Sampled command resource peaks", ("Route", "Command", "Samples", "Peak sampled RSS (bytes)", "Peak sampled threads",
+              "Sample file SHA-256"), sampled_rows),
+        note("Sampled RSS and thread peaks describe observations at sampling times. Short commands can have few or zero samples. "
+             "The cumulative process high-water values in the training table use a separate measurement."),
+        table("Shared Linux cgroup counter changes during commands", ("Route", "Command", "CPU counters", "Memory events"), cgroup_rows),
+        note("Cgroup deltas are shared with other processes in the same cgroup. CPU keys ending in _usec report microseconds. "
+             "Throttling, memory events and other changes can reflect neighboring work. A dash marks unavailable telemetry."),
+    ]))
+
+
+def campaign_timing(case):
+    work_rows, cutoff_rows, phase_rows, memory_rows = [], [], [], []
+    for run in case["runs"]:
+        name = CAMPAIGN_ROUTES[run["route"]]
+        timing = run["timings"]
+        measured = run["work"]["measured"]
+        elapsed = measured["elapsed_ns"]
+        wall = timing["process_wall_ns"]
+        all_targets = sum(run["work"][key]["supervised_count"] for key in WORK_PHASES)
+        for key, phase in WORK_PHASES.items():
+            work = run["work"][key]
+            work_rows.append((name, phase, *(amount(work[field]) for field in (
+                "groups", "windows", "microbatch_count", "input_count", "supervised_count", "scheduled_positions", "padded_positions")),
+                decimal(work["elapsed_ns"] / NANOSECONDS)))
+        cutoff_rows.append((name, amount(timing["cutoff_step"]), amount(timing["cutoff_epoch"]),
+                            decimal(timing["prior_measured_ns"] / NANOSECONDS), decimal(elapsed / NANOSECONDS),
+                            decimal(timing["overshoot_ns"] / NANOSECONDS), amount(measured["groups"]),
+                            decimal(timing["p50_ns"] / 1e6), decimal(timing["p95_ns"] / 1e6),
+                            speed(rates(measured["supervised_count"], elapsed, name)), speed(rates(measured["groups"], elapsed, name)),
+                            decimal(wall / NANOSECONDS), speed(rates(all_targets, wall, name))))
+        for key, label in GROUP_PHASES.items():
+            ns = timing["total_phase_ns"][key]
+            phase_rows.append((name, label, decimal(ns / NANOSECONDS), pct(ns / elapsed)))
+        for key, label in (("setup_ns", "Setup"), ("trace_io_ns", "Trace I/O"), ("artifact_io_ns", "Artifact I/O")):
+            phase_rows.append((name, label, decimal(timing[key] / NANOSECONDS), "—"))
+        for key, stage in MEMORY_STAGES.items():
+            value = run["memory"][key]
+            memory_rows.append((name, stage, amount(value) if value is not None else "—",
+                                speed(value / MIB) if value is not None else "—"))
+        maximum = max((run["memory"][key] for key in MEMORY_STAGES if run["memory"][key] is not None), default=None)
+        memory_rows.append((name, "Maximum observed", amount(maximum) if maximum is not None else "—",
+                            speed(maximum / MIB) if maximum is not None else "—"))
+    return "\n".join([
+        table("Successful update-group work by phase", ("Route", "Phase", "Groups", "Windows", "Microbatches", "Input tokens",
+              "Supervised targets", "Scheduled positions", "Padded positions", "Group time (s)"), work_rows),
+        table("Measured cutoff, update latency and throughput", ("Route", "Committed step at cutoff", "Epoch at cutoff",
+              "Prior active time (s)", "Cutoff active time (s)", "Overrun (s)", "Latency samples", "p50 (ms)", "p95 (ms)",
+              "Active targets/s", "Active groups/s", "Training process wall (s)", "Training process targets/s"), cutoff_rows),
+        note("The cutoff is the first successful group to meet the requested measured duration. Update percentiles use nearest rank. "
+             "Active rates use measured work and summed measured group time. Training process throughput uses all committed training targets "
+             "and the duration of the complete training command. Warm-up updates remain in the model, optimizer and data cursor. "
+             "Continuation finishes the active epoch and reaches the common checkpoint when it is later. Export and held-out scoring run as separate commands."),
+        table("Stage timings", ("Route", "Stage", "Time (s)", "Share of measured group time"), phase_rows),
+        note("Selection and collation, model and gradient work, and AdamW are disjoint spans inside measured groups. The gradient stage "
+             "includes decoder forward, loss, backward, gradient collection, finite checks and accumulation. Setup and trace and artifact "
+             "output are run-level spans included in command wall. The table shows each scope separately."),
+        table("Approximate Linux training process VmHWM readings", ("Route", "Snapshot", "Bytes", "MiB"), memory_rows),
+        note("Linux VmHWM estimates process-lifetime resident-memory high water. Each reading can reflect earlier stages and accounts "
+             "for the process as a whole. Kernel readings can vary between snapshots, so the maximum observed is the largest captured value. "
+             "A dash marks an unavailable reading. "
+             "The configured RACE logical reference workspace budget is recorded separately in the execution configuration."),
+    ])
+
+
+def campaign_progress(case):
+    loss, throughput, rows = {}, {}, []
+    for run in sorted(case["runs"], key=lambda run: run["route"] != "exact"):
+        name = CAMPAIGN_ROUTES[run["route"]]
+        loss[name], throughput[name] = [], []
+        for point in run["trace_samples"]:
+            x = point["elapsed_ns"] / (60 * NANOSECONDS)
+            nll = point["interval_nll_sum"] / point["interval_targets"]
+            rate = rates(point["interval_targets"], point["interval_elapsed_ns"], name)
+            loss[name].append((x, nll))
+            throughput[name].append((x, rate))
+            rows.append((name, decimal(x), amount(point["groups"]), amount(point["supervised_count"]),
+                         amount(point["interval_groups"]), decimal(point["interval_elapsed_ns"] / NANOSECONDS),
+                         amount(point["interval_targets"]), decimal(nll), speed(rate)))
+    name = CAMPAIGN_CASES[case["width"]][0]
+    return "\n".join([
+        note("Each point is the end of a measured bucket. Loss uses the bucket's token-weighted training NLL. Throughput divides "
+             "its supervised targets by its completed group time. Points at similar times can represent different amounts of work. "
+             "An open square and a filled circle can share the same position when series coincide."),
+        grid(campaign_chart(f"{name}-loss", f"{name} training loss during measurement", "Mean training NLL", loss),
+             campaign_chart(f"{name}-throughput", f"{name} throughput during measurement", "Supervised targets/s", throughput)),
+        details("Measured progress values", table("Measured buckets plotted above", ("Route", "Measured minutes", "Cumulative groups",
+                "Cumulative targets", "Bucket groups", "Bucket seconds", "Bucket targets", "Bucket mean NLL", "Bucket targets/s"), rows)),
+    ])
+
+
+def campaign_quality(case):
+    sections = []
+    for boundary, title in (("cutoff", "Fixed-time cutoff model"), ("equal_work", "Common ordered-work checkpoint")):
+        budgets, scores = [], []
+        for run in case["runs"]:
+            name = CAMPAIGN_ROUTES[run["route"]]
+            if boundary == "cutoff":
+                work = [run["work"][phase] for phase in ("warmup", "measured")]
+                budgets.append((name, run["timings"]["cutoff_epoch"], amount(run["timings"]["cutoff_step"]),
+                                amount(sum(part["windows"] for part in work)), amount(sum(part["supervised_count"] for part in work))))
+            else:
+                progress = run["checkpoint"]["progress"]
+                budgets.append((name, progress["completed_epochs"], amount(progress["optimizer_steps"]),
+                                amount(progress["trained_windows"]), amount(progress["trained_supervised_count"])))
+            for split in ("validation", "test"):
+                score = run["quality"][boundary]["splits"][split]
+                scores.append((name, split.capitalize(), amount(score["batch_count"]), amount(score["supervised_count"]),
+                               decimal(score["nll_sum"]), decimal(score["mean_nll"]), decimal(score["perplexity"]),
+                               amount(score["correct_count"]), pct(score["accuracy"])))
+        sections.append(f"<h4>{title}</h4>" + table(f"{title} training budget including warm-up",
+                        ("Route", "Epoch", "Committed groups", "Windows", "Supervised targets"), budgets)
+                        + table(f"{title} teacher-forced held-out scores", ("Route", "Split", "Batches", "Targets", "NLL sum",
+                                "Mean NLL", "Perplexity", "Correct targets", "Accuracy"), scores))
+    return "\n".join([note("At the measured cutoff the routes can have completed different amounts of training. The equal-work comparison "
+                           "uses the verified shared order, group boundaries and target counts at a common completed epoch. Both compare "
+                           "token-weighted validation and test scores on the same held-out splits within the case."), *sections])
+
+
+def campaign_case(case):
+    width = case["width"]
+    name, _ = CAMPAIGN_CASES[width]
+    dataset = case["dataset"]
+    preparation = dataset.get("preparation")
+    model = case["runs"][0]["config"]["model"]
+    race = next(run["config"] for run in case["runs"] if run["route"] == "composed")
+    return campaign_section(name, f"{name} · Width {width}", "\n".join([
+        note("Burn Exact runs before composed RACE at this width."),
+        table("Fixed model size and route-specific parameters", ("Route", "Shared trainable", "Extra trainable", "Frozen planes"), [
+            (CAMPAIGN_ROUTES[run["route"]], amount(run["provenance"]["initial_shared_parameter_count"]),
+             amount(run["provenance"]["initial_route_trainable_parameter_count"]),
+             amount(run["provenance"]["initial_route_frozen_parameter_count"])) for run in case["runs"]
+        ]),
+        table("Case shape and attention settings", ("Setting", "Recorded value"), [
+            ("Context capacity", model["max_positions"]), ("Layers", model["layers"]), ("Decoder width", model["width"]),
+            ("Query / K/V heads", f'{model["heads"]} / {model["kv_heads"]}'), ("Head width", model["head_dim"]),
+            ("FFN width", model["ffn_width"]), ("Vocabulary size", model["vocab_size"]),
+            ("Rotary width / base", f'{model["rotary_dim"]} / {model["rotary_base"]}'),
+            ("Composed RACE tables / planes per table", f'{race["attention"]["tables"]} / {race["attention"]["planes_per_table"]}'),
+            ("Composed RACE logical workspace limit (bytes)", amount(race["execution"]["reference_budget_bytes"])),
+        ]),
+        table("Prepared split identities", ("Split", "Windows", "Supervised targets", "SHA-256"),
+              [(name.capitalize(), amount(split["windows"]), amount(split["targets"]), split["sha256"])
+               for name, split in ((key, dataset["splits"][key]) for key in ("train", "validation", "test"))]),
+        table("Prepared dataset identities", ("Artifact", "SHA-256"), [
+            ("Prepared manifest", dataset["manifest_sha256"]), ("Tokenizer", dataset["tokenizer_sha256"]),
+            ("Source corpus", dataset["source_sha256"]),
+        ]),
+        details("Data preparation command", campaign_commands((("Prepare data", preparation),))) if preparation else "",
+        *(campaign_provenance(run) for run in case["runs"]),
+        "<h3>Training timing and memory</h3>", campaign_timing(case),
+        campaign_resources(case),
+        "<h3>Training progress</h3>", campaign_progress(case),
+        "<h3>Held-out model quality</h3>", campaign_quality(case),
+    ]))
+
+
+CAMPAIGN_CSS = """
+:root { color-scheme: light; font: 100%/1.5 system-ui, sans-serif; color: #202e39; background: #f5f7f9; }
+body { max-width: 78rem; margin: 0 auto; padding: 1.5rem clamp(0.75rem, 3vw, 2.5rem); }
+header, section { padding: clamp(0.8rem, 3vw, 1.6rem); margin: 0 0 1.1rem; background: #fff; border: 1px solid #d2dbe2; border-radius: 0.45rem; }
+h1, h2, h3, h4 { color: #18364e; line-height: 1.18; }
+h1, h2 { margin-top: 0; } h3 { margin-top: 1.75rem; }
+a { color: #164d85; } nav ul { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; padding-left: 1.2rem; }
+caption { color: #18364e; font-weight: 650; text-align: left; padding: 0.35rem 0; }
+.table-wrap { overflow-x: auto; margin: 0.6rem 0 1.25rem; }
+table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+th, td { padding: 0.42rem 0.58rem; border-bottom: 1px solid #dbe3e9; vertical-align: top; overflow-wrap: anywhere; }
+thead { background: #e8eff5; } tbody tr:nth-child(even) { background: #f5f8fa; }
+summary { cursor: pointer; font-weight: 650; color: #18364e; } details { margin: 0.7rem 0; padding-left: 0.7rem; border-left: 2px solid #c9d8e4; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.chart-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 27rem), 1fr)); gap: 0.8rem; }
+.chart { margin: 0; border: 1px solid #dbe3e9; padding: 0.6rem; }
+.chart svg { width: 100%; height: auto; display: block; fill: #243746; font-size: 13px; }
+.chart .gridline { stroke: #dee4e8; } .chart .axis { stroke: #607080; fill: none; }
+figcaption { font-weight: 650; text-align: center; }
+@media print {
+  :root { font-size: 9pt; background: #fff; } body { padding: 0; }
+  header, section { border: 0; padding: 0; } figure, tr { break-inside: avoid; }
+  table { font-size: 7pt; table-layout: fixed; } th, td { padding: 0.2rem; }
+}
+"""
+
+
+def render_campaign(campaign, analysis=""):
+    validate_campaign(campaign)
+    smoke = campaign["mode"] == "smoke"
+    title = "RACE Flex training campaign" + (" · Functional smoke" if smoke else " · Scored runs")
+    scope = ("This bounded smoke exercises the paired measurement, artifact and scoring pipeline. "
+             "Its timing and quality values describe these short runs. The one-hour comparison requires independently scored runs."
+             if smoke else "Each shown route and case met its independently requested measured duration. "
+             "These timings and quality scores describe the recorded Flex FP32 CPU runs.")
+    anchors = [("findings", "Findings"), ("conditions", "Experiment conditions"),
+               *((name, f"{name} width {width}") for width, (name, _) in CAMPAIGN_CASES.items())]
+    if analysis:
+        anchors.append(("analysis", "Authored analysis"))
+    anchors.append(("limits", "Scope and next steps"))
+    nav = "".join(f'<li><a href="#{anchor}">{escape(label)}</a></li>' for anchor, label in anchors)
+    next_step = ("Review these functional results and arrange the four declared one-hour runs after workload and hardware notice. "
+                 "Use the resulting matched runs to assess throughput and quality." if smoke else
+                 "Repeat both route orders independently at each width to quantify process and order variation. "
+                 "Use the stage breakdown to pick profiling targets and extend the comparison to longer contexts and a representative corpus.")
+    limits = "\n".join([
+        note("Each shape-route cell contains one process and one seed, so percentiles describe within-process updates. "
+             "Successive updates share model state and training data. Between-process uncertainty, instrumentation overhead and time to "
+             "a predeclared quality target remain unmeasured. Held-out scores cover synthetic teacher-forced next-token prediction."),
+        note(next_step),
+    ])
+    return "\n".join([
+        '<!doctype html>', '<html lang="en"><head><meta charset="utf-8">',
+        '<meta name="viewport" content="width=device-width, initial-scale=1">',
+        f"<title>{escape(title)}</title><style>{CAMPAIGN_CSS}</style></head><body>",
+        f'<header><h1>{escape(title)}</h1>{note(scope)}<nav aria-label="On this page"><ul>{nav}</ul></nav></header>',
+        "<main>", campaign_section("findings", "Findings", campaign_findings(campaign)),
+        campaign_section("conditions", "Experiment conditions", campaign_conditions(campaign)),
+        *(campaign_case(case) for case in campaign["cases"]),
+        campaign_section("analysis", "Authored analysis", analysis) if analysis else "",
+        campaign_section("limits", "Scope and next steps", limits), "</main></body></html>", "",
+    ])
+
+
+def historical_report(args):
+    import yaml
+
     try:
         archives = load_archives()
         data = validated_data(archives)
@@ -1061,6 +1620,36 @@ def main():
         return 0
     except (OSError, ValueError, KeyError, yaml.YAMLError) as error:
         print(f"RACE report: {error}", file=sys.stderr)
+        return 1
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--check", action="store_true", help="validate the archive and require an up-to-date report")
+    mode.add_argument("--validate-data", action="store_true", help="validate the archive without reading or rendering the report")
+    mode.add_argument("--campaign", type=Path, help="render a validated campaign JSON file")
+    parser.add_argument("--output", type=Path, help="write the campaign report to this HTML file")
+    parser.add_argument("--analysis", type=Path, help="embed a trusted UTF-8 HTML fragment in the campaign report")
+    args = parser.parse_args()
+    if args.campaign is None:
+        if args.output is not None or args.analysis is not None:
+            parser.error("--output and --analysis require --campaign")
+        return historical_report(args)
+    if args.output is None:
+        parser.error("--campaign requires --output")
+    try:
+        protected = (args.campaign, args.analysis, REPORT)
+        require(all(args.output.resolve() != path.resolve() for path in protected if path is not None),
+                "campaign output must be separate from input files and the historical report")
+        campaign = json.loads(args.campaign.read_text(encoding="utf-8"))
+        analysis = args.analysis.read_text(encoding="utf-8") if args.analysis is not None else ""
+        rendered = render_campaign(campaign, analysis)
+        args.output.write_bytes(rendered.encode("utf-8"))
+        print(f"Campaign report written to {args.output}")
+        return 0
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, OverflowError) as error:
+        print(f"RACE campaign report: {error}", file=sys.stderr)
         return 1
 
 

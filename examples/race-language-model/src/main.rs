@@ -14,8 +14,8 @@ use race_language_model::inference::{
 };
 #[cfg(feature = "autodiff")]
 use race_language_model::training::{
-    PreparedSmokeOptions, PreparedStepOptions, resume_prepared_epochs, train_prepared_epochs,
-    train_prepared_smoke, train_prepared_step,
+    PreparedMeasurementOptions, PreparedSmokeOptions, PreparedStepOptions, resume_prepared_epochs,
+    train_prepared_epochs, train_prepared_measured, train_prepared_smoke, train_prepared_step,
 };
 use race_language_model::transfer::init_from_exact;
 use std::{error::Error, fs, io::Write, path::PathBuf, process::ExitCode};
@@ -114,6 +114,26 @@ enum Command {
         /// New directory for the completed checkpoint.
         #[arg(long, value_name = "DIR")]
         save: PathBuf,
+    },
+    /// Measure complete AdamW updates and preserve exact cutoff and equal-work artifacts.
+    #[cfg(feature = "autodiff")]
+    TrainMeasured {
+        #[command(flatten)]
+        training: TrainingArgs,
+        #[command(flatten)]
+        schedule: ScheduleArgs,
+        /// Minimum seconds of successful measured update groups.
+        #[arg(long)]
+        measure_seconds: f64,
+        /// Successful warm-up groups retained in model state and excluded from the timer.
+        #[arg(long, default_value_t = 2)]
+        measurement_warmup_groups: usize,
+        /// Predeclared completed epoch for the equal-work checkpoint.
+        #[arg(long)]
+        equal_work_epoch: usize,
+        /// New directory for the trace and evaluation artifacts.
+        #[arg(long, value_name = "DIR")]
+        output_dir: PathBuf,
     },
     /// Continue from a completed checkpoint using its saved training settings.
     #[cfg(feature = "autodiff")]
@@ -407,6 +427,29 @@ fn run(args: Args) -> Result<String, Box<dyn Error>> {
                 warmup_updates: schedule.warmup_updates,
             };
             let report = train_prepared_epochs(&config, &data, epochs, &save, options)?;
+            Ok(serde_json::to_string(&report)?)
+        }
+        #[cfg(feature = "autodiff")]
+        Some(Command::TrainMeasured {
+            training,
+            schedule,
+            measure_seconds,
+            measurement_warmup_groups,
+            equal_work_epoch,
+            output_dir,
+        }) => {
+            let (config, data, step) = training.resolve(4)?;
+            let options = PreparedMeasurementOptions {
+                epoch: EpochOptions {
+                    step,
+                    accumulation_steps: schedule.accumulation_steps,
+                    warmup_updates: schedule.warmup_updates,
+                },
+                measure_seconds,
+                measurement_warmup_groups,
+                equal_work_epoch,
+            };
+            let report = train_prepared_measured(&config, &data, &output_dir, options)?;
             Ok(serde_json::to_string(&report)?)
         }
         #[cfg(feature = "autodiff")]

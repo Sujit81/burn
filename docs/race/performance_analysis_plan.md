@@ -66,32 +66,80 @@ four productive serial CPU hours**, before setup, warm-up, checkpoint I/O, evalu
 reporting, or interruptions. Run one full-CPU training process at a time and record actual
 affinity, quota, memory limits, and worker settings.
 
-Predeclare counterbalanced order, Exact then RACE for T1, and RACE then Exact for T2.
-The initial single repeat per case-route gives a descriptive per-process result. Use
-additional independent repeats, including the reversed order at each shape, to
-qualify reproducibility. Additional repeats keep the one-hour minimum.
+Run the two Burn Exact baselines first, then run both composed RACE counterparts.
+The initial single repeat per case-route gives a descriptive per-process result.
+Resource telemetry helps identify time-order drift. Use independent repeats with a
+reversed route order for reproducibility. Additional repeats keep the one-hour minimum.
+
+| Run position | Scenario | Training route | Measured minimum |
+| --- | --- | --- | --- |
+| 1 | T1, 256 positions | Burn Exact baseline | 1 hour |
+| 2 | T2, 1,024 positions | Burn Exact baseline | 1 hour |
+| 3 | T1, 256 positions | Composed learned PaperRatio | 1 hour |
+| 4 | T2, 1,024 positions | Composed learned PaperRatio | 1 hour |
+
+| Factor | Required scenarios and controls | Separately qualified scenarios |
+| --- | --- | --- |
+| Context and mask | T1 and T2 each mix full-length and seven-eighths-length documents, with the same prepared windows and target masks within each pair. | Qualify 2,048, 4,096 and 8,192 with the same geometry and live fit criteria before scoring. Investigate padding density separately at fixed width and useful work. |
+| Model and data | Fix the decoder size, shared initial weights, tokenizer, position encoding, corpus grammar and within-case split. Use distinct training, validation and test documents. | Use representative language data and independent seeds for claims beyond synthetic data while preserving the decoder size. |
+| Update work | Match batch two, accumulation one, AdamW, constant learning rate, ordered groups and an eight-epoch quality checkpoint. Evaluate fixed-time quality at the actual cutoff separately. | Run changes in batch, accumulation, schedule and checkpoint frequency as their own paired cells. |
+| Backend and route | Use one Flex FP32 release process with all effective CPU workers, from the same checked executables. | Use measured parity to qualify native PaperRatio, stock Burn product comparisons or other backends, precision and CUDA. |
+| Inference and serving | Use the approved output, token, cache, service and load controls from the experiment matrix. | Establish distinct cache/latency capability at the qualified longer contexts and native or CUDA device paths. |
 
 | Setting | First campaign |
 | --- | --- |
-| Decoder | Two layers, width 64, four query and K/V heads, head width and rotary width 16, FFN 128, vocabulary 64, rotary base 10,000. Capacity equals the case width. Archive resolved configuration for each route. |
+| Decoder | One fixed model size. Two layers, width 64, four query and K/V heads, head width and rotary width 16, FFN 128, vocabulary 64, rotary base 10,000. There are 74,048 shared trainable weights. Learned PaperRatio adds two trainable scalars and 288 frozen plane values. The parameter shapes stay fixed while context capacity follows the case. |
 | Data | Deterministic prepared synthetic data through the normal loader and collation. Fix tokenizer, document and split digests; use full and shorter windows; preserve the ordered target IDs and effective masks across the pair. Distinguish training and held-out datasets. |
 | Execution | Flex FP32, release binary, batch size two, one microbatch per update. Record effective CPU workers; consume the full allocation for each scored process. Report useful targets, input tokens and padded positions separately. |
 | Optimizer | AdamW defaults and fixed LR 0.001 with zero learning-rate warm-up updates. Keep finite-value checks, target counts and group boundaries aligned within each case. |
 | Seeds and state | Data order 29, weight seed 42, plane seed 99. Verify shared initialization and report the RACE-specific learned scale. Record archive identities and loader configuration. |
 | RACE | Learned PaperRatio with three tables and three planes per table, giving 24 slots. Set the shared RACE logical forward budget to 67,108,864 bytes (64 MiB). The Exact config omits this field. Verify batch-two admission at both widths; this budget describes modeled forward workspace. |
 | Warm-up | Train two complete deterministic warm-up groups, retain their committed model/optimizer and data cursor, and resume measurement from that state. Count their targets in the common quality prefix and exclude their wall time from the measured hour. |
-| Completion | First committed update group at or beyond 3,600 measured seconds. Record the actual boundary, overshoot and committed work. Evaluate the hour-stop model in-process before further updates, or label its quality unavailable. Label a later completed-epoch checkpoint with its own counters and continuation time. |
+| Completion | First committed update group at or beyond 3,600 measured seconds. Record the actual boundary, overshoot and committed work. Export the exact cutoff weights before further updates and score the verified export outside the training clock. Label a later completed-epoch boundary with its own counters and continuation time. |
 
 T1 covers the shorter regime in which data and validation costs can dominate. T2
 raises context while holding topology and execution settings stable. Prepared windows
 and padding can differ between the width cases, so compare routes within each case and
 report the window/shape change between cases. A
-representative text corpus, larger vocabulary/model, padding-density sweep, accumulation,
+representative text corpus, padding-density sweep, accumulation,
 schedule, and checkpoint/recovery stress are explicit extension dimensions. Declare
 each extension's control, candidate, dataset, full shape, seed, run command or missing
 harness, admission, parity, success conditions and minimum hours before its formal
 measurement. Each scored training use case and route receives the same one-hour
 minimum per seed and repeat. Diagnostic smoke and fit checks keep their own scope.
+
+### Longer-context admission through 8,192 positions
+
+Keep T1 and T2 as the initial paired comparisons. Qualify longer-context candidates
+at 2,048, 4,096 and 8,192 in increasing order, with 8,192 as the ceiling. Each candidate
+retains the two-layer, batch-two, Flex FP32 geometry. At every candidate length,
+require both routes to handle the same verified width, masks, shared initialization
+and effective worker count and to finish an actual finite backward and AdamW update.
+Run one process at a time and record memory, available cgroup headroom, pressure,
+workspace admission, and update duration. If a route fails, record the observed
+failure and check feasibility before trying the next width.
+
+| Candidate positions | One Exact FP32 score tensor | Estimated composed RACE logical forward workspace |
+| --- | ---: | ---: |
+| 2,048 | 128 MiB | 104.7 MiB |
+| 4,096 | 512 MiB | 209.4 MiB |
+| 8,192 | 2,048 MiB | 418.8 MiB |
+
+These calculations scope one dense Exact score tensor and the checked RACE logical
+forward workspace. Record actual process peaks including both decoder layers, backward
+state and optimizer. Qualify a 512 MiB logical workspace ceiling for the extended RACE
+cases. The original T1/T2 campaign keeps its 64 MiB ceiling. Publish the admission
+observations first. Each width selected for a formal comparison receives the same
+one-hour minimum per route after the advance performance notice.
+[Archived 2,048-position training evidence](evidence/RACEI02/FLEX_TRAINING.yaml)
+
+The bounded CPU fit probe passed batch-two updates for both routes at 256, 1,024,
+2,048, 4,096 and 8,192 positions with four effective CPU workers. At 8,192, each
+route processed 16,384 supervised targets. Sampled process RSS reached 14.2 GiB
+for Exact and 491 MiB for composed RACE, with zero cgroup OOM events during the
+commands. A single committed update qualifies this geometry for longer measured-mode
+preflight. Use the observed wall time to choose an attainable common checkpoint
+before starting the longer scored runs. [Fit record](evidence/RACEI08/MODEL_FIT.yaml)
 
 ### Admission and parity
 
@@ -221,3 +269,80 @@ artifact digests, raw time/counters, memory scope and failure status. A comparis
 also binds the control and candidate, aligned workloads, outputs, acceptance criteria
 and statistics. Final review independently recomputes representative results and
 verifies units, scope and missing measurements. [Reporting review](performance_reporting.md#report-build-and-review)
+
+## Reproducing the initial CPU campaign
+
+Build the Flex FP32 CLI and held-out evaluator with the same locked dependencies and
+release profile. Use the full effective CPU allocation for Cargo and for the training
+process. Run the Python driver from the checkout.
+
+```sh
+cargo +stable build --offline --locked --release -p race-language-model \
+  --no-default-features --features flex,autodiff \
+  --bin race-language-model --example race-quality-eval
+
+python3 -B race/scripts/race-performance-evaluate.py --smoke \
+  --binary target/release/race-language-model \
+  --evaluator target/release/examples/race-quality-eval \
+  --output target/race-performance/smoke
+```
+
+The smoke uses the real 256- and 1,024-position collator widths, 12 synthetic documents
+per case, two committed warm-up updates, a 20 ms active-time cutoff and one common
+completed epoch. The scored mode uses 160 documents per case, eight common completed
+epochs and a minimum of 3,600 active seconds per route. Each corpus inserts recurring
+short token patterns and places randomized key-value facts near the start and their
+queries near the end. Whole-corpus scoring covers all supervised targets. Use the
+separate retrieval protocol for answer-only fidelity.
+
+Run the same driver with `--fit` and a separate output directory to verify one complete
+optimizer update for each route at every width from 256 through the conditional
+8,192-position ceiling. Fit evidence checks actual batch-two shapes and finite gradients.
+For longer contexts, the probe applies a Linux address-space limit based on live cgroup
+headroom and records 100 ms process samples and memory events. It stops escalation at
+the first mismatched or unqualified width. The model stays at 74,048 shared trainable
+weights throughout. `fit-summary.json` records each outcome. Formal extension admission
+still requires bounded measured-mode and checkpoint checks at its selected width.
+
+After the performance notice and successful reviewed smoke, use `--scored` and a new
+output directory in the same command. Add `--build-receipt` with the successful locked
+release build receipt. The build log records `RELEASE_TRAINING_SHA256` and
+`RELEASE_EVALUATOR_SHA256` followed by the executable digests. The driver removes external device overrides,
+pins effective worker counts, serializes the four runs and retains each route's raw
+group trace and artifact digests under `target`. Restart an interrupted campaign with
+the same arguments and `--resume` to verify completed routes and retry an incomplete
+route. A resumed completed route still supplies one continuous measured segment.
+
+### Output and retention
+
+Choose a campaign directory such as `target/race-performance/i09-cpu`. The root
+`target` rule in [`.gitignore`](../../.gitignore) covers that directory and
+`target/race-workflow/`. Each scenario and attempt retains its command, stdout,
+stderr and process samples. Its `trained/groups.jsonl` records committed groups,
+and its artifact directories retain the cutoff weights, common checkpoint and scored
+exports. `campaign.json` and `performance_report.html` sit in the campaign root.
+Save the reviewed, compact reports and receipt excerpts under `docs/race/` for
+publication. The bulk traces, training checkpoints and process logs stay in the
+ignored campaign directory.
+
+Each run records the guest OS and kernel, CPU model, architecture, topology and visible
+instruction flags, NUMA, affinity, effective quotas, memory and swap limits, toolchain,
+release features and binary hashes. Linux telemetry samples process RSS and thread count
+every five seconds outside the update-group timer and retains the lower-frequency trace.
+Full subprocess CPU, faults, context switches and block-operation counts come from
+child resource usage. CPU time sums across workers and can exceed elapsed wall time.
+Cgroup throttling and memory events are shared by the environment. Compare those with
+the process-specific counts before attributing a difference to either route.
+
+The driver writes `campaign.json` after all four cases and routes have passed validation.
+Rerender independently with `python3 -B race/scripts/race-performance-report.py --campaign`
+followed by the campaign JSON path and `--output` with an HTML path. Add `--analysis`
+with an authored HTML fragment to include reviewed interpretation. The report keeps
+per-update timing, equal-work quality, cutoff quality and execution provenance distinct.
+The selection and collation, forward/backward/gradient admission, and AdamW and cleanup
+spans partition the successfully committed update clock. Process wall time includes
+those spans and other work. A lifetime RSS high-water mark and periodic current RSS
+samples describe different intervals and appear with their respective scopes. Linux
+`VmHWM` readings are approximate. Preserve the raw snapshots and their maximum without
+requiring the snapshots to be monotonic.
+The separate [historical report](performance_report.html) is unchanged by campaign generation.

@@ -1,0 +1,28 @@
+schema_version: 1
+requirement_id: RACEI08
+stage: U1
+argv:
+- bash
+- -euc
+- cargo +stable test --release --offline --locked -p race-language-model --no-default-features
+  --features flex,autodiff --lib; python3 -B race/scripts/race-performance-report.py
+  --validate-data; if python3 -B race/scripts/race-performance-evaluate.py --scored
+  --seconds 3599 --binary target/release/race-language-model --evaluator target/release/examples/race-quality-eval
+  --output target/race-performance/i08-rejected-duration; then exit 1; fi; test !
+  -e target/race-performance/i08-rejected-duration
+cwd: .
+started: '2026-12-05T04:23:48.671799+00:00'
+duration_seconds: 11.462
+candidate:
+  revision: fbe373ec5cc26b6bba6c151a9bfb4a0fadb35029
+  fingerprint: aea7c6921871dadb438a1316154eed0b459f202f4d61dce030c623ba7a2ab806
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI08/RACEI08-U1-08d28e17c751.log
+log_sha256: 839f7ce30ee290f3b9f80a9097ce290bb82af47b8da58956a0a88bcca76ac1e4

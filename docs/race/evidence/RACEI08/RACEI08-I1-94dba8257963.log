@@ -1,0 +1,21 @@
+SMOKE campaign: 4 serial Flex FP32 trials, 4 effective CPU workers, 0.02s per route
+2026-12-05T04:24:14.184707+00:00 T256 exact started, requested 0.02 measured seconds, artifacts /workspace/burn/target/race-performance/i08-smoke-final/t256/exact-attempt-001
+2026-12-05T04:24:14.385814+00:00 T256 exact complete, 0.020s, 1 measured updates, 480 targets
+2026-12-05T04:24:14.387064+00:00 T256 composed started, requested 0.02 measured seconds, artifacts /workspace/burn/target/race-performance/i08-smoke-final/t256/composed-attempt-001
+2026-12-05T04:24:14.645423+00:00 T256 composed complete, 0.029s, 1 measured updates, 480 targets
+2026-12-05T04:24:14.660572+00:00 T1024 composed started, requested 0.02 measured seconds, artifacts /workspace/burn/target/race-performance/i08-smoke-final/t1024/composed-attempt-001
+2026-12-05T04:24:15.686241+00:00 T1024 composed complete, 0.117s, 1 measured updates, 1920 targets
+2026-12-05T04:24:15.687248+00:00 T1024 exact started, requested 0.02 measured seconds, artifacts /workspace/burn/target/race-performance/i08-smoke-final/t1024/exact-attempt-001
+2026-12-05T04:24:17.559698+00:00 T1024 exact complete, 0.278s, 1 measured updates, 1920 targets
+Campaign report written to /workspace/burn/target/race-performance/i08-smoke-final/performance_report.html
+Verified campaign summary /workspace/burn/target/race-performance/i08-smoke-final/campaign.json and report /workspace/burn/target/race-performance/i08-smoke-final/performance_report.html
+SMOKE campaign: 4 serial Flex FP32 trials, 4 effective CPU workers, 0.02s per route
+T256 exact verified from exact-attempt-001
+T256 composed verified from composed-attempt-001
+T1024 composed verified from composed-attempt-001
+T1024 exact verified from exact-attempt-001
+Campaign report written to /workspace/burn/target/race-performance/i08-smoke-final/performance_report.html
+Verified campaign summary /workspace/burn/target/race-performance/i08-smoke-final/campaign.json and report /workspace/burn/target/race-performance/i08-smoke-final/performance_report.html
+Campaign report written to /workspace/burn/target/race-performance/i08-smoke-final/performance_report.html
+Bounded paired campaign, deterministic HTML, resume, readable charts (4) and legacy probes passed.
+Independent cutoff snapshot, exact update phase partition, approximate HWM and partial preparation recovery passed.

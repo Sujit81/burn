@@ -1,0 +1,47 @@
+schema_version: 1
+requirement_id: RACEI08
+stage: Q1
+argv:
+- bash
+- -euc
+- "set -e\ngit diff --check\npython3 -B docs/race/workflow.py check\npython3 -B -\
+  \ <<'PY'\nfrom pathlib import Path\nimport ast\nimport runpy\nscripts = [Path(\"\
+  race/scripts/race-performance-evaluate.py\"), Path(\"race/scripts/race-performance-report.py\"\
+  )]\nfor path in scripts:\n    source = path.read_text()\n    ast.parse(source)\n\
+  \    assert all(line == line.rstrip() for line in source.splitlines()), path\ndriver\
+  \ = runpy.run_path(str(scripts[0]))\nhost = driver[\"capture_host\"](Path(\"target/release/race-language-model\"\
+  ), Path(\"target/release/examples/race-quality-eval\"))\nassert host[\"worker_count\"\
+  ] == 4 and host[\"platform\"][\"architecture\"] == \"x86_64\"\nassert host[\"platform\"\
+  ][\"toolchain\"][\"rustc\"] and host[\"hardware\"][\"cgroup_limits\"]\nassert driver[\"\
+  percentile\"]([1,2,3,4,5,6,7,8], .50) == 4\nassert driver[\"percentile\"]([1,2,3,4,5,6,7,8],\
+  \ .95) == 8\nprint(host[\"platform\"][\"os\"], host[\"platform\"][\"kernel\"], host[\"\
+  cpu_model\"])\nprint(f\"Effective workers {host['worker_count']}; affinity {host['cpu_affinity']};\
+  \ quota {host['cpu_quota']}; memory {host['memory_limit']}.\")\nPY\npython3 -B race/scripts/race-performance-report.py\
+  \ --check\nrustfmt +stable --check --edition 2024 examples/race-language-model/src/main.rs\
+  \ examples/race-language-model/src/training.rs\ncargo +stable clippy --release --offline\
+  \ --locked -p race-language-model --no-default-features --features flex,autodiff\
+  \ --all-targets --no-deps -- -D warnings\ncargo +stable build --release --offline\
+  \ --locked -p race-language-model --no-default-features --features flex,autodiff\
+  \ --bin race-language-model --example race-quality-eval\ncargo +stable check --release\
+  \ --offline --locked -p race-language-model --no-default-features --features flex,autodiff,native-flex,native-cubecl-cuda\
+  \ --all-targets\npython3 -B - <<'PY'\nfrom hashlib import file_digest\nfrom pathlib\
+  \ import Path\nfor title, path in ((\"RELEASE_TRAINING_SHA256\", \"target/release/race-language-model\"\
+  ),\n                    (\"RELEASE_EVALUATOR_SHA256\", \"target/release/examples/race-quality-eval\"\
+  )):\n    with Path(path).open(\"rb\") as stream:\n        print(title, file_digest(stream,\
+  \ \"sha256\").hexdigest())\nPY"
+cwd: .
+started: '2026-12-05T04:22:19.290628+00:00'
+duration_seconds: 23.368
+candidate:
+  revision: fbe373ec5cc26b6bba6c151a9bfb4a0fadb35029
+  fingerprint: aea7c6921871dadb438a1316154eed0b459f202f4d61dce030c623ba7a2ab806
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI08/RACEI08-Q1-122f3b8069e7.log
+log_sha256: f071fdf18918126eaa2868335caa864a3cf57cb2c26604569d1aff75952978bb

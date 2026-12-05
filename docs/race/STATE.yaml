@@ -27,10 +27,10 @@ current:
   status: Active
   refs:
     - file: STATE.yaml
-      id: RACEST171
+      id: RACEST174
       rel: head
     - file: IMPLEMENTATION_TRACKER.yaml
-      id: RACEI08
+      id: RACEI09
       rel: next
 trail:
   - id: RACEST001
@@ -2457,4 +2457,46 @@ trail:
         rel: records
       - file: IMPLEMENTATION_TRACKER.yaml
         id: RACEI07
+        rel: records
+  - id: RACEST172
+    date: '2026-12-05'
+    status: Active
+    summary: Opened RACEW056 for Timed prepared-data training and Python evaluation harness on the sequential branch.
+    changes:
+      - requirement_id: RACEI08
+        status: In progress
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW056
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI08
+        rel: records
+  - id: RACEST173
+    date: '2026-12-05'
+    status: Active
+    summary: Implemented RACEI08 and recorded its artifacts.
+    changes:
+      - requirement_id: RACEI08
+        status: Implemented
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW056
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI08
+        rel: records
+  - id: RACEST174
+    date: '2026-12-05'
+    status: Active
+    summary: Verified and closed RACEI08. RACEI09 is next.
+    changes:
+      - requirement_id: RACEI08
+        status: Verified
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW056
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI08
         rel: records

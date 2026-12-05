@@ -2149,16 +2149,48 @@ phases:
       - id: RACEI08
         requirement: Implement the timed training and performance evaluation code
         acceptance_evidence_required: Complete a release training and Python evaluation pipeline that measures successful prepared-data update groups, preserves compatible checkpoints, validates pair identity and produces a reproducible report. Exercise bounded functional coverage before enabling the one-hour runs.
-        status: Planned
+        status: Verified
         sources:
           - performance_analysis_plan.md#training-instrumentation-and-one-hour-accounting
           - tasks.md#phase-i
         refs:
+          - {file: DEFECTS.yaml, id: RACEDEF081, rel: defect}
+          - {file: DEFECTS.yaml, id: RACEDEF082, rel: defect}
+          - {file: DEFECTS.yaml, id: RACEDEF083, rel: defect}
+          - {file: DEFECTS.yaml, id: RACEDEF084, rel: defect}
+          - {file: DEFECTS.yaml, id: RACEDEF085, rel: defect}
+          - {file: DEFECTS.yaml, id: RACEDEF086, rel: defect}
+          - {file: WORK_LOG.yaml, id: RACEW056, rel: related}
           - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI07, rel: depends_on}
           - {file: DECISIONS.yaml, id: RACEDEC061, rel: related}
           - {file: DECISIONS.yaml, id: RACEDEC065, rel: related}
-        implementation: []
-        verification: []
+          - {file: DECISIONS.yaml, id: RACEDEC067, rel: related}
+          - {file: DECISIONS.yaml, id: RACEDEC068, rel: related}
+        implementation:
+          - ref: ../../examples/race-language-model/src/training/step/measured.rs
+            summary: Measure checked complete prepared-data updates through cleanup, and emit the exact cutoff model, reproducible
+              shared counts and the existing resumable checkpoint.
+          - ref: ../../race/scripts/race-performance-evaluate.py
+            summary: Verify paired baseline-first work, pinned release source and binaries, checkpoint integrity, held-out scoring,
+              recovery, hardware telemetry and conditional context fit.
+          - ref: ../../race/scripts/race-performance-report.py
+            summary: Render and validate standalone campaign HTML with distinct timing scopes, hardware details and quality, while
+              retaining historical rendering.
+          - ref: evidence/RACEI08/MODEL_FIT.yaml
+            summary: Record all ten protected batch-two route/width probes and the verified single model size.
+        verification:
+          - ref: evidence/RACEI08/RACEI08-Q2-4a2a5c8b7fbf.yaml
+            command: Check release features and measured-run provenance
+            result: Passed
+            scope: Strict Flex Clippy, CPU artifacts, additive CUDA host compile, nested cgroup and stale receipt checks.
+          - ref: evidence/RACEI08/RACEI08-U2-41dfe8607354.yaml
+            command: Release Flex training and checkpoint tests
+            result: Passed
+            scope: 107 tests, historical archives and rejection of sub-hour scored runs.
+          - ref: evidence/RACEI08/RACEI08-I2-59dbc60ca80b.yaml
+            command: Bounded actual paired training, report and hardware fit
+            result: Passed
+            scope: Baseline-first 256/1024 smoke, cutoff/legacy parity, recovery, hardware telemetry and fit through 8192.
       - id: RACEI09
         requirement: Evaluate the two one-hour Flex CPU training use cases
         acceptance_evidence_required: After advance notice and harness verification, run both approved Flex training routes in each of T1 and T2 for at least 3,600 measured seconds, verify committed work and paired configurations, and report fixed-time throughput and equal-work quality separately.
@@ -2170,6 +2202,21 @@ phases:
           - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI08, rel: depends_on}
           - {file: DECISIONS.yaml, id: RACEDEC061, rel: related}
           - {file: DECISIONS.yaml, id: RACEDEC065, rel: related}
+          - {file: DECISIONS.yaml, id: RACEDEC067, rel: related}
+          - {file: DECISIONS.yaml, id: RACEDEC068, rel: related}
+        implementation: []
+        verification: []
+      - id: RACEI10
+        requirement: Qualify optional Flex CPU training contexts through 8,192 positions
+        acceptance_evidence_required: Probe matched batch-two FP32 training at 2,048, 4,096 and up to 8,192 positions, using live resource gates and a committed update from both routes. Record actual headroom and any typed rejections, then select viable scored candidates and their common completed-epoch boundaries. Each selected formal run must measure at least one hour per route.
+        status: Planned
+        sources:
+          - performance_analysis_plan.md#longer-context-admission-through-8192-positions
+          - tasks.md#phase-i
+        refs:
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI09, rel: depends_on}
+          - {file: DECISIONS.yaml, id: RACEDEC066, rel: related}
+          - {file: DECISIONS.yaml, id: RACEDEC068, rel: related}
         implementation: []
         verification: []
   - id: J

@@ -1,0 +1,36 @@
+SMOKE campaign: 4 serial Flex FP32 trials, Burn Exact first, 4 effective CPU workers, 0.02s per route
+2026-12-05T04:34:21.791665+00:00 T256 exact started, requested 0.02 measured seconds, artifacts /workspace/burn/target/race-performance/i08-baseline-smoke/t256/exact-attempt-001
+2026-12-05T04:34:22.004550+00:00 T256 exact complete, 0.022s, 1 measured updates, 480 targets
+2026-12-05T04:34:22.008060+00:00 T1024 exact started, requested 0.02 measured seconds, artifacts /workspace/burn/target/race-performance/i08-baseline-smoke/t1024/exact-attempt-001
+2026-12-05T04:34:23.874832+00:00 T1024 exact complete, 0.301s, 1 measured updates, 1920 targets
+2026-12-05T04:34:23.875961+00:00 T256 composed started, requested 0.02 measured seconds, artifacts /workspace/burn/target/race-performance/i08-baseline-smoke/t256/composed-attempt-001
+2026-12-05T04:34:24.134771+00:00 T256 composed complete, 0.029s, 1 measured updates, 480 targets
+2026-12-05T04:34:24.136065+00:00 T1024 composed started, requested 0.02 measured seconds, artifacts /workspace/burn/target/race-performance/i08-baseline-smoke/t1024/composed-attempt-001
+2026-12-05T04:34:24.944794+00:00 T1024 composed complete, 0.117s, 1 measured updates, 1920 targets
+Campaign report written to /workspace/burn/target/race-performance/i08-baseline-smoke/performance_report.html
+Verified campaign summary /workspace/burn/target/race-performance/i08-baseline-smoke/campaign.json and report /workspace/burn/target/race-performance/i08-baseline-smoke/performance_report.html
+SMOKE campaign: 4 serial Flex FP32 trials, Burn Exact first, 4 effective CPU workers, 0.02s per route
+T256 exact verified from exact-attempt-001
+T1024 exact verified from exact-attempt-001
+T256 composed verified from composed-attempt-001
+T1024 composed verified from composed-attempt-001
+Campaign report written to /workspace/burn/target/race-performance/i08-baseline-smoke/performance_report.html
+Verified campaign summary /workspace/burn/target/race-performance/i08-baseline-smoke/campaign.json and report /workspace/burn/target/race-performance/i08-baseline-smoke/performance_report.html
+Campaign report written to /workspace/burn/target/race-performance/i08-baseline-smoke/performance_report.html
+Bounded paired campaign, deterministic HTML, resume, readable charts (4) and legacy probes passed.
+Independent cutoff snapshot, exact update phase partition, approximate HWM and partial preparation recovery passed.
+FIT T256 exact: one committed update, 480 targets
+FIT T256 composed: one committed update, 480 targets
+FIT T1024 exact: one committed update, 1920 targets
+FIT T1024 composed: one committed update, 1920 targets
+FIT T2048 exact: one committed update, 3584 targets
+FIT T2048 composed: one committed update, 3584 targets
+FIT T4096 exact: one committed update, 7168 targets
+FIT T4096 composed: one committed update, 7168 targets
+FIT T8192 exact: one committed update, 16384 targets
+FIT T8192 composed: one committed update, 16384 targets
+FIT qualified 256 [('exact', 'fit', 24576), ('composed', 'fit', 61440)]
+FIT qualified 1024 [('exact', 'fit', 232775680), ('composed', 'fit', 58306560)]
+FIT qualified 2048 [('exact', 'fit', 979456000), ('composed', 'fit', 162934784)]
+FIT qualified 4096 [('exact', 'fit', 3857858560), ('composed', 'fit', 277762048)]
+FIT qualified 8192 [('exact', 'fit', 15289315328), ('composed', 'fit', 515203072)]

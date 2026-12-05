@@ -1820,3 +1820,123 @@ defects:
     refs:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI07, rel: affects}
       - {file: WORK_LOG.yaml, id: RACEW055, rel: related}
+  - id: RACEDEF081
+    summary: The initial evaluator could fail before recording host resources when launched from the checkout.
+    status: Verified
+    severity: Low
+    owner: main
+    reported_on: '2026-12-05'
+    affected_revision: fbe373ec5cc26b6bba6c151a9bfb4a0fadb35029
+    steps_to_reproduce:
+      - Call capture_host from the evaluator loaded from the repository root.
+    expected: Detect effective CPU workers and record platform and build provenance.
+    observed: The workflow runner import could not resolve its sibling validate_project module.
+    diagnosis: The import crossed a script-directory boundary without setting the import search path.
+    regression_test: Capture host details and compare detected effective workers with the workflow receipt.
+    fix_ref: ../../race/scripts/race-performance-evaluate.py
+    resolution: Resolve effective workers directly from the recorded affinity and cgroup quota limits.
+    verification:
+      - {ref: evidence/RACEI08/RACEI08-Q2-4a2a5c8b7fbf.yaml, result: Passed}
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI08, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW056, rel: related}
+  - id: RACEDEF082
+    summary: Approximate Linux process high-water readings could invalidate a completed training run.
+    status: Verified
+    severity: Medium
+    owner: main
+    reported_on: '2026-12-05'
+    affected_revision: fbe373ec5cc26b6bba6c151a9bfb4a0fadb35029
+    steps_to_reproduce:
+      - Validate a valid training trace with a smaller final VmHWM reading than the cutoff reading.
+    expected: Keep the raw approximate readings and report the maximum observed value.
+    observed: Independent review found the validator rejected the trace on a monotonicity assumption.
+    diagnosis: Linux procfs VmHWM is approximate and the archived Flex evidence documents decreasing observations.
+    regression_test: Revalidate a complete bounded trace with a decreasing valid VmHWM sequence.
+    fix_ref: ../../race/scripts/race-performance-evaluate.py
+    resolution: Preserve raw approximate VmHWM snapshots and derive their maximum without a monotonicity requirement.
+    verification:
+      - {ref: evidence/RACEI08/RACEI08-I2-59dbc60ca80b.yaml, result: Passed}
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI08, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW056, rel: related}
+  - id: RACEDEF083
+    summary: An interrupted preparation or partial JSON write could block campaign recovery.
+    status: Verified
+    severity: Medium
+    owner: main
+    reported_on: '2026-12-05'
+    affected_revision: fbe373ec5cc26b6bba6c151a9bfb4a0fadb35029
+    steps_to_reproduce:
+      - Interrupt the evaluator after creating a case directory but before publishing its prepared manifest.
+    expected: Preserve interrupted artifacts and complete preparation in a fresh attempt during recovery.
+    observed: The initial evaluator treated an existing case directory or JSON filename as a completed artifact.
+    diagnosis: Readiness was implied by path creation before validation and complete writes.
+    regression_test: Start a resumed bounded campaign with an interrupted staging directory and verify the remaining data and completed routes.
+    fix_ref: ../../race/scripts/race-performance-evaluate.py
+    resolution: Atomically publish JSON readiness markers and validated dataset preparation while preserving incomplete staged inputs.
+    verification:
+      - {ref: evidence/RACEI08/RACEI08-I2-59dbc60ca80b.yaml, result: Passed}
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI08, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW056, rel: related}
+  - id: RACEDEF084
+    summary: Equal-work export provenance and disjoint timing validation admitted inconsistent evidence.
+    status: Verified
+    severity: Medium
+    owner: main
+    reported_on: '2026-12-05'
+    affected_revision: fbe373ec5cc26b6bba6c151a9bfb4a0fadb35029
+    steps_to_reproduce:
+      - Substitute an export with matching epoch and step numbers but different checkpoint weights, or shorten a group phase while preserving group elapsed time.
+    expected: The staged durations partition each group and the equal-work export binds the checkpoint's model record.
+    observed: Independent review found the draft checked metadata and upper bounds without proving exact identity and accounting.
+    diagnosis: The validator omitted the model manifest equality and exact timestamp partition checks.
+    regression_test: Verify the two model boundaries and reject incomplete phase spans in a bounded run.
+    fix_ref: ../../race/scripts/race-performance-evaluate.py
+    resolution: Bind the exported model to the checkpoint manifest and require measured stages to partition group wall exactly.
+    verification:
+      - {ref: evidence/RACEI08/RACEI08-I2-59dbc60ca80b.yaml, result: Passed}
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI08, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW056, rel: related}
+  - id: RACEDEF085
+    summary: A receipt from different source changes at the same Git revision could authorize the measured campaign.
+    status: Verified
+    severity: Medium
+    owner: main
+    reported_on: '2026-12-05'
+    affected_revision: fbe373ec5cc26b6bba6c151a9bfb4a0fadb35029
+    steps_to_reproduce:
+      - Present a valid build receipt with matching executable hashes and commit but a different source fingerprint.
+    expected: The scored evaluator requires the exact current candidate and Q1 release build receipt.
+    observed: The draft checked the commit, command and executable hashes without comparing the source fingerprint.
+    diagnosis: A shared HEAD revision does not prove equality of working-tree sources.
+    regression_test: Reject an otherwise authentic release receipt whose source fingerprint differs.
+    fix_ref: ../../race/scripts/race-performance-evaluate.py
+    resolution: Bind the passed Q1 release receipt to the current source candidate and both executable digests.
+    verification:
+      - {ref: evidence/RACEI08/RACEI08-Q2-4a2a5c8b7fbf.yaml, result: Passed}
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI08, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW056, rel: related}
+  - id: RACEDEF086
+    summary: Nested cgroup accounting could overestimate safe memory for a longer-context fit probe.
+    status: Verified
+    severity: Medium
+    owner: main
+    reported_on: '2026-12-05'
+    affected_revision: fbe373ec5cc26b6bba6c151a9bfb4a0fadb35029
+    steps_to_reproduce:
+      - Give the fit driver a leaf cgroup with little usage and a parent cgroup carrying large sibling workloads.
+    expected: Use the tightest remaining memory calculated from usage and limit at the same cgroup level.
+    observed: Early review found the draft used the smallest hard limit with the leaf usage, which could miss sibling pressure.
+    diagnosis: The draft combined counters from different scopes.
+    regression_test: Verify a mocked parent with 10 GiB headroom constrains a leaf with 19 GiB headroom, then run protected real fit probes.
+    fix_ref: ../../race/scripts/race-performance-evaluate.py
+    resolution: Use the most restrictive same-level cgroup current/maximum headroom before each longer fit case.
+    verification:
+      - {ref: evidence/RACEI08/RACEI08-Q2-4a2a5c8b7fbf.yaml, result: Passed}
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI08, rel: affects}
+      - {file: WORK_LOG.yaml, id: RACEW056, rel: related}

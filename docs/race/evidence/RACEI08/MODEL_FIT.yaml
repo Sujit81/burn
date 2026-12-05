@@ -1,0 +1,324 @@
+schema_version: 1
+requirement: RACEI08
+scope: Bounded release fit. One committed batch-two update per route and width.
+source_revision: fbe373ec5cc26b6bba6c151a9bfb4a0fadb35029
+environment:
+  revision: fbe373ec5cc26b6bba6c151a9bfb4a0fadb35029
+  lock_sha256: c62f2734ed88decf3955d0fe7e82e0f6065f299a42ace909897776e2a7785544
+  worker_count: 4
+  cpu_affinity:
+  - 0
+  - 1
+  - 2
+  - 3
+  - 4
+  cpu_quota: 400000 100000
+  memory_limit: '34359738368'
+  system: Linux 6.18.64 (x86_64)
+  cpu_model: AMD EPYC 9V45 96-Core Processor
+  platform:
+    os: Debian GNU/Linux 13 (trixie)
+    kernel: 6.18.64
+    architecture: x86_64
+    python: 3.12.14
+    libc:
+    - glibc
+    - '2.41'
+    clock: clock_gettime(CLOCK_MONOTONIC)
+    clock_resolution_seconds: 1.0e-09
+    virtualization: null
+    toolchain:
+      rustc: 'rustc 1.100.1 (20ddd0171 2026-11-25)
+
+        binary: rustc
+
+        commit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf
+
+        commit-date: 2026-11-25
+
+        host: x86_64-unknown-linux-gnu
+
+        release: 1.100.1
+
+        LLVM version: 23.1.5'
+      cargo: cargo 1.100.1 (3acc79c0c 2026-11-05)
+  hardware:
+    logical_cpus: 5
+    online_cpus: 0-4
+    physical_core_count: 5
+    cpu_flags:
+    - 3dnowprefetch
+    - abm
+    - adx
+    - aes
+    - apic
+    - arat
+    - arch_capabilities
+    - avx
+    - avx2
+    - avx512_bf16
+    - avx512_bitalg
+    - avx512_vbmi2
+    - avx512_vnni
+    - avx512_vp2intersect
+    - avx512_vpopcntdq
+    - avx512bw
+    - avx512cd
+    - avx512dq
+    - avx512f
+    - avx512ifma
+    - avx512vbmi
+    - avx512vl
+    - avx_vnni
+    - bmi1
+    - bmi2
+    - clflush
+    - clflushopt
+    - clwb
+    - clzero
+    - cmov
+    - cmp_legacy
+    - constant_tsc
+    - cpuid
+    - cpuid_fault
+    - cr8_legacy
+    - cx16
+    - cx8
+    - de
+    - erms
+    - extd_apicid
+    - f16c
+    - flushbyasid
+    - fma
+    - fpu
+    - fsgsbase
+    - fsrm
+    - fxsr
+    - fxsr_opt
+    - gfni
+    - ht
+    - hypervisor
+    - invpcid
+    - lahf_lm
+    - lm
+    - mca
+    - mce
+    - misalignsse
+    - mmx
+    - mmxext
+    - movbe
+    - msr
+    - mtrr
+    - nonstop_tsc
+    - nopl
+    - npt
+    - nrip_save
+    - nx
+    - osvw
+    - pae
+    - pat
+    - pausefilter
+    - pcid
+    - pclmulqdq
+    - pdpe1gb
+    - pfthreshold
+    - pge
+    - pni
+    - popcnt
+    - pse
+    - pse36
+    - rdpid
+    - rdrand
+    - rdtscp
+    - rep_good
+    - sep
+    - sha_ni
+    - smap
+    - smep
+    - sse
+    - sse2
+    - sse4_1
+    - sse4_2
+    - sse4a
+    - ssse3
+    - syscall
+    - topoext
+    - tsc
+    - tsc_adjust
+    - tsc_deadline_timer
+    - tsc_known_freq
+    - tsc_scale
+    - umip
+    - v_vmsave_vmload
+    - vaes
+    - vmcb_clean
+    - vme
+    - vmmcall
+    - vpclmulqdq
+    - x2apic
+    - xgetbv1
+    - xsave
+    - xsavec
+    - xsaveerptr
+    - xsaveopt
+    - xsaves
+    - xtopology
+    numa_nodes: '0'
+    cgroup_limits:
+    - cpu.max: 400000 100000
+      cpuset.cpus.effective: 0-4
+      memory.high: max
+      memory.max: '34359738368'
+      memory.swap.max: max
+      pids.max: max
+    ram_bytes: 35743723520
+    swap_bytes: 0
+    scratch_fs_bytes: 67586535424
+  features:
+  - flex
+  - autodiff
+  profile: release
+  backend: flex
+  dtype: f32
+  binary_sha256: 25b1c270288fb60aa94c60b2f26ddb2e3924588f585f40047644f5c8c82db083
+  evaluator_sha256: 5129354086b3f2671935170446ebd3441d61c5df43e897c45ecfe844ca829014
+shared_trainable_parameters: 74048
+composed_route_extra:
+  trainable_scalars: 2
+  frozen_plane_values: 288
+fixed_configuration:
+  width: 64
+  heads: 4
+  kv_heads: 4
+  head_dim: 16
+  layers: 2
+  ffn_width: 128
+  vocab_size: 64
+  rotary_dim: 16
+  rotary_base: 10000
+raw_fit_summary_sha256: 994f68723432ff1016fc4d194ec04ebc9223fb2641ecdb6e320f08b5a5c09431
+raw_smoke_campaign_sha256: 60eadd444f51ad175560868ef396748057bb8b6e16d21f0e291334af69367b73
+verification_receipt: RACEI08-I2-59dbc60ca80b.yaml
+memory_scope: 100 ms process RSS samples. Short probes with one sample may miss peak
+  usage.
+cases:
+- positions: 256
+  routes:
+    exact:
+      status: fit
+      optimizer_steps: 1
+      supervised_targets: 480
+      dataset_manifest_sha256: c80acb13fe5882a3b6173f9b3cb920b34831457798e59c4ba6f5dc7c4e6985e9
+      wall_ns: 31932956
+      sample_count: 1
+      sampled_rss_peak_bytes: 24576
+      cgroup_oom_events: 0
+      update_report_sha256: a49d0f0b6e32d34cd454ec00bdcfa739d027f399427b0542bb9c995394e6a5ed
+      resource_trace_sha256: 833cae5274cfa6d4d494db8d10de1a4545e28ee54e039ba499de79e3c1f15495
+    composed:
+      status: fit
+      optimizer_steps: 1
+      supervised_targets: 480
+      dataset_manifest_sha256: c80acb13fe5882a3b6173f9b3cb920b34831457798e59c4ba6f5dc7c4e6985e9
+      wall_ns: 64932462
+      sample_count: 1
+      sampled_rss_peak_bytes: 61440
+      cgroup_oom_events: 0
+      update_report_sha256: f087761c394d91a01b3b0a9337cd0bb49b219105c924228241195712134ea5ac
+      resource_trace_sha256: aa486419a6599c646ba2cf322f81b976b875dd3101f448282b6260b181223171
+- positions: 1024
+  routes:
+    exact:
+      status: fit
+      optimizer_steps: 1
+      supervised_targets: 1920
+      dataset_manifest_sha256: 167c8725914b5dff7872c7d6b178e8751e63082d87c49b8ae955c9a11c1c1fca
+      wall_ns: 365354060
+      sample_count: 4
+      sampled_rss_peak_bytes: 232775680
+      cgroup_oom_events: 0
+      update_report_sha256: 3cb07a2fec9a954603bd9bc46494a4cc235e047fa64e832e9d1b5cad7c52d56f
+      resource_trace_sha256: e6268125baf7720e6fc0560681143ec26d34932cab0a7f61e5b4d435c49e5eab
+    composed:
+      status: fit
+      optimizer_steps: 1
+      supervised_targets: 1920
+      dataset_manifest_sha256: 167c8725914b5dff7872c7d6b178e8751e63082d87c49b8ae955c9a11c1c1fca
+      wall_ns: 164581279
+      sample_count: 2
+      sampled_rss_peak_bytes: 58306560
+      cgroup_oom_events: 0
+      update_report_sha256: 86c2521c57161c94c63769ee5b061f489e205a8095a78605a05146f410aa3cb9
+      resource_trace_sha256: 031867491cc3f7e5b68054654917dc5886ff9188abbb41e6a61a0f9a8461957b
+- positions: 2048
+  routes:
+    exact:
+      status: fit
+      optimizer_steps: 1
+      supervised_targets: 3584
+      dataset_manifest_sha256: 9c746d00277e50cf3c6d338ad2791e4d96fb6bdf2676990d3086be6234083239
+      wall_ns: 2011329132
+      sample_count: 20
+      sampled_rss_peak_bytes: 979456000
+      cgroup_oom_events: 0
+      update_report_sha256: b25b9ca552dc6ad49dc0c46e322c02a8837cb26d5a5ccfc8da51e53d7376d3fd
+      resource_trace_sha256: a604c81271a708900f8ad9ac22af8209d77014674c30fb926155f7f7747a47f9
+    composed:
+      status: fit
+      optimizer_steps: 1
+      supervised_targets: 3584
+      dataset_manifest_sha256: 9c746d00277e50cf3c6d338ad2791e4d96fb6bdf2676990d3086be6234083239
+      wall_ns: 265948235
+      sample_count: 3
+      sampled_rss_peak_bytes: 162934784
+      cgroup_oom_events: 0
+      update_report_sha256: 9cb48f91164a16cfa9c73f30834de3879532ffea53d54164039158d564627a10
+      resource_trace_sha256: ebe219f0e0f01eb637a4e9658fb745b20ca10914699616d761cb28d9a5ec4e53
+- positions: 4096
+  routes:
+    exact:
+      status: fit
+      optimizer_steps: 1
+      supervised_targets: 7168
+      dataset_manifest_sha256: 7f769bd0411155e096ba8880d1d8fe42ee021a023373b873abb1713c526628d2
+      wall_ns: 7379114304
+      sample_count: 73
+      sampled_rss_peak_bytes: 3857858560
+      cgroup_oom_events: 0
+      update_report_sha256: 31b10452798c00dd381aec802d88a77d8a71be96277ac5068252ba313d914b90
+      resource_trace_sha256: bed80e0fd34e56f4c49c8a446b5cd1bbb263439f3b9521004b532382356898c9
+    composed:
+      status: fit
+      optimizer_steps: 1
+      supervised_targets: 7168
+      dataset_manifest_sha256: 7f769bd0411155e096ba8880d1d8fe42ee021a023373b873abb1713c526628d2
+      wall_ns: 605356036
+      sample_count: 6
+      sampled_rss_peak_bytes: 277762048
+      cgroup_oom_events: 0
+      update_report_sha256: c175db23ccca8bf80d11530e5ef2193a08b97b7c45789efebfd7f101668de2f6
+      resource_trace_sha256: 1d92fee57cbf26bf0df035f6046e605166d13ac456921fd2b2d9973f94f9f6ea
+- positions: 8192
+  routes:
+    exact:
+      status: fit
+      optimizer_steps: 1
+      supervised_targets: 16384
+      dataset_manifest_sha256: a1463c9488138d48ef3abbeadd8de53fd0b36150fa4f1ad408f41ff8af81b588
+      wall_ns: 39853474995
+      sample_count: 390
+      sampled_rss_peak_bytes: 15289315328
+      cgroup_oom_events: 0
+      update_report_sha256: ec3818f0920c34eaee3a03a8e861b5745b246e5e79a0cd4d7123898d52078d04
+      resource_trace_sha256: eb0adc71220ce11e1695c09898f97637b20ab55cbe8321b2e50b44399d835bad
+    composed:
+      status: fit
+      optimizer_steps: 1
+      supervised_targets: 16384
+      dataset_manifest_sha256: a1463c9488138d48ef3abbeadd8de53fd0b36150fa4f1ad408f41ff8af81b588
+      wall_ns: 1021762988
+      sample_count: 11
+      sampled_rss_peak_bytes: 515203072
+      cgroup_oom_events: 0
+      update_report_sha256: 50b26885dfd8f09f4a633c8503399cb0c402f39f466d21c5215f90e0dc2b6ff3
+      resource_trace_sha256: db67bcf7125335e80f138579055778cc2688bde6ceca55efc49977ce130243e1

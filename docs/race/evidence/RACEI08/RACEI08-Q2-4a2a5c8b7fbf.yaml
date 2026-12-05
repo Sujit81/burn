@@ -1,0 +1,68 @@
+schema_version: 1
+requirement_id: RACEI08
+stage: Q2
+argv:
+- bash
+- -euc
+- "set -e\ngit diff --check\npython3 -B docs/race/workflow.py check\npython3 -B -\
+  \ <<'PY'\nfrom pathlib import Path\nimport ast\nimport runpy\nscripts = [Path(\"\
+  race/scripts/race-performance-evaluate.py\"), Path(\"race/scripts/race-performance-report.py\"\
+  )]\nfor path in scripts:\n    source = path.read_text()\n    ast.parse(source)\n\
+  \    assert all(line == line.rstrip() for line in source.splitlines()), path\ndriver\
+  \ = runpy.run_path(str(scripts[0]))\nhost = driver[\"capture_host\"](Path(\"target/release/race-language-model\"\
+  ), Path(\"target/release/examples/race-quality-eval\"))\nassert host[\"worker_count\"\
+  ] == 4 and host[\"platform\"][\"architecture\"] == \"x86_64\"\nassert host[\"platform\"\
+  ][\"toolchain\"][\"rustc\"] and host[\"hardware\"][\"cgroup_limits\"]\nassert driver[\"\
+  percentile\"]([1,2,3,4,5,6,7,8], .50) == 4\nassert driver[\"percentile\"]([1,2,3,4,5,6,7,8],\
+  \ .95) == 8\nprint(host[\"platform\"][\"os\"], host[\"platform\"][\"kernel\"], host[\"\
+  cpu_model\"])\nprint(f\"Effective workers {host['worker_count']}; affinity {host['cpu_affinity']};\
+  \ quota {host['cpu_quota']}; memory {host['memory_limit']}.\")\nPY\npython3 -B race/scripts/race-performance-report.py\
+  \ --check\nrustfmt +stable --check --edition 2024 examples/race-language-model/src/main.rs\
+  \ examples/race-language-model/src/training.rs\ncargo +stable clippy --release --offline\
+  \ --locked -p race-language-model --no-default-features --features flex,autodiff\
+  \ --all-targets --no-deps -- -D warnings\ncargo +stable build --release --offline\
+  \ --locked -p race-language-model --no-default-features --features flex,autodiff\
+  \ --bin race-language-model --example race-quality-eval\ncargo +stable check --release\
+  \ --offline --locked -p race-language-model --no-default-features --features flex,autodiff,native-flex,native-cubecl-cuda\
+  \ --all-targets\npython3 -B - <<'PY'\nfrom hashlib import file_digest\nfrom pathlib\
+  \ import Path\nfor title, path in ((\"RELEASE_TRAINING_SHA256\", \"target/release/race-language-model\"\
+  ),\n                    (\"RELEASE_EVALUATOR_SHA256\", \"target/release/examples/race-quality-eval\"\
+  )):\n    with Path(path).open(\"rb\") as stream:\n        print(title, file_digest(stream,\
+  \ \"sha256\").hexdigest())\nPY\ngit check-ignore -v target/race-performance/i09-cpu/t256/exact-attempt-001/trained/groups.jsonl\
+  \ target/race-workflow/RACEI09-I1-example.log\npython3 -B - <<'PY'\nfrom pathlib\
+  \ import Path\nimport runpy\ndriver = runpy.run_path(\"race/scripts/race-performance-evaluate.py\"\
+  )\nhost = driver[\"capture_host\"](Path(\"target/release/race-language-model\"),\
+  \ Path(\"target/release/examples/race-quality-eval\"))\nassert driver[\"SHARED_PARAMETERS\"\
+  ] == 74048\nassert driver[\"EXECUTION_ORDER\"] == [{\"width\":256,\"route\":\"exact\"\
+  },{\"width\":1024,\"route\":\"exact\"},\n                                    {\"\
+  width\":256,\"route\":\"composed\"},{\"width\":1024,\"route\":\"composed\"}]\ntry:\n\
+  \    driver[\"checked_release\"](Path(\"target/race-workflow/RACEI08-Q1-122f3b8069e7.yaml\"\
+  ), host)\nexcept ValueError as error:\n    assert \"source fingerprint\" in str(error),\
+  \ str(error)\nelse:\n    raise AssertionError(\"Obsolete build receipt was accepted\"\
+  )\nprint(\"Old genuine build receipt rejected by source fingerprint. Baseline-first\
+  \ scenario order and Git ignore paths verified.\")\nPY\npython3 -B - <<'PY'\nfrom\
+  \ pathlib import Path\nimport runpy\ndriver = runpy.run_path(\"race/scripts/race-performance-evaluate.py\"\
+  )\nbudget = driver[\"fit_memory_budget\"]\nscope = budget.__globals__\nroot = Path(\"\
+  /sys/fs/cgroup\")\nleaf = root / \"leaf\"\ngib = 2**30\nvalues = {\n    leaf / \"\
+  memory.max\": str(20 * gib), leaf / \"memory.current\": str(1 * gib),\n    root\
+  \ / \"memory.max\": str(32 * gib), root / \"memory.current\": str(22 * gib),\n}\n\
+  scope[\"cgroup_directory\"] = lambda: leaf\nscope[\"optional_text\"] = values.get\n\
+  row = budget()\nassert row[\"cgroup_headroom_bytes\"] == 10 * gib and row[\"process_address_limit_bytes\"\
+  ] == 8 * gib\nprint(\"Nested cgroup protection uses the limiting ancestor's same-level\
+  \ usage and limit.\")\nPY"
+cwd: .
+started: '2026-12-05T04:34:00.677232+00:00'
+duration_seconds: 7.701
+candidate:
+  revision: fbe373ec5cc26b6bba6c151a9bfb4a0fadb35029
+  fingerprint: f0a3f623d4c6474a936a7ecdfc44d1e616147d74b43076f0ec95fb3cda0560a0
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI08/RACEI08-Q2-4a2a5c8b7fbf.log
+log_sha256: 9208c1d51e0fa0250096e371a6662be862124381e8cb8cc89f39dd3e851a67e6

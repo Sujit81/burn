@@ -157,6 +157,11 @@ mod step {
         model::Decoder,
     };
 
+    mod measured;
+    pub use measured::{
+        PreparedMeasurementOptions, PreparedMeasurementReport, train_prepared_measured,
+    };
+
     /// Metrics observed before a successful optimizer update.
     #[derive(Clone, Copy, Debug, Serialize)]
     #[serde(crate = "burn::serde")]
@@ -203,10 +208,21 @@ mod step {
         batches: &[TokenBatch],
         learning_rate: f64,
     ) -> Result<GroupMetrics, TrainingError> {
+        Ok(train_group_at_optimizer(model, optimizer, batches, learning_rate, || ())?.0)
+    }
+
+    fn train_group_at_optimizer<T>(
+        model: &mut Decoder,
+        optimizer: &mut ModuleOptimizer,
+        batches: &[TokenBatch],
+        learning_rate: f64,
+        at_optimizer: impl FnOnce() -> T,
+    ) -> Result<(GroupMetrics, T), TrainingError> {
         check_learning_rate(learning_rate)?;
         let (grads, metrics) = group_gradients(model, batches)?;
+        let boundary = at_optimizer();
         *model = optimizer.step(learning_rate, model.clone(), grads);
-        Ok(metrics)
+        Ok((metrics, boundary))
     }
 
     pub(super) fn group_gradients(
@@ -808,11 +824,7 @@ mod step {
                 let (epoch, indices) = order.next_group(options.accumulation_steps);
                 let windows = select_windows(self.train, indices);
                 let chunks = windows.chunks(step_options.batch_size);
-                let device = self.model.device();
-                let batches = chunks
-                    .clone()
-                    .map(|rows| self.batcher.collate(rows, &device))
-                    .collect::<Result<Vec<_>, _>>()?;
+                let batches = self.collate_windows(&windows, step_options.batch_size)?;
                 let input_count = batches
                     .iter()
                     .try_fold(0usize, |count, batch| add_count(count, batch.input_count))?;
@@ -848,6 +860,18 @@ mod step {
                 });
             }
             Ok(report)
+        }
+
+        fn collate_windows(
+            &self,
+            windows: &[&PreparedWindow],
+            batch_size: usize,
+        ) -> Result<Vec<TokenBatch>, crate::batch::BatchError> {
+            let device = self.model.device();
+            windows
+                .chunks(batch_size)
+                .map(|rows| self.batcher.collate(rows, &device))
+                .collect()
         }
     }
 
@@ -1287,10 +1311,11 @@ mod step {
 
 #[cfg(feature = "autodiff")]
 pub use step::{
-    EpochReport, GroupMetrics, PreparedSmokeOptions, PreparedSmokeReport, PreparedStepOptions,
-    PreparedStepReport, SelectedWindow, SmokeMicrobatch, SmokeStep, StepMetrics,
-    resume_prepared_epochs, train_group, train_prepared_epochs, train_prepared_smoke,
-    train_prepared_step, train_step,
+    EpochReport, GroupMetrics, PreparedMeasurementOptions, PreparedMeasurementReport,
+    PreparedSmokeOptions, PreparedSmokeReport, PreparedStepOptions, PreparedStepReport,
+    SelectedWindow, SmokeMicrobatch, SmokeStep, StepMetrics, resume_prepared_epochs, train_group,
+    train_prepared_epochs, train_prepared_measured, train_prepared_smoke, train_prepared_step,
+    train_step,
 };
 
 #[cfg(test)]

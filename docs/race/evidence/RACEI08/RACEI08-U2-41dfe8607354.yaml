@@ -1,0 +1,28 @@
+schema_version: 1
+requirement_id: RACEI08
+stage: U2
+argv:
+- bash
+- -euc
+- "set -e\ncargo +stable test --release --offline --locked -p race-language-model\
+  \ --no-default-features --features flex,autodiff --lib\npython3 -B race/scripts/race-performance-report.py\
+  \ --validate-data\nif python3 -B race/scripts/race-performance-evaluate.py --scored\
+  \ --seconds 3599 --binary target/release/race-language-model --evaluator target/release/examples/race-quality-eval\
+  \ --output target/race-performance/i08-rejected-duration; then\n  echo 'Scored evaluator\
+  \ accepted too-short minimum' >&2\n  exit 1\nfi\ntest ! -e target/race-performance/i08-rejected-duration"
+cwd: .
+started: '2026-12-05T04:34:10.214019+00:00'
+duration_seconds: 9.557
+candidate:
+  revision: fbe373ec5cc26b6bba6c151a9bfb4a0fadb35029
+  fingerprint: f0a3f623d4c6474a936a7ecdfc44d1e616147d74b43076f0ec95fb3cda0560a0
+changed_during_run: false
+cpu_workers: 4
+cpu_env:
+  CARGO_BUILD_JOBS: '4'
+  RAYON_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+exit_code: 0
+result: Passed
+log: docs/race/evidence/RACEI08/RACEI08-U2-41dfe8607354.log
+log_sha256: 31a7a2ea1710696ad18b24bd9bc40d76b25f6b08857f0436cc4edf0c0a973fd3
