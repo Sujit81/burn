@@ -165,6 +165,8 @@ the loss and perplexity gap with standard softmax. The first proposed check
 holds Q/K/V fixed while comparing five attention controls. [Running analysis](race_softmax_quality_analysis.md)
 **RACEI38** registers the quality campaign, its opt-in switch contract and
 the planned evidence, analysis and results records. [Campaign plan](experiments/README.md)
+**RACEI39** adds explicit spec inspection and verified-model preflight for the
+first experiment. [Registered EXP01 inputs](experiments/RACEEXP01-frozen-operators/INPUTS.md)
 **RACEI14** remains queued for x86-v4 qualification after the trials.
 [Three-route results](three_route_15_min_report.md) ·
 [CPU optimization plan](cpu_optimization_plan.md)

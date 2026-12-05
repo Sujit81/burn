@@ -1,7 +1,9 @@
 # Opt-in experiment switch contract
 
-This is the proposed design for a later implementation card. The current
-repository already gates the experimental boundary kernel with
+RACEI39 implements the separate feature-gated admission example for
+`inspect` and `preflight`. The execution, training, resume and serving
+sections remain contracts for later implementation. The repository gates
+the experimental boundary kernel with
 `paper-ratio-boundary-experiment`, uses explicit `TrialRoute` values in
 `tinystories-trial`, and checks that the learned PaperRatio trial profile
 has three tables and three planes per table. The campaign must preserve
@@ -18,15 +20,18 @@ dispatch. [Existing features](../../../examples/race-language-model/Cargo.toml) 
 | Build | Cargo feature `race-quality-experiments` on a separate example `race-quality-experiment` | The example requires the feature. Existing defaults and supplied binaries retain their feature graph and ordinary route options. The campaign may reuse existing trial and diagnostic capabilities as dependencies. |
 | Run | Explicit `--spec <file>` plus exactly one stage command such as `inspect`, `probe`, `train`, or `evaluate` | Load one versioned spec, resolve all defaults inside that spec, print or record resolved selectors, then admit the requested stage. An available profile runs only when explicitly selected. A disabled or unsupported profile fails before outputs or training start. |
 
-A user can run a known control by selecting a baseline spec with
-`attention_profile: experimental-p3-l3-v1`, `burn-exact-v1` or
-`supplied-paper-ratio-v1`. Those planned names refer to current controls.
+A spec selects a known control with `attention.profile` set to
+`experimental-p3-l3-v1`, `burn-exact-v1` or `supplied-paper-ratio-v1`.
+Those identifiers refer to the current control semantics.
 A candidate is enabled by explicitly selecting its own new semantic profile
 or recipe in a spec. Presence in a build leaves it inactive. The inspect
 command resolves the spec and reports availability without loading the
 dataset or launching work. A misspelled ID, unavailable operation, or
 incompatible parameter combination fails directly. All names and examples
-on this page are proposed and stages will be added with implementation.
+for execution are proposed and stages will be added with implementation.
+The shipped admission CLI takes a strict version-one JSON spec and prints
+the resolved spec digest and model verification status. See the
+[registered EXP01 spec](RACEEXP01-frozen-operators/INPUTS.md).
 
 | Experiment | Where its treatment is selected |
 | --- | --- |

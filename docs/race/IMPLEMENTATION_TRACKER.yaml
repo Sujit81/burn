@@ -2920,15 +2920,33 @@ phases:
       - id: RACEI39
         requirement: Implement and verify the opt-in campaign runner and result evidence seam
         acceptance_evidence_required: Build a separate feature-gated entry point and explicit typed specs, verify disabled and enabled behavior, baseline and artifact compatibility, and fail-closed admission with no production default changes. Stage only the functionality needed by the first probe.
-        status: Planned
+        status: Verified
         sources:
           - experiments/SWITCHES.md
           - experiments/EVIDENCE.md
         refs:
+          - {file: WORK_LOG.yaml, id: RACEW075, rel: related}
           - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI38, rel: depends_on}
           - {file: DECISIONS.yaml, id: RACEDEC086, rel: governs}
-        implementation: []
-        verification: []
+          - {file: DEFECTS.yaml, id: RACEDEF111, rel: defect}
+        implementation:
+          - ref: ../../examples/race-language-model/examples/race-quality-experiment.rs
+            summary: Opt-in inspect and verified bundle preflight.
+          - ref: experiments/RACEEXP01-frozen-operators/probe-spec.json
+            summary: Pinned captures, arms, donors and budgets.
+        verification:
+          - ref: evidence/RACEI39/RACEI39-Q1-b89a87f789d8.yaml
+            command: Format, lint and verify feature-off guard.
+            result: Passed
+            scope: Campaign-only feature.
+          - ref: evidence/RACEI39/RACEI39-U1-147e6903460f.yaml
+            command: Mixed release all-target tests.
+            result: Passed
+            scope: 191 tests plus one ignored real-artifact fixture.
+          - ref: evidence/RACEI39/RACEI39-I1-9237d817e100.yaml
+            command: Run inspect and preflight on pinned source bundles.
+            result: Passed
+            scope: Eight captures, three model bundles and zero executed operators.
       - id: RACEI40
         requirement: Execute and analyze bounded frozen-operator comparisons for RACEEXP01
         acceptance_evidence_required: Lock the capture and split identities and actual widths. Run the bounded five-operator comparison with explicit cutoff handling, archive per-arm evidence and report a supported next training candidate or insufficient evidence.

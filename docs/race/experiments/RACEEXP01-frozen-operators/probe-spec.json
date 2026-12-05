@@ -1,0 +1,287 @@
+{
+  "schema_version": 1,
+  "experiment_id": "RACEEXP01",
+  "stage": "probe",
+  "run_id": "RACEEXP01-operators-seed29-1",
+  "attention": {
+    "profile": "experimental-p3-l3-v1",
+    "implementation": "boundary-scan"
+  },
+  "recipe": {
+    "profile": "frozen-input-v1"
+  },
+  "seed_tuple": {
+    "data": 29,
+    "weights": 42,
+    "planes": 99
+  },
+  "budget": {
+    "batch_size": 1,
+    "rayon_workers": 3,
+    "omp_workers": 3,
+    "wall_seconds": 600,
+    "max_rss_bytes": 8589934592
+  },
+  "captures": [
+    {
+      "source": {
+        "profile": "burn-exact-v1",
+        "model_dir": "target/race-performance/tinystories-three-way.dMPWN6/burn-exact/trial/snapshots/step-0000010496/model",
+        "manifest_sha256": "51ea6059fa5dc2b9af8c92e24c3025da5722ab4cf0fefb9b13d13d58a4cf1ddf"
+      },
+      "plane_source": {
+        "profile": "experimental-p3-l3-v1",
+        "model_dir": "target/race-performance/tinystories-three-way.dMPWN6/experimental-paper-ratio/trial/snapshots/step-0000010496/model",
+        "manifest_sha256": "353111061a1807abb14349da8d33550ae1428e06da709e38cde6854e68b1f8d9"
+      },
+      "input": {
+        "manifest": "target/race-performance/race8096.rQ9hna/packed/manifest.json",
+        "manifest_sha256": "37e4cdc45192995f42570fc919ed72469996fd5a2ef57d8050efa4fa6b63cf77",
+        "tokenizer_sha256": "773799eedfe3bca48ad97c763dac99bf801a59c7d6d50868e81728697ef00d46",
+        "split": "train",
+        "role": "development",
+        "document_id": "0-train-packed8096-00002748",
+        "start": 0,
+        "position_start": 0,
+        "width": 1118,
+        "token_ids_sha256": "c195797665b8a4fb64e6d17aaf573c9f2217b0fbda8110b0636b70b4d61336df",
+        "query_rows": [
+          0,
+          15,
+          16,
+          127,
+          255,
+          511,
+          559,
+          1117
+        ]
+      }
+    },
+    {
+      "source": {
+        "profile": "experimental-p3-l3-v1",
+        "model_dir": "target/race-performance/tinystories-three-way.dMPWN6/experimental-paper-ratio/trial/snapshots/step-0000010496/model",
+        "manifest_sha256": "353111061a1807abb14349da8d33550ae1428e06da709e38cde6854e68b1f8d9"
+      },
+      "plane_source": null,
+      "input": {
+        "manifest": "target/race-performance/race8096.rQ9hna/packed/manifest.json",
+        "manifest_sha256": "37e4cdc45192995f42570fc919ed72469996fd5a2ef57d8050efa4fa6b63cf77",
+        "tokenizer_sha256": "773799eedfe3bca48ad97c763dac99bf801a59c7d6d50868e81728697ef00d46",
+        "split": "train",
+        "role": "development",
+        "document_id": "0-train-packed8096-00002748",
+        "start": 0,
+        "position_start": 0,
+        "width": 1118,
+        "token_ids_sha256": "c195797665b8a4fb64e6d17aaf573c9f2217b0fbda8110b0636b70b4d61336df",
+        "query_rows": [
+          0,
+          15,
+          16,
+          127,
+          255,
+          511,
+          559,
+          1117
+        ]
+      }
+    },
+    {
+      "source": {
+        "profile": "experimental-p3-l3-v1",
+        "model_dir": "target/race-performance/race8096.rQ9hna/timed/trial/snapshots/step-0000000410/model",
+        "manifest_sha256": "50e443457951a13c3742a84ecad76dd53a07d3d5cee875106da92b803ea6563b"
+      },
+      "plane_source": null,
+      "input": {
+        "manifest": "target/race-performance/race8096.rQ9hna/packed/manifest.json",
+        "manifest_sha256": "37e4cdc45192995f42570fc919ed72469996fd5a2ef57d8050efa4fa6b63cf77",
+        "tokenizer_sha256": "773799eedfe3bca48ad97c763dac99bf801a59c7d6d50868e81728697ef00d46",
+        "split": "train",
+        "role": "development",
+        "document_id": "0-train-packed8096-00002748",
+        "start": 0,
+        "position_start": 0,
+        "width": 1118,
+        "token_ids_sha256": "c195797665b8a4fb64e6d17aaf573c9f2217b0fbda8110b0636b70b4d61336df",
+        "query_rows": [
+          0,
+          15,
+          16,
+          127,
+          255,
+          511,
+          559,
+          1117
+        ]
+      }
+    },
+    {
+      "source": {
+        "profile": "burn-exact-v1",
+        "model_dir": "target/race-performance/tinystories-three-way.dMPWN6/burn-exact/trial/snapshots/step-0000010496/model",
+        "manifest_sha256": "51ea6059fa5dc2b9af8c92e24c3025da5722ab4cf0fefb9b13d13d58a4cf1ddf"
+      },
+      "plane_source": {
+        "profile": "experimental-p3-l3-v1",
+        "model_dir": "target/race-performance/tinystories-three-way.dMPWN6/experimental-paper-ratio/trial/snapshots/step-0000010496/model",
+        "manifest_sha256": "353111061a1807abb14349da8d33550ae1428e06da709e38cde6854e68b1f8d9"
+      },
+      "input": {
+        "manifest": "target/race-performance/tinystories-data/manifest.json",
+        "manifest_sha256": "ec743747b590a8a493ca7000409d7a085459b0b44f131f570abb2356fd419417",
+        "tokenizer_sha256": "773799eedfe3bca48ad97c763dac99bf801a59c7d6d50868e81728697ef00d46",
+        "split": "validation",
+        "role": "validation",
+        "document_id": "1-validation-00007068",
+        "start": 0,
+        "position_start": 0,
+        "width": 1118,
+        "token_ids_sha256": "5ab586614555b72577020cae6833d47ffe9fb88dcfaed573165714b1e3252508",
+        "query_rows": [
+          0,
+          15,
+          16,
+          127,
+          255,
+          511,
+          559,
+          1117
+        ]
+      }
+    },
+    {
+      "source": {
+        "profile": "experimental-p3-l3-v1",
+        "model_dir": "target/race-performance/tinystories-three-way.dMPWN6/experimental-paper-ratio/trial/snapshots/step-0000010496/model",
+        "manifest_sha256": "353111061a1807abb14349da8d33550ae1428e06da709e38cde6854e68b1f8d9"
+      },
+      "plane_source": null,
+      "input": {
+        "manifest": "target/race-performance/tinystories-data/manifest.json",
+        "manifest_sha256": "ec743747b590a8a493ca7000409d7a085459b0b44f131f570abb2356fd419417",
+        "tokenizer_sha256": "773799eedfe3bca48ad97c763dac99bf801a59c7d6d50868e81728697ef00d46",
+        "split": "validation",
+        "role": "validation",
+        "document_id": "1-validation-00007068",
+        "start": 0,
+        "position_start": 0,
+        "width": 1118,
+        "token_ids_sha256": "5ab586614555b72577020cae6833d47ffe9fb88dcfaed573165714b1e3252508",
+        "query_rows": [
+          0,
+          15,
+          16,
+          127,
+          255,
+          511,
+          559,
+          1117
+        ]
+      }
+    },
+    {
+      "source": {
+        "profile": "burn-exact-v1",
+        "model_dir": "target/race-performance/tinystories-three-way.dMPWN6/burn-exact/trial/snapshots/step-0000010496/model",
+        "manifest_sha256": "51ea6059fa5dc2b9af8c92e24c3025da5722ab4cf0fefb9b13d13d58a4cf1ddf"
+      },
+      "plane_source": {
+        "profile": "experimental-p3-l3-v1",
+        "model_dir": "target/race-performance/tinystories-three-way.dMPWN6/experimental-paper-ratio/trial/snapshots/step-0000010496/model",
+        "manifest_sha256": "353111061a1807abb14349da8d33550ae1428e06da709e38cde6854e68b1f8d9"
+      },
+      "input": {
+        "manifest": "target/race-performance/race8096.rQ9hna/packed/manifest.json",
+        "manifest_sha256": "37e4cdc45192995f42570fc919ed72469996fd5a2ef57d8050efa4fa6b63cf77",
+        "tokenizer_sha256": "773799eedfe3bca48ad97c763dac99bf801a59c7d6d50868e81728697ef00d46",
+        "split": "train",
+        "role": "training-fixture",
+        "document_id": "0-train-packed8096-00007626",
+        "start": 0,
+        "position_start": 0,
+        "width": 4096,
+        "token_ids_sha256": "c1305dad6bb56888a09b17b1cbd20a5c887248f5056682db3a85964fb344501c",
+        "query_rows": [
+          0,
+          15,
+          16,
+          127,
+          255,
+          511,
+          2048,
+          4095
+        ]
+      }
+    },
+    {
+      "source": {
+        "profile": "experimental-p3-l3-v1",
+        "model_dir": "target/race-performance/tinystories-three-way.dMPWN6/experimental-paper-ratio/trial/snapshots/step-0000010496/model",
+        "manifest_sha256": "353111061a1807abb14349da8d33550ae1428e06da709e38cde6854e68b1f8d9"
+      },
+      "plane_source": null,
+      "input": {
+        "manifest": "target/race-performance/race8096.rQ9hna/packed/manifest.json",
+        "manifest_sha256": "37e4cdc45192995f42570fc919ed72469996fd5a2ef57d8050efa4fa6b63cf77",
+        "tokenizer_sha256": "773799eedfe3bca48ad97c763dac99bf801a59c7d6d50868e81728697ef00d46",
+        "split": "train",
+        "role": "training-fixture",
+        "document_id": "0-train-packed8096-00007626",
+        "start": 0,
+        "position_start": 0,
+        "width": 4096,
+        "token_ids_sha256": "c1305dad6bb56888a09b17b1cbd20a5c887248f5056682db3a85964fb344501c",
+        "query_rows": [
+          0,
+          15,
+          16,
+          127,
+          255,
+          511,
+          2048,
+          4095
+        ]
+      }
+    },
+    {
+      "source": {
+        "profile": "experimental-p3-l3-v1",
+        "model_dir": "target/race-performance/race8096.rQ9hna/timed/trial/snapshots/step-0000000410/model",
+        "manifest_sha256": "50e443457951a13c3742a84ecad76dd53a07d3d5cee875106da92b803ea6563b"
+      },
+      "plane_source": null,
+      "input": {
+        "manifest": "target/race-performance/race8096.rQ9hna/packed/manifest.json",
+        "manifest_sha256": "37e4cdc45192995f42570fc919ed72469996fd5a2ef57d8050efa4fa6b63cf77",
+        "tokenizer_sha256": "773799eedfe3bca48ad97c763dac99bf801a59c7d6d50868e81728697ef00d46",
+        "split": "train",
+        "role": "training-fixture",
+        "document_id": "0-train-packed8096-00007626",
+        "start": 0,
+        "position_start": 0,
+        "width": 8096,
+        "token_ids_sha256": "039483be181fc4b676fedd97e96c0733651b0325f6958b58d970a8f629eda866",
+        "query_rows": [
+          0,
+          15,
+          16,
+          127,
+          255,
+          511,
+          4048,
+          8095
+        ]
+      }
+    }
+  ],
+  "arms": [
+    "raw-dot-softmax",
+    "calibrated-cosine-softmax",
+    "exact-powered-angular-p3",
+    "finite-hard-p3-l3",
+    "finite-soft-p3-l3"
+  ],
+  "plane_draws": []
+}

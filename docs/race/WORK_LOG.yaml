@@ -8283,3 +8283,98 @@ cards:
             summary: Closed reviewed 13-experiment campaign plan, results index, evidence protocol and opt-in switch design. I39
               and I40 remain planned.
             fingerprint: ae973076708ce032b0d05719899c259015ba0728aae5721f22e806e6c9378787
+  - id: RACEW075
+    requirement_id: RACEI39
+    owner: main
+    base_revision: 45c6d44b6b840667c407c82c299c6452444ed663
+    brief:
+      goal: Provide a separate typed, opt-in campaign admission and evidence seam for the frozen probe.
+      context: dev/01_race at 45c6d44b6. Brief refreshed from current sources.
+      inputs:
+        - docs/race/experiments/SWITCHES.md
+        - docs/race/experiments/EVIDENCE.md
+        - docs/race/experiments/RACEEXP01-frozen-operators/PLAN.md
+        - examples/race-language-model
+      scope:
+        - examples/race-language-model campaign-only code
+        - docs/race/experiments
+        - docs/race trackers and evidence
+      acceptance: Verify feature isolation, explicit specs, baseline/format compatibility, fail-closed admission and no
+        default changes. Queue actual frozen measurements in I40.
+      constraints: CPU release only, DEC077 preserved. No training, profiling, or GPU execution.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI39
+        rel: related
+      - file: STATE.yaml
+        id: RACEST237
+        rel: related
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-05'
+            summary: Implemented the campaign-only feature, typed spec, inspect and model preflight. Corrected DEF111 during draft
+              checks.
+            findings:
+              - RACEDEF111
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Scoped formatting and strict release Clippy passed, and Cargo refused the example with the opt-in feature disabled.
+            receipt: docs/race/evidence/RACEI39/RACEI39-Q1-b89a87f789d8.yaml
+          - stage: U1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Passed mixed release all-targets coverage, including campaign admission regressions.
+            receipt: docs/race/evidence/RACEI39/RACEI39-U1-147e6903460f.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Live inspect and preflight agreed on the resolved spec and verified all three archived models without opening
+              data or creating a result.
+            receipt: docs/race/evidence/RACEI39/RACEI39-I1-9237d817e100.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-05'
+            summary: Independent review verified feature-off rejection, typed negative tests, exact staged source and three verified
+              legacy bundles. No blockers.
+            fingerprint: a1b6792670d7a31a2010c7a9266874b4ac1848014fc9f1b76a64ce00c244adb4
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: No changes required by independent review after the draft admission fix.
+          - stage: RV2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: No changes required by independent review after the draft admission fix.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: No changes required by independent review after the draft admission fix.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: No changes required by independent review after the draft admission fix.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: No changes required by independent review after the draft admission fix.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Verified opt-in admission and exact artifact compatibility. Actual probes and runtime caps remain I40 scope.
+            fingerprint: a1b6792670d7a31a2010c7a9266874b4ac1848014fc9f1b76a64ce00c244adb4

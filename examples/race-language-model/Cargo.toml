@@ -19,6 +19,7 @@ native-flex = ["flex", "burn/extension", "dep:rayon"]
 native-rmsnorm = ["flex", "burn/extension", "dep:rayon"]
 native-swiglu = ["flex", "autodiff", "burn/extension", "dep:rayon"]
 paper-ratio-boundary-experiment = ["flex", "autodiff", "burn/extension", "dep:rayon"]
+race-quality-experiments = ["flex"]
 service = ["flex", "dep:axum", "dep:futures-util", "dep:tokio"]
 simd = ["flex", "burn/simd"]
 tiled-exact-attention = ["flex", "autodiff", "burn/extension"]
@@ -48,6 +49,11 @@ required-features = ["native-flex", "autodiff"]
 name = "race-quality-eval"
 path = "examples/race-quality-eval.rs"
 required-features = ["flex"]
+
+[[example]]
+name = "race-quality-experiment"
+path = "examples/race-quality-experiment.rs"
+required-features = ["race-quality-experiments"]
 
 [[example]]
 name = "tinystories-trial"

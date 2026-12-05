@@ -1,0 +1,352 @@
+use std::{
+    fs,
+    sync::atomic::{AtomicUsize, Ordering},
+};
+
+use burn::tensor::Device;
+use race_language_model::{artifact::save_model_bundle, config::RunConfig, model::Decoder};
+use serde_json::{Value, json};
+
+use super::*;
+
+const TOKENIZER: &[u8] = include_bytes!("../../fixtures/tokenizer.json");
+
+fn example() -> Value {
+    let mut spec = json!({
+        "schema_version": 1,
+        "experiment_id": "RACEEXP01",
+        "stage": "probe",
+        "run_id": "RACEEXP01-frozen-operators-seed29-1",
+        "attention": {"profile": "experimental-p3-l3-v1", "implementation": "boundary-scan"},
+        "recipe": {"profile": "frozen-input-v1"},
+        "seed_tuple": {"data": 29, "weights": 42, "planes": 99},
+        "budget": {"batch_size": 1, "rayon_workers": 3, "omp_workers": 3,
+                   "wall_seconds": 600, "max_rss_bytes": MAX_RSS_BYTES},
+        "captures": [{
+            "source": {
+                "profile": "experimental-p3-l3-v1",
+                "model_dir": "nonexistent/model",
+                "manifest_sha256": "a".repeat(64),
+            },
+            "input": {
+                "manifest": "nonexistent/data/manifest.json",
+                "manifest_sha256": "b".repeat(64),
+                "tokenizer_sha256": sha256(TOKENIZER),
+                "split": "train",
+                "role": "development",
+                "document_id": "0-train-fixture",
+                "start": 0,
+                "position_start": 0,
+                "width": 16,
+                "token_ids_sha256": "d".repeat(64),
+                "query_rows": [0, 15],
+            },
+        }],
+        "arms": [
+            "raw-dot-softmax", "calibrated-cosine-softmax", "exact-powered-angular-p3",
+            "finite-hard-p3-l3", "finite-soft-p3-l3"
+        ],
+        "plane_draws": [{"seed": 114, "tables": 6}]
+    });
+    let mut measured = spec["captures"][0].clone();
+    measured["input"]["document_id"] = "0-train-measured".into();
+    measured["input"]["token_ids_sha256"] = "e".repeat(64).into();
+    measured["input"]["role"] = "training-fixture".into();
+    spec["captures"].as_array_mut().unwrap().push(measured);
+    spec
+}
+
+fn checked(value: Value) -> Result<ProbeSpec, Box<dyn Error>> {
+    let spec: ProbeSpec = serde_json::from_value(value)?;
+    spec.validate()?;
+    Ok(spec)
+}
+
+fn rejected(value: Value, expected: &str) {
+    let error = checked(value).unwrap_err().to_string();
+    assert!(
+        error.contains(expected),
+        "{error} did not contain {expected}"
+    );
+}
+
+#[test]
+fn spec_roundtrip_and_digest_are_stable_without_opening_artifacts() {
+    let spec = checked(example()).unwrap();
+    let digest = spec.digest().unwrap();
+    let bytes = serde_json::to_vec_pretty(&spec).unwrap();
+    let reparsed: ProbeSpec = serde_json::from_slice(&bytes).unwrap();
+    reparsed.validate().unwrap();
+    assert_eq!(digest, reparsed.digest().unwrap());
+    assert!(spec.verify_models().is_err());
+
+    let mut spec = example();
+    spec["seed_tuple"]["planes"] = 119.into();
+    assert_ne!(digest, checked(spec).unwrap().digest().unwrap());
+}
+
+#[test]
+fn rejects_unknown_schema_fields_selectors_and_mismatched_arms() {
+    let mut spec = example();
+    spec["schema_version"] = 2.into();
+    rejected(spec, "schema_version");
+    let mut spec = example();
+    spec["experiment_id"] = "RACEEXP02".into();
+    rejected(spec, "unknown variant");
+    let mut spec = example();
+    spec["stage"] = "train".into();
+    rejected(spec, "unknown variant");
+    let mut spec = example();
+    spec["attention"]["implementation"] = "native-flex".into();
+    rejected(spec, "implementation is incompatible");
+    let mut spec = example();
+    spec["attention"]["profile"] = "unavailable-profile-v1".into();
+    rejected(spec, "unknown variant");
+    let mut spec = example();
+    spec["recipe"]["profile"] = "packing-v1".into();
+    rejected(spec, "unknown variant");
+    let mut spec = example();
+    spec["captures"][0]["input"]["unexpected"] = true.into();
+    rejected(spec, "unknown field");
+    let mut spec = example();
+    spec["arms"][4] = spec["arms"][0].clone();
+    rejected(spec, "five core operators");
+}
+
+#[test]
+fn rejects_budget_violations_and_ambiguous_capture_identity() {
+    for (field, value) in [
+        ("batch_size", 2),
+        ("rayon_workers", 8),
+        ("omp_workers", 0),
+        ("wall_seconds", 601),
+        ("wall_seconds", 0),
+        ("max_rss_bytes", MAX_RSS_BYTES + 1),
+    ] {
+        let mut spec = example();
+        spec["budget"][field] = value.into();
+        rejected(spec, "RACEEXP01");
+    }
+    let mut spec = example();
+    spec["captures"][0]["input"]["query_rows"] = json!([0, 16]);
+    rejected(spec, "within width");
+    let mut spec = example();
+    spec["captures"][0]["input"]["query_rows"] = json!([0, 0]);
+    rejected(spec, "strictly increasing");
+    let mut spec = example();
+    spec["captures"][0]["input"]["width"] = 8097.into();
+    rejected(spec, "8,096");
+    let mut spec = example();
+    spec["captures"][0]["source"]["manifest_sha256"] = "A".repeat(64).into();
+    rejected(spec, "lowercase");
+    let mut spec = example();
+    spec["run_id"] = "RACEEXP01-../outside-seed29-1".into();
+    rejected(spec, "run_id");
+    let mut spec = example();
+    spec["plane_draws"][0]["tables"] = 13.into();
+    rejected(spec, "sampling control");
+    let mut spec = example();
+    let repeated = spec["captures"][0].clone();
+    spec["captures"].as_array_mut().unwrap().push(repeated);
+    rejected(spec, "duplicate capture");
+    let mut spec = example();
+    let mut leaked = spec["captures"][0].clone();
+    leaked["input"]["role"] = "validation".into();
+    leaked["input"]["split"] = "validation".into();
+    leaked["input"]["width"] = 32.into();
+    spec["captures"].as_array_mut().unwrap().push(leaked);
+    rejected(spec, "conflicting development or validation roles");
+    let mut spec = example();
+    let mut copied = spec["captures"][0].clone();
+    copied["input"]["role"] = "training-fixture".into();
+    copied["input"]["document_id"] = "0-train-duplicate-tokens".into();
+    copied["input"]["width"] = 32.into();
+    spec["captures"].as_array_mut().unwrap().push(copied);
+    rejected(spec, "identical token IDs");
+    let mut spec = example();
+    spec["captures"][0]["input"]["role"] = "training-fixture".into();
+    rejected(spec, "requires a development capture");
+}
+
+#[test]
+fn selected_profile_needs_a_measurement() {
+    let mut spec = example();
+    spec["captures"][1]["input"]["role"] = "development".into();
+    rejected(spec, "measurement from the selected attention profile");
+
+    let mut spec = example();
+    spec["captures"][1]["source"]["profile"] = "supplied-paper-ratio-v1".into();
+    spec["captures"][1]["source"]["manifest_sha256"] = "f".repeat(64).into();
+    rejected(spec, "measurement from the selected attention profile");
+}
+
+struct Scratch(PathBuf);
+
+impl Scratch {
+    fn create() -> Self {
+        static NEXT: AtomicUsize = AtomicUsize::new(0);
+        loop {
+            let index = NEXT.fetch_add(1, Ordering::Relaxed);
+            let path =
+                std::env::temp_dir().join(format!("race-i39-{}-{index}", std::process::id()));
+            match fs::create_dir(&path) {
+                Ok(()) => return Self(path),
+                Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {}
+                Err(error) => panic!("cannot create fixture directory: {error}"),
+            }
+        }
+    }
+}
+
+impl Drop for Scratch {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+fn export(path: &Path, profile: Profile) -> ModelSource {
+    let attention = match profile {
+        Profile::Exact => AttentionConfig::Exact {},
+        Profile::Experimental | Profile::Supplied => AttentionConfig::RacePaperRatio {
+            semantics_version: 1,
+            tables: 3,
+            planes_per_table: 3,
+            beta: PaperBeta::Learned {},
+        },
+    };
+    let mut config = RunConfig {
+        attention,
+        ..RunConfig::default()
+    };
+    if profile.exact() {
+        config.execution.reference_budget_bytes = None;
+    }
+    let decoder = Decoder::init(&config, &Device::flex(), 42, 99).unwrap();
+    save_model_bundle(path, &decoder, TOKENIZER).unwrap();
+    ModelSource {
+        profile,
+        model_dir: path.to_owned(),
+        manifest_sha256: sha256(&fs::read(path.join("manifest.json")).unwrap()),
+    }
+}
+
+fn set_source(spec: &mut Value, source: &ModelSource, donor: Option<&ModelSource>) {
+    for capture in spec["captures"].as_array_mut().unwrap() {
+        capture["source"] = json!(source);
+        capture["plane_source"] = json!(donor);
+    }
+}
+
+#[test]
+fn preflight_verifies_legacy_exact_and_paper_donor_without_dataset_access() {
+    let scratch = Scratch::create();
+    let exact = export(&scratch.0.join("exact"), Profile::Exact);
+    let donor = export(&scratch.0.join("paper"), Profile::Experimental);
+    let mut spec = example();
+    spec["attention"] = json!({"profile":"burn-exact-v1","implementation":"tiled-exact"});
+    set_source(&mut spec, &exact, None);
+    rejected(spec.clone(), "requires a learned PaperRatio plane_source");
+    set_source(&mut spec, &exact, Some(&donor));
+    let parsed = checked(spec.clone()).unwrap();
+    let verified = parsed.verify_models().unwrap();
+    assert_eq!(verified.len(), 2);
+    assert_eq!(verified[0].source, exact);
+    assert_eq!(verified[1].source, donor);
+    assert_eq!(verified[1].tokenizer_sha256, sha256(TOKENIZER));
+
+    let mut mismatch = spec.clone();
+    mismatch["captures"][0]["input"]["position_start"] = verified[0].max_positions.into();
+    assert!(
+        checked(mismatch)
+            .unwrap()
+            .verify_models()
+            .err()
+            .unwrap()
+            .to_string()
+            .contains("position limit")
+    );
+    let mut mismatch = spec.clone();
+    mismatch["captures"][0]["input"]["tokenizer_sha256"] = "e".repeat(64).into();
+    assert!(
+        checked(mismatch)
+            .unwrap()
+            .verify_models()
+            .err()
+            .unwrap()
+            .to_string()
+            .contains("tokenizer differs")
+    );
+    let mut mismatch = spec.clone();
+    set_source(
+        &mut mismatch,
+        &ModelSource {
+            manifest_sha256: "0".repeat(64),
+            ..exact.clone()
+        },
+        Some(&donor),
+    );
+    assert!(
+        checked(mismatch)
+            .unwrap()
+            .verify_models()
+            .err()
+            .unwrap()
+            .to_string()
+            .contains("digest mismatch")
+    );
+    let mut mismatch = spec;
+    mismatch["captures"][0]["plane_source"]["model_dir"] = json!(exact.model_dir);
+    mismatch["captures"][0]["plane_source"]["manifest_sha256"] = exact.manifest_sha256.into();
+    rejected(mismatch, "conflicting source profiles");
+
+    fs::write(donor.model_dir.join("model.bpk"), b"altered").unwrap();
+    assert!(parsed.verify_models().is_err());
+}
+
+#[test]
+fn preflight_rejects_bundle_attention_and_record_budget_before_admission() {
+    let scratch = Scratch::create();
+    let verified = export(&scratch.0.join("paper"), Profile::Supplied);
+    let mut spec = example();
+    spec["attention"] = json!({"profile":"supplied-paper-ratio-v1","implementation":"native-flex"});
+    set_source(&mut spec, &verified, None);
+    assert_eq!(
+        checked(spec.clone())
+            .unwrap()
+            .verify_models()
+            .unwrap()
+            .len(),
+        1
+    );
+
+    let mut small = spec.clone();
+    small["budget"]["max_rss_bytes"] = 1.into();
+    assert!(
+        checked(small)
+            .unwrap()
+            .verify_models()
+            .err()
+            .unwrap()
+            .to_string()
+            .contains("record size")
+    );
+    spec["attention"] = json!({"profile":"burn-exact-v1","implementation":"tiled-exact"});
+    let other = export(&scratch.0.join("other"), Profile::Experimental);
+    set_source(
+        &mut spec,
+        &ModelSource {
+            profile: Profile::Exact,
+            ..verified
+        },
+        Some(&other),
+    );
+    assert!(
+        checked(spec)
+            .unwrap()
+            .verify_models()
+            .err()
+            .unwrap()
+            .to_string()
+            .contains("attention does not match")
+    );
+}
