@@ -3160,14 +3160,54 @@ phases:
       - id: RACEI46
         requirement: Screen EXP03 nested six-table sketch capacity at fixed beta
         acceptance_evidence_required: Register a distinct opt-in frozen P3/L3 versus nested P3/L6 comparison with exact saved first-three planes, fixed beta and independent appended table draws. Verify the shared inputs, causal context oracle and bounded resources, report held-out effects and finite-table variance with the long training fixture kept descriptive, and record the progression decision.
-        status: Planned
+        status: Verified
         sources:
           - experiments/RACEEXP03-sketch-capacity/PLAN.md
           - experiments/RACEEXP01-frozen-operators/ANALYSIS.md
           - experiments/RACEEXP05-norm-information/ANALYSIS.md#2026-12-05--frozen-query-sharpness-result
         refs:
+          - {file: WORK_LOG.yaml, id: RACEW082, rel: related}
           - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI45, rel: depends_on}
           - {file: DECISIONS.yaml, id: RACEDEC090, rel: governs}
+          - {file: DECISIONS.yaml, id: RACEDEC091, rel: governs}
+          - {file: DECISIONS.yaml, id: RACEDEC092, rel: related}
+        implementation:
+          - ref: ../../examples/race-language-model/examples/race_quality_experiment/probe/nested_l6.rs
+            summary: Bind the exact saved beta, deterministic FP32 tail banks and projected-state evidence.
+          - ref: ../../examples/race-language-model/examples/race_quality_experiment/probe/oracle/nested_l6.rs
+            summary: Compare the shared L3 and nested L6 affinity sums before one causal normalization over frozen inputs.
+          - ref: experiments/RACEEXP03-sketch-capacity/NESTED_L6_REGISTRATION.md
+            summary: Register eight independent draws, the three-story gate and separate 8096 training diagnostic.
+          - ref: experiments/RACEEXP03-sketch-capacity/nested-l6-spec.json
+            summary: Pin ten verified captures and eight six-table draws at the distinct probe selector.
+        verification:
+          - ref: evidence/RACEI46/RACEI46-Q1-a1191961f209.yaml
+            command: Format, strict scope release lint and CPU probe build
+            result: Passed
+            scope: No model or production dispatch changes.
+          - ref: evidence/RACEI46/RACEI46-U1-50536ec66427.yaml
+            command: Verify mixed release suite including independent six-table reference and seeded bank checks
+            result: Passed
+            scope: 211 passed and one optional archive fixture ignored.
+          - ref: evidence/RACEI46/RACEI46-I1-dfca6c0acd31.yaml
+            command: Perform nested 10-capture run and three byte-identical legacy replays
+            result: Passed
+            scope: 640 frozen rows, eight independent draws, no support regression; CPU 5.38s, 916MiB.
+          - ref: experiments/RACEEXP03-sketch-capacity/evidence/NESTED_L6_RESULTS.yaml
+            command: Independently verify validation effects and separate packed diagnostic
+            result: Passed
+            scope: Pooled held-out context error increased 2.71 percent, no positive draws; packed training fixture improved 3.53
+              percent.
+      - id: RACEI47
+        requirement: Screen EXP11 fixed-capacity positive softmax features on frozen projections
+        acceptance_evidence_required: Preregister a distinct bounded positive Gaussian feature estimator with stable log-domain normalization, fixed width and draws. Verify it against an independent direct feature oracle with causal support, compare against raw softmax and the unchanged P3/L3 on the same held-out inputs, and publish context, concentration, resource and progression evidence.
+        status: Planned
+        sources:
+          - experiments/RACEEXP11-softmax-features/PLAN.md
+          - experiments/RACEEXP03-sketch-capacity/ANALYSIS.md#2026-12-05--nested-six-table-frozen-result
+        refs:
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI46, rel: depends_on}
+          - {file: DECISIONS.yaml, id: RACEDEC092, rel: governs}
         implementation: []
         verification: []
   - id: J

@@ -180,8 +180,11 @@ scorer and three frozen calibrations in CPU release.
 **RACEI44** completed the three-seed comparison at matched work. The
 key-norm gate missed the confirmation threshold and remains opt-in.
 **RACEI45** completed the frozen query-sharpness screen. It improved the
-three story means and missed the pooled 1% floor. **RACEI46** screens
-nested P3/L6 sketch capacity at matched beta.
+three story means and missed the pooled 1% floor. **RACEI46** completed
+the frozen nested capacity screen. All eight P3/L6 draws worsened in
+pooled validation. The separate 8,096-position training fixture favored
+seven draws. **RACEI47** screens positive features for the exponential
+dot-product kernel. [Nested L6 results](experiments/RACEEXP03-sketch-capacity/ANALYSIS.md#2026-12-05--nested-six-table-frozen-result)
 [Qualification](experiments/RACEEXP05-norm-information/evidence/QUALIFICATION.yaml) ·
 [Matched run analysis](experiments/RACEEXP05-norm-information/ANALYSIS.md#2026-12-05--three-seed-paired-training-result) ·
 [Query-sharpness results](experiments/RACEEXP05-norm-information/evidence/QUERY_NORM_RESULTS.yaml)

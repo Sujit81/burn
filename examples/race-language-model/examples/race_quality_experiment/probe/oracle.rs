@@ -6,6 +6,7 @@ use race_language_model::model::quality_probe::{ProjectedLayer, SketchBank};
 use super::super::Arm;
 use super::key_norm;
 
+pub(super) mod nested_l6;
 pub(super) mod query_norm;
 
 const TABLES: usize = 3;
@@ -434,13 +435,16 @@ impl Features {
     }
 
     fn soft_overlap(&self, key: &Self) -> f64 {
+        self.table_overlaps(key).sum()
+    }
+
+    fn table_overlaps<'a>(&'a self, key: &'a Self) -> impl Iterator<Item = f64> + 'a {
         self.bit_probabilities
             .as_chunks::<BITS>()
             .0
             .iter()
             .zip(key.bit_probabilities.as_chunks::<BITS>().0)
             .map(|(q, k)| q.iter().zip(k).map(|(q, k)| dot(q, k)).product::<f64>())
-            .sum()
     }
 }
 

@@ -1,0 +1,1053 @@
+schema_version: 1
+requirement: RACEI46
+work_card: RACEW082
+run_id: RACEEXP03-nested-l6-seeds3-1
+spec_sha256: 33a011c30b491ef31245b5270a14c7f9b3af13fac1f625bef39e881af6745e84
+resolved_spec_sha256: 183f24bf85555fca6522b0041f037980690f3415c6beb2358939211b8e84c30a
+runtime:
+  wall_seconds: 5.378390779005713
+  cpu_seconds: 19.930101
+  peak_rss_bytes: 960503808
+  stdout: /workspace/burn/target/race-quality-experiments/exp03-nested-runs/RACEEXP03-nested-l6-seeds3-1/probe.jsonl
+  stdout_sha256: 40aef669238d0b7ed6707b1a95cd38d82b245aae00d52f4ae72243d68781721d
+  stderr_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  binary_sha256: 02e4c2357e6e28dfc7cb6fe457b709a51156e1032b1c1cf5e382a4247f335d19
+  workers: 3
+  platform: Linux-6.18.64-x86_64-with-glibc2.41
+executed_arms:
+- raw-dot-softmax
+- finite-soft-p3-l3
+- nested-p3-l6-v1
+capture_records:
+- capture_index: 0
+  document_id: 1-validation-00009412
+  width: 105
+  input_role: validation
+  source_manifest_sha256: 15e355230ef1f76283e8866e5063f022596d2e93cda7ab7f1c592573c31d8137
+  plane_layers:
+  - draws:
+    - appended_planes_sha256: b50c3514f4cf38354ef273b7932e58930ee8e1f098a017f54f777dabe2cd34a8
+      layer_seed: 15461728896243110985
+      seed: 3454220985
+    - appended_planes_sha256: 16a321eb406b94eafc5edfc77cd3e54660bb23794fdb3d6ac9560fef4cb119e1
+      layer_seed: 2355200678122443223
+      seed: 303182813
+    - appended_planes_sha256: b88d9bf67eae1ddac3f0978ae147176d6e228d0da133802bd1f3e2c74cc111b3
+      layer_seed: 15014419540031280790
+      seed: 2353407026
+    - appended_planes_sha256: 701c7633d801ef5454edc1a5978a56f9df154b3f4597b18d5f87ddf876496ff0
+      layer_seed: 17378889334410125325
+      seed: 428659430
+    - appended_planes_sha256: 16e0bbc67734ebd92b417af3a1e30e36f78c0e7fea6afd36c74e6240991dada6
+      layer_seed: 3599398153917948172
+      seed: 1587231501
+    - appended_planes_sha256: cdbb508702a46df561a3cd1aca961bd4e952aeff48c19518a596ae43dc8f0e9f
+      layer_seed: 296884454025759275
+      seed: 3222091512
+    - appended_planes_sha256: 9fd2fbf37979d94d1d4a4b0fe63260867a5695d58a6b87be8933e783b3dbaac8
+      layer_seed: 18276346868636950215
+      seed: 790785928
+    - appended_planes_sha256: 7b0957adbf3374cb952f3fa9af2d02fd548a577163276d4b887fa08e24667a7c
+      layer_seed: 1283653776375119054
+      seed: 330616543
+    layer: 0
+    prefix_planes_sha256: ef1914db2a0d82324d6396858da7fcdf49eb2fda74b31b2e2fa934eea151f60b
+    saved_beta: 1.6586525440216064
+    saved_beta_f32_bits: 1070878394
+  - draws:
+    - appended_planes_sha256: 9da94ed935d7be046748e3d44d99486968a02ec814cd7f591b0f94d09a649422
+      layer_seed: 13179534086517794188
+      seed: 3454220985
+    - appended_planes_sha256: 37ec565077c52f34b0035fd555d6edd7616c96ba033559e367a38492f6c82e49
+      layer_seed: 17707149804355887240
+      seed: 303182813
+    - appended_planes_sha256: eb63fba73901eaea410e818e2d8d7fafb5dd2cbbbedef98f873617dd87dd057d
+      layer_seed: 8540307179369326986
+      seed: 2353407026
+    - appended_planes_sha256: 5df66c1817396d6cef4125a77e669090a9ddabf8bbb3696e571a0442379a8fb8
+      layer_seed: 8393823137440603234
+      seed: 428659430
+    - appended_planes_sha256: f147bdc961f4d492dbc14ea5c7fdb322a709604c35c03f9685a2f9814503d5d4
+      layer_seed: 16287348569358017439
+      seed: 1587231501
+    - appended_planes_sha256: 5e233f3b73d15ff7322ad5cdb78d1386d09a13a8e6048dee65f38e089e35403f
+      layer_seed: 16407803542967485829
+      seed: 3222091512
+    - appended_planes_sha256: 9bbeb08e4ae72983104e480a6fe733b1decc4aee62575de36b7685d5a5835a1f
+      layer_seed: 6870859647149340472
+      seed: 790785928
+    - appended_planes_sha256: 37c7a304bb6ec596c15816aed2e290e8fb9031e7f2e0f15f03c6f33c47739e3b
+      layer_seed: 10010958692790133098
+      seed: 330616543
+    layer: 1
+    prefix_planes_sha256: 530d4aedd6000fcd0b63323c1fcefb1be1045f2326a01d01c4e19eca87e6f934
+    saved_beta: 2.2019598484039307
+    saved_beta_f32_bits: 1074588905
+  rows: 64
+  logical_summary_bytes_per_layer:
+    l3: 6528
+    l6: 13056
+- capture_index: 1
+  document_id: 1-validation-00020201
+  width: 485
+  input_role: validation
+  source_manifest_sha256: 15e355230ef1f76283e8866e5063f022596d2e93cda7ab7f1c592573c31d8137
+  plane_layers:
+  - draws:
+    - appended_planes_sha256: b50c3514f4cf38354ef273b7932e58930ee8e1f098a017f54f777dabe2cd34a8
+      layer_seed: 15461728896243110985
+      seed: 3454220985
+    - appended_planes_sha256: 16a321eb406b94eafc5edfc77cd3e54660bb23794fdb3d6ac9560fef4cb119e1
+      layer_seed: 2355200678122443223
+      seed: 303182813
+    - appended_planes_sha256: b88d9bf67eae1ddac3f0978ae147176d6e228d0da133802bd1f3e2c74cc111b3
+      layer_seed: 15014419540031280790
+      seed: 2353407026
+    - appended_planes_sha256: 701c7633d801ef5454edc1a5978a56f9df154b3f4597b18d5f87ddf876496ff0
+      layer_seed: 17378889334410125325
+      seed: 428659430
+    - appended_planes_sha256: 16e0bbc67734ebd92b417af3a1e30e36f78c0e7fea6afd36c74e6240991dada6
+      layer_seed: 3599398153917948172
+      seed: 1587231501
+    - appended_planes_sha256: cdbb508702a46df561a3cd1aca961bd4e952aeff48c19518a596ae43dc8f0e9f
+      layer_seed: 296884454025759275
+      seed: 3222091512
+    - appended_planes_sha256: 9fd2fbf37979d94d1d4a4b0fe63260867a5695d58a6b87be8933e783b3dbaac8
+      layer_seed: 18276346868636950215
+      seed: 790785928
+    - appended_planes_sha256: 7b0957adbf3374cb952f3fa9af2d02fd548a577163276d4b887fa08e24667a7c
+      layer_seed: 1283653776375119054
+      seed: 330616543
+    layer: 0
+    prefix_planes_sha256: ef1914db2a0d82324d6396858da7fcdf49eb2fda74b31b2e2fa934eea151f60b
+    saved_beta: 1.6586525440216064
+    saved_beta_f32_bits: 1070878394
+  - draws:
+    - appended_planes_sha256: 9da94ed935d7be046748e3d44d99486968a02ec814cd7f591b0f94d09a649422
+      layer_seed: 13179534086517794188
+      seed: 3454220985
+    - appended_planes_sha256: 37ec565077c52f34b0035fd555d6edd7616c96ba033559e367a38492f6c82e49
+      layer_seed: 17707149804355887240
+      seed: 303182813
+    - appended_planes_sha256: eb63fba73901eaea410e818e2d8d7fafb5dd2cbbbedef98f873617dd87dd057d
+      layer_seed: 8540307179369326986
+      seed: 2353407026
+    - appended_planes_sha256: 5df66c1817396d6cef4125a77e669090a9ddabf8bbb3696e571a0442379a8fb8
+      layer_seed: 8393823137440603234
+      seed: 428659430
+    - appended_planes_sha256: f147bdc961f4d492dbc14ea5c7fdb322a709604c35c03f9685a2f9814503d5d4
+      layer_seed: 16287348569358017439
+      seed: 1587231501
+    - appended_planes_sha256: 5e233f3b73d15ff7322ad5cdb78d1386d09a13a8e6048dee65f38e089e35403f
+      layer_seed: 16407803542967485829
+      seed: 3222091512
+    - appended_planes_sha256: 9bbeb08e4ae72983104e480a6fe733b1decc4aee62575de36b7685d5a5835a1f
+      layer_seed: 6870859647149340472
+      seed: 790785928
+    - appended_planes_sha256: 37c7a304bb6ec596c15816aed2e290e8fb9031e7f2e0f15f03c6f33c47739e3b
+      layer_seed: 10010958692790133098
+      seed: 330616543
+    layer: 1
+    prefix_planes_sha256: 530d4aedd6000fcd0b63323c1fcefb1be1045f2326a01d01c4e19eca87e6f934
+    saved_beta: 2.2019598484039307
+    saved_beta_f32_bits: 1074588905
+  rows: 64
+  logical_summary_bytes_per_layer:
+    l3: 6528
+    l6: 13056
+- capture_index: 2
+  document_id: 1-validation-00015639
+  width: 1055
+  input_role: validation
+  source_manifest_sha256: 15e355230ef1f76283e8866e5063f022596d2e93cda7ab7f1c592573c31d8137
+  plane_layers:
+  - draws:
+    - appended_planes_sha256: b50c3514f4cf38354ef273b7932e58930ee8e1f098a017f54f777dabe2cd34a8
+      layer_seed: 15461728896243110985
+      seed: 3454220985
+    - appended_planes_sha256: 16a321eb406b94eafc5edfc77cd3e54660bb23794fdb3d6ac9560fef4cb119e1
+      layer_seed: 2355200678122443223
+      seed: 303182813
+    - appended_planes_sha256: b88d9bf67eae1ddac3f0978ae147176d6e228d0da133802bd1f3e2c74cc111b3
+      layer_seed: 15014419540031280790
+      seed: 2353407026
+    - appended_planes_sha256: 701c7633d801ef5454edc1a5978a56f9df154b3f4597b18d5f87ddf876496ff0
+      layer_seed: 17378889334410125325
+      seed: 428659430
+    - appended_planes_sha256: 16e0bbc67734ebd92b417af3a1e30e36f78c0e7fea6afd36c74e6240991dada6
+      layer_seed: 3599398153917948172
+      seed: 1587231501
+    - appended_planes_sha256: cdbb508702a46df561a3cd1aca961bd4e952aeff48c19518a596ae43dc8f0e9f
+      layer_seed: 296884454025759275
+      seed: 3222091512
+    - appended_planes_sha256: 9fd2fbf37979d94d1d4a4b0fe63260867a5695d58a6b87be8933e783b3dbaac8
+      layer_seed: 18276346868636950215
+      seed: 790785928
+    - appended_planes_sha256: 7b0957adbf3374cb952f3fa9af2d02fd548a577163276d4b887fa08e24667a7c
+      layer_seed: 1283653776375119054
+      seed: 330616543
+    layer: 0
+    prefix_planes_sha256: ef1914db2a0d82324d6396858da7fcdf49eb2fda74b31b2e2fa934eea151f60b
+    saved_beta: 1.6586525440216064
+    saved_beta_f32_bits: 1070878394
+  - draws:
+    - appended_planes_sha256: 9da94ed935d7be046748e3d44d99486968a02ec814cd7f591b0f94d09a649422
+      layer_seed: 13179534086517794188
+      seed: 3454220985
+    - appended_planes_sha256: 37ec565077c52f34b0035fd555d6edd7616c96ba033559e367a38492f6c82e49
+      layer_seed: 17707149804355887240
+      seed: 303182813
+    - appended_planes_sha256: eb63fba73901eaea410e818e2d8d7fafb5dd2cbbbedef98f873617dd87dd057d
+      layer_seed: 8540307179369326986
+      seed: 2353407026
+    - appended_planes_sha256: 5df66c1817396d6cef4125a77e669090a9ddabf8bbb3696e571a0442379a8fb8
+      layer_seed: 8393823137440603234
+      seed: 428659430
+    - appended_planes_sha256: f147bdc961f4d492dbc14ea5c7fdb322a709604c35c03f9685a2f9814503d5d4
+      layer_seed: 16287348569358017439
+      seed: 1587231501
+    - appended_planes_sha256: 5e233f3b73d15ff7322ad5cdb78d1386d09a13a8e6048dee65f38e089e35403f
+      layer_seed: 16407803542967485829
+      seed: 3222091512
+    - appended_planes_sha256: 9bbeb08e4ae72983104e480a6fe733b1decc4aee62575de36b7685d5a5835a1f
+      layer_seed: 6870859647149340472
+      seed: 790785928
+    - appended_planes_sha256: 37c7a304bb6ec596c15816aed2e290e8fb9031e7f2e0f15f03c6f33c47739e3b
+      layer_seed: 10010958692790133098
+      seed: 330616543
+    layer: 1
+    prefix_planes_sha256: 530d4aedd6000fcd0b63323c1fcefb1be1045f2326a01d01c4e19eca87e6f934
+    saved_beta: 2.2019598484039307
+    saved_beta_f32_bits: 1074588905
+  rows: 64
+  logical_summary_bytes_per_layer:
+    l3: 6528
+    l6: 13056
+- capture_index: 3
+  document_id: 1-validation-00009412
+  width: 105
+  input_role: validation
+  source_manifest_sha256: c7b62475ddc35399dd085fab7a317348b01e38d5288a32985ccd7a77419e9826
+  plane_layers:
+  - draws:
+    - appended_planes_sha256: b50c3514f4cf38354ef273b7932e58930ee8e1f098a017f54f777dabe2cd34a8
+      layer_seed: 15461728896243110985
+      seed: 3454220985
+    - appended_planes_sha256: 16a321eb406b94eafc5edfc77cd3e54660bb23794fdb3d6ac9560fef4cb119e1
+      layer_seed: 2355200678122443223
+      seed: 303182813
+    - appended_planes_sha256: b88d9bf67eae1ddac3f0978ae147176d6e228d0da133802bd1f3e2c74cc111b3
+      layer_seed: 15014419540031280790
+      seed: 2353407026
+    - appended_planes_sha256: 701c7633d801ef5454edc1a5978a56f9df154b3f4597b18d5f87ddf876496ff0
+      layer_seed: 17378889334410125325
+      seed: 428659430
+    - appended_planes_sha256: 16e0bbc67734ebd92b417af3a1e30e36f78c0e7fea6afd36c74e6240991dada6
+      layer_seed: 3599398153917948172
+      seed: 1587231501
+    - appended_planes_sha256: cdbb508702a46df561a3cd1aca961bd4e952aeff48c19518a596ae43dc8f0e9f
+      layer_seed: 296884454025759275
+      seed: 3222091512
+    - appended_planes_sha256: 9fd2fbf37979d94d1d4a4b0fe63260867a5695d58a6b87be8933e783b3dbaac8
+      layer_seed: 18276346868636950215
+      seed: 790785928
+    - appended_planes_sha256: 7b0957adbf3374cb952f3fa9af2d02fd548a577163276d4b887fa08e24667a7c
+      layer_seed: 1283653776375119054
+      seed: 330616543
+    layer: 0
+    prefix_planes_sha256: e728ae68efc07a73e54c5d7b95ba63b572b01687952d9ce2df6e60945c7b149f
+    saved_beta: 1.3833907842636108
+    saved_beta_f32_bits: 1068569331
+  - draws:
+    - appended_planes_sha256: 9da94ed935d7be046748e3d44d99486968a02ec814cd7f591b0f94d09a649422
+      layer_seed: 13179534086517794188
+      seed: 3454220985
+    - appended_planes_sha256: 37ec565077c52f34b0035fd555d6edd7616c96ba033559e367a38492f6c82e49
+      layer_seed: 17707149804355887240
+      seed: 303182813
+    - appended_planes_sha256: eb63fba73901eaea410e818e2d8d7fafb5dd2cbbbedef98f873617dd87dd057d
+      layer_seed: 8540307179369326986
+      seed: 2353407026
+    - appended_planes_sha256: 5df66c1817396d6cef4125a77e669090a9ddabf8bbb3696e571a0442379a8fb8
+      layer_seed: 8393823137440603234
+      seed: 428659430
+    - appended_planes_sha256: f147bdc961f4d492dbc14ea5c7fdb322a709604c35c03f9685a2f9814503d5d4
+      layer_seed: 16287348569358017439
+      seed: 1587231501
+    - appended_planes_sha256: 5e233f3b73d15ff7322ad5cdb78d1386d09a13a8e6048dee65f38e089e35403f
+      layer_seed: 16407803542967485829
+      seed: 3222091512
+    - appended_planes_sha256: 9bbeb08e4ae72983104e480a6fe733b1decc4aee62575de36b7685d5a5835a1f
+      layer_seed: 6870859647149340472
+      seed: 790785928
+    - appended_planes_sha256: 37c7a304bb6ec596c15816aed2e290e8fb9031e7f2e0f15f03c6f33c47739e3b
+      layer_seed: 10010958692790133098
+      seed: 330616543
+    layer: 1
+    prefix_planes_sha256: 4b5a1cd59e192c8c369553f7ec7a2354404fa33c983ca2eba35d0a2213fe3202
+    saved_beta: 2.4174916744232178
+    saved_beta_f32_bits: 1075492911
+  rows: 64
+  logical_summary_bytes_per_layer:
+    l3: 6528
+    l6: 13056
+- capture_index: 4
+  document_id: 1-validation-00020201
+  width: 485
+  input_role: validation
+  source_manifest_sha256: c7b62475ddc35399dd085fab7a317348b01e38d5288a32985ccd7a77419e9826
+  plane_layers:
+  - draws:
+    - appended_planes_sha256: b50c3514f4cf38354ef273b7932e58930ee8e1f098a017f54f777dabe2cd34a8
+      layer_seed: 15461728896243110985
+      seed: 3454220985
+    - appended_planes_sha256: 16a321eb406b94eafc5edfc77cd3e54660bb23794fdb3d6ac9560fef4cb119e1
+      layer_seed: 2355200678122443223
+      seed: 303182813
+    - appended_planes_sha256: b88d9bf67eae1ddac3f0978ae147176d6e228d0da133802bd1f3e2c74cc111b3
+      layer_seed: 15014419540031280790
+      seed: 2353407026
+    - appended_planes_sha256: 701c7633d801ef5454edc1a5978a56f9df154b3f4597b18d5f87ddf876496ff0
+      layer_seed: 17378889334410125325
+      seed: 428659430
+    - appended_planes_sha256: 16e0bbc67734ebd92b417af3a1e30e36f78c0e7fea6afd36c74e6240991dada6
+      layer_seed: 3599398153917948172
+      seed: 1587231501
+    - appended_planes_sha256: cdbb508702a46df561a3cd1aca961bd4e952aeff48c19518a596ae43dc8f0e9f
+      layer_seed: 296884454025759275
+      seed: 3222091512
+    - appended_planes_sha256: 9fd2fbf37979d94d1d4a4b0fe63260867a5695d58a6b87be8933e783b3dbaac8
+      layer_seed: 18276346868636950215
+      seed: 790785928
+    - appended_planes_sha256: 7b0957adbf3374cb952f3fa9af2d02fd548a577163276d4b887fa08e24667a7c
+      layer_seed: 1283653776375119054
+      seed: 330616543
+    layer: 0
+    prefix_planes_sha256: e728ae68efc07a73e54c5d7b95ba63b572b01687952d9ce2df6e60945c7b149f
+    saved_beta: 1.3833907842636108
+    saved_beta_f32_bits: 1068569331
+  - draws:
+    - appended_planes_sha256: 9da94ed935d7be046748e3d44d99486968a02ec814cd7f591b0f94d09a649422
+      layer_seed: 13179534086517794188
+      seed: 3454220985
+    - appended_planes_sha256: 37ec565077c52f34b0035fd555d6edd7616c96ba033559e367a38492f6c82e49
+      layer_seed: 17707149804355887240
+      seed: 303182813
+    - appended_planes_sha256: eb63fba73901eaea410e818e2d8d7fafb5dd2cbbbedef98f873617dd87dd057d
+      layer_seed: 8540307179369326986
+      seed: 2353407026
+    - appended_planes_sha256: 5df66c1817396d6cef4125a77e669090a9ddabf8bbb3696e571a0442379a8fb8
+      layer_seed: 8393823137440603234
+      seed: 428659430
+    - appended_planes_sha256: f147bdc961f4d492dbc14ea5c7fdb322a709604c35c03f9685a2f9814503d5d4
+      layer_seed: 16287348569358017439
+      seed: 1587231501
+    - appended_planes_sha256: 5e233f3b73d15ff7322ad5cdb78d1386d09a13a8e6048dee65f38e089e35403f
+      layer_seed: 16407803542967485829
+      seed: 3222091512
+    - appended_planes_sha256: 9bbeb08e4ae72983104e480a6fe733b1decc4aee62575de36b7685d5a5835a1f
+      layer_seed: 6870859647149340472
+      seed: 790785928
+    - appended_planes_sha256: 37c7a304bb6ec596c15816aed2e290e8fb9031e7f2e0f15f03c6f33c47739e3b
+      layer_seed: 10010958692790133098
+      seed: 330616543
+    layer: 1
+    prefix_planes_sha256: 4b5a1cd59e192c8c369553f7ec7a2354404fa33c983ca2eba35d0a2213fe3202
+    saved_beta: 2.4174916744232178
+    saved_beta_f32_bits: 1075492911
+  rows: 64
+  logical_summary_bytes_per_layer:
+    l3: 6528
+    l6: 13056
+- capture_index: 5
+  document_id: 1-validation-00015639
+  width: 1055
+  input_role: validation
+  source_manifest_sha256: c7b62475ddc35399dd085fab7a317348b01e38d5288a32985ccd7a77419e9826
+  plane_layers:
+  - draws:
+    - appended_planes_sha256: b50c3514f4cf38354ef273b7932e58930ee8e1f098a017f54f777dabe2cd34a8
+      layer_seed: 15461728896243110985
+      seed: 3454220985
+    - appended_planes_sha256: 16a321eb406b94eafc5edfc77cd3e54660bb23794fdb3d6ac9560fef4cb119e1
+      layer_seed: 2355200678122443223
+      seed: 303182813
+    - appended_planes_sha256: b88d9bf67eae1ddac3f0978ae147176d6e228d0da133802bd1f3e2c74cc111b3
+      layer_seed: 15014419540031280790
+      seed: 2353407026
+    - appended_planes_sha256: 701c7633d801ef5454edc1a5978a56f9df154b3f4597b18d5f87ddf876496ff0
+      layer_seed: 17378889334410125325
+      seed: 428659430
+    - appended_planes_sha256: 16e0bbc67734ebd92b417af3a1e30e36f78c0e7fea6afd36c74e6240991dada6
+      layer_seed: 3599398153917948172
+      seed: 1587231501
+    - appended_planes_sha256: cdbb508702a46df561a3cd1aca961bd4e952aeff48c19518a596ae43dc8f0e9f
+      layer_seed: 296884454025759275
+      seed: 3222091512
+    - appended_planes_sha256: 9fd2fbf37979d94d1d4a4b0fe63260867a5695d58a6b87be8933e783b3dbaac8
+      layer_seed: 18276346868636950215
+      seed: 790785928
+    - appended_planes_sha256: 7b0957adbf3374cb952f3fa9af2d02fd548a577163276d4b887fa08e24667a7c
+      layer_seed: 1283653776375119054
+      seed: 330616543
+    layer: 0
+    prefix_planes_sha256: e728ae68efc07a73e54c5d7b95ba63b572b01687952d9ce2df6e60945c7b149f
+    saved_beta: 1.3833907842636108
+    saved_beta_f32_bits: 1068569331
+  - draws:
+    - appended_planes_sha256: 9da94ed935d7be046748e3d44d99486968a02ec814cd7f591b0f94d09a649422
+      layer_seed: 13179534086517794188
+      seed: 3454220985
+    - appended_planes_sha256: 37ec565077c52f34b0035fd555d6edd7616c96ba033559e367a38492f6c82e49
+      layer_seed: 17707149804355887240
+      seed: 303182813
+    - appended_planes_sha256: eb63fba73901eaea410e818e2d8d7fafb5dd2cbbbedef98f873617dd87dd057d
+      layer_seed: 8540307179369326986
+      seed: 2353407026
+    - appended_planes_sha256: 5df66c1817396d6cef4125a77e669090a9ddabf8bbb3696e571a0442379a8fb8
+      layer_seed: 8393823137440603234
+      seed: 428659430
+    - appended_planes_sha256: f147bdc961f4d492dbc14ea5c7fdb322a709604c35c03f9685a2f9814503d5d4
+      layer_seed: 16287348569358017439
+      seed: 1587231501
+    - appended_planes_sha256: 5e233f3b73d15ff7322ad5cdb78d1386d09a13a8e6048dee65f38e089e35403f
+      layer_seed: 16407803542967485829
+      seed: 3222091512
+    - appended_planes_sha256: 9bbeb08e4ae72983104e480a6fe733b1decc4aee62575de36b7685d5a5835a1f
+      layer_seed: 6870859647149340472
+      seed: 790785928
+    - appended_planes_sha256: 37c7a304bb6ec596c15816aed2e290e8fb9031e7f2e0f15f03c6f33c47739e3b
+      layer_seed: 10010958692790133098
+      seed: 330616543
+    layer: 1
+    prefix_planes_sha256: 4b5a1cd59e192c8c369553f7ec7a2354404fa33c983ca2eba35d0a2213fe3202
+    saved_beta: 2.4174916744232178
+    saved_beta_f32_bits: 1075492911
+  rows: 64
+  logical_summary_bytes_per_layer:
+    l3: 6528
+    l6: 13056
+- capture_index: 6
+  document_id: 1-validation-00009412
+  width: 105
+  input_role: validation
+  source_manifest_sha256: 2f79e7cb069f82bda5058228c9ab896fcc21a14b63375bdb9dad18e40911569d
+  plane_layers:
+  - draws:
+    - appended_planes_sha256: b50c3514f4cf38354ef273b7932e58930ee8e1f098a017f54f777dabe2cd34a8
+      layer_seed: 15461728896243110985
+      seed: 3454220985
+    - appended_planes_sha256: 16a321eb406b94eafc5edfc77cd3e54660bb23794fdb3d6ac9560fef4cb119e1
+      layer_seed: 2355200678122443223
+      seed: 303182813
+    - appended_planes_sha256: b88d9bf67eae1ddac3f0978ae147176d6e228d0da133802bd1f3e2c74cc111b3
+      layer_seed: 15014419540031280790
+      seed: 2353407026
+    - appended_planes_sha256: 701c7633d801ef5454edc1a5978a56f9df154b3f4597b18d5f87ddf876496ff0
+      layer_seed: 17378889334410125325
+      seed: 428659430
+    - appended_planes_sha256: 16e0bbc67734ebd92b417af3a1e30e36f78c0e7fea6afd36c74e6240991dada6
+      layer_seed: 3599398153917948172
+      seed: 1587231501
+    - appended_planes_sha256: cdbb508702a46df561a3cd1aca961bd4e952aeff48c19518a596ae43dc8f0e9f
+      layer_seed: 296884454025759275
+      seed: 3222091512
+    - appended_planes_sha256: 9fd2fbf37979d94d1d4a4b0fe63260867a5695d58a6b87be8933e783b3dbaac8
+      layer_seed: 18276346868636950215
+      seed: 790785928
+    - appended_planes_sha256: 7b0957adbf3374cb952f3fa9af2d02fd548a577163276d4b887fa08e24667a7c
+      layer_seed: 1283653776375119054
+      seed: 330616543
+    layer: 0
+    prefix_planes_sha256: 432d211a073e140be75ea296075c89192f6bb322c8d1179d59d59904552bbc72
+    saved_beta: 1.6205447912216187
+    saved_beta_f32_bits: 1070558723
+  - draws:
+    - appended_planes_sha256: 9da94ed935d7be046748e3d44d99486968a02ec814cd7f591b0f94d09a649422
+      layer_seed: 13179534086517794188
+      seed: 3454220985
+    - appended_planes_sha256: 37ec565077c52f34b0035fd555d6edd7616c96ba033559e367a38492f6c82e49
+      layer_seed: 17707149804355887240
+      seed: 303182813
+    - appended_planes_sha256: eb63fba73901eaea410e818e2d8d7fafb5dd2cbbbedef98f873617dd87dd057d
+      layer_seed: 8540307179369326986
+      seed: 2353407026
+    - appended_planes_sha256: 5df66c1817396d6cef4125a77e669090a9ddabf8bbb3696e571a0442379a8fb8
+      layer_seed: 8393823137440603234
+      seed: 428659430
+    - appended_planes_sha256: f147bdc961f4d492dbc14ea5c7fdb322a709604c35c03f9685a2f9814503d5d4
+      layer_seed: 16287348569358017439
+      seed: 1587231501
+    - appended_planes_sha256: 5e233f3b73d15ff7322ad5cdb78d1386d09a13a8e6048dee65f38e089e35403f
+      layer_seed: 16407803542967485829
+      seed: 3222091512
+    - appended_planes_sha256: 9bbeb08e4ae72983104e480a6fe733b1decc4aee62575de36b7685d5a5835a1f
+      layer_seed: 6870859647149340472
+      seed: 790785928
+    - appended_planes_sha256: 37c7a304bb6ec596c15816aed2e290e8fb9031e7f2e0f15f03c6f33c47739e3b
+      layer_seed: 10010958692790133098
+      seed: 330616543
+    layer: 1
+    prefix_planes_sha256: a6447a30400f77b5befdc79227d50f645657ab4f91704b0401b259524d6fcd6e
+    saved_beta: 2.3174116611480713
+    saved_beta_f32_bits: 1075073145
+  rows: 64
+  logical_summary_bytes_per_layer:
+    l3: 6528
+    l6: 13056
+- capture_index: 7
+  document_id: 1-validation-00020201
+  width: 485
+  input_role: validation
+  source_manifest_sha256: 2f79e7cb069f82bda5058228c9ab896fcc21a14b63375bdb9dad18e40911569d
+  plane_layers:
+  - draws:
+    - appended_planes_sha256: b50c3514f4cf38354ef273b7932e58930ee8e1f098a017f54f777dabe2cd34a8
+      layer_seed: 15461728896243110985
+      seed: 3454220985
+    - appended_planes_sha256: 16a321eb406b94eafc5edfc77cd3e54660bb23794fdb3d6ac9560fef4cb119e1
+      layer_seed: 2355200678122443223
+      seed: 303182813
+    - appended_planes_sha256: b88d9bf67eae1ddac3f0978ae147176d6e228d0da133802bd1f3e2c74cc111b3
+      layer_seed: 15014419540031280790
+      seed: 2353407026
+    - appended_planes_sha256: 701c7633d801ef5454edc1a5978a56f9df154b3f4597b18d5f87ddf876496ff0
+      layer_seed: 17378889334410125325
+      seed: 428659430
+    - appended_planes_sha256: 16e0bbc67734ebd92b417af3a1e30e36f78c0e7fea6afd36c74e6240991dada6
+      layer_seed: 3599398153917948172
+      seed: 1587231501
+    - appended_planes_sha256: cdbb508702a46df561a3cd1aca961bd4e952aeff48c19518a596ae43dc8f0e9f
+      layer_seed: 296884454025759275
+      seed: 3222091512
+    - appended_planes_sha256: 9fd2fbf37979d94d1d4a4b0fe63260867a5695d58a6b87be8933e783b3dbaac8
+      layer_seed: 18276346868636950215
+      seed: 790785928
+    - appended_planes_sha256: 7b0957adbf3374cb952f3fa9af2d02fd548a577163276d4b887fa08e24667a7c
+      layer_seed: 1283653776375119054
+      seed: 330616543
+    layer: 0
+    prefix_planes_sha256: 432d211a073e140be75ea296075c89192f6bb322c8d1179d59d59904552bbc72
+    saved_beta: 1.6205447912216187
+    saved_beta_f32_bits: 1070558723
+  - draws:
+    - appended_planes_sha256: 9da94ed935d7be046748e3d44d99486968a02ec814cd7f591b0f94d09a649422
+      layer_seed: 13179534086517794188
+      seed: 3454220985
+    - appended_planes_sha256: 37ec565077c52f34b0035fd555d6edd7616c96ba033559e367a38492f6c82e49
+      layer_seed: 17707149804355887240
+      seed: 303182813
+    - appended_planes_sha256: eb63fba73901eaea410e818e2d8d7fafb5dd2cbbbedef98f873617dd87dd057d
+      layer_seed: 8540307179369326986
+      seed: 2353407026
+    - appended_planes_sha256: 5df66c1817396d6cef4125a77e669090a9ddabf8bbb3696e571a0442379a8fb8
+      layer_seed: 8393823137440603234
+      seed: 428659430
+    - appended_planes_sha256: f147bdc961f4d492dbc14ea5c7fdb322a709604c35c03f9685a2f9814503d5d4
+      layer_seed: 16287348569358017439
+      seed: 1587231501
+    - appended_planes_sha256: 5e233f3b73d15ff7322ad5cdb78d1386d09a13a8e6048dee65f38e089e35403f
+      layer_seed: 16407803542967485829
+      seed: 3222091512
+    - appended_planes_sha256: 9bbeb08e4ae72983104e480a6fe733b1decc4aee62575de36b7685d5a5835a1f
+      layer_seed: 6870859647149340472
+      seed: 790785928
+    - appended_planes_sha256: 37c7a304bb6ec596c15816aed2e290e8fb9031e7f2e0f15f03c6f33c47739e3b
+      layer_seed: 10010958692790133098
+      seed: 330616543
+    layer: 1
+    prefix_planes_sha256: a6447a30400f77b5befdc79227d50f645657ab4f91704b0401b259524d6fcd6e
+    saved_beta: 2.3174116611480713
+    saved_beta_f32_bits: 1075073145
+  rows: 64
+  logical_summary_bytes_per_layer:
+    l3: 6528
+    l6: 13056
+- capture_index: 8
+  document_id: 1-validation-00015639
+  width: 1055
+  input_role: validation
+  source_manifest_sha256: 2f79e7cb069f82bda5058228c9ab896fcc21a14b63375bdb9dad18e40911569d
+  plane_layers:
+  - draws:
+    - appended_planes_sha256: b50c3514f4cf38354ef273b7932e58930ee8e1f098a017f54f777dabe2cd34a8
+      layer_seed: 15461728896243110985
+      seed: 3454220985
+    - appended_planes_sha256: 16a321eb406b94eafc5edfc77cd3e54660bb23794fdb3d6ac9560fef4cb119e1
+      layer_seed: 2355200678122443223
+      seed: 303182813
+    - appended_planes_sha256: b88d9bf67eae1ddac3f0978ae147176d6e228d0da133802bd1f3e2c74cc111b3
+      layer_seed: 15014419540031280790
+      seed: 2353407026
+    - appended_planes_sha256: 701c7633d801ef5454edc1a5978a56f9df154b3f4597b18d5f87ddf876496ff0
+      layer_seed: 17378889334410125325
+      seed: 428659430
+    - appended_planes_sha256: 16e0bbc67734ebd92b417af3a1e30e36f78c0e7fea6afd36c74e6240991dada6
+      layer_seed: 3599398153917948172
+      seed: 1587231501
+    - appended_planes_sha256: cdbb508702a46df561a3cd1aca961bd4e952aeff48c19518a596ae43dc8f0e9f
+      layer_seed: 296884454025759275
+      seed: 3222091512
+    - appended_planes_sha256: 9fd2fbf37979d94d1d4a4b0fe63260867a5695d58a6b87be8933e783b3dbaac8
+      layer_seed: 18276346868636950215
+      seed: 790785928
+    - appended_planes_sha256: 7b0957adbf3374cb952f3fa9af2d02fd548a577163276d4b887fa08e24667a7c
+      layer_seed: 1283653776375119054
+      seed: 330616543
+    layer: 0
+    prefix_planes_sha256: 432d211a073e140be75ea296075c89192f6bb322c8d1179d59d59904552bbc72
+    saved_beta: 1.6205447912216187
+    saved_beta_f32_bits: 1070558723
+  - draws:
+    - appended_planes_sha256: 9da94ed935d7be046748e3d44d99486968a02ec814cd7f591b0f94d09a649422
+      layer_seed: 13179534086517794188
+      seed: 3454220985
+    - appended_planes_sha256: 37ec565077c52f34b0035fd555d6edd7616c96ba033559e367a38492f6c82e49
+      layer_seed: 17707149804355887240
+      seed: 303182813
+    - appended_planes_sha256: eb63fba73901eaea410e818e2d8d7fafb5dd2cbbbedef98f873617dd87dd057d
+      layer_seed: 8540307179369326986
+      seed: 2353407026
+    - appended_planes_sha256: 5df66c1817396d6cef4125a77e669090a9ddabf8bbb3696e571a0442379a8fb8
+      layer_seed: 8393823137440603234
+      seed: 428659430
+    - appended_planes_sha256: f147bdc961f4d492dbc14ea5c7fdb322a709604c35c03f9685a2f9814503d5d4
+      layer_seed: 16287348569358017439
+      seed: 1587231501
+    - appended_planes_sha256: 5e233f3b73d15ff7322ad5cdb78d1386d09a13a8e6048dee65f38e089e35403f
+      layer_seed: 16407803542967485829
+      seed: 3222091512
+    - appended_planes_sha256: 9bbeb08e4ae72983104e480a6fe733b1decc4aee62575de36b7685d5a5835a1f
+      layer_seed: 6870859647149340472
+      seed: 790785928
+    - appended_planes_sha256: 37c7a304bb6ec596c15816aed2e290e8fb9031e7f2e0f15f03c6f33c47739e3b
+      layer_seed: 10010958692790133098
+      seed: 330616543
+    layer: 1
+    prefix_planes_sha256: a6447a30400f77b5befdc79227d50f645657ab4f91704b0401b259524d6fcd6e
+    saved_beta: 2.3174116611480713
+    saved_beta_f32_bits: 1075073145
+  rows: 64
+  logical_summary_bytes_per_layer:
+    l3: 6528
+    l6: 13056
+- capture_index: 9
+  document_id: 0-train-packed8096-00007626
+  width: 8096
+  input_role: training-fixture
+  source_manifest_sha256: 50e443457951a13c3742a84ecad76dd53a07d3d5cee875106da92b803ea6563b
+  plane_layers:
+  - draws:
+    - appended_planes_sha256: b50c3514f4cf38354ef273b7932e58930ee8e1f098a017f54f777dabe2cd34a8
+      layer_seed: 15461728896243110985
+      seed: 3454220985
+    - appended_planes_sha256: 16a321eb406b94eafc5edfc77cd3e54660bb23794fdb3d6ac9560fef4cb119e1
+      layer_seed: 2355200678122443223
+      seed: 303182813
+    - appended_planes_sha256: b88d9bf67eae1ddac3f0978ae147176d6e228d0da133802bd1f3e2c74cc111b3
+      layer_seed: 15014419540031280790
+      seed: 2353407026
+    - appended_planes_sha256: 701c7633d801ef5454edc1a5978a56f9df154b3f4597b18d5f87ddf876496ff0
+      layer_seed: 17378889334410125325
+      seed: 428659430
+    - appended_planes_sha256: 16e0bbc67734ebd92b417af3a1e30e36f78c0e7fea6afd36c74e6240991dada6
+      layer_seed: 3599398153917948172
+      seed: 1587231501
+    - appended_planes_sha256: cdbb508702a46df561a3cd1aca961bd4e952aeff48c19518a596ae43dc8f0e9f
+      layer_seed: 296884454025759275
+      seed: 3222091512
+    - appended_planes_sha256: 9fd2fbf37979d94d1d4a4b0fe63260867a5695d58a6b87be8933e783b3dbaac8
+      layer_seed: 18276346868636950215
+      seed: 790785928
+    - appended_planes_sha256: 7b0957adbf3374cb952f3fa9af2d02fd548a577163276d4b887fa08e24667a7c
+      layer_seed: 1283653776375119054
+      seed: 330616543
+    layer: 0
+    prefix_planes_sha256: ef1914db2a0d82324d6396858da7fcdf49eb2fda74b31b2e2fa934eea151f60b
+    saved_beta: 1.242396354675293
+    saved_beta_f32_bits: 1067386584
+  - draws:
+    - appended_planes_sha256: 9da94ed935d7be046748e3d44d99486968a02ec814cd7f591b0f94d09a649422
+      layer_seed: 13179534086517794188
+      seed: 3454220985
+    - appended_planes_sha256: 37ec565077c52f34b0035fd555d6edd7616c96ba033559e367a38492f6c82e49
+      layer_seed: 17707149804355887240
+      seed: 303182813
+    - appended_planes_sha256: eb63fba73901eaea410e818e2d8d7fafb5dd2cbbbedef98f873617dd87dd057d
+      layer_seed: 8540307179369326986
+      seed: 2353407026
+    - appended_planes_sha256: 5df66c1817396d6cef4125a77e669090a9ddabf8bbb3696e571a0442379a8fb8
+      layer_seed: 8393823137440603234
+      seed: 428659430
+    - appended_planes_sha256: f147bdc961f4d492dbc14ea5c7fdb322a709604c35c03f9685a2f9814503d5d4
+      layer_seed: 16287348569358017439
+      seed: 1587231501
+    - appended_planes_sha256: 5e233f3b73d15ff7322ad5cdb78d1386d09a13a8e6048dee65f38e089e35403f
+      layer_seed: 16407803542967485829
+      seed: 3222091512
+    - appended_planes_sha256: 9bbeb08e4ae72983104e480a6fe733b1decc4aee62575de36b7685d5a5835a1f
+      layer_seed: 6870859647149340472
+      seed: 790785928
+    - appended_planes_sha256: 37c7a304bb6ec596c15816aed2e290e8fb9031e7f2e0f15f03c6f33c47739e3b
+      layer_seed: 10010958692790133098
+      seed: 330616543
+    layer: 1
+    prefix_planes_sha256: 530d4aedd6000fcd0b63323c1fcefb1be1045f2326a01d01c4e19eca87e6f934
+    saved_beta: 1.1275272369384766
+    saved_beta_f32_bits: 1066422992
+  rows: 64
+  logical_summary_bytes_per_layer:
+    l3: 6528
+    l6: 13056
+stories:
+  1-validation-00009412:
+    rows: 192
+    comparisons: 1536
+    l3_mean_l2: 2.2674951142732156
+    l6_mean_l2: 2.3988221854760337
+    mean_gain_l2: -0.13132707120281806
+    relative_reduction: -0.057917245499737896
+    gain_draw_sample_sd: 0.04441532631560823
+    positive_draws: 0
+    draw_range_gain_l2:
+    - -0.1891501641367599
+    - -0.06546984022677513
+    draws:
+    - seed: 3454220985
+      mean_gain_l2: -0.1672434536693862
+      relative_reduction: -0.07375691908513399
+      mean_mass_per_table_delta: 0.36041556635500155
+      improved_rows: 51
+      worse_rows: 117
+      tied_rows: 24
+    - seed: 303182813
+      mean_gain_l2: -0.14267741496427624
+      relative_reduction: -0.06292292056823577
+      mean_mass_per_table_delta: 0.289567218698349
+      improved_rows: 53
+      worse_rows: 115
+      tied_rows: 24
+    - seed: 2353407026
+      mean_gain_l2: -0.1891501641367599
+      relative_reduction: -0.08341811320611682
+      mean_mass_per_table_delta: 0.5969716752113736
+      improved_rows: 56
+      worse_rows: 112
+      tied_rows: 24
+    - seed: 428659430
+      mean_gain_l2: -0.07991131674980172
+      relative_reduction: -0.035242111988150915
+      mean_mass_per_table_delta: 0.15593682147079063
+      improved_rows: 65
+      worse_rows: 103
+      tied_rows: 24
+    - seed: 1587231501
+      mean_gain_l2: -0.1308409539714899
+      relative_reduction: -0.05770286037129012
+      mean_mass_per_table_delta: 0.2821861413267272
+      improved_rows: 56
+      worse_rows: 112
+      tied_rows: 24
+    - seed: 3222091512
+      mean_gain_l2: -0.1691694517844906
+      relative_reduction: -0.07460631368932996
+      mean_mass_per_table_delta: 0.3954151410805704
+      improved_rows: 53
+      worse_rows: 115
+      tied_rows: 24
+    - seed: 790785928
+      mean_gain_l2: -0.10615397411956469
+      relative_reduction: -0.04681552496027736
+      mean_mass_per_table_delta: 0.1517290813614389
+      improved_rows: 61
+      worse_rows: 107
+      tied_rows: 24
+    - seed: 330616543
+      mean_gain_l2: -0.06546984022677513
+      relative_reduction: -0.02887320012936818
+      mean_mass_per_table_delta: 0.054821189160496754
+      improved_rows: 60
+      worse_rows: 108
+      tied_rows: 24
+  1-validation-00020201:
+    rows: 192
+    comparisons: 1536
+    l3_mean_l2: 2.6882400803102278
+    l6_mean_l2: 2.74788093961661
+    mean_gain_l2: -0.05964085930638255
+    relative_reduction: -0.022185838141175206
+    gain_draw_sample_sd: 0.02376007616722272
+    positive_draws: 0
+    draw_range_gain_l2:
+    - -0.08726287683592483
+    - -0.02260829782632417
+    draws:
+    - seed: 3454220985
+      mean_gain_l2: -0.08726287683592483
+      relative_reduction: -0.03246096859989326
+      mean_mass_per_table_delta: 0.5623179647280135
+      improved_rows: 63
+      worse_rows: 105
+      tied_rows: 24
+    - seed: 303182813
+      mean_gain_l2: -0.0736110430923829
+      relative_reduction: -0.02738261497979304
+      mean_mass_per_table_delta: -0.24201740742740663
+      improved_rows: 48
+      worse_rows: 120
+      tied_rows: 24
+    - seed: 2353407026
+      mean_gain_l2: -0.07797412879210584
+      relative_reduction: -0.02900564178148385
+      mean_mass_per_table_delta: 0.9459110402262253
+      improved_rows: 68
+      worse_rows: 100
+      tied_rows: 24
+    - seed: 428659430
+      mean_gain_l2: -0.02260829782632417
+      relative_reduction: -0.008410073933469191
+      mean_mass_per_table_delta: -0.2032130717536805
+      improved_rows: 74
+      worse_rows: 94
+      tied_rows: 24
+    - seed: 1587231501
+      mean_gain_l2: -0.06194887742348025
+      relative_reduction: -0.023044399150663374
+      mean_mass_per_table_delta: 0.6657178364535191
+      improved_rows: 65
+      worse_rows: 103
+      tied_rows: 24
+    - seed: 3222091512
+      mean_gain_l2: -0.07787407764483574
+      relative_reduction: -0.02896842369668446
+      mean_mass_per_table_delta: -0.31854212834110013
+      improved_rows: 68
+      worse_rows: 100
+      tied_rows: 24
+    - seed: 790785928
+      mean_gain_l2: -0.036328863098021594
+      relative_reduction: -0.013513995034933479
+      mean_mass_per_table_delta: -0.5447301812639304
+      improved_rows: 70
+      worse_rows: 98
+      tied_rows: 24
+    - seed: 330616543
+      mean_gain_l2: -0.03951870973798509
+      relative_reduction: -0.014700587952481
+      mean_mass_per_table_delta: -0.19864453076657668
+      improved_rows: 69
+      worse_rows: 99
+      tied_rows: 24
+  1-validation-00015639:
+    rows: 192
+    comparisons: 1536
+    l3_mean_l2: 2.6894876560921017
+    l6_mean_l2: 2.7056937902899967
+    mean_gain_l2: -0.016206134197894753
+    relative_reduction: -0.006025732879340559
+    gain_draw_sample_sd: 0.012556598994620891
+    positive_draws: 1
+    draw_range_gain_l2:
+    - -0.030933162392532042
+    - 0.003991841172370201
+    draws:
+    - seed: 3454220985
+      mean_gain_l2: -0.024872494385191773
+      relative_reduction: -0.009248041845015261
+      mean_mass_per_table_delta: 0.05367216862134111
+      improved_rows: 83
+      worse_rows: 85
+      tied_rows: 24
+    - seed: 303182813
+      mean_gain_l2: -0.025155499640284844
+      relative_reduction: -0.009353268301233427
+      mean_mass_per_table_delta: -0.7120939783135528
+      improved_rows: 82
+      worse_rows: 86
+      tied_rows: 24
+    - seed: 2353407026
+      mean_gain_l2: -0.023272067446024045
+      relative_reduction: -0.008652974254523625
+      mean_mass_per_table_delta: 0.8427795653028685
+      improved_rows: 80
+      worse_rows: 88
+      tied_rows: 24
+    - seed: 428659430
+      mean_gain_l2: -0.0007067990881973958
+      relative_reduction: -0.0002628006440544122
+      mean_mass_per_table_delta: 0.1435275717417108
+      improved_rows: 89
+      worse_rows: 79
+      tied_rows: 24
+    - seed: 1587231501
+      mean_gain_l2: -0.030933162392532042
+      relative_reduction: -0.011501507479487288
+      mean_mass_per_table_delta: -0.40883853794189734
+      improved_rows: 76
+      worse_rows: 92
+      tied_rows: 24
+    - seed: 3222091512
+      mean_gain_l2: -0.010704024413000644
+      relative_reduction: -0.003979949262363926
+      mean_mass_per_table_delta: -0.3980466461778819
+      improved_rows: 86
+      worse_rows: 82
+      tied_rows: 24
+    - seed: 790785928
+      mean_gain_l2: 0.003991841172370201
+      relative_reduction: 0.0014842385178188376
+      mean_mass_per_table_delta: -0.7026168274833495
+      improved_rows: 94
+      worse_rows: 74
+      tied_rows: 24
+    - seed: 330616543
+      mean_gain_l2: -0.017996867390297485
+      relative_reduction: -0.006691559765865377
+      mean_mass_per_table_delta: 1.272968571251674
+      improved_rows: 87
+      worse_rows: 81
+      tied_rows: 24
+validation:
+  rows: 576
+  comparisons: 4608
+  l3_mean_l2: 2.5484076168918484
+  l6_mean_l2: 2.6174656384608803
+  mean_gain_l2: -0.06905802156903179
+  relative_reduction: -0.027098499122074526
+  gain_draw_sample_sd: 0.024802603144551297
+  positive_draws: 0
+  draw_range_gain_l2:
+  - -0.09679878679162993
+  - -0.03440880455477443
+  draws:
+  - seed: 3454220985
+    mean_gain_l2: -0.09312627496350094
+    relative_reduction: -0.03654292757022987
+    mean_mass_per_table_delta: 0.32546856656811873
+    improved_rows: 197
+    worse_rows: 307
+    tied_rows: 72
+  - seed: 303182813
+    mean_gain_l2: -0.08048131923231466
+    relative_reduction: -0.0315810228704595
+    mean_mass_per_table_delta: -0.2215147223475368
+    improved_rows: 183
+    worse_rows: 321
+    tied_rows: 72
+  - seed: 2353407026
+    mean_gain_l2: -0.09679878679162993
+    relative_reduction: -0.037984028202556565
+    mean_mass_per_table_delta: 0.7952207602468224
+    improved_rows: 204
+    worse_rows: 300
+    tied_rows: 72
+  - seed: 428659430
+    mean_gain_l2: -0.03440880455477443
+    relative_reduction: -0.01350208040766294
+    mean_mass_per_table_delta: 0.032083773819606975
+    improved_rows: 228
+    worse_rows: 276
+    tied_rows: 72
+  - seed: 1587231501
+    mean_gain_l2: -0.07457433126250074
+    relative_reduction: -0.029263109546601856
+    mean_mass_per_table_delta: 0.1796884799461163
+    improved_rows: 197
+    worse_rows: 307
+    tied_rows: 72
+  - seed: 3222091512
+    mean_gain_l2: -0.08591585128077567
+    relative_reduction: -0.03371354359141434
+    mean_mass_per_table_delta: -0.10705787781280386
+    improved_rows: 207
+    worse_rows: 297
+    tied_rows: 72
+  - seed: 790785928
+    mean_gain_l2: -0.04616366534840536
+    relative_reduction: -0.018114710159557845
+    mean_mass_per_table_delta: -0.36520597579528036
+    improved_rows: 225
+    worse_rows: 279
+    tied_rows: 72
+  - seed: 330616543
+    mean_gain_l2: -0.04099513911835257
+    relative_reduction: -0.01608657062811328
+    mean_mass_per_table_delta: 0.376381743215198
+    improved_rows: 216
+    worse_rows: 288
+    tied_rows: 72
+legacy_probe_sha256:
+  RACEEXP01-operators-seed29-1: 824caad313801b6e9a511e53728b31237395bee335528837c577972c13fd51f3
+  RACEEXP05-key-norm-seed29-1: f86addb962dbced5f8774644b8d864f5ecaee32a28c09a93e8a734c3fcfb013c
+  RACEEXP05-query-norm-seeds3-1: 7efe125d27d6cb3ee59f6d868f5eea622e75c97a3bd24cf180cee357719eaeee
+packed_training_diagnostic:
+  rows: 64
+  comparisons: 512
+  l3_mean_l2: 0.2879713238484618
+  l6_mean_l2: 0.2778061693910519
+  mean_gain_l2: 0.010165154457409906
+  relative_reduction: 0.03529918993864501
+  gain_draw_sample_sd: 0.006992047453499027
+  positive_draws: 7
+  draw_range_gain_l2:
+  - -0.0044169255619597595
+  - 0.018254835802821893
+  draws:
+  - seed: 3454220985
+    mean_gain_l2: 0.0066133993291387924
+    relative_reduction: 0.02296547878711333
+    mean_mass_per_table_delta: 2.144949906305624
+    improved_rows: 29
+    worse_rows: 27
+    tied_rows: 8
+  - seed: 303182813
+    mean_gain_l2: 0.012633042992364698
+    relative_reduction: 0.04386910065744096
+    mean_mass_per_table_delta: -0.7922005992550958
+    improved_rows: 32
+    worse_rows: 24
+    tied_rows: 8
+  - seed: 2353407026
+    mean_gain_l2: 0.010450227472686882
+    relative_reduction: 0.036289125365086945
+    mean_mass_per_table_delta: 1.3929241068231466
+    improved_rows: 29
+    worse_rows: 27
+    tied_rows: 8
+  - seed: 428659430
+    mean_gain_l2: 0.010354678269253022
+    relative_reduction: 0.03595732426018199
+    mean_mass_per_table_delta: 0.4313280738796087
+    improved_rows: 36
+    worse_rows: 20
+    tied_rows: 8
+  - seed: 1587231501
+    mean_gain_l2: 0.010545687457265522
+    relative_reduction: 0.03662061665145153
+    mean_mass_per_table_delta: -0.713906701141565
+    improved_rows: 34
+    worse_rows: 22
+    tied_rows: 8
+  - seed: 3222091512
+    mean_gain_l2: 0.018254835802821893
+    relative_reduction: 0.06339115839335473
+    mean_mass_per_table_delta: 0.8940051983333815
+    improved_rows: 36
+    worse_rows: 20
+    tied_rows: 8
+  - seed: 790785928
+    mean_gain_l2: 0.016886289897708195
+    relative_reduction: 0.058638789696276186
+    mean_mass_per_table_delta: -5.298342728487922
+    improved_rows: 41
+    worse_rows: 15
+    tied_rows: 8
+  - seed: 330616543
+    mean_gain_l2: -0.0044169255619597595
+    relative_reduction: -0.015338074301745627
+    mean_mass_per_table_delta: 3.4455166726536506
+    improved_rows: 28
+    worse_rows: 28
+    tied_rows: 8
+training_progression_gate_passed: false
+token_nll_measured: false

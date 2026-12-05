@@ -27,10 +27,10 @@ current:
   status: Active
   refs:
     - file: STATE.yaml
-      id: RACEST257
+      id: RACEST260
       rel: head
     - file: IMPLEMENTATION_TRACKER.yaml
-      id: RACEI46
+      id: RACEI47
       rel: next
 trail:
   - id: RACEST001
@@ -3644,4 +3644,46 @@ trail:
         rel: records
       - file: IMPLEMENTATION_TRACKER.yaml
         id: RACEI45
+        rel: records
+  - id: RACEST258
+    date: '2026-12-05'
+    status: Active
+    summary: Opened RACEW082 for EXP03 nested six-table frozen capacity screen on the sequential branch.
+    changes:
+      - requirement_id: RACEI46
+        status: In progress
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW082
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI46
+        rel: records
+  - id: RACEST259
+    date: '2026-12-05'
+    status: Active
+    summary: Implemented RACEI46 and recorded its artifacts.
+    changes:
+      - requirement_id: RACEI46
+        status: Implemented
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW082
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI46
+        rel: records
+  - id: RACEST260
+    date: '2026-12-05'
+    status: Active
+    summary: Verified and closed RACEI46. RACEI47 is next.
+    changes:
+      - requirement_id: RACEI46
+        status: Verified
+    refs:
+      - file: WORK_LOG.yaml
+        id: RACEW082
+        rel: records
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI46
         rel: records

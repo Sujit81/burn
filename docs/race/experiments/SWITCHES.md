@@ -32,6 +32,15 @@ temperature. The probe runs the raw reference, unchanged P3/L3, the
 entropy-matched constant control and the query-dependent candidate.
 [Query-sharpness spec](RACEEXP05-norm-information/query-norm-spec.json)
 
+## EXP03 nested table capacity
+
+The `nested-p3-l6-v1` campaign probe appends three independent tables to
+the three saved tables at fixed beta, then uses one normalization. The
+explicit spec binds the exact captures and eight six-table draws. Its
+primary comparison uses only the three held-out stories. The packed
+8,096-position training fixture is a separate numerical diagnostic.
+[Nested L6 spec](RACEEXP03-sketch-capacity/nested-l6-spec.json)
+
 ## Two levels of opt-in
 
 | Level | Proposed switch | Required behavior |

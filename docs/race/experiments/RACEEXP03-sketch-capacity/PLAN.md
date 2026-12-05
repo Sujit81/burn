@@ -17,4 +17,8 @@ A/U state. Record independent seeds and overlap between nested planes.
 
 **Decision gate.** Promote a larger sketch only if it improves validation NLL with supported resource cost. More tables alone shrinking kernel error earns no quality claim.
 
+[The nested L6 registration](NESTED_L6_REGISTRATION.md) fixes the saved
+plane prefix, eight appended draws, context comparison and validation
+progression threshold before the frozen run.
+
 [Campaign protocol](../README.md#common-protocol) · [Switch contract](../SWITCHES.md) · [Evidence](evidence/README.md) · [Running analysis](ANALYSIS.md) · [assignment_contract](../../assignment_contract.md)

@@ -8977,3 +8977,107 @@ cards:
             summary: Verified the frozen query-sharpness screen. It improved all story means but missed the registered pooled floor.
               Retain the diagnostic and advance to frozen nested table capacity after publishing.
             fingerprint: 235ce56139a8b6a2505bc7a3e9aae8e27665a9fe629634ee0ccc94a32b9a41fe
+  - id: RACEW082
+    requirement_id: RACEI46
+    owner: main
+    base_revision: d09cc677e9735139298aca4a8f2a6aba967aa4e9
+    brief:
+      goal: Measure whether additional independent P3/L6 sketch tables help at the identical saved beta and frozen input.
+      context: dev/01_race at d09cc677e. Brief refreshed from current sources.
+      inputs:
+        - experiments/RACEEXP03-sketch-capacity/NESTED_L6_REGISTRATION.md
+        - experiments/RACEEXP03-sketch-capacity/nested-l6-spec.json
+        - experiments/RACEEXP03-sketch-capacity/PLAN.md
+        - experiments/RACEEXP05-norm-information/QUERY_NORM_REGISTRATION.md
+        - ../../examples/race-language-model/examples/race_quality_experiment/probe/oracle.rs
+        - ../../examples/race-language-model/examples/race_quality_experiment/spec.rs
+      scope:
+        - Distinct campaign-only P3/L6 treatment with three saved prefix tables and eight independently seeded appended
+          blocks
+        - Run nine verified held-out captures plus a separate I31 8096 training diagnostic
+        - Measure fixed beta paired L2 against raw softmax and record variance and projected-state bytes
+      acceptance: No treatment-specific key/norm/beta changes, duplicate-tail normalization check, paired finite/support-controlled
+        outcomes on every draw/story, exact legacy replay and bounded release review before progression.
+      constraints: CPU batch one FP32 projection FP64 reference, workers three, 600 seconds and 8 GiB child cap. No GPU,
+        model or cache changes, new training or extra draw selection.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI46
+        rel: related
+      - file: STATE.yaml
+        id: RACEST258
+        rel: related
+      - file: DECISIONS.yaml
+        id: RACEDEC091
+        rel: related
+      - file: DECISIONS.yaml
+        id: RACEDEC092
+        rel: related
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-05'
+            summary: Implemented the isolated nested six-table screen, deterministic independent Gaussian tails, fixed-beta single
+              normalization, and canonical fixture and oracle checks.
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Format, strictly lint and build the frozen nested-capacity CPU probe.
+            receipt: docs/race/evidence/RACEI46/RACEI46-Q1-a1191961f209.yaml
+          - stage: U1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Run mixed release tests including independent six-table softmax, exact expanded registry and deterministic
+              Gaussian-tail fixtures.
+            receipt: docs/race/evidence/RACEI46/RACEI46-U1-50536ec66427.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Replay all three prior probes byte-for-byte and supervise the nested six-table ten-capture screen on CPU.
+            receipt: docs/race/evidence/RACEI46/RACEI46-I1-dfca6c0acd31.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-05'
+            summary: Independently audited four saved Burnpacks, 16 tail identities, all 5120 FP64 comparisons with table mass and
+              support, three exact prior JSONL replays, role separation and progression. No blocker.
+            fingerprint: 766764d8191effaaf43ccc5679728647c3a2d2fa5b7aa947d2eccfed0c51cc56
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Independent review passed with no actionable finding on the frozen source or measured evidence.
+          - stage: RV2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Independent review passed with no actionable finding on the frozen source or measured evidence.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Independent review passed with no actionable finding on the frozen source or measured evidence.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Independent review passed with no actionable finding on the frozen source or measured evidence.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Independent review passed with no actionable finding on the frozen source or measured evidence.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Closed the reviewed nested-L6 screen. The profile missed the validation gate; keep the distinct packed 8096
+              result descriptive. Advance to frozen positive softmax features after publication.
+            fingerprint: 766764d8191effaaf43ccc5679728647c3a2d2fa5b7aa947d2eccfed0c51cc56

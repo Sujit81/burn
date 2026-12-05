@@ -81,11 +81,27 @@ experiments:
     evidence: RACEEXP02-matched-baselines/evidence/RUN_RESULTS.yaml
 - id: RACEEXP03
   title: Table count and bits per table
-  status: conditional
+  status: nested-six-table-screen-complete
   plan: RACEEXP03-sketch-capacity/PLAN.md
   analysis: RACEEXP03-sketch-capacity/ANALYSIS.md
   evidence: RACEEXP03-sketch-capacity/evidence/README.md
-  runs: []
+  runs:
+  - run_id: RACEEXP03-nested-l6-seeds3-1
+    requirement: RACEI46
+    status: completed-gate-missed
+    kind: frozen_nested_table_capacity_screen
+    profile: nested-p3-l6-v1
+    measured_stories: 3
+    registered_draws: 8
+    primary_validation_rows: 576
+    primary_validation_comparisons: 4608
+    pooled_validation_relative_reduction: -0.027098499122074526
+    pooled_validation_positive_draws: 0
+    packed_training_relative_reduction: 0.03529918993864501
+    packed_training_positive_draws: 7
+    training_progression_gate_passed: false
+    wall_seconds: 5.378390779005713
+    evidence: RACEEXP03-sketch-capacity/evidence/NESTED_L6_RESULTS.yaml
 - id: RACEEXP04
   title: Assignment sharpness and beta
   status: conditional

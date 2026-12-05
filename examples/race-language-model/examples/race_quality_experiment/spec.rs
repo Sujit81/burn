@@ -29,6 +29,10 @@ const REGISTERED_CAPTURE_SHA256: &str =
     "45af5616faa56723d14881f9d87bc267ad01256ad8605559dfd1416716d53c39";
 const QUERY_NORM_CAPTURE_SHA256: &str =
     "ca3c04e46b211c7ba1d5a433becd84f52ac5c333a0a08730b219a2e8bc75d03f";
+const NESTED_L6_CAPTURE_SHA256: &str =
+    "2314bd095d191203096be4672321402f7d3e02ce95f8a664279ff133a68c5668";
+const NESTED_L6_DRAW_SHA256: &str =
+    "849566110a20e746ddd98c239b7b2efb137afed9746c3830dab3edcc72ab6ca5";
 
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(crate = "burn::serde", deny_unknown_fields)]
@@ -53,6 +57,8 @@ pub(super) struct ProbeSpec {
 enum ExperimentId {
     #[serde(rename = "RACEEXP01")]
     FrozenOperators,
+    #[serde(rename = "RACEEXP03")]
+    SketchCapacity,
     #[serde(rename = "RACEEXP05")]
     NormInformation,
 }
@@ -61,6 +67,7 @@ impl ExperimentId {
     fn name(&self) -> &'static str {
         match self {
             Self::FrozenOperators => "RACEEXP01",
+            Self::SketchCapacity => "RACEEXP03",
             Self::NormInformation => "RACEEXP05",
         }
     }
@@ -75,6 +82,8 @@ enum Treatment {
     KeyNormWeight,
     #[serde(rename = "query-norm-sharpness-v1")]
     QueryNormSharpness,
+    #[serde(rename = "nested-p3-l6-v1")]
+    NestedL6,
 }
 
 impl Treatment {
@@ -425,6 +434,16 @@ impl ProbeSpec {
                     return Err("RACEEXP05 query-norm sharpness requires the registered captures and no extra plane draws".into());
                 }
             }
+            (ExperimentId::SketchCapacity, Treatment::NestedL6) => {
+                if sha256(&serde_json::to_vec(&self.captures)?) != NESTED_L6_CAPTURE_SHA256
+                    || sha256(&serde_json::to_vec(&self.plane_draws)?) != NESTED_L6_DRAW_SHA256
+                {
+                    return Err("RACEEXP03 nested sketch requires the registered captures and eight six-table draws".into());
+                }
+            }
+            (ExperimentId::SketchCapacity, _) => {
+                return Err("RACEEXP03 requires the nested-p3-l6-v1 treatment".into());
+            }
             _ => {
                 return Err(
                     "treatment must be off for RACEEXP01 and key-norm-weight-v1 for RACEEXP05 or query-norm-sharpness-v1 for RACEEXP05"
@@ -530,10 +549,12 @@ impl ProbeSpec {
                 development_sources.insert(&capture.source.manifest_sha256);
             }
         }
-        if self.captures.iter().any(|capture| {
-            capture.input.role != InputRole::Development
-                && !development_sources.contains(&capture.source.manifest_sha256)
-        }) {
+        if !matches!(self.treatment, Treatment::NestedL6)
+            && self.captures.iter().any(|capture| {
+                capture.input.role != InputRole::Development
+                    && !development_sources.contains(&capture.source.manifest_sha256)
+            })
+        {
             return Err(
                 "each measured source model requires a development capture for cosine calibration"
                     .into(),

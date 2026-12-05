@@ -1439,3 +1439,32 @@ decisions:
       - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI46, rel: governs}
       - {file: WORK_LOG.yaml, id: RACEW081, rel: related}
       - {file: DECISIONS.yaml, id: RACEDEC089, rel: related}
+  - id: RACEDEC091
+    status: Accepted
+    level: Routine
+    title: Hold beta and the saved three-table prefix fixed in the capacity screen
+    decision: Use eight preregistered independent tails to form nested P3/L6 sketches. Compare with the saved P3/L3 on the same three held-out stories and three verified model sources. Keep the 8096-position packed training diagnostic outside the primary gate.
+    rationale: Reusing the saved prefix and numerical beta isolates the extra-table intervention. Repeating across registered tails exposes sampling sensitivity and avoids selecting a single favorable draw.
+    consequences: Require a positive mean on each validation story, at least a one-percent pooled reduction and positive pooled means for six of eight draws before qualifying a training candidate. Report logical accumulator bytes and the separate packed result.
+    sources:
+      - experiments/RACEEXP03-sketch-capacity/NESTED_L6_REGISTRATION.md
+      - experiments/RACEEXP03-sketch-capacity/nested-l6-spec.json
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI46, rel: governs}
+      - {file: WORK_LOG.yaml, id: RACEW082, rel: related}
+      - {file: DECISIONS.yaml, id: RACEDEC090, rel: related}
+  - id: RACEDEC092
+    status: Accepted
+    level: Routine
+    title: Close nested L6 for the short-story screen and test positive softmax features
+    decision: Keep nested L6 as a frozen diagnostic and withhold paired training for this profile. Next compare a fixed-capacity positive feature approximation of the exponential dot-product kernel against the unchanged P3/L3 operator on the same frozen validation inputs.
+    rationale: All nested draws worsened pooled validation context error. The longer training fixture differed in source and packing and remains a separate observation. Key-norm, query sharpness and extra tables did not meet their progression gates. A positive softmax feature operator targets a different kernel.
+    consequences: Preserve the preregistered draw results and the 8096 diagnostic. Register the positive feature equation, seeds, stable numerics and fixed progression gate before running a frozen comparison. Keep both norm treatments and nested L6 off for that candidate.
+    sources:
+      - experiments/RACEEXP03-sketch-capacity/evidence/NESTED_L6_RESULTS.yaml
+      - experiments/RACEEXP11-softmax-features/PLAN.md
+    refs:
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI46, rel: governs}
+      - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI47, rel: governs}
+      - {file: WORK_LOG.yaml, id: RACEW082, rel: related}
+      - {file: DECISIONS.yaml, id: RACEDEC091, rel: related}

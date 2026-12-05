@@ -428,3 +428,54 @@ fn query_norm_requires_the_explicit_switch_and_exact_registered_captures() {
         "ee2e82859a093b5629cbb2eb2629148603a7fb35905bf2b7d320ec32fa9fc79c"
     );
 }
+
+#[test]
+fn nested_l6_admits_only_registered_capacity_profile_without_development_calibration() {
+    let registered: Value = serde_json::from_str(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../docs/race/experiments/RACEEXP03-sketch-capacity/nested-l6-spec.json"
+    )))
+    .unwrap();
+    let spec = checked(registered.clone()).unwrap();
+    assert!(probe::available(&spec));
+    assert_eq!(spec.captures.len(), 10);
+    assert_eq!(spec.plane_draws.len(), 8);
+    for (index, draw) in spec.plane_draws.iter().enumerate() {
+        let digest = Sha256::digest(format!("RACEEXP03-nested-p3-l6-v1-draw-{}", index + 1));
+        let expected = u32::from_le_bytes(digest[..4].try_into().unwrap());
+        assert_eq!(draw.seed, u64::from(expected));
+        assert_eq!(draw.tables, 6);
+    }
+
+    let mut changed = registered.clone();
+    changed["captures"][0]["input"]["query_rows"][0] = 1.into();
+    rejected(
+        changed,
+        "nested sketch requires the registered captures and eight six-table draws",
+    );
+    let mut changed = registered.clone();
+    changed["plane_draws"][0]["tables"] = 7.into();
+    rejected(
+        changed,
+        "nested sketch requires the registered captures and eight six-table draws",
+    );
+    let mut no_treatment = registered.clone();
+    no_treatment.as_object_mut().unwrap().remove("treatment");
+    rejected(
+        no_treatment,
+        "RACEEXP03 requires the nested-p3-l6-v1 treatment",
+    );
+
+    let mut previous_route = registered;
+    previous_route["experiment_id"] = "RACEEXP01".into();
+    previous_route["run_id"] = "RACEEXP01-nested-l6-seeds3-1".into();
+    rejected(
+        previous_route.clone(),
+        "treatment must be off for RACEEXP01",
+    );
+    previous_route["treatment"] = "off".into();
+    rejected(
+        previous_route,
+        "each measured source model requires a development capture",
+    );
+}
