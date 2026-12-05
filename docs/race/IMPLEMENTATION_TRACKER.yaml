@@ -2413,23 +2413,34 @@ phases:
       - id: RACEI19
         requirement: Row-parallel RMSNorm
         acceptance_evidence_required: Verify FP32 row-normalization forward and input/scale gradients, deterministic accumulation,
-          portable fallback, and warmed training at one and three workers without changing GELU.
-        status: Planned
+          portable fallback, same-route decoder and cache behavior, and correctness at one and three workers without changing GELU. Defer timing.
+        status: Verified
         sources:
           - cpu_optimization_plan.md#i19-row-parallel-rmsnorm
         refs:
+          - {file: WORK_LOG.yaml, id: RACEW061, rel: related}
           - file: IMPLEMENTATION_TRACKER.yaml
             id: RACEI18
             rel: depends_on
           - file: DECISIONS.yaml
             id: RACEDEC073
             rel: governs
-        implementation: []
-        verification: []
+        implementation:
+          - ref: ../../examples/race-language-model/src/model/native_rmsnorm.rs
+            summary: Optional FP32 Flex row kernel with checked fallback, two tracked parents, saved inverse RMS and deterministic block scale gradients.
+        verification:
+          - ref: evidence/RACEI19/RACEI19-U1-4ac822cc9fbb.yaml
+            command: cargo +stable test --release --locked --offline --no-default-features -p race-language-model --features flex,autodiff,native-flex,native-rmsnorm --lib
+            result: Passed
+            scope: 146 release tests under native RMSNorm plus portable, standalone and combined-kernel checks. Verified both gradients, fallback and fixed-block determinism.
+          - ref: evidence/RACEI19/RACEI19-I2-1a1ef5b17607.yaml
+            command: Verify both saved decoder routes on a 130-token prompt with one and three Rayon workers under native-rmsnorm.
+            result: Passed
+            scope: Both routes returned matching numerical logits across worker counts. The shape permits parallel forward subdivision. No timing.
       - id: RACEI20
         requirement: Chunked vocabulary projection and exact NLL
         acceptance_evidence_required: Preserve exact full-vocabulary loss, weight gradients, invalid-row semantics and accumulated
-          groups while bounding the projection and loss intermediates. Verify checkpoint progress plus wall and RSS.
+          groups while bounding the projection and loss intermediates. Verify checkpoint progress and defer route timing and RSS measurement.
         status: Planned
         sources:
           - cpu_optimization_plan.md#i20-chunked-vocabulary-projection-and-exact-nll

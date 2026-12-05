@@ -13,6 +13,9 @@ use burn::{
 use rand::{RngExt, SeedableRng, rngs::StdRng};
 use std::{fmt, ops::Range};
 
+#[cfg(feature = "native-rmsnorm")]
+mod native_rmsnorm;
+
 #[cfg(all(feature = "native-flex", feature = "autodiff"))]
 use crate::race::{
     check_native_training_device, check_native_training_validity,
@@ -191,7 +194,7 @@ impl Decoder {
     ) -> Result<[TensorData; 4], burn::tensor::TensorReadError> {
         let layer = &self.layers[layer];
         let qkv = layer.project_qkv(
-            layer.attention_norm.forward(input.clone()),
+            apply_rms_norm(&layer.attention_norm, input.clone()),
             &self.rope,
             self.config.model.heads,
             RotaryPositions::Uniform(start),
@@ -466,7 +469,8 @@ impl Decoder {
     }
 
     fn project_logits(&self, hidden: Tensor<3>) -> Tensor<3> {
-        self.vocabulary.forward(self.final_norm.forward(hidden))
+        self.vocabulary
+            .forward(apply_rms_norm(&self.final_norm, hidden))
     }
 
     fn encode_hidden<'a>(
@@ -537,7 +541,7 @@ impl Decoder {
         let mut hidden = visibility.zero_rows(embedding(self.embedding.weight.val(), tokens));
         for (index, layer) in self.layers.iter().enumerate() {
             let projected = layer.project_qkv(
-                layer.attention_norm.forward(hidden.clone()),
+                apply_rms_norm(&layer.attention_norm, hidden.clone()),
                 &self.rope,
                 self.config.model.heads,
                 positions,
@@ -696,6 +700,14 @@ fn rms_norm(width: usize, device: &Device) -> RmsNorm {
     RmsNormConfig::new(width)
         .with_epsilon(RMS_EPSILON)
         .init(device)
+}
+
+fn apply_rms_norm(norm: &RmsNorm, input: Tensor<3>) -> Tensor<3> {
+    #[cfg(feature = "native-rmsnorm")]
+    if let Some(normalized) = native_rmsnorm::try_forward(&input, &norm.gamma.val(), norm.epsilon) {
+        return normalized;
+    }
+    norm.forward(input)
 }
 
 fn seeded_linear(input: usize, output: usize, seeds: &mut StdRng, device: &Device) -> Linear {
@@ -933,7 +945,9 @@ impl DecoderLayer {
         let [batch, length, width] = hidden.dims();
         let merged = context.swap_dims(1, 2).reshape([batch, length, width]);
         let hidden = hidden + self.output.forward(visibility.zero_rows(merged));
-        let expanded = self.ffn_in.forward(self.ffn_norm.forward(hidden.clone()));
+        let expanded = self
+            .ffn_in
+            .forward(apply_rms_norm(&self.ffn_norm, hidden.clone()));
         hidden + self.ffn_out.forward(gelu(expanded))
     }
 }

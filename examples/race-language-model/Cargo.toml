@@ -15,6 +15,7 @@ flex = ["burn/flex", "burn/rayon", "dep:burn-pack", "dep:clap", "dep:rand", "dep
 native-cubecl-cpu = ["flex", "autodiff", "burn/cpu", "burn/extension", "dep:burn-cubecl", "burn-cubecl/cpu", "dep:cubecl", "cubecl/cpu"]
 native-cubecl-cuda = ["burn/cuda", "burn/extension", "dep:burn-cubecl", "burn-cubecl/cuda", "dep:cubecl", "cubecl/cuda"]
 native-flex = ["flex", "burn/extension", "dep:rayon"]
+native-rmsnorm = ["flex", "burn/extension", "dep:rayon"]
 service = ["flex", "dep:axum", "dep:futures-util", "dep:tokio"]
 simd = ["flex", "burn/simd"]
 

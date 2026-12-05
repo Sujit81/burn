@@ -1,0 +1,6 @@
+composed 0 same-route kernel parity 1.6e-06
+composed 37 same-route kernel parity 1.2e-06
+composed 4090 same-route kernel parity 1.3e-06
+exact 0 same-route kernel parity 1.2e-06
+exact 37 same-route kernel parity 1.3e-06
+exact 4090 same-route kernel parity 1.2e-06

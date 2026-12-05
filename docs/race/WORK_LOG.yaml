@@ -6854,3 +6854,105 @@ cards:
             summary: Closed correctness work for the opt-in direct RoPE kernel after independent review, two release suites, CUDA-host
               compilation and existing-export numerical parity. Retain the portable default and defer throughput comparisons.
             fingerprint: 852b2416d6e32263d9b4de58adb768efd22c7e0ff0ff3e1a942ecdc44f998d48
+  - id: RACEW061
+    requirement_id: RACEI19
+    owner: main
+    base_revision: a81971f402536bdd8e6413cbe233a8cda4d4d1e3
+    brief:
+      goal: Implement the opt-in row-parallel RMSNorm kernel shared by Exact and learned PaperRatio, with portable fallback
+        and unchanged model records.
+      context: dev/01_race at a81971f40. Brief refreshed from current sources.
+      inputs:
+        - docs/race/cpu_optimization_plan.md#i19-row-parallel-rmsnorm
+        - examples/race-language-model/src/model.rs
+        - crates/burn-nn/src/modules/norm/rms.rs
+        - examples/race-language-model/src/race/native_flex_autodiff.rs
+      scope:
+        - examples/race-language-model/Cargo.toml
+        - examples/race-language-model/src/model.rs
+        - examples/race-language-model/src/model/native_rmsnorm.rs
+        - docs/race
+      acceptance: Verify scalar and Burn forward and both gradients, unusual numeric and layout cases, deterministic one/three-worker
+        output and scale gradient, portable fallback, masked Exact and learned PaperRatio, cache and existing records.
+      constraints: Existing coder owns source edits. Release CPU correctness only, no training speed comparisons, no full
+        score, preserve FP32 GELU geometry and portable defaults.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI19
+        rel: related
+      - file: STATE.yaml
+        id: RACEST195
+        rel: related
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-05'
+            summary: Implemented opt-in row-parallel FP32 RMSNorm and deterministic two-parent autodiff for both decoder routes
+              without changing GELU or artifacts. Added scalar, Burn, fallback and worker-determinism checks.
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Both release artifacts passed strict Clippy and their executable digests are recorded. The combined optional
+              kernels and CUDA-gated source compiled on the host.
+            receipt: docs/race/evidence/RACEI19/RACEI19-Q1-606953e991c2.yaml
+          - stage: U1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Both release Flex libraries passed, including RMSNorm output and gradients, fallback and deterministic worker
+              reduction. Plain Flex and combined-kernel decoder checks passed.
+            receipt: docs/race/evidence/RACEI19/RACEI19-U1-4ac822cc9fbb.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Native and portable builds loaded the same models. Both routes met the same-route finite logit tolerance at
+              three absolute starts and rejected overflow. No timing.
+            receipt: docs/race/evidence/RACEI19/RACEI19-I1-3c216b563d70.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-05'
+            summary: Reviewed typed FP32 layout admission and fallback, both gradient formulas, stable block order, shared decoder
+              and unchanged artifacts. Recommended exercising a larger split-eligible forward shape.
+            fingerprint: 90cd97a3e57d9c0d7226317b5a85be0915b97762d0736c6e10a192fc193c903b
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: No production changes requested. Cover split-eligible forward in a separate same-route integration correctness
+              check.
+          - stage: RV2
+            result: Skipped
+            actor: reviewer
+            date: '2026-12-05'
+            summary: Source unchanged from final independent review.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Current candidate retains Q1 approval.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Current candidate retains U1 gradient, layout and worker-determinism approval.
+          - stage: I2
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Both saved routes produced identical numerical logits for a 130-token split-eligible native forward at one
+              and three Rayon workers. The matching small worker test covers both backward gradient blocks. No timing.
+            receipt: docs/race/evidence/RACEI19/RACEI19-I2-1a1ef5b17607.yaml
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Closed the opt-in RMSNorm correctness scope after independent review, release suites, same-route offset parity
+              and split-eligible worker checks. Timed performance and the full scored pair stay held.
+            fingerprint: 90cd97a3e57d9c0d7226317b5a85be0915b97762d0736c6e10a192fc193c903b

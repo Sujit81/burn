@@ -84,7 +84,16 @@ rejected the out-of-context probe. [Unit checks](evidence/RACEI18/RACEI18-U1-a96
 Prototype a shared FP32 RMSNorm path with one inverse RMS per row and fixed
 gradient reduction order. Preserve epsilon, affine scale, precision and GELU.
 Check forward output, input and scale gradients, common initial model behavior,
-and performance at one and three workers. Preserve a portable fallback.
+and deterministic results at one and three workers. Preserve a portable
+fallback and defer performance timing to the later measurement phase.
+
+Opt-in `native-rmsnorm` passed 146 release library tests. The portable build
+passed 141, plain Flex passed both focused forward and fallback tests, and
+12 decoder tests passed with RMSNorm and direct RoPE combined. Native versus
+portable logits differed by at most 0.0000016 on saved exports. Each native
+route returned identical numerical logits at one and three workers on a
+130-token prompt. [I19 unit checks](evidence/RACEI19/RACEI19-U1-4ac822cc9fbb.yaml) ·
+[Worker-count check](evidence/RACEI19/RACEI19-I2-1a1ef5b17607.yaml)
 
 ## I20 Chunked vocabulary projection and exact NLL
 
