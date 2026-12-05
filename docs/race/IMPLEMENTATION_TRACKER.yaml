@@ -2950,11 +2950,44 @@ phases:
       - id: RACEI40
         requirement: Execute and analyze bounded frozen-operator comparisons for RACEEXP01
         acceptance_evidence_required: Lock the capture and split identities and actual widths. Run the bounded five-operator comparison with explicit cutoff handling, archive per-arm evidence and report a supported next training candidate or insufficient evidence.
-        status: Planned
+        status: Verified
         sources:
           - experiments/RACEEXP01-frozen-operators/PLAN.md
         refs:
+          - {file: WORK_LOG.yaml, id: RACEW076, rel: related}
           - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI39, rel: depends_on}
+          - {file: DECISIONS.yaml, id: RACEDEC061, rel: related}
+        implementation:
+          - ref: ../../examples/race-language-model/examples/race_quality_experiment/probe.rs
+            summary: Run registered real-capture operator comparison.
+          - ref: experiments/RACEEXP01-frozen-operators/probe-spec.json
+            summary: Pinned archive registration and runtime caps.
+        verification:
+          - ref: evidence/RACEI40/RACEI40-Q1-cb57a25116d0.yaml
+            command: Run scoped formatting, strict release lint and example build.
+            result: Passed
+            scope: Opt-in scope.
+          - ref: evidence/RACEI40/RACEI40-U1-6840532b72b9.yaml
+            command: Run mixed release all targets.
+            result: Passed
+            scope: 195 tests plus one ignored diagnostic.
+          - ref: evidence/RACEI40/RACEI40-I1-ff27257d9191.yaml
+            command: Run exact registered probe via bounded child supervisor.
+            result: Passed
+            scope: Five observed captures, 320 queries and no cutoff.
+          - ref: experiments/RACEEXP01-frozen-operators/evidence/RUN_RESULTS.yaml
+            command: Reconcile raw implementation and independent analysis.
+            result: Passed
+            scope: Machine-readable measured results and scope.
+      - id: RACEI41
+        requirement: Reproduce contemporary Exact and P3/L3 baselines for RACEEXP02
+        acceptance_evidence_required: Lock the training and scoring budgets, pair initial shared weights and ordered targets, verify update/export/scoring admission, and compare held-out NLL and perplexity at predeclared matched work. Record uncertainty, time, memory, evidence and next candidate decision.
+        status: Planned
+        sources:
+          - experiments/RACEEXP02-matched-baselines/PLAN.md
+          - experiments/RACEEXP01-frozen-operators/ANALYSIS.md#decision
+        refs:
+          - {file: IMPLEMENTATION_TRACKER.yaml, id: RACEI40, rel: depends_on}
           - {file: DECISIONS.yaml, id: RACEDEC061, rel: related}
         implementation: []
         verification: []

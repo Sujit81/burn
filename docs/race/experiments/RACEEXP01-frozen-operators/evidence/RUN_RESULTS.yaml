@@ -1,0 +1,718 @@
+schema_version: 1
+run_id: RACEEXP01-operators-seed29-1
+scope: frozen FP32 source projections, sampled FP64 causal operators
+source_forward: ordinary plain Flex exact/composed source forward
+resolved_spec_sha256: 2791106911c54d96310229f4cbb8def30787d7085b513d68d41b2b7246789883
+logits_nll_measured: false
+downstream_substitutions: false
+calibrations:
+- development_capture_indices:
+  - 1
+  fit:
+    at_bound: false
+    gain: 5.057409847436961
+    mean_raw_to_cosine_kl: 1.5846968190657094
+    row_count: 64
+  gain_bounds:
+  - 0.01
+  - 128.0
+  max_bisection_steps: 48
+  objective: mean KL(raw scaled dot softmax || gain-scaled cosine softmax)
+  source_manifest_sha256: 353111061a1807abb14349da8d33550ae1428e06da709e38cde6854e68b1f8d9
+- development_capture_indices:
+  - 2
+  fit:
+    at_bound: false
+    gain: 2.2987490689136214
+    mean_raw_to_cosine_kl: 0.046361657219408964
+    row_count: 64
+  gain_bounds:
+  - 0.01
+  - 128.0
+  max_bisection_steps: 48
+  objective: mean KL(raw scaled dot softmax || gain-scaled cosine softmax)
+  source_manifest_sha256: 50e443457951a13c3742a84ecad76dd53a07d3d5cee875106da92b803ea6563b
+- development_capture_indices:
+  - 0
+  fit:
+    at_bound: false
+    gain: 6.254432497108079
+    mean_raw_to_cosine_kl: 0.4022898176279096
+    row_count: 64
+  gain_bounds:
+  - 0.01
+  - 128.0
+  max_bisection_steps: 48
+  objective: mean KL(raw scaled dot softmax || gain-scaled cosine softmax)
+  source_manifest_sha256: 51ea6059fa5dc2b9af8c92e24c3025da5722ab4cf0fefb9b13d13d58a4cf1ddf
+runtime:
+  schema_version: 1
+  run_id: RACEEXP01-operators-seed29-1
+  argv:
+  - target/release/examples/race-quality-experiment
+  - --spec
+  - docs/race/experiments/RACEEXP01-frozen-operators/probe-spec.json
+  - probe
+  binary_sha256: 2b675d0087366cf31ce2fb5c0d0b69830c86f9ddd548eac8673405741fd639de
+  spec_file_sha256: cef16ce74fad116c3cd85c3a1c061df6d35ab2c7d6afceb0944075337562deb0
+  platform: Linux-6.18.64-x86_64-with-glibc2.41
+  limits:
+    batch_size: 1
+    rayon_workers: 3
+    omp_workers: 3
+    wall_seconds: 600
+    max_rss_bytes: 8589934592
+  workers: 3
+  exit_code: 0
+  cutoff: null
+  wall_seconds: 5.937741704998189
+  cpu_seconds: 5.8033090000000005
+  peak_rss_bytes: 956628992
+  stdout: target/race-quality-experiments/RACEEXP01-operators-seed29-1/probe.jsonl
+  stdout_sha256: 824caad313801b6e9a511e53728b31237395bee335528837c577972c13fd51f3
+  stderr: target/race-quality-experiments/RACEEXP01-operators-seed29-1/stderr.log
+  stderr_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+verified_models:
+- config_sha256: cf1cbaed10be258e0b832b2acae9e56cbd0ebd83dcf2e79c691fb60feeccc122
+  max_positions: 4096
+  model_record_sha256: 61945c39c9c60b448c0b882826b6c430938e38e1e8207630e1c0dfb3358ae950
+  source:
+    manifest_sha256: 51ea6059fa5dc2b9af8c92e24c3025da5722ab4cf0fefb9b13d13d58a4cf1ddf
+    model_dir: target/race-performance/tinystories-three-way.dMPWN6/burn-exact/trial/snapshots/step-0000010496/model
+    profile: burn-exact-v1
+  tokenizer_sha256: 773799eedfe3bca48ad97c763dac99bf801a59c7d6d50868e81728697ef00d46
+- config_sha256: 2d18d8f8145b93663d1adffa1d314f8355272f2e80d9471d89bb38577d0084a3
+  max_positions: 4096
+  model_record_sha256: 6f4afd32d8a350b47821cda14efb43d8f17d6ab2f25cfb82e0c819639977a585
+  source:
+    manifest_sha256: 353111061a1807abb14349da8d33550ae1428e06da709e38cde6854e68b1f8d9
+    model_dir: target/race-performance/tinystories-three-way.dMPWN6/experimental-paper-ratio/trial/snapshots/step-0000010496/model
+    profile: experimental-p3-l3-v1
+  tokenizer_sha256: 773799eedfe3bca48ad97c763dac99bf801a59c7d6d50868e81728697ef00d46
+- config_sha256: c6389f1bdf61915588e2eef7855d513cd85e82cedd17c0c308a6d189e204eb3c
+  max_positions: 8096
+  model_record_sha256: b1ce11c878c3425f5684612cffac64b7139477ca0c0849bec17b0c22cdc814fa
+  source:
+    manifest_sha256: 50e443457951a13c3742a84ecad76dd53a07d3d5cee875106da92b803ea6563b
+    model_dir: target/race-performance/race8096.rQ9hna/timed/trial/snapshots/step-0000000410/model
+    profile: experimental-p3-l3-v1
+  tokenizer_sha256: 773799eedfe3bca48ad97c763dac99bf801a59c7d6d50868e81728697ef00d46
+captures:
+- actual_shape:
+  - 1
+  - 4
+  - 1118
+  - 16
+  adjacent_summary:
+  - common_rows:
+      comparable_rows: 64
+      context_max_abs: 1.8898147160268528
+      max_total_variation: 0.8403062678128416
+      mean_context_l2: 0.7133427034816555
+      unavailable_rows: 0
+    from: raw-dot-softmax
+    to: calibrated-cosine-softmax
+  - common_rows:
+      comparable_rows: 64
+      context_max_abs: 1.1332498771366544
+      max_total_variation: 0.5390771810949474
+      mean_context_l2: 0.4747877271807038
+      unavailable_rows: 0
+    from: calibrated-cosine-softmax
+    to: exact-powered-angular-p3
+  - common_rows:
+      comparable_rows: 58
+      context_max_abs: 1.7608134931416575
+      max_total_variation: 0.9680563525590395
+      mean_context_l2: 0.43355218947375157
+      unavailable_rows: 6
+    from: exact-powered-angular-p3
+    to: finite-hard-p3-l3
+  - common_rows:
+      comparable_rows: 58
+      context_max_abs: 1.0430594532152961
+      max_total_variation: 0.6220466241254516
+      mean_context_l2: 0.20352744105396345
+      unavailable_rows: 6
+    from: finite-hard-p3-l3
+    to: finite-soft-p3-l3
+  arm_summary:
+  - arm: raw-dot-softmax
+    max_positive_keys: 1118
+    mean_effective_keys: 102.29272386900713
+    vs_raw:
+      comparable_rows: 64
+      context_max_abs: 0.0
+      max_total_variation: 0.0
+      mean_context_l2: 0.0
+      unavailable_rows: 0
+    zero_direction_rows: 0
+    zero_mass_rows: 0
+  - arm: calibrated-cosine-softmax
+    max_positive_keys: 1118
+    mean_effective_keys: 59.97859454610214
+    vs_raw:
+      comparable_rows: 64
+      context_max_abs: 1.8898147160268528
+      max_total_variation: 0.8403062678128416
+      mean_context_l2: 0.7133427034816555
+      unavailable_rows: 0
+    zero_direction_rows: 0
+    zero_mass_rows: 0
+  - arm: exact-powered-angular-p3
+    max_positive_keys: 1118
+    mean_effective_keys: 259.1758623500061
+    vs_raw:
+      comparable_rows: 64
+      context_max_abs: 2.206386743339134
+      max_total_variation: 0.9411635573951838
+      mean_context_l2: 0.8274812001535585
+      unavailable_rows: 0
+    zero_direction_rows: 0
+    zero_mass_rows: 0
+  - arm: finite-hard-p3-l3
+    max_positive_keys: 409
+    mean_effective_keys: 95.54477428659084
+    vs_raw:
+      comparable_rows: 58
+      context_max_abs: 2.261549479539854
+      max_total_variation: 0.9992945214207192
+      mean_context_l2: 0.9648028640684972
+      unavailable_rows: 6
+    zero_direction_rows: 0
+    zero_mass_rows: 6
+  - arm: finite-soft-p3-l3
+    max_positive_keys: 1118
+    mean_effective_keys: 158.46251364418373
+    vs_raw:
+      comparable_rows: 64
+      context_max_abs: 2.5257806622923833
+      max_total_variation: 0.9943241215084868
+      mean_context_l2: 0.9079243139868879
+      unavailable_rows: 0
+    zero_direction_rows: 0
+    zero_mass_rows: 0
+  capture_index: 3
+  cosine_gain: 6.254432497108079
+  input_validity: all-valid
+  layers: 2
+  max_source_context_abs_error: 6.939310070452898e-07
+  max_source_context_bound_ratio: 0.008482636634767917
+  measured_layer_head_queries: 64
+  plane_manifest_sha256: 353111061a1807abb14349da8d33550ae1428e06da709e38cde6854e68b1f8d9
+  source_manifest_sha256: 51ea6059fa5dc2b9af8c92e24c3025da5722ab4cf0fefb9b13d13d58a4cf1ddf
+  target_validity: all-valid
+  verified_next_tokens: 1118
+  role: validation
+  split: validation
+  width: 1118
+  document_id: 1-validation-00007068
+  source_profile: burn-exact-v1
+  query_rows:
+  - 0
+  - 15
+  - 16
+  - 127
+  - 255
+  - 511
+  - 559
+  - 1117
+  hard_supported_comparison:
+    common_queries: 58
+    hard_mean_context_l2_vs_raw: 0.9648028640684971
+    soft_mean_context_l2_vs_raw: 0.8989289417867519
+- actual_shape:
+  - 1
+  - 4
+  - 1118
+  - 16
+  adjacent_summary:
+  - common_rows:
+      comparable_rows: 64
+      context_max_abs: 5.5612238608518165
+      max_total_variation: 0.9950003161291455
+      mean_context_l2: 2.6669587018510774
+      unavailable_rows: 0
+    from: raw-dot-softmax
+    to: calibrated-cosine-softmax
+  - common_rows:
+      comparable_rows: 64
+      context_max_abs: 0.8013478105339472
+      max_total_variation: 0.45451536963596745
+      mean_context_l2: 0.36590894796595114
+      unavailable_rows: 0
+    from: calibrated-cosine-softmax
+    to: exact-powered-angular-p3
+  - common_rows:
+      comparable_rows: 53
+      context_max_abs: 3.3778885223673014
+      max_total_variation: 0.9832439093826516
+      mean_context_l2: 0.768326042257391
+      unavailable_rows: 11
+    from: exact-powered-angular-p3
+    to: finite-hard-p3-l3
+  - common_rows:
+      comparable_rows: 53
+      context_max_abs: 2.837308793473964
+      max_total_variation: 0.6906450991650225
+      mean_context_l2: 0.4187360354994246
+      unavailable_rows: 11
+    from: finite-hard-p3-l3
+    to: finite-soft-p3-l3
+  arm_summary:
+  - arm: raw-dot-softmax
+    max_positive_keys: 1118
+    mean_effective_keys: 127.60097602283456
+    vs_raw:
+      comparable_rows: 64
+      context_max_abs: 0.0
+      max_total_variation: 0.0
+      mean_context_l2: 0.0
+      unavailable_rows: 0
+    zero_direction_rows: 0
+    zero_mass_rows: 0
+  - arm: calibrated-cosine-softmax
+    max_positive_keys: 1118
+    mean_effective_keys: 118.48605253880697
+    vs_raw:
+      comparable_rows: 64
+      context_max_abs: 5.5612238608518165
+      max_total_variation: 0.9950003161291455
+      mean_context_l2: 2.6669587018510774
+      unavailable_rows: 0
+    zero_direction_rows: 0
+    zero_mass_rows: 0
+  - arm: exact-powered-angular-p3
+    max_positive_keys: 1118
+    mean_effective_keys: 262.5916071517865
+    vs_raw:
+      comparable_rows: 64
+      context_max_abs: 5.858796240608959
+      max_total_variation: 0.9980240060384041
+      mean_context_l2: 2.6977948666719125
+      unavailable_rows: 0
+    zero_direction_rows: 0
+    zero_mass_rows: 0
+  - arm: finite-hard-p3-l3
+    max_positive_keys: 478
+    mean_effective_keys: 112.28433940703394
+    vs_raw:
+      comparable_rows: 53
+      context_max_abs: 5.81016901628597
+      max_total_variation: 1.0000000000000009
+      mean_context_l2: 2.7228823921112664
+      unavailable_rows: 11
+    zero_direction_rows: 0
+    zero_mass_rows: 11
+  - arm: finite-soft-p3-l3
+    max_positive_keys: 1118
+    mean_effective_keys: 176.71733072595143
+    vs_raw:
+      comparable_rows: 64
+      context_max_abs: 5.825102421127353
+      max_total_variation: 0.9999998165417148
+      mean_context_l2: 2.681052934328559
+      unavailable_rows: 0
+    zero_direction_rows: 0
+    zero_mass_rows: 0
+  capture_index: 4
+  cosine_gain: 5.057409847436961
+  input_validity: all-valid
+  layers: 2
+  max_source_context_abs_error: 1.5370645860546261e-06
+  max_source_context_bound_ratio: 0.01028188489768759
+  measured_layer_head_queries: 64
+  plane_manifest_sha256: 353111061a1807abb14349da8d33550ae1428e06da709e38cde6854e68b1f8d9
+  source_manifest_sha256: 353111061a1807abb14349da8d33550ae1428e06da709e38cde6854e68b1f8d9
+  target_validity: all-valid
+  verified_next_tokens: 1118
+  role: validation
+  split: validation
+  width: 1118
+  document_id: 1-validation-00007068
+  source_profile: experimental-p3-l3-v1
+  query_rows:
+  - 0
+  - 15
+  - 16
+  - 127
+  - 255
+  - 511
+  - 559
+  - 1117
+  hard_supported_comparison:
+    common_queries: 53
+    hard_mean_context_l2_vs_raw: 2.7228823921112673
+    soft_mean_context_l2_vs_raw: 2.5602900803641035
+- actual_shape:
+  - 1
+  - 4
+  - 4096
+  - 16
+  adjacent_summary:
+  - common_rows:
+      comparable_rows: 64
+      context_max_abs: 1.2688489889196395
+      max_total_variation: 0.8212196364337164
+      mean_context_l2: 0.7039935727856632
+      unavailable_rows: 0
+    from: raw-dot-softmax
+    to: calibrated-cosine-softmax
+  - common_rows:
+      comparable_rows: 64
+      context_max_abs: 0.6908918719273169
+      max_total_variation: 0.4831393870143332
+      mean_context_l2: 0.36619659694966705
+      unavailable_rows: 0
+    from: calibrated-cosine-softmax
+    to: exact-powered-angular-p3
+  - common_rows:
+      comparable_rows: 57
+      context_max_abs: 1.6029442459222285
+      max_total_variation: 0.9871815567741163
+      mean_context_l2: 0.4228460832631205
+      unavailable_rows: 7
+    from: exact-powered-angular-p3
+    to: finite-hard-p3-l3
+  - common_rows:
+      comparable_rows: 57
+      context_max_abs: 1.038299322107801
+      max_total_variation: 0.8565847390808662
+      mean_context_l2: 0.2220612053560735
+      unavailable_rows: 7
+    from: finite-hard-p3-l3
+    to: finite-soft-p3-l3
+  arm_summary:
+  - arm: raw-dot-softmax
+    max_positive_keys: 4096
+    mean_effective_keys: 257.52520971685885
+    vs_raw:
+      comparable_rows: 64
+      context_max_abs: 0.0
+      max_total_variation: 0.0
+      mean_context_l2: 0.0
+      unavailable_rows: 0
+    zero_direction_rows: 0
+    zero_mass_rows: 0
+  - arm: calibrated-cosine-softmax
+    max_positive_keys: 4096
+    mean_effective_keys: 174.86138567812876
+    vs_raw:
+      comparable_rows: 64
+      context_max_abs: 1.2688489889196395
+      max_total_variation: 0.8212196364337164
+      mean_context_l2: 0.7039935727856632
+      unavailable_rows: 0
+    zero_direction_rows: 0
+    zero_mass_rows: 0
+  - arm: exact-powered-angular-p3
+    max_positive_keys: 4096
+    mean_effective_keys: 687.7948515733849
+    vs_raw:
+      comparable_rows: 64
+      context_max_abs: 1.601580954656274
+      max_total_variation: 0.9220939423412927
+      mean_context_l2: 0.7028000240662662
+      unavailable_rows: 0
+    zero_direction_rows: 0
+    zero_mass_rows: 0
+  - arm: finite-hard-p3-l3
+    max_positive_keys: 1797
+    mean_effective_keys: 304.0077857825036
+    vs_raw:
+      comparable_rows: 57
+      context_max_abs: 2.343320628531882
+      max_total_variation: 0.9997445002300342
+      mean_context_l2: 0.8391931123417924
+      unavailable_rows: 7
+    zero_direction_rows: 0
+    zero_mass_rows: 7
+  - arm: finite-soft-p3-l3
+    max_positive_keys: 4096
+    mean_effective_keys: 471.87830293569505
+    vs_raw:
+      comparable_rows: 64
+      context_max_abs: 2.0861230533434925
+      max_total_variation: 0.9928804186926937
+      mean_context_l2: 0.8052824664701436
+      unavailable_rows: 0
+    zero_direction_rows: 0
+    zero_mass_rows: 0
+  capture_index: 5
+  cosine_gain: 6.254432497108079
+  input_validity: all-valid
+  layers: 2
+  max_source_context_abs_error: 5.612926612386104e-07
+  max_source_context_bound_ratio: 0.005462630468119367
+  measured_layer_head_queries: 64
+  plane_manifest_sha256: 353111061a1807abb14349da8d33550ae1428e06da709e38cde6854e68b1f8d9
+  source_manifest_sha256: 51ea6059fa5dc2b9af8c92e24c3025da5722ab4cf0fefb9b13d13d58a4cf1ddf
+  target_validity: all-valid
+  verified_next_tokens: 4096
+  role: training-fixture
+  split: train
+  width: 4096
+  document_id: 0-train-packed8096-00007626
+  source_profile: burn-exact-v1
+  query_rows:
+  - 0
+  - 15
+  - 16
+  - 127
+  - 255
+  - 511
+  - 2048
+  - 4095
+  hard_supported_comparison:
+    common_queries: 57
+    hard_mean_context_l2_vs_raw: 0.8391931123417926
+    soft_mean_context_l2_vs_raw: 0.7266241694988985
+- actual_shape:
+  - 1
+  - 4
+  - 4096
+  - 16
+  adjacent_summary:
+  - common_rows:
+      comparable_rows: 64
+      context_max_abs: 4.6391936635554085
+      max_total_variation: 0.998458710534523
+      mean_context_l2: 2.406215818441692
+      unavailable_rows: 0
+    from: raw-dot-softmax
+    to: calibrated-cosine-softmax
+  - common_rows:
+      comparable_rows: 64
+      context_max_abs: 0.9639709840604627
+      max_total_variation: 0.46496507167257706
+      mean_context_l2: 0.2959899878033319
+      unavailable_rows: 0
+    from: calibrated-cosine-softmax
+    to: exact-powered-angular-p3
+  - common_rows:
+      comparable_rows: 55
+      context_max_abs: 3.078429817566298
+      max_total_variation: 0.9872424335008452
+      mean_context_l2: 0.6646264471982418
+      unavailable_rows: 9
+    from: exact-powered-angular-p3
+    to: finite-hard-p3-l3
+  - common_rows:
+      comparable_rows: 55
+      context_max_abs: 2.005301332317923
+      max_total_variation: 0.6568464410885394
+      mean_context_l2: 0.3722039550754806
+      unavailable_rows: 9
+    from: finite-hard-p3-l3
+    to: finite-soft-p3-l3
+  arm_summary:
+  - arm: raw-dot-softmax
+    max_positive_keys: 4096
+    mean_effective_keys: 358.53090487566203
+    vs_raw:
+      comparable_rows: 64
+      context_max_abs: 0.0
+      max_total_variation: 0.0
+      mean_context_l2: 0.0
+      unavailable_rows: 0
+    zero_direction_rows: 0
+    zero_mass_rows: 0
+  - arm: calibrated-cosine-softmax
+    max_positive_keys: 4096
+    mean_effective_keys: 305.32395061750685
+    vs_raw:
+      comparable_rows: 64
+      context_max_abs: 4.6391936635554085
+      max_total_variation: 0.998458710534523
+      mean_context_l2: 2.406215818441692
+      unavailable_rows: 0
+    zero_direction_rows: 0
+    zero_mass_rows: 0
+  - arm: exact-powered-angular-p3
+    max_positive_keys: 4096
+    mean_effective_keys: 714.4057485951581
+    vs_raw:
+      comparable_rows: 64
+      context_max_abs: 4.665789563779506
+      max_total_variation: 0.999027810339481
+      mean_context_l2: 2.422679257318747
+      unavailable_rows: 0
+    zero_direction_rows: 0
+    zero_mass_rows: 0
+  - arm: finite-hard-p3-l3
+    max_positive_keys: 2212
+    mean_effective_keys: 333.925186971663
+    vs_raw:
+      comparable_rows: 55
+      context_max_abs: 5.196954266166195
+      max_total_variation: 0.9999999999999998
+      mean_context_l2: 2.4590168094060654
+      unavailable_rows: 9
+    zero_direction_rows: 0
+    zero_mass_rows: 9
+  - arm: finite-soft-p3-l3
+    max_positive_keys: 4096
+    mean_effective_keys: 470.84506379623747
+    vs_raw:
+      comparable_rows: 64
+      context_max_abs: 5.002639323969358
+      max_total_variation: 0.9999894341651151
+      mean_context_l2: 2.4498396883352522
+      unavailable_rows: 0
+    zero_direction_rows: 0
+    zero_mass_rows: 0
+  capture_index: 6
+  cosine_gain: 5.057409847436961
+  input_validity: all-valid
+  layers: 2
+  max_source_context_abs_error: 2.0558629025835273e-06
+  max_source_context_bound_ratio: 0.022175449617755364
+  measured_layer_head_queries: 64
+  plane_manifest_sha256: 353111061a1807abb14349da8d33550ae1428e06da709e38cde6854e68b1f8d9
+  source_manifest_sha256: 353111061a1807abb14349da8d33550ae1428e06da709e38cde6854e68b1f8d9
+  target_validity: all-valid
+  verified_next_tokens: 4096
+  role: training-fixture
+  split: train
+  width: 4096
+  document_id: 0-train-packed8096-00007626
+  source_profile: experimental-p3-l3-v1
+  query_rows:
+  - 0
+  - 15
+  - 16
+  - 127
+  - 255
+  - 511
+  - 2048
+  - 4095
+  hard_supported_comparison:
+    common_queries: 55
+    hard_mean_context_l2_vs_raw: 2.459016809406065
+    soft_mean_context_l2_vs_raw: 2.356810961951703
+- actual_shape:
+  - 1
+  - 4
+  - 8096
+  - 16
+  adjacent_summary:
+  - common_rows:
+      comparable_rows: 64
+      context_max_abs: 0.8140871721298054
+      max_total_variation: 0.39286790004968897
+      mean_context_l2: 0.1664017276830667
+      unavailable_rows: 0
+    from: raw-dot-softmax
+    to: calibrated-cosine-softmax
+  - common_rows:
+      comparable_rows: 64
+      context_max_abs: 0.10877748443284413
+      max_total_variation: 0.08044832963842513
+      mean_context_l2: 0.06331400232614705
+      unavailable_rows: 0
+    from: calibrated-cosine-softmax
+    to: exact-powered-angular-p3
+  - common_rows:
+      comparable_rows: 59
+      context_max_abs: 0.9740112167855205
+      max_total_variation: 0.8886947213251968
+      mean_context_l2: 0.4604841242478924
+      unavailable_rows: 5
+    from: exact-powered-angular-p3
+    to: finite-hard-p3-l3
+  - common_rows:
+      comparable_rows: 59
+      context_max_abs: 0.9223294847467872
+      max_total_variation: 0.8313000309356796
+      mean_context_l2: 0.4121406243986129
+      unavailable_rows: 5
+    from: finite-hard-p3-l3
+    to: finite-soft-p3-l3
+  arm_summary:
+  - arm: raw-dot-softmax
+    max_positive_keys: 8096
+    mean_effective_keys: 1118.5918176042214
+    vs_raw:
+      comparable_rows: 64
+      context_max_abs: 0.0
+      max_total_variation: 0.0
+      mean_context_l2: 0.0
+      unavailable_rows: 0
+    zero_direction_rows: 0
+    zero_mass_rows: 0
+  - arm: calibrated-cosine-softmax
+    max_positive_keys: 8096
+    mean_effective_keys: 1114.3805646704984
+    vs_raw:
+      comparable_rows: 64
+      context_max_abs: 0.8140871721298054
+      max_total_variation: 0.39286790004968897
+      mean_context_l2: 0.1664017276830667
+      unavailable_rows: 0
+    zero_direction_rows: 0
+    zero_mass_rows: 0
+  - arm: exact-powered-angular-p3
+    max_positive_keys: 8096
+    mean_effective_keys: 1249.4795492349658
+    vs_raw:
+      comparable_rows: 64
+      context_max_abs: 0.9196434430963842
+      max_total_variation: 0.43675624014543546
+      mean_context_l2: 0.18335439621442226
+      unavailable_rows: 0
+    zero_direction_rows: 0
+    zero_mass_rows: 0
+  - arm: finite-hard-p3-l3
+    max_positive_keys: 3066
+    mean_effective_keys: 514.1632203112874
+    vs_raw:
+      comparable_rows: 59
+      context_max_abs: 1.0122456996098217
+      max_total_variation: 0.8593502273904271
+      mean_context_l2: 0.518441011959679
+      unavailable_rows: 5
+    zero_direction_rows: 0
+    zero_mass_rows: 5
+  - arm: finite-soft-p3-l3
+    max_positive_keys: 8096
+    mean_effective_keys: 1377.2871814971597
+    vs_raw:
+      comparable_rows: 64
+      context_max_abs: 0.9334736510804458
+      max_total_variation: 0.49130130442048436
+      mean_context_l2: 0.28797132384846175
+      unavailable_rows: 0
+    zero_direction_rows: 0
+    zero_mass_rows: 0
+  capture_index: 7
+  cosine_gain: 2.2987490689136214
+  input_validity: all-valid
+  layers: 2
+  max_source_context_abs_error: 4.1051316002072014e-07
+  max_source_context_bound_ratio: 0.004509917087548901
+  measured_layer_head_queries: 64
+  plane_manifest_sha256: 50e443457951a13c3742a84ecad76dd53a07d3d5cee875106da92b803ea6563b
+  source_manifest_sha256: 50e443457951a13c3742a84ecad76dd53a07d3d5cee875106da92b803ea6563b
+  target_validity: all-valid
+  verified_next_tokens: 8096
+  role: training-fixture
+  split: train
+  width: 8096
+  document_id: 0-train-packed8096-00007626
+  source_profile: experimental-p3-l3-v1
+  query_rows:
+  - 0
+  - 15
+  - 16
+  - 127
+  - 255
+  - 511
+  - 4048
+  - 8095
+  hard_supported_comparison:
+    common_queries: 59
+    hard_mean_context_l2_vs_raw: 0.518441011959679
+    soft_mean_context_l2_vs_raw: 0.3096066889189966
+workflow_receipt: ../../../evidence/RACEI40/RACEI40-I1-ff27257d9191.yaml
+interpretation_scope: Five sampled captures, one validation window per I30 source plus packed training fixtures.
+  No logits, NLL, perplexity or training outcome. Adjacent distances are not additive.

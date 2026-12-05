@@ -15,6 +15,8 @@ use std::{fmt, ops::Range};
 
 #[cfg(feature = "native-rmsnorm")]
 mod native_rmsnorm;
+#[cfg(feature = "race-quality-experiments")]
+pub mod quality_probe;
 #[cfg(feature = "tiled-exact-attention")]
 mod tiled_exact_attention;
 #[cfg(feature = "tinystories-trial")]

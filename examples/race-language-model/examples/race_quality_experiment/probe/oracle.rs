@@ -1,0 +1,638 @@
+//! Independent FP64 row oracles over captured FP32 projections.
+
+use burn::serde::Serialize;
+use race_language_model::model::quality_probe::{ProjectedLayer, SketchBank};
+
+use super::super::Arm;
+
+const TABLES: usize = 3;
+const BITS: usize = 3;
+const PLANES: usize = TABLES * BITS;
+
+pub(super) const GAIN_MIN: f64 = 0.01;
+pub(super) const GAIN_MAX: f64 = 128.0;
+pub(super) const FIT_STEPS: usize = 48;
+
+pub(super) struct Head<'a> {
+    query: &'a [f32],
+    key: &'a [f32],
+    value: &'a [f32],
+    source_context: &'a [f32],
+    width: usize,
+}
+
+impl<'a> Head<'a> {
+    pub(super) fn new(layer: &'a ProjectedLayer, shape: [usize; 3], head: usize) -> Self {
+        let [_, positions, width] = shape;
+        let start = head * positions * width;
+        let end = start + positions * width;
+        Self {
+            query: &layer.query[start..end],
+            key: &layer.key[start..end],
+            value: &layer.value[start..end],
+            source_context: &layer.source_context[start..end],
+            width,
+        }
+    }
+
+    pub(super) fn directions(&self) -> Directions {
+        let (keys, key_norms) = self.key.chunks_exact(self.width).map(unit).unzip();
+        Directions { keys, key_norms }
+    }
+
+    pub(super) fn fit_row(&self, query: usize, directions: &Directions) -> FitRow {
+        let axes = self.axes(query, directions);
+        FitRow::new(&axes.raw, axes.cosine)
+    }
+
+    fn axes(&self, position: usize, directions: &Directions) -> Axes {
+        let q = self.row(self.query, position);
+        let (unit_query, query_norm) = unit(q);
+        let raw = self
+            .key
+            .chunks_exact(self.width)
+            .take(position + 1)
+            .map(|key| dot_f32(q, key) / (self.width as f64).sqrt())
+            .collect();
+        let cosine = directions.keys[..=position]
+            .iter()
+            .map(|key| dot(&unit_query, key).clamp(-1.0, 1.0))
+            .collect();
+        Axes {
+            raw,
+            cosine,
+            unit_query,
+            query_norm,
+        }
+    }
+
+    fn row(&self, data: &'a [f32], position: usize) -> &'a [f32] {
+        &data[position * self.width..(position + 1) * self.width]
+    }
+
+    pub(super) fn measure(
+        &self,
+        position: usize,
+        directions: &Directions,
+        sketch: &SketchRows,
+        bank: &SketchBank,
+        gain: f64,
+        source_exact: bool,
+    ) -> Row {
+        let axes = self.axes(position, directions);
+        let (raw, raw_partition) = softmax(&axes.raw, 1.0);
+        let (cosine, cosine_partition) = softmax(&axes.cosine, gain);
+        let zero_key_count = directions.key_norms[..=position]
+            .iter()
+            .filter(|&&x| x == 0.0)
+            .count();
+        let angular = if axes.query_norm == 0.0 || zero_key_count > 0 {
+            None
+        } else {
+            Some(
+                axes.cosine
+                    .iter()
+                    .map(|&cos| (1.0 - cos.acos() / std::f64::consts::PI).powi(3))
+                    .collect(),
+            )
+        };
+
+        let q = Features::new(&axes.unit_query, bank, self.width);
+        let keys = &sketch.keys[..=position];
+        let hard: Vec<f64> = keys.iter().map(|key| q.hard_matches(key) as f64).collect();
+        let soft: Vec<f64> = keys.iter().map(|key| q.soft_overlap(key)).collect();
+        let mut occupancy = [0u8; TABLES];
+        for key in keys {
+            for (table, &slot) in key.corner.iter().enumerate() {
+                occupancy[table] |= 1 << slot;
+            }
+        }
+        let raw = self.probability_distribution(raw, raw_partition);
+        let cosine = self.probability_distribution(cosine, cosine_partition);
+        let angular = angular.map_or_else(
+            || Distribution::unavailable("zero-direction", None),
+            |weights| self.positive_distribution(weights),
+        );
+        let hard = self.positive_distribution(hard);
+        let soft = self.positive_distribution(soft);
+        let source = if source_exact { &raw } else { &soft };
+        let source_context = self
+            .row(self.source_context, position)
+            .iter()
+            .map(|&x| f64::from(x))
+            .collect::<Vec<_>>();
+        let source_delta = source
+            .context
+            .as_ref()
+            .map(|context| context_error(context, &source_context));
+        let source_max_bound_ratio = source.context.as_ref().map(|context| {
+            context
+                .iter()
+                .zip(&source_context)
+                .map(|(reference, actual)| {
+                    (reference - actual).abs() / (6e-5 * (1.0 + reference.abs()))
+                })
+                .fold(0.0, f64::max)
+        });
+        let edges = [
+            Edge::new(
+                Arm::RawDotSoftmax,
+                &raw,
+                Arm::CalibratedCosineSoftmax,
+                &cosine,
+            ),
+            Edge::new(
+                Arm::CalibratedCosineSoftmax,
+                &cosine,
+                Arm::PoweredAngular,
+                &angular,
+            ),
+            Edge::new(Arm::PoweredAngular, &angular, Arm::FiniteHard, &hard),
+            Edge::new(Arm::FiniteHard, &hard, Arm::FiniteSoft, &soft),
+        ];
+        let arms = [
+            (Arm::RawDotSoftmax, &raw),
+            (Arm::CalibratedCosineSoftmax, &cosine),
+            (Arm::PoweredAngular, &angular),
+            (Arm::FiniteHard, &hard),
+            (Arm::FiniteSoft, &soft),
+        ]
+        .map(|(arm, distribution)| ArmRow::new(arm, distribution, &raw));
+
+        Row {
+            query_row: position,
+            visible_keys: position + 1,
+            query_norm: axes.query_norm,
+            mean_key_norm: directions.key_norms[..=position].iter().sum::<f64>()
+                / (position + 1) as f64,
+            zero_key_count,
+            beta: bank.beta,
+            hard_occupied_slots_per_table: occupancy.map(u8::count_ones),
+            hard_total_collisions: hard.mass.unwrap_or_default() as usize,
+            soft_query_entropy_per_table: q.entropy,
+            soft_mean_key_entropy_per_table: std::array::from_fn(|table| {
+                keys.iter().map(|key| key.entropy[table]).sum::<f64>() / keys.len() as f64
+            }),
+            source_context,
+            source_reference_arm: if source_exact {
+                Arm::RawDotSoftmax
+            } else {
+                Arm::FiniteSoft
+            },
+            source_context_error: source_delta,
+            source_max_bound_ratio,
+            arms,
+            adjacent: edges,
+        }
+    }
+
+    fn probability_distribution(
+        &self,
+        probabilities: Vec<f64>,
+        log_partition: f64,
+    ) -> Distribution {
+        Distribution::new(
+            probabilities,
+            None,
+            Some(log_partition),
+            self.value,
+            self.width,
+        )
+    }
+
+    fn positive_distribution(&self, mut weights: Vec<f64>) -> Distribution {
+        let mass: f64 = weights.iter().sum();
+        if mass == 0.0 {
+            return Distribution::unavailable("zero-mass", Some(mass));
+        }
+        for w in &mut weights {
+            *w /= mass;
+        }
+        Distribution::new(weights, Some(mass), None, self.value, self.width)
+    }
+}
+
+pub(super) struct Directions {
+    keys: Vec<Vec<f64>>,
+    key_norms: Vec<f64>,
+}
+
+struct Axes {
+    raw: Vec<f64>,
+    cosine: Vec<f64>,
+    unit_query: Vec<f64>,
+    query_norm: f64,
+}
+
+fn unit(row: &[f32]) -> (Vec<f64>, f64) {
+    let data: Vec<_> = row.iter().map(|&value| f64::from(value)).collect();
+    let norm = dot(&data, &data).sqrt();
+    if norm == 0.0 {
+        return (data, norm);
+    }
+    (data.into_iter().map(|x| x / norm).collect(), norm)
+}
+
+fn dot(a: &[f64], b: &[f64]) -> f64 {
+    a.iter().zip(b).map(|(&a, &b)| a * b).sum()
+}
+
+fn dot_f32(a: &[f32], b: &[f32]) -> f64 {
+    a.iter()
+        .zip(b)
+        .map(|(&a, &b)| f64::from(a) * f64::from(b))
+        .sum()
+}
+
+fn softmax(scores: &[f64], gain: f64) -> (Vec<f64>, f64) {
+    let max = scores.iter().copied().fold(f64::NEG_INFINITY, f64::max) * gain;
+    let mut probs: Vec<_> = scores.iter().map(|&x| (x * gain - max).exp()).collect();
+    let sum: f64 = probs.iter().sum();
+    probs.iter_mut().for_each(|x| *x /= sum);
+    (probs, max + sum.ln())
+}
+
+pub(super) struct FitRow {
+    raw_cosine_mean: f64,
+    raw_entropy: f64,
+    cosine: Vec<f64>,
+}
+
+impl FitRow {
+    fn new(raw: &[f64], cosine: Vec<f64>) -> Self {
+        let (raw_weights, _) = softmax(raw, 1.0);
+        let raw_cosine_mean = dot(&raw_weights, &cosine);
+        let raw_entropy = raw_weights.iter().map(|&p| entropy(p)).sum();
+        Self {
+            raw_cosine_mean,
+            raw_entropy,
+            cosine,
+        }
+    }
+
+    fn at(&self, gain: f64) -> (f64, f64) {
+        let (cos_weights, log_partition) = softmax(&self.cosine, gain);
+        let kl = log_partition - gain * self.raw_cosine_mean - self.raw_entropy;
+        (
+            kl.max(0.0),
+            dot(&cos_weights, &self.cosine) - self.raw_cosine_mean,
+        )
+    }
+}
+
+#[derive(Serialize)]
+#[serde(crate = "burn::serde")]
+pub(super) struct Calibration {
+    pub(super) gain: f64,
+    mean_raw_to_cosine_kl: f64,
+    at_bound: bool,
+    row_count: usize,
+}
+
+pub(super) fn calibrate(rows: &[FitRow]) -> Calibration {
+    assert!(!rows.is_empty());
+    let objective = |gain| {
+        let (kl, derivative) = rows.iter().fold((0.0, 0.0), |(kl, d), row| {
+            let (row_kl, row_d) = row.at(gain);
+            (kl + row_kl, d + row_d)
+        });
+        (kl / rows.len() as f64, derivative)
+    };
+    let gain = if objective(GAIN_MIN).1 >= 0.0 {
+        GAIN_MIN
+    } else if objective(GAIN_MAX).1 <= 0.0 {
+        GAIN_MAX
+    } else {
+        let (mut low, mut high) = (GAIN_MIN, GAIN_MAX);
+        for _ in 0..FIT_STEPS {
+            let mid = f64::midpoint(low, high);
+            if objective(mid).1 < 0.0 {
+                low = mid;
+            } else {
+                high = mid;
+            }
+        }
+        f64::midpoint(low, high)
+    };
+    Calibration {
+        gain,
+        mean_raw_to_cosine_kl: objective(gain).0,
+        at_bound: gain == GAIN_MIN || gain == GAIN_MAX,
+        row_count: rows.len(),
+    }
+}
+
+fn entropy(p: f64) -> f64 {
+    if p == 0.0 { 0.0 } else { -p * p.ln() }
+}
+
+fn sign_probabilities(z: f64) -> [f64; 2] {
+    // Corner softmax factors into a Bernoulli per bit. Keep both probabilities representable
+    // independently of cancellation from 1-p on a very sharp negative or positive bit.
+    let small = (-2.0 * z.abs()).exp();
+    let probabilities = [small / (1.0 + small), 1.0 / (1.0 + small)];
+    if z >= 0.0 {
+        probabilities
+    } else {
+        [probabilities[1], probabilities[0]]
+    }
+}
+
+struct Features {
+    corner: [u8; TABLES],
+    bit_probabilities: [[f64; 2]; PLANES],
+    entropy: [f64; TABLES],
+}
+
+impl Features {
+    fn new(direction: &[f64], bank: &SketchBank, width: usize) -> Self {
+        let projections: [f64; PLANES] = std::array::from_fn(|i| {
+            let plane = &bank.planes[i * width..(i + 1) * width];
+            direction
+                .iter()
+                .zip(plane)
+                .map(|(&x, &w)| x * f64::from(w))
+                .sum()
+        });
+        let corner = std::array::from_fn(|table| {
+            projections[table * BITS..(table + 1) * BITS]
+                .iter()
+                .fold(0u8, |slot, &x| (slot << 1) | u8::from(x >= 0.0))
+        });
+        let bit_probabilities =
+            projections.map(|x| sign_probabilities(f64::from(bank.beta) * x.tanh()));
+        let entropy = std::array::from_fn(|table| {
+            bit_probabilities[table * BITS..(table + 1) * BITS]
+                .iter()
+                .flatten()
+                .map(|&p| entropy(p))
+                .sum::<f64>()
+                / (BITS as f64 * std::f64::consts::LN_2)
+        });
+        Self {
+            corner,
+            bit_probabilities,
+            entropy,
+        }
+    }
+
+    fn hard_matches(&self, key: &Self) -> usize {
+        self.corner
+            .iter()
+            .zip(key.corner)
+            .filter(|(q, k)| **q == *k)
+            .count()
+    }
+
+    fn soft_overlap(&self, key: &Self) -> f64 {
+        self.bit_probabilities
+            .as_chunks::<BITS>()
+            .0
+            .iter()
+            .zip(key.bit_probabilities.as_chunks::<BITS>().0)
+            .map(|(q, k)| q.iter().zip(k).map(|(q, k)| dot(q, k)).product::<f64>())
+            .sum()
+    }
+}
+
+pub(super) struct SketchRows {
+    keys: Vec<Features>,
+}
+
+impl SketchRows {
+    pub(super) fn new(directions: &Directions, bank: &SketchBank, width: usize) -> Self {
+        Self {
+            keys: directions
+                .keys
+                .iter()
+                .map(|key| Features::new(key, bank, width))
+                .collect(),
+        }
+    }
+}
+
+struct Distribution {
+    probabilities: Vec<f64>,
+    context: Option<Vec<f64>>,
+    unavailable_reason: Option<&'static str>,
+    mass: Option<f64>,
+    log_partition: Option<f64>,
+}
+
+impl Distribution {
+    fn unavailable(reason: &'static str, mass: Option<f64>) -> Self {
+        Self {
+            probabilities: Vec::new(),
+            context: None,
+            unavailable_reason: Some(reason),
+            mass,
+            log_partition: None,
+        }
+    }
+
+    fn new(
+        probabilities: Vec<f64>,
+        mass: Option<f64>,
+        log_partition: Option<f64>,
+        values: &[f32],
+        width: usize,
+    ) -> Self {
+        let mut context = vec![0.0; width];
+        for (&weight, row) in probabilities.iter().zip(values.chunks_exact(width)) {
+            for (sum, &value) in context.iter_mut().zip(row) {
+                *sum += weight * f64::from(value);
+            }
+        }
+        Self {
+            probabilities,
+            context: Some(context),
+            unavailable_reason: None,
+            mass,
+            log_partition,
+        }
+    }
+
+    fn difference(&self, reference: &Self) -> Option<Difference> {
+        let ctx = context_error(self.context.as_ref()?, reference.context.as_ref()?);
+        let mut variation = 0.0;
+        let mut shared = 0;
+        for (&a, &b) in self.probabilities.iter().zip(&reference.probabilities) {
+            variation += (a - b).abs();
+            shared += usize::from(a > 0.0 && b > 0.0);
+        }
+        Some(Difference {
+            context: ctx,
+            total_variation: variation / 2.0,
+            shared_positive_keys: shared,
+        })
+    }
+}
+
+#[derive(Serialize)]
+#[serde(crate = "burn::serde")]
+pub(super) struct ContextError {
+    pub(super) max_abs: f64,
+    pub(super) l2: f64,
+    relative_l2: Option<f64>,
+}
+
+fn context_error(actual: &[f64], expected: &[f64]) -> ContextError {
+    let (mut max_abs, mut squares) = (0.0f64, 0.0);
+    for (&a, &b) in actual.iter().zip(expected) {
+        let delta = (a - b).abs();
+        max_abs = max_abs.max(delta);
+        squares += delta * delta;
+    }
+    let l2 = squares.sqrt();
+    let norm = dot(expected, expected).sqrt();
+    ContextError {
+        max_abs,
+        l2,
+        relative_l2: (norm > 0.0).then(|| l2 / norm),
+    }
+}
+
+#[derive(Serialize)]
+#[serde(crate = "burn::serde")]
+pub(super) struct Difference {
+    pub(super) context: ContextError,
+    pub(super) total_variation: f64,
+    shared_positive_keys: usize,
+}
+
+#[derive(Serialize)]
+#[serde(crate = "burn::serde")]
+pub(super) struct ArmRow {
+    pub(super) arm: Arm,
+    pub(super) unavailable_reason: Option<&'static str>,
+    mass: Option<f64>,
+    log_partition: Option<f64>,
+    pub(super) positive_keys: usize,
+    pub(super) effective_keys: Option<f64>,
+    context: Option<Vec<f64>>,
+    pub(super) vs_raw: Option<Difference>,
+}
+
+impl ArmRow {
+    fn new(arm: Arm, distribution: &Distribution, raw: &Distribution) -> Self {
+        let probs = &distribution.probabilities;
+        let effective_keys = distribution
+            .context
+            .as_ref()
+            .map(|_| 1.0 / dot(probs, probs));
+        Self {
+            arm,
+            unavailable_reason: distribution.unavailable_reason,
+            mass: distribution.mass,
+            log_partition: distribution.log_partition,
+            positive_keys: probs.iter().filter(|&&p| p > 0.0).count(),
+            effective_keys,
+            context: distribution.context.clone(),
+            vs_raw: distribution.difference(raw),
+        }
+    }
+}
+
+#[derive(Serialize)]
+#[serde(crate = "burn::serde")]
+pub(super) struct Edge {
+    pub(super) from: Arm,
+    pub(super) to: Arm,
+    pub(super) difference: Option<Difference>,
+}
+
+impl Edge {
+    fn new(from: Arm, source: &Distribution, to: Arm, changed: &Distribution) -> Self {
+        Self {
+            from,
+            to,
+            difference: changed.difference(source),
+        }
+    }
+}
+
+#[derive(Serialize)]
+#[serde(crate = "burn::serde")]
+pub(super) struct Row {
+    query_row: usize,
+    visible_keys: usize,
+    query_norm: f64,
+    mean_key_norm: f64,
+    zero_key_count: usize,
+    beta: f32,
+    hard_occupied_slots_per_table: [u32; TABLES],
+    hard_total_collisions: usize,
+    soft_query_entropy_per_table: [f64; TABLES],
+    soft_mean_key_entropy_per_table: [f64; TABLES],
+    source_context: Vec<f64>,
+    source_reference_arm: Arm,
+    pub(super) source_context_error: Option<ContextError>,
+    pub(super) source_max_bound_ratio: Option<f64>,
+    pub(super) arms: [ArmRow; 5],
+    pub(super) adjacent: [Edge; 4],
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn fixture(query: [f32; 2]) -> Row {
+        let layer = ProjectedLayer {
+            query: [query, query].concat(),
+            key: vec![1.0, 0.0, 2.0, 0.0],
+            value: vec![0.0, 0.0, 1.0, 1.0],
+            source_context: vec![0.0; 4],
+        };
+        let bank = SketchBank {
+            planes: [[1.0, 0.0]; PLANES].concat(),
+            beta: 1.0,
+        };
+        let head = Head::new(&layer, [1, 2, 2], 0);
+        let directions = head.directions();
+        let sketch = SketchRows::new(&directions, &bank, 2);
+        head.measure(1, &directions, &sketch, &bank, 1.0, false)
+    }
+
+    #[test]
+    fn parallel_keys_have_equal_angular_and_sketch_weights_but_distinct_raw_weights() {
+        let row = fixture([1.0, 0.0]);
+        let raw = row.arms[0].context.as_ref().unwrap()[0];
+        assert!((raw - 1.0 / (1.0 + (-1.0f64 / 2.0f64.sqrt()).exp())).abs() < 1e-14);
+        for arm in &row.arms[1..] {
+            assert_eq!(arm.context, Some(vec![0.5, 0.5]));
+            assert_eq!(arm.effective_keys, Some(2.0));
+        }
+    }
+
+    #[test]
+    fn hard_zero_hits_are_unavailable_while_soft_stays_defined() {
+        let row = fixture([-1.0, 0.0]);
+        assert_eq!(row.hard_total_collisions, 0);
+        assert_eq!(row.arms[2].unavailable_reason, Some("zero-mass"));
+        assert_eq!(row.arms[3].unavailable_reason, Some("zero-mass"));
+        assert_eq!(row.arms[4].context, Some(vec![0.5, 0.5]));
+        assert!(row.adjacent[3].difference.is_none());
+    }
+
+    #[test]
+    fn zero_query_is_uniform_in_raw_and_soft_and_angular_is_undefined() {
+        let row = fixture([0.0, 0.0]);
+        assert_eq!(row.arms[0].context, Some(vec![0.5, 0.5]));
+        assert_eq!(row.arms[2].unavailable_reason, Some("zero-direction"));
+        assert_eq!(row.arms[4].context, Some(vec![0.5, 0.5]));
+        assert!(
+            row.soft_query_entropy_per_table
+                .iter()
+                .all(|&entropy| (entropy - 1.0).abs() < 1e-14)
+        );
+    }
+
+    #[test]
+    fn convex_cosine_fit_recovers_a_fixed_analytic_gain() {
+        let row = FitRow::new(&[-2.0, 0.0, 2.0], vec![-1.0, 0.0, 1.0]);
+        let fitted = calibrate(&[row]);
+        assert!((fitted.gain - 2.0).abs() < 1e-12);
+        assert!(fitted.mean_raw_to_cosine_kl < 1e-15);
+        assert!(!fitted.at_bound);
+    }
+}

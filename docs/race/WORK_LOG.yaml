@@ -8378,3 +8378,99 @@ cards:
             date: '2026-12-05'
             summary: Verified opt-in admission and exact artifact compatibility. Actual probes and runtime caps remain I40 scope.
             fingerprint: a1b6792670d7a31a2010c7a9266874b4ac1848014fc9f1b76a64ce00c244adb4
+  - id: RACEW076
+    requirement_id: RACEI40
+    owner: main
+    base_revision: f7da592ade75437f9364dc9e92d32dc066fa8dde
+    brief:
+      goal: Compare five numerical operators on identical verified Q/K/V tensors and use scoped evidence to identify the
+        next experiment.
+      context: dev/01_race at f7da592ad. Brief refreshed from current sources.
+      inputs:
+        - docs/race/experiments/RACEEXP01-frozen-operators/PLAN.md
+        - docs/race/experiments/RACEEXP01-frozen-operators/INPUTS.md
+        - docs/race/experiments/RACEEXP01-frozen-operators/probe-spec.json
+        - examples/race-language-model/examples/race-quality-experiment.rs
+      scope:
+        - campaign-only Rust capture and operator code
+        - docs/race/experiments/RACEEXP01-frozen-operators
+        - docs/race trackers and evidence
+      acceptance: Verify exact dataset rows and model/plane identities, measure all five operator arms with calibrated cosine,
+        record source and width distinctions and compare context error with explicit zero support. Enforce the registered
+        caps and review results.
+      constraints: Feature-gated CPU release only, B1 FP32 capture/FP64 operator, 3 Rayon and OMP, max 600 seconds and 8
+        GiB. No training/GPU, preserve DEC077 and legacy defaults.
+      handoff: Return hashes, exact checks and evidence by criterion, defects or decisions, and next status.
+    refs:
+      - file: IMPLEMENTATION_TRACKER.yaml
+        id: RACEI40
+        rel: related
+      - file: STATE.yaml
+        id: RACEST240
+        rel: related
+    cycles:
+      - number: 1
+        attempts:
+          - stage: IM
+            result: Passed
+            actor: coder
+            date: '2026-12-05'
+            summary: Implemented opt-in real projection capture and five FP64 reference arms with calibration, source-context check
+              and flushed per-capture evidence.
+          - stage: Q1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Scoped no-default feature release formatting, lint and runner build passed.
+            receipt: docs/race/evidence/RACEI40/RACEI40-Q1-cb57a25116d0.yaml
+          - stage: U1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Passed mixed release all-targets tests including the opt-in oracle and admission suite.
+            receipt: docs/race/evidence/RACEI40/RACEI40-U1-6840532b72b9.yaml
+          - stage: I1
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Ran the bounded registered real-capture EXP01 probe with supervised deadline and RSS stop.
+            receipt: docs/race/evidence/RACEI40/RACEI40-I1-ff27257d9191.yaml
+          - stage: RV
+            result: Passed
+            actor: reviewer
+            date: '2026-12-05'
+            summary: Reviewed exact source, three receipts, supervised runtime and EXP01 analysis c359181f and checked results eb6d89db.
+              No blockers.
+            fingerprint: 754ef0d3c9e6fcae4f67bc65217ffa8826372650562e82162e23637bf68f3392
+          - stage: FX
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Independent review found no actionable defect in the frozen source or verified outcome.
+          - stage: RV2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Independent review found no actionable defect in the frozen source or verified outcome.
+          - stage: Q2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Independent review found no actionable defect in the frozen source or verified outcome.
+          - stage: U2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Independent review found no actionable defect in the frozen source or verified outcome.
+          - stage: I2
+            result: Skipped
+            actor: main
+            date: '2026-12-05'
+            summary: Independent review found no actionable defect in the frozen source or verified outcome.
+          - stage: CL
+            result: Passed
+            actor: main
+            date: '2026-12-05'
+            summary: Closed EXP01 with verified contexts and artifact provenance. No model-loss or perplexity result. Contemporary
+              matched training controls queued.
+            fingerprint: 754ef0d3c9e6fcae4f67bc65217ffa8826372650562e82162e23637bf68f3392

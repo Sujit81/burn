@@ -167,6 +167,9 @@ holds Q/K/V fixed while comparing five attention controls. [Running analysis](ra
 the planned evidence, analysis and results records. [Campaign plan](experiments/README.md)
 **RACEI39** adds explicit spec inspection and verified-model preflight for the
 first experiment. [Registered EXP01 inputs](experiments/RACEEXP01-frozen-operators/INPUTS.md)
+**RACEI40** completed the bounded EXP01 five-arm comparison. Norm and scale
+are the leading I30 follow-up hypothesis. The long fixture also shows a
+finite-collision effect. [EXP01 findings](experiments/RACEEXP01-frozen-operators/ANALYSIS.md)
 **RACEI14** remains queued for x86-v4 qualification after the trials.
 [Three-route results](three_route_15_min_report.md) ·
 [CPU optimization plan](cpu_optimization_plan.md)

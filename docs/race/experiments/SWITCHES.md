@@ -1,8 +1,9 @@
 # Opt-in experiment switch contract
 
 RACEI39 implements the separate feature-gated admission example for
-`inspect` and `preflight`. The execution, training, resume and serving
-sections remain contracts for later implementation. The repository gates
+`inspect` and `preflight`. RACEI40 implements the supervised frozen
+`probe` for the five core arms. Training, optional sampling controls,
+resume and serving remain contracts for later implementation. The repository gates
 the experimental boundary kernel with
 `paper-ratio-boundary-experiment`, uses explicit `TrialRoute` values in
 `tinystories-trial`, and checks that the learned PaperRatio trial profile

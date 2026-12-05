@@ -10,10 +10,12 @@ use std::{
 
 use burn::serde::{Deserialize, Serialize};
 use race_language_model::{
-    artifact::{ModelManifest, load_model_bundle},
+    artifact::{LoadedModel, ModelManifest, load_model_bundle},
     config::{AttentionConfig, PaperBeta},
 };
 use sha2::{Digest, Sha256};
+
+pub(super) mod probe;
 
 const MAX_JSON_BYTES: u64 = 256 * 1024;
 const MAX_CAPTURES: usize = 12;
@@ -172,7 +174,7 @@ impl ModelSource {
         Ok(())
     }
 
-    fn verify(&self, max_rss_bytes: u64) -> Result<ModelManifest, Box<dyn Error>> {
+    fn verify(&self, max_rss_bytes: u64) -> Result<LoadedModel, Box<dyn Error>> {
         let bytes = read_small_json(&self.model_dir.join("manifest.json"))?;
         if sha256(&bytes) != self.manifest_sha256 {
             return Err(format!(
@@ -198,7 +200,7 @@ impl ModelSource {
         if loaded.manifest_sha256 != self.manifest_sha256 {
             return Err("model manifest changed during verification".into());
         }
-        Ok(loaded.manifest)
+        Ok(loaded)
     }
 }
 
@@ -317,6 +319,34 @@ pub(super) struct VerifiedModel {
     model_record_sha256: String,
     tokenizer_sha256: String,
     max_positions: usize,
+}
+
+struct BoundModel {
+    source: ModelSource,
+    loaded: LoadedModel,
+}
+
+impl BoundModel {
+    fn receipt(&self) -> VerifiedModel {
+        let manifest = &self.loaded.manifest;
+        VerifiedModel {
+            source: self.source.clone(),
+            config_sha256: manifest.config.sha256.clone(),
+            model_record_sha256: manifest.model_record.sha256.clone(),
+            tokenizer_sha256: manifest.tokenizer.artifact.sha256.clone(),
+            max_positions: manifest.model.max_positions,
+        }
+    }
+}
+
+struct BoundCapture {
+    model_index: usize,
+    bank_index: usize,
+}
+
+struct VerifiedSources {
+    models: Vec<BoundModel>,
+    captures: Vec<BoundCapture>,
 }
 
 impl ProbeSpec {
@@ -449,14 +479,26 @@ impl ProbeSpec {
     }
 
     pub(super) fn verify_models(&self) -> Result<Vec<VerifiedModel>, Box<dyn Error>> {
-        let mut verified = Vec::<(ModelSource, ModelManifest)>::new();
+        Ok(self
+            .load_sources()?
+            .models
+            .iter()
+            .map(BoundModel::receipt)
+            .collect())
+    }
+
+    fn load_sources(&self) -> Result<VerifiedSources, Box<dyn Error>> {
+        let mut verified = Vec::<BoundModel>::new();
         let mut checked_index = |source: &ModelSource| -> Result<usize, Box<dyn Error>> {
-            if let Some(index) = verified.iter().position(|(previous, _)| previous == source) {
+            if let Some(index) = verified.iter().position(|entry| &entry.source == source) {
                 return Ok(index);
             }
-            let manifest = source.verify(self.budget.max_rss_bytes)?;
+            let loaded = source.verify(self.budget.max_rss_bytes)?;
             let index = verified.len();
-            verified.push((source.clone(), manifest));
+            verified.push(BoundModel {
+                source: source.clone(),
+                loaded,
+            });
             Ok(index)
         };
         let bindings = self
@@ -474,8 +516,9 @@ impl ProbeSpec {
             })
             .collect::<Result<Vec<_>, Box<dyn Error>>>()?;
 
+        let mut captures = Vec::with_capacity(bindings.len());
         for ((capture_index, donor_index), capture) in bindings.into_iter().zip(&self.captures) {
-            let manifest = &verified[capture_index].1;
+            let manifest = &verified[capture_index].loaded.manifest;
             let input = &capture.input;
             if input.position_start + input.width > manifest.model.max_positions {
                 return Err(
@@ -488,7 +531,7 @@ impl ProbeSpec {
                 );
             }
             if let Some(index) = donor_index {
-                let donor = &verified[index].1;
+                let donor = &verified[index].loaded.manifest;
                 if donor.tokenizer.artifact.sha256 != input.tokenizer_sha256
                     || donor.model.layers != manifest.model.layers
                     || donor.model.heads != manifest.model.heads
@@ -497,18 +540,16 @@ impl ProbeSpec {
                     return Err("plane_source tokenizer or projection geometry differs from the capture model".into());
                 }
             }
+            captures.push(BoundCapture {
+                model_index: capture_index,
+                bank_index: donor_index.unwrap_or(capture_index),
+            });
         }
 
-        Ok(verified
-            .into_iter()
-            .map(|(source, manifest)| VerifiedModel {
-                source,
-                config_sha256: manifest.config.sha256,
-                model_record_sha256: manifest.model_record.sha256,
-                tokenizer_sha256: manifest.tokenizer.artifact.sha256,
-                max_positions: manifest.model.max_positions,
-            })
-            .collect())
+        Ok(VerifiedSources {
+            models: verified,
+            captures,
+        })
     }
 }
 

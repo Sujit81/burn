@@ -1,6 +1,6 @@
 schema_version: 1
 planning_requirement: RACEI38
-scope: Historical entries are references. Experiment runs are empty until execution.
+scope: Historical entries are references. Campaign runs link reviewed experiment evidence.
 historical:
 - id: RACEI30
   comparison: Historical matched individual-story training
@@ -41,11 +41,24 @@ historical:
 experiments:
 - id: RACEEXP01
   title: Frozen Q/K/V operator comparisons
-  status: planned
+  status: verified
   plan: RACEEXP01-frozen-operators/PLAN.md
   analysis: RACEEXP01-frozen-operators/ANALYSIS.md
   evidence: RACEEXP01-frozen-operators/evidence/README.md
-  runs: []
+  runs:
+  - run_id: RACEEXP01-operators-seed29-1
+    requirement: RACEI40
+    status: passed
+    kind: frozen_operator_probe
+    resolved_spec_sha256: 2791106911c54d96310229f4cbb8def30787d7085b513d68d41b2b7246789883
+    measured_captures: 5
+    measured_layer_head_queries: 320
+    wall_seconds: 5.937741704998189
+    cpu_seconds: 5.8033090000000005
+    peak_rss_bytes: 956628992
+    mean_nll: null
+    perplexity: null
+    evidence: RACEEXP01-frozen-operators/evidence/RUN_RESULTS.yaml
 - id: RACEEXP02
   title: Contemporary Exact and PaperRatio controls
   status: planned
