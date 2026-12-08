@@ -16,7 +16,8 @@
 //!
 //! - `std` (default): standard library support.
 //! - `fusion` (default): kernel fusion.
-//! - `autotune` (default): benchmark kernel variants at runtime and keep the fastest.
+//! - `autotune` (default): benchmark kernel variants at runtime and keep the fastest. Without it the fused attention's tile routines are not compiled either, and attention
+//!   runs the decomposed fallback — the first call warns once.
 //! - `tracing`: instrument operations with the `tracing` crate.
 
 extern crate alloc;

@@ -498,7 +498,18 @@ impl ModuleOps<Self> for CubeBackend {
                 query, key, value, options,
             );
         }
-        kernel::attention::attention_with_logsumexp(query, key, value, options)
+        match kernel::attention::attention_with_logsumexp(
+            query.clone(),
+            key.clone(),
+            value.clone(),
+            options,
+        ) {
+            Some(pair) => pair,
+            // cubek declined what `backward_serves` admitted: the composed pair serves it.
+            None => burn_backend::ops::attention::attention_with_logsumexp_default::<Self>(
+                query, key, value, options,
+            ),
+        }
     }
 
     fn attention_backward(
@@ -515,7 +526,21 @@ impl ModuleOps<Self> for CubeBackend {
                 query, key, value, out, logsumexp, out_grad, options,
             );
         }
-        kernel::attention::attention_backward(query, key, value, out, logsumexp, out_grad, options)
+        match kernel::attention::attention_backward(
+            query.clone(),
+            key.clone(),
+            value.clone(),
+            out.clone(),
+            logsumexp.clone(),
+            out_grad.clone(),
+            options,
+        ) {
+            Some(gradients) => gradients,
+            // cubek declined what `backward_serves` admitted: the composed pass serves it.
+            None => burn_backend::ops::attention::attention_backward_default::<Self>(
+                query, key, value, out, logsumexp, out_grad, options,
+            ),
+        }
     }
 
     fn has_ctc_loss_backward() -> bool {

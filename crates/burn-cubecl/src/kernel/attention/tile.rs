@@ -110,9 +110,10 @@ pub fn forward_serves(
 /// one, each sequence attends its first `lengths[b]` positions, a single query among the routines
 /// that serve one, counting in at counters kept for its device and stream.
 ///
-/// # Panics
-///
-/// An attention [`forward_serves`] does not admit.
+/// `Some` of the output where the routines launch; `None` where they decline what
+/// [`forward_serves`] admitted — `serves` re-implements cubek's admission, so a drift between
+/// them, today or after a cubek bump, is a `None` the caller serves decomposed rather than a
+/// panic mid-dispatch. Debug builds still panic on the drift.
 pub fn attention_autotune(
     query: CubeTensor,
     key: CubeTensor,
@@ -120,11 +121,11 @@ pub fn attention_autotune(
     mask: Option<CubeTensor>,
     cache: Option<AttentionCache<CubeBackend>>,
     options: AttentionModuleOptions,
-) -> CubeTensor {
-    assert!(
-        options.softcap.is_none(),
-        "the tile-DSL attention takes no softcap"
-    );
+) -> Option<CubeTensor> {
+    // What forward_serves declines outright the routines decline too.
+    if options.softcap.is_some() || (mask.is_some() && cache.is_some()) {
+        return None;
+    }
     let (client, device, dtype) = (query.client.clone(), query.device.clone(), query.dtype);
     let [batch, heads, seq_q, head_dim] = query.meta.shape().dims::<4>();
     let seq_kv = key.meta.shape()[2];
@@ -133,13 +134,9 @@ pub fn attention_autotune(
     let (query, key, value) = (query.plain(), key.plain(), value.plain());
     let inputs = match cache {
         Some(AttentionCache { lengths, pages }) => {
-            assert!(
-                mask.is_none(),
-                "the tile-DSL attention takes no mask over a cache"
-            );
             let arrivals = matches!(positions, QueryPositions::One)
                 .then(|| kept_arrivals(&client, &device, batch * heads));
-            AttentionTuneInputs::new(
+            match AttentionTuneInputs::new(
                 &client,
                 query,
                 key,
@@ -148,10 +145,10 @@ pub fn attention_autotune(
                 cast(lengths, DType::U32).plain(),
                 arrivals.map(CubeTensor::plain),
                 scoring,
-            )
-            .unwrap_or_else(|why| {
-                panic!("no tile-DSL attention routine serves this cache: {why:?}")
-            })
+            ) {
+                Ok(inputs) => inputs,
+                Err(why) => return declined(why),
+            }
         }
         None => {
             let lengths = full_device_dtype(
@@ -161,7 +158,7 @@ pub fn attention_autotune(
                 InputScalar::new(seq_kv as u32, dtype_to_storage_type(DType::U32)),
                 DType::U32,
             );
-            AttentionTuneInputs::new(
+            match AttentionTuneInputs::new(
                 &client,
                 query,
                 key,
@@ -170,13 +167,12 @@ pub fn attention_autotune(
                 lengths.plain(),
                 None,
                 scoring,
-            )
-            .unwrap_or_else(|why| {
-                panic!("no tile-DSL attention routine serves these operands: {why:?}")
-            })
-            // burn's key and value are the call's own, every position attended: the autotune key
-            // holds their extent rather than standing for a cache's.
-            .attending_every_position()
+            ) {
+                // burn's key and value are the call's own, every position attended: the
+                // autotune key holds their extent rather than standing for a cache's.
+                Ok(inputs) => inputs.attending_every_position(),
+                Err(why) => return declined(why),
+            }
         }
     };
     // A mask broadcast over the batch or the heads is read at stride zero there, never copied.
@@ -191,5 +187,399 @@ pub fn attention_autotune(
     // The routines write `[b, q, h, dv]`, a token's heads adjacent; burn's attention is
     // `[b, h, q, dv]`, viewed without a copy.
     let out = CubeTensor::new(client, out.handle, *out.metadata, device, dtype);
-    swap_dims(out, 1, 2)
+    Some(swap_dims(out, 1, 2))
+}
+
+/// A `None` for `why`, cubek's refusal of a call [`forward_serves`] admitted — predicate drift,
+/// loud in a debug build, fallen back on in a release one.
+fn declined<T>(why: cubecl::tile::launch::Refusal) -> Option<T> {
+    debug_assert!(
+        false,
+        "forward_serves admitted what cubek declined: {why:?}"
+    );
+    let _ = why;
+    None
+}
+
+#[cfg(all(
+    test,
+    any(
+        feature = "wgpu",
+        feature = "metal",
+        feature = "cpu",
+        feature = "cuda",
+        feature = "hip"
+    )
+))]
+mod tests {
+    use super::*;
+
+    use crate::kernel::attention::{AttentionStrategy, attention};
+    use crate::kernel::comparison::greater_elem;
+    use crate::ops::{from_data, into_data_sync};
+    use crate::{CubeBackend, CubeDevice};
+    use burn_backend::ops::attention::{attention_fallback, attention_fallback_over_cache};
+    use burn_backend::{BoolStore, DType, Shape, TensorData, Tolerance};
+
+    /// `queries` positions of `heads` over `keys` of `kv_heads`, `dim` wide, f32 noise.
+    fn operands(
+        device: &CubeDevice,
+        [batch, heads, queries, keys, kv_heads, dim]: [usize; 6],
+    ) -> (CubeTensor, CubeTensor, CubeTensor) {
+        let tensor = |shape: [usize; 4]| {
+            let n = shape.iter().product::<usize>();
+            from_data(
+                TensorData::new(
+                    (0..n)
+                        .map(|i| i as f32 % 17.0 * 0.05 - 0.4)
+                        .collect::<Vec<_>>(),
+                    Shape::new(shape),
+                ),
+                device,
+            )
+        };
+        (
+            tensor([batch, heads, queries, dim]),
+            tensor([batch, kv_heads, keys, dim]),
+            tensor([batch, kv_heads, keys, dim]),
+        )
+    }
+
+    /// The decomposed attention of the same operands: what a fallback must equal.
+    fn composed(
+        query: &CubeTensor,
+        key: &CubeTensor,
+        value: &CubeTensor,
+        options: AttentionModuleOptions,
+    ) -> CubeTensor {
+        attention_fallback::<CubeBackend>(
+            query.clone(),
+            key.clone(),
+            value.clone(),
+            None,
+            None,
+            options,
+        )
+    }
+
+    /// A serves-admitted attention launches through the tile routines and matches the
+    /// decomposed path — the fused path exercised on this host's runtime.
+    #[test]
+    fn attention_autotune_serves_and_matches_the_fallback() {
+        let device = CubeDevice::default();
+        let (query, key, value) = operands(&device, [1, 2, 4, 4, 1, 8]);
+        let options = AttentionModuleOptions {
+            is_causal: true,
+            ..Default::default()
+        };
+        let out = attention_autotune(
+            query.clone(),
+            key.clone(),
+            value.clone(),
+            None,
+            None,
+            options,
+        )
+        .expect("a GQA, causal, unmasked attention is served");
+        into_data_sync(out).assert_approx_eq::<f32>(
+            &into_data_sync(composed(&query, &key, &value, options)),
+            Tolerance::rel_abs(1e-4, 1e-4),
+        );
+    }
+
+    /// A softcap `forward_serves` never admits returns `None` rather than panicking.
+    #[test]
+    fn attention_autotune_declines_a_softcap() {
+        let device = CubeDevice::default();
+        let (query, key, value) = operands(&device, [1, 1, 2, 2, 1, 4]);
+        let options = AttentionModuleOptions {
+            softcap: Some(2.0),
+            ..Default::default()
+        };
+        assert!(attention_autotune(query, key, value, None, None, options).is_none());
+    }
+
+    /// A mask over a cache `forward_serves` never admits returns `None` rather than panicking.
+    #[test]
+    fn attention_autotune_declines_a_masked_cache() {
+        let device = CubeDevice::default();
+        let (query, key, value) = operands(&device, [1, 1, 1, 4, 1, 4]);
+        let mask = greater_elem(
+            from_data(
+                TensorData::new(vec![1.0f32; 4], Shape::new([1, 1, 1, 4])),
+                &device,
+            ),
+            InputScalar::new(0.0, dtype_to_storage_type(DType::F32)),
+            DType::Bool(BoolStore::U8),
+        );
+        let cache = AttentionCache {
+            lengths: from_data(TensorData::new(vec![4i32], Shape::new([1])), &device),
+            pages: None,
+        };
+        let out = attention_autotune(
+            query,
+            key,
+            value,
+            Some(mask),
+            Some(cache),
+            Default::default(),
+        );
+        assert!(out.is_none());
+    }
+
+    /// `forward_serves` admits exactly what the routines take: over a matrix of shapes, dtypes,
+    /// masks, caches and options, `attention()` — the dispatch every caller goes through —
+    /// returns the decomposed attention's output without a panic whatever `serves` answered,
+    /// and where `serves` admits, `attention_autotune` returns `Some` of a real launch. A `None`
+    /// there would mean drift between the predicate and cubek's own admission — the dispatch
+    /// panic the Option contract replaced.
+    #[test]
+    fn forward_serves_tracks_autotune_admission() {
+        let device = CubeDevice::default();
+        let base = AttentionModuleOptions::default();
+        // (heads, kv_heads, queries, keys, mask, bias, cache, options) → forward_serves's answer.
+        let cases: [(
+            (
+                usize,
+                usize,
+                usize,
+                usize,
+                bool,
+                bool,
+                bool,
+                AttentionModuleOptions,
+            ),
+            bool,
+        ); 13] = [
+            ((2, 1, 4, 4, false, false, false, base), true),
+            ((2, 2, 4, 4, false, false, false, base), true),
+            ((2, 1, 4, 4, true, false, false, base), true), // a mask is read
+            ((2, 1, 4, 4, false, true, false, base), false), // an additive bias
+            ((2, 1, 1, 4, true, false, true, base), false), // a mask over a cache
+            ((2, 1, 1, 4, false, false, true, base), true), // decode over a cache
+            (
+                (
+                    2,
+                    1,
+                    4,
+                    4,
+                    false,
+                    false,
+                    false,
+                    AttentionModuleOptions {
+                        is_causal: true,
+                        ..base
+                    },
+                ),
+                true,
+            ),
+            (
+                (
+                    2,
+                    1,
+                    4,
+                    6,
+                    false,
+                    false,
+                    false,
+                    AttentionModuleOptions {
+                        is_causal: true,
+                        sliding_window: Some(3),
+                        causal_alignment: CausalAlignment::TopLeft,
+                        ..base
+                    },
+                ),
+                false, // window + top-left causal over q != s
+            ),
+            (
+                (
+                    2,
+                    1,
+                    6,
+                    6,
+                    false,
+                    false,
+                    false,
+                    AttentionModuleOptions {
+                        is_causal: true,
+                        sliding_window: Some(3),
+                        causal_alignment: CausalAlignment::TopLeft,
+                        ..base
+                    },
+                ),
+                true, // same over q == s
+            ),
+            (
+                (
+                    2,
+                    1,
+                    4,
+                    4,
+                    false,
+                    false,
+                    false,
+                    AttentionModuleOptions {
+                        sliding_window: Some(2),
+                        ..base
+                    },
+                ),
+                true,
+            ),
+            (
+                (
+                    2,
+                    1,
+                    4,
+                    4,
+                    false,
+                    false,
+                    false,
+                    AttentionModuleOptions {
+                        scale: Some(0.5),
+                        ..base
+                    },
+                ),
+                true,
+            ),
+            (
+                (
+                    2,
+                    1,
+                    4,
+                    4,
+                    false,
+                    false,
+                    false,
+                    AttentionModuleOptions {
+                        softcap: Some(2.0),
+                        ..base
+                    },
+                ),
+                false,
+            ),
+            (
+                (
+                    2,
+                    1,
+                    4,
+                    4,
+                    false,
+                    false,
+                    false,
+                    AttentionModuleOptions {
+                        softcap: Some(1.0),
+                        is_causal: true,
+                        ..base
+                    },
+                ),
+                false,
+            ),
+        ];
+        for ((heads, kv_heads, queries, keys, masked, biased, cached, options), served) in cases {
+            let (query, key, value) = operands(&device, [1, heads, queries, keys, kv_heads, 4]);
+            // A mask as burn's call sites make one: `Bool(U8)` — `Bool(Native)` is not a
+            // storage element any cubecl runtime supports.
+            let mask = masked.then(|| {
+                greater_elem(
+                    from_data(
+                        TensorData::new(
+                            vec![1.0f32; heads * queries * keys],
+                            Shape::new([1, heads, queries, keys]),
+                        ),
+                        &device,
+                    ),
+                    InputScalar::new(0.0, dtype_to_storage_type(DType::F32)),
+                    DType::Bool(BoolStore::U8),
+                )
+            });
+            let bias = biased.then(|| {
+                from_data(
+                    TensorData::new(
+                        vec![0.01f32; heads * queries * keys],
+                        Shape::new([1, heads, queries, keys]),
+                    ),
+                    &device,
+                )
+            });
+            let cache = cached.then(|| AttentionCache {
+                lengths: from_data(TensorData::new(vec![keys as i32], Shape::new([1])), &device),
+                pages: None,
+            });
+            let admits = forward_serves(&query, &key, &value, biased, masked && cached, &options);
+            assert_eq!(admits, served, "case {heads}x{kv_heads} q{queries} k{keys}");
+            let expected = match &cache {
+                Some(cache) => attention_fallback_over_cache::<CubeBackend>(
+                    query.clone(),
+                    key.clone(),
+                    value.clone(),
+                    mask.clone(),
+                    bias.clone(),
+                    cache.clone(),
+                    options,
+                ),
+                None => attention_fallback::<CubeBackend>(
+                    query.clone(),
+                    key.clone(),
+                    value.clone(),
+                    mask.clone(),
+                    bias.clone(),
+                    options,
+                ),
+            };
+            let dispatched = attention(
+                query.clone(),
+                key.clone(),
+                value.clone(),
+                mask.clone(),
+                bias,
+                cache.clone(),
+                options,
+                AttentionStrategy::Autotune,
+            );
+            into_data_sync(dispatched)
+                .assert_approx_eq::<f32>(&into_data_sync(expected), Tolerance::rel_abs(1e-4, 1e-4));
+            if admits {
+                assert!(
+                    attention_autotune(query, key, value, mask, cache, options).is_some(),
+                    "case {heads}x{kv_heads} q{queries} k{keys}"
+                );
+            }
+        }
+        // An uneven head group and an element the routines do not take refuse before cubek —
+        // the group also fails the API's own check, so it is asserted, not dispatched.
+        let (q3, k2, v2) = operands(&device, [1, 3, 4, 4, 2, 4]);
+        assert!(!forward_serves(&q3, &k2, &v2, false, false, &base));
+        // f64 is refused before cubek — and the decomposed path's own matmul autotune
+        // declines it too, so it is asserted, not dispatched.
+        let wide = from_data(
+            TensorData::new(vec![0.0f64; 8], Shape::new([1, 1, 2, 4])),
+            &device,
+        );
+        assert!(!forward_serves(&wide, &wide, &wide, false, false, &base));
+    }
+
+    /// A grouped-head attention over a single decode position counts in at the kept counters
+    /// and matches the decomposed path.
+    #[test]
+    fn attention_autotune_decodes_over_a_cache() {
+        let device = CubeDevice::default();
+        let (query, key, value) = operands(&device, [1, 2, 1, 6, 1, 4]);
+        let cache = AttentionCache {
+            lengths: from_data(TensorData::new(vec![6i32], Shape::new([1])), &device),
+            pages: None,
+        };
+        let out = attention_autotune(
+            query.clone(),
+            key.clone(),
+            value.clone(),
+            None,
+            Some(cache),
+            Default::default(),
+        )
+        .expect("a decode over a cache is served");
+        into_data_sync(out).assert_approx_eq::<f32>(
+            &into_data_sync(composed(&query, &key, &value, Default::default())),
+            Tolerance::rel_abs(1e-4, 1e-4),
+        );
+    }
 }

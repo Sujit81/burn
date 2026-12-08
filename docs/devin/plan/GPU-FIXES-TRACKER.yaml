@@ -1,0 +1,294 @@
+# GPU Fixes Tracker — dev/02_devin_gpu_fixes
+# Companion to GPU-FIXES-PLAN.md. Base: dev/01_race @ 718dd7532.
+# Status values: Proposed | Planned | In-Progress | Implemented | Verified | Deferred | Closed
+# Severity: Critical | High | Medium | Low.  Priority: P1 | P2 | P3.
+
+meta:
+  branch: dev/02_devin_gpu_fixes
+  base_revision: '718dd75321531c76c954b571e305745d6417ca94'
+  owner: devin
+  last_updated: '2026-12-09'
+  plan: docs/devin/plan/GPU-FIXES-PLAN.md
+
+items:
+  - id: GPUFX-01
+    title: Fused/chunked cross-entropy for vocab-scale training
+    category: perf-gap
+    severity: High
+    priority: P1
+    status: Implemented
+    files:
+      - crates/burn-nn/src/loss/cross_entropy.rs
+      - crates/burn-tensor/src/tensor/loss/mod.rs
+      - crates/burn-backend-extension/src/catalog.rs   # existing Cube target to reuse
+    issue: cross_entropy materializes [n,vocab] logits + log-probs; dominant LM activation
+      memory; fusion cannot collapse it. This is the K1 (head_loss) port from llm_free.
+    fix: Stage 1 — chunked online-logsumexp CE in burn-nn (pure Burn ops, all backends,
+      custom Backward recomputing per chunk). Stage 2 — optional
+      #[backend_extension(Cube, Fusion)] fused single-pass kernel.
+    implemented: >
+      CrossEntropyLoss::forward_chunked(logits, targets, rows) — row-chunks the batch through
+      new forward_parts → (masked+weighted sum, normalizer) per chunk, divides once at the
+      end; forward_default/forward_smoothed refactored onto the same parts so behavior is
+      identical by construction. Bounds loss-state to rows×vocab instead of b×vocab.
+      REMAINING vs plan: the custom Backward that recomputes per chunk (the autodiff tape
+      still records every chunk's [c,v] intermediates, so training-time activation memory is
+      unchanged — forward/eager peak is what this bounds), a backend_extension(Cube) fused
+      kernel (stage 2), and bf16/f16 accum coverage.
+    evidence:
+      tests: >-
+        test_cross_entropy_loss_chunked_matches_forward — chunk sizes {1,2,3,5,10} plus
+        non-dividing sizes over plain/weights/smoothing/pad configs, all equal to forward();
+        zero-rows panic test. cargo test -p burn-nn --features burn-core/flex --lib
+        cross_entropy: 54/54 ok.
+      clippy: scoped --all-targets --no-deps on burn-nn — clean.
+    gate: clippy clean; backend-tests CE + attention suites pass; changelog entry — clippy met;
+      changelog + benchmark pending (needs target hardware to measure the win)
+    depends_on: []
+
+  - id: GPUFX-02
+    title: kept_arrivals counter cache cross-client collision + retention
+    category: defect
+    severity: Medium
+    priority: P1
+    status: Verified
+    files:
+      - crates/burn-cubecl/src/kernel/attention/cache.rs
+    issue: ARRIVALS keyed by (CubeDevice, StreamId) only — a second ComputeClient on the
+      same device+stream receives a buffer allocated on the wrong client (foreign handle);
+      zero-reset contract unverified on reuse; entries never evicted.
+    fix: key on client identity (or service_id); bound the map; verify/zero counters on
+      checkout where cubek allows.
+    implemented: >
+      ARRIVALS now keys on (client.service_id(), device, StreamId) — service_id is the
+      stamp Handle.service carries, which is exactly what a client checks before handing
+      memory to a device — so foreign-service entries are unambiguously distinct. The map
+      is bounded at ARRIVALS_BOUND (64) entries with oldest-insertion eviction; checkout
+      debug-asserts the counters were returned at zero (is_zeroed over into_data_sync).
+    tests:
+      unit: two clients/streams on one device → distinct buffers; growth replaces; reuse ≥count
+      integration: sequential cached decodes on burn-cpu produce identical output to fresh buffers
+      regression: stale non-zero counters handled once defensive path exists
+    evidence:
+      tests: >-
+        cache.rs #[cfg(test)] mod — 6 tests on cubecl-cpu (same service / distinct services /
+        distinct streams / bound eviction order / count growth / dirty-counter checkout under
+        debug_assertions). `cargo test --release -p burn-cubecl --features cpu,autotune --lib`
+        61/61 ok; `cargo test -p burn-cubecl ... -- kept_arrivals` debug 6/6 ok (dirty-counter
+        test panics as designed).
+      clippy: cargo clippy --release -p burn-cubecl --features cpu,autotune --all-targets --no-deps — clean
+    gate: clippy clean; attention cache tests pass — met
+    depends_on: []
+
+  - id: GPUFX-03
+    title: Panic-on-decline in fused attention dispatch → fallible fallback
+    category: defect
+    severity: Medium
+    priority: P2
+    status: Implemented
+    files:
+      - crates/burn-cubecl/src/kernel/attention/tile.rs
+      - crates/burn-cubecl/src/kernel/attention/backward.rs
+      - crates/burn-cubecl/src/kernel/attention/base.rs
+      - crates/burn-cubecl/src/ops/module.rs
+    issue: serves() predicates re-implement cubek's AttentionTuneInputs/AttentionBackwardTensors
+      validation; divergence (now or a cubek bump) turns admitted inputs into dispatch panics
+      instead of the provided fallback.
+    fix: make dispatch fallible (Result/Option or probe-then-carry); on decline delegate to
+      attention_fallback*/_default paths already present; update # Panics docs.
+    implemented: >
+      attention_autotune → Option<CubeTensor>, attention_with_logsumexp → Option<(q_out,
+      logsumexp)>, attention_backward → Option<AttentionBackward>; Err(Refusal) from
+      AttentionTuneInputs::new / AttentionBackwardTensors::new returns None via a `declined()`
+      helper that debug-asserts (drift is loud in debug, falls back in release). base.rs
+      `attention()` falls through to attention_fallback(_over_cache) on None; ops/module.rs
+      delegates to the *_default paths. Asserts for shape/rank/element-type misuse left as-is
+      (caller-side contract violations, not drift).
+    tests:
+      unit: no-panic matrix over dtype/grouping/alignment/window/mask/bias/softcap/cache;
+        serves⇔fused parity
+      integration: fused-vs-fallback forward parity; backward parity vs _default on burn-cpu/Flex
+      regression: one declining-but-admitted case pinned once found
+    evidence:
+      tests: >-
+        tile.rs #[cfg(test)] mod — served causal+GQA attention matches attention_fallback
+        elementwise (real cubek launch on cubecl-cpu), decode-over-cache served + parity,
+        softcap → None, mask-over-cache → None, and the 13-case
+        `forward_serves_tracks_autotune_admission` matrix (GPUFX-07): dispatch parity vs the
+        decomposed path on every case, `Some` from attention_autotune on every admitted one.
+        Release lib suite 62/62 ok.
+      clippy: scoped --all-targets --no-deps clean (same run as GPUFX-02)
+      remaining: >-
+        backend-tests attention suites run under GPU backend crates only (no host harness).
+    gate: clippy clean; parity matrix in suite — both met (matrix landed under GPUFX-07)
+    depends_on: [GPUFX-07]
+
+  - id: GPUFX-04
+    title: MultiHeadAttention cannot reach the fused attention op
+    category: perf-gap
+    severity: Medium
+    priority: P2
+    status: Proposed
+    files:
+      - crates/burn-nn/src/modules/attention/mha.rs
+      - crates/burn-tensor/src/tensor/module.rs
+    issue: attend() always returns weights via the decomposed path; fused op returns context
+      only, so every nn user misses flash-attention benefits on all backends.
+    fix: add context-only path (attend_context / fused config) building the same broadcast
+      mask and calling module::attention; attend() unchanged.
+    tests:
+      unit: attend_context == attend().1 over mask/causal/GQA/scale combos; quiet-softmax policy
+      integration: backward parity vs decomposed on Flex + burn-cpu
+      regression: existing mha tests unchanged must pass
+    gate: API docs + changelog; no default behavior change
+    depends_on: []
+
+  - id: GPUFX-05
+    title: Per-call device fill/cast launches for lengths and arrivals
+    category: perf
+    severity: Low
+    priority: P3
+    status: Proposed
+    files:
+      - crates/burn-cubecl/src/kernel/attention/tile.rs
+      - crates/burn-cubecl/src/kernel/attention/backward.rs
+    issue: "a [batch] lengths fill kernel is launched every forward (constant seq_kv); cached
+      decode adds two U32 casts + arrivals lookup per step; punctures fusion segments."
+    fix: cache constant lengths buffer per (client,device,stream,batch,seq_kv); take U32
+      lengths/pages natively so casts run only for other dtypes.
+    tests:
+      unit: cache-hit identity; no aliasing across keys
+      integration: unchanged outputs; optional launch-count check
+    gate: no functional change
+    depends_on: [GPUFX-02]
+
+  - id: GPUFX-06
+    title: Silent permanent fallback without the autotune feature
+    category: observability
+    severity: Low
+    priority: P3
+    status: Verified
+    files:
+      - crates/burn-cubecl/src/kernel/attention/base.rs
+      - crates/burn-cuda/src/lib.rs    # feature docs
+      - crates/burn-wgpu/src/lib.rs    # feature docs
+      - crates/burn-cpu/src/lib.rs     # feature docs
+    issue: AttentionStrategy::default() → Fallback when autotune is off; tile kernels never
+      run and nothing signals the lost speedup.
+    fix: one-time warn on first admissible-but-fallen-back dispatch + feature doc note.
+    implemented: >
+      #[cfg(not(autotune))] note_permanent_fallback() in base.rs — AtomicBool swap gates a
+      single log::warn! on the first decomposed dispatch. Without autotune there is no
+      serves predicate compiled, so the warn fires on first attention() rather than first
+      admissible call (the predicate itself needs cubek autotune). Feature docs updated on
+      cuda/wgpu/cpu lib.rs.
+    evidence:
+      checks: >-
+        cargo check --release -p burn-cubecl --features cpu (no-autotune cfg) — clean;
+        --features cpu,autotune — clean; clippy --all-targets --no-deps clean both ways.
+    gate: none beyond lint — met
+    depends_on: []
+
+  - id: GPUFX-07
+    title: cubek admission/mask contract verification + predicate-parity suite
+    category: verification
+    severity: Medium
+    priority: P2
+    status: Verified
+    files:
+      - crates/burn-cubecl/src/kernel/attention/{tile,backward}.rs
+    issue: cubek 0.4.0-pre.2 sources not vendored here — its Refusal conditions (vs serves()
+      predicates), stride-0 mask tolerance, and U32 cast semantics are unverified assumptions.
+    fix: fetch/vendor cubek source; enumerate Refusal conditions; assert
+      serves() == AttentionTuneInputs::new().is_ok() over a shape/dtype/options matrix.
+    implemented: >
+      cubek/cubecl 0.4.0-pre.2/0.12.0-pre.2 sources ARE vendored in the cargo registry —
+      contract verified by reading them. cubek declines (Err(Refusal), not asserts) exactly:
+      ATTENTION_ELEMENT_UNVERIFIED (element ∉ {f32,f16,bf16} or mixed elements),
+      ELEMENT_NOT_ON_DEVICE (type_usage ⊄ Arithmetic|Buffer), ATTENTION_GROUP_UNEVEN,
+      PACKED_WIDTH_UNREAD (packed path only, burn never packs); backward mirrors these plus
+      logsumexp must be f32. All four are covered by routines_take/backward_serves today;
+      future drift is absorbed by the GPUFX-03 Option contract. The asserts (ranks, head dims,
+      u32 lengths/pages/arrivals, mask shape == [b,h,q,s], no lse on packed) are caller-contract
+      checks burn's API boundary and dtype casting already guarantee — verified against
+      tensors.rs:141-442 and tune/inputs.rs.
+    tests:
+      unit: predicate-parity matrix (becomes the regression suite)
+    evidence:
+      tests: >-
+        `forward_serves_tracks_autotune_admission` — 13 cases over grouping/alignment/window/
+        mask/bias/softcap/cache/scale + f64 and uneven-group negatives; dispatch parity vs
+        attention_fallback(_over_cache) on every case, Some on every admitted one. Debug +
+        release runs pass (62/62 lib).
+      finding: >-
+        real divergence caught by the suite design: attention() would panic on an uneven head
+        group — inside burn's API check (modules/attention.rs:78), before cubek — so it is a
+        caller-contract panic, correctly unreachable via serves. Separate gap noted for
+        tracking: f64 attention is refused by serves AND by the decomposed path itself —
+        cubek-cpu's matmul autotune has no f64 candidate ("Can't execute the autotune plan"
+        at cubecl-runtime schedule.rs:539) though supports_dtype reports F64. Informational,
+        no regression vs upstream.
+    gate: matrix committed; divergences routed into GPUFX-03 — met
+    depends_on: []
+
+  - id: GPUFX-08
+    title: RACE GPU verification debt — RACEDEF054/060/061/075
+    category: verification
+    severity: Medium
+    priority: P2
+    status: Blocked-on-hardware (host subset executable)
+    files:
+      - examples/race-language-model/src/race/cubecl_cuda.rs
+      - examples/race-language-model/src/race/cubecl_cuda/{forward,flex,tests}.rs
+      - docs/race/DEFECTS.yaml
+    issue: no accelerator on this host — CUDA execution deferred (054 Open; 060/061/075 Fixed
+      pending verification).
+    fix: run kernel logic on burn-cpu (cubecl CPU runtime) for host-verifiable coverage;
+      record device-side items as explicitly deferred with existing repro commands.
+    tests:
+      integration: cubecl_cuda/tests.rs fixtures on cubecl-cpu where not Cuda-gated
+      regression: RACEDEF060/061/075 documented regression commands
+    gate: host evidence recorded; deferred items logged
+    depends_on: []
+
+  - id: GPUFX-09
+    title: GPU CI wiring for fork's custom op family
+    category: infra
+    severity: Low
+    priority: P2
+    status: Proposed
+    files:
+      - .github/workflows/test-gpu.yml
+    issue: cuda/wgpu runner pools are upstream self-hosted; no host compile-check job covers
+      burn-cubecl/native-cubecl-cuda targets or runs attention suites on burn-cpu.
+    fix: add host CI job — scoped release clippy (no-deps) for cuda/cubecl targets + burn-cpu
+      attention suite; keep runner jobs optional.
+    tests:
+      integration: CI run green
+    gate: workflow lint; receipt
+    depends_on: []
+
+downstream_informational:
+  - id: GPUFX-D1
+    scope: llm_free (separate repo/branch)
+    note: port blm-ops ops to #[backend_extension(Cube, Fusion)] — covers all cubecl runtimes
+  - id: GPUFX-D2
+    scope: llm_free
+    note: use module::attention (+AttentionCache) for the GPU path — fused fwd/bwd, GQA,
+      cache, window, softcap already in this fork
+  - id: GPUFX-D3
+    scope: llm_free
+    note: fix DEFD-07 (dropped cuda:N index) — pass index into Device::cuda(index)
+  - id: GPUFX-D4
+    scope: llm_free
+    note: trajectory-hash fork for GPU numerics (same policy as head_loss_amx); add GPU CI job
+
+verification:
+  host_without_gpu:
+    - cargo test -p burn-backend-tests --features flex attention suites
+    - burn-cpu run of attention/cache/autodiff suites (cubecl kernels on CPU runtime)
+    - cargo clippy --release --all-targets --no-deps -p burn-cubecl -p burn-cuda
+  gpu_required_deferred_until_accelerator_available:
+    - RACEDEF054 device qualification; RACEDEF060/061/075 device acceptance
+    - tile attention + autotune parity on cuda/wgpu runners
+    - fused CE kernel benchmarks

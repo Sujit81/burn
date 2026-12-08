@@ -6,6 +6,21 @@ use burn_backend::ops::{
     attention::{attention_fallback, attention_fallback_over_cache},
 };
 
+#[cfg(not(feature = "autotune"))]
+static FALLBACK_NOTED: core::sync::atomic::AtomicBool = core::sync::atomic::AtomicBool::new(false);
+
+/// Without the `autotune` feature the tile routines are not compiled and every attention runs
+/// the decomposed path — the speedup is silently lost, so the first call says so once.
+#[cfg(not(feature = "autotune"))]
+fn note_permanent_fallback() {
+    if !FALLBACK_NOTED.swap(true, core::sync::atomic::Ordering::Relaxed) {
+        log::warn!(
+            "attention runs the decomposed fallback: the `autotune` feature is off, \
+             so the tile routines are not compiled"
+        );
+    }
+}
+
 #[derive(Debug)]
 /// Strategy used to select which attention implementation to run.
 pub enum AttentionStrategy {
@@ -55,13 +70,43 @@ pub fn attention(
                 &options,
             ) =>
         {
-            attention_autotune(query, key, value, mask, cache, options)
+            match attention_autotune(
+                query.clone(),
+                key.clone(),
+                value.clone(),
+                mask.clone(),
+                cache.clone(),
+                options,
+            ) {
+                Some(out) => out,
+                // cubek declined what `forward_serves` admitted — predicate drift, which the
+                // decomposed attention serves rather than a panic mid-dispatch.
+                None => decomposed(query, key, value, mask, attn_bias, cache, options),
+            }
         }
-        _ => match cache {
-            Some(cache) => attention_fallback_over_cache::<CubeBackend>(
-                query, key, value, mask, attn_bias, cache, options,
-            ),
-            None => attention_fallback::<CubeBackend>(query, key, value, mask, attn_bias, options),
-        },
+        _ => {
+            #[cfg(not(feature = "autotune"))]
+            note_permanent_fallback();
+            decomposed(query, key, value, mask, attn_bias, cache, options)
+        }
+    }
+}
+
+/// Attention's decomposed path: the fallback kernels, over `cache` when one is given.
+#[allow(clippy::too_many_arguments)]
+fn decomposed(
+    query: CubeTensor,
+    key: CubeTensor,
+    value: CubeTensor,
+    mask: Option<CubeTensor>,
+    attn_bias: Option<CubeTensor>,
+    cache: Option<AttentionCache<CubeBackend>>,
+    options: AttentionModuleOptions,
+) -> CubeTensor {
+    match cache {
+        Some(cache) => attention_fallback_over_cache::<CubeBackend>(
+            query, key, value, mask, attn_bias, cache, options,
+        ),
+        None => attention_fallback::<CubeBackend>(query, key, value, mask, attn_bias, options),
     }
 }

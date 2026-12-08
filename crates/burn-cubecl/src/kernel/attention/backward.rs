@@ -38,16 +38,16 @@ pub fn backward_serves(
 /// The attention of `query` over `key` and `value`, `[b, h, q, dv]`, and each query's logsumexp,
 /// `[b, h, q]` in `f32`, through whichever tile routine autotune measures fastest.
 ///
-/// # Panics
-///
-/// Operands no tile routine serves whatever the device: an element they do not take, or query heads
-/// that do not split evenly over the key heads.
+/// `Some` of the pair where the routines launch; `None` where they decline what
+/// [`backward_serves`] admitted — `serves` re-implements cubek's admission, so a drift between
+/// them, today or after a cubek bump, is a `None` the caller serves decomposed rather than a
+/// panic mid-dispatch. Debug builds still panic on the drift.
 pub fn attention_with_logsumexp(
     query: CubeTensor,
     key: CubeTensor,
     value: CubeTensor,
     options: AttentionModuleOptions,
-) -> (CubeTensor, CubeTensor) {
+) -> Option<(CubeTensor, CubeTensor)> {
     let (client, device, dtype) = (query.client.clone(), query.device.clone(), query.dtype);
     let [batch, seq_q, head_dim] = [
         query.meta.shape()[0],
@@ -62,7 +62,7 @@ pub fn attention_with_logsumexp(
         InputScalar::new(seq_kv as u32, dtype_to_storage_type(DType::U32)),
         DType::U32,
     );
-    let inputs = AttentionTuneInputs::new(
+    let inputs = match AttentionTuneInputs::new(
         &client,
         query.plain(),
         key.plain(),
@@ -71,10 +71,10 @@ pub fn attention_with_logsumexp(
         lengths.plain(),
         None,
         scoring(&options, head_dim),
-    )
-    .unwrap_or_else(|why| panic!("no tile-DSL attention routine serves these operands: {why:?}"))
-    .attending_every_position()
-    .with_logsumexp();
+    ) {
+        Ok(inputs) => inputs.attending_every_position().with_logsumexp(),
+        Err(why) => return declined(why),
+    };
     let logsumexp = inputs.logsumexp().expect("`with_logsumexp` binds one");
     let out = launch_tuned(
         QueryPositions::of(seq_q),
@@ -86,15 +86,13 @@ pub fn attention_with_logsumexp(
     // `[b, h, q, dv]`, viewed without a copy.
     let out = cube_tensor(out, &client, &device, dtype);
     let logsumexp = cube_tensor(logsumexp, &client, &device, DType::F32);
-    (swap_dims(out, 1, 2), logsumexp)
+    Some((swap_dims(out, 1, 2), logsumexp))
 }
 
 /// The gradients of [`attention_with_logsumexp`]'s attention against its query, key and value,
 /// from `out_grad`, through whichever routine of cubek's backward pass autotune measures fastest.
 ///
-/// # Panics
-///
-/// As [`attention_with_logsumexp`].
+/// `Some` where the routines launch; `None` as [`attention_with_logsumexp`].
 pub fn attention_backward(
     query: CubeTensor,
     key: CubeTensor,
@@ -103,10 +101,10 @@ pub fn attention_backward(
     logsumexp: CubeTensor,
     out_grad: CubeTensor,
     options: AttentionModuleOptions,
-) -> AttentionBackward<CubeBackend> {
+) -> Option<AttentionBackward<CubeBackend>> {
     let (client, device, dtype) = (query.client.clone(), query.device.clone(), query.dtype);
     let scoring = scoring(&options, query.meta.shape()[3]);
-    let tensors = AttentionBackwardTensors::new(
+    let tensors = match AttentionBackwardTensors::new(
         &client,
         query.plain(),
         key.plain(),
@@ -116,16 +114,27 @@ pub fn attention_backward(
         logsumexp.plain(),
         scoring.scale.value(),
         scoring.visibility,
-    )
-    .unwrap_or_else(|why| {
-        panic!("cubek's attention backward pass declines these operands: {why:?}")
-    });
+    ) {
+        Ok(tensors) => tensors,
+        Err(why) => return declined(why),
+    };
     let gradients = launch_backward(&device, tensors);
-    AttentionBackward::new(
+    Some(AttentionBackward::new(
         cube_tensor(gradients.query, &client, &device, dtype),
         cube_tensor(gradients.key, &client, &device, dtype),
         cube_tensor(gradients.value, &client, &device, dtype),
-    )
+    ))
+}
+
+/// A `None` for `why`, cubek's refusal of a call [`backward_serves`] admitted — predicate drift,
+/// loud in a debug build, fallen back on in a release one.
+fn declined<T>(why: cubecl::tile::launch::Refusal) -> Option<T> {
+    debug_assert!(
+        false,
+        "backward_serves admitted what cubek declined: {why:?}"
+    );
+    let _ = why;
+    None
 }
 
 /// `handle`, which cubek wrote, as a tensor of `dtype` on `client`'s `device`.

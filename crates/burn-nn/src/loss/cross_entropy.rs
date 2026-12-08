@@ -6,7 +6,7 @@ use alloc::vec;
 use alloc::vec::Vec;
 use burn::module::{Content, DisplaySettings, ModuleDisplay};
 use burn::tensor::activation::log_softmax;
-use burn::tensor::{Bool, Device, Int, Tensor, assert_shape};
+use burn::tensor::{Bool, Device, Int, Tensor, assert_shape, s};
 use burn::{config::Config, module::Module};
 
 #[cfg(not(feature = "std"))]
@@ -129,18 +129,83 @@ impl CrossEntropyLoss {
     /// - targets: `[batch_size]`
     pub fn forward(&self, logits: Tensor<2>, targets: Tensor<1, Int>) -> Tensor<1> {
         Self::assertions(logits.clone(), targets.clone());
+        let (sum, normalizer) = self.forward_parts(logits, targets);
+        sum.neg() / normalizer
+    }
+
+    /// The criterion over batches wider than a [b, num_targets] logits buffer can afford:
+    /// `targets`' rows in chunks of at most `rows`, each chunk's masked and weighted losses
+    /// summed, the mean of the sums at the end — equal to [`forward`](Self::forward), with at
+    /// most `rows × num_targets` of loss state live at once instead of the batch's.
+    ///
+    /// # Shapes
+    ///
+    /// As [`forward`](Self::forward). `rows` of zero panics.
+    pub fn forward_chunked(
+        &self,
+        logits: Tensor<2>,
+        targets: Tensor<1, Int>,
+        rows: usize,
+    ) -> Tensor<1> {
+        Self::assertions(logits.clone(), targets.clone());
+        assert!(rows > 0, "a chunk holds at least one row");
+        let [batch_size] = targets.dims();
+        if batch_size <= rows {
+            return self.forward(logits, targets);
+        }
+        let mut sum = Tensor::<1>::zeros([1], &logits.device());
+        let mut normalizer = Tensor::<1>::zeros([1], &logits.device());
+        for first in (0..batch_size).step_by(rows) {
+            let last = (first + rows).min(batch_size);
+            let (n, d) = self.forward_parts(
+                logits.clone().slice(s![first..last, ..]),
+                targets.clone().slice(s![first..last]),
+            );
+            sum = sum + n;
+            normalizer = normalizer + d;
+        }
+        sum.neg() / normalizer
+    }
+
+    /// The masked and weighted losses of a batch and its normalizer, summed: `forward`'s
+    /// numerator and denominator before the division.
+    fn forward_parts(&self, logits: Tensor<2>, targets: Tensor<1, Int>) -> (Tensor<1>, Tensor<1>) {
         match self.smoothing {
-            Some(alpha) => self.forward_smoothed(logits, targets, alpha),
-            _ => self.forward_default(logits, targets),
+            Some(alpha) => self.forward_smoothed_parts(logits, targets, alpha),
+            _ => self.forward_default_parts(logits, targets),
         }
     }
 
-    fn forward_smoothed(
+    fn forward_default_parts(
+        &self,
+        logits: Tensor<2>,
+        targets: Tensor<1, Int>,
+    ) -> (Tensor<1>, Tensor<1>) {
+        let [batch_size] = targets.dims();
+        let mask = self.padding_mask(&targets);
+        let target_indices = targets.clone().reshape([batch_size, 1]);
+        let tensor = if self.logits {
+            log_softmax(logits, 1).gather(1, target_indices)
+        } else {
+            Self::clamp_probs(logits).gather(1, target_indices).log()
+        };
+        let tensor = tensor.reshape([batch_size]);
+        let (tensor, weights) = match &self.weights {
+            Some(weights) => {
+                let weights = weights.clone().gather(0, targets);
+                (tensor * weights.clone(), Some(weights))
+            }
+            None => (tensor, None),
+        };
+        Self::reduce_sum(tensor, weights, mask)
+    }
+
+    fn forward_smoothed_parts(
         &self,
         logits: Tensor<2>,
         targets: Tensor<1, Int>,
         alpha: f32,
-    ) -> Tensor<1> {
+    ) -> (Tensor<1>, Tensor<1>) {
         let mask = self.padding_mask(&targets);
         let tensor = if self.logits {
             log_softmax(logits, 1)
@@ -150,7 +215,6 @@ impl CrossEntropyLoss {
         let [batch_size, nr_classes] = tensor.dims();
         let tensor = tensor
             * Self::compute_smoothed_targets([batch_size, nr_classes], targets.clone(), alpha);
-
         let (tensor, weights) = match &self.weights {
             Some(weights) => {
                 let tensor = tensor
@@ -163,32 +227,8 @@ impl CrossEntropyLoss {
             }
             None => (tensor, None),
         };
-
         let tensor = tensor.sum_dim(1).squeeze_dim::<1>(1);
-        Self::reduce_mean(tensor, weights, mask)
-    }
-
-    fn forward_default(&self, logits: Tensor<2>, targets: Tensor<1, Int>) -> Tensor<1> {
-        let [batch_size] = targets.dims();
-
-        let mask = self.padding_mask(&targets);
-        let target_indices = targets.clone().reshape([batch_size, 1]);
-        let tensor = if self.logits {
-            log_softmax(logits, 1).gather(1, target_indices)
-        } else {
-            Self::clamp_probs(logits).gather(1, target_indices).log()
-        };
-
-        let tensor = tensor.reshape([batch_size]);
-        let (tensor, weights) = match &self.weights {
-            Some(weights) => {
-                let weights = weights.clone().gather(0, targets);
-                (tensor * weights.clone(), Some(weights))
-            }
-            None => (tensor, None),
-        };
-
-        Self::reduce_mean(tensor, weights, mask)
+        Self::reduce_sum(tensor, weights, mask)
     }
 
     /// Clamps probabilities away from zero so their log stays finite.
@@ -224,20 +264,17 @@ impl CrossEntropyLoss {
         })
     }
 
-    fn reduce_mean(
+    /// `tensor`'s masked entries summed and its masked normalizer summed: the numerator and
+    /// denominator a mean divides.
+    fn reduce_sum(
         tensor: Tensor<1>,
         weights: Option<Tensor<1>>,
         mask: Option<Tensor<1, Bool>>,
-    ) -> Tensor<1> {
-        if weights.is_none() && mask.is_none() {
-            return tensor.mean().neg();
-        }
-
+    ) -> (Tensor<1>, Tensor<1>) {
         let normalizer = weights.unwrap_or_else(|| tensor.ones_like());
         let tensor = Self::apply_mask(tensor, mask.clone());
         let normalizer = Self::apply_mask(normalizer, mask);
-
-        tensor.sum().neg() / normalizer.sum()
+        (tensor.sum(), normalizer.sum())
     }
 
     fn apply_mask(mut tensor: Tensor<1>, mask: Option<Tensor<1, Bool>>) -> Tensor<1> {
@@ -306,6 +343,56 @@ mod tests {
             );
             (logits, targets, targets_logits)
         }};
+    }
+
+    /// `forward_chunked` equals `forward` at every chunk size — including sizes that do not
+    /// divide the batch — over weights, smoothing and padding.
+    #[test]
+    fn test_cross_entropy_loss_chunked_matches_forward() {
+        let (logits, targets, _) = setup!();
+        let (padded_logits, padded_targets, _) = setup_padded!();
+        let device = Default::default();
+        for loss in [
+            CrossEntropyLossConfig::new().init(&device),
+            CrossEntropyLossConfig::new()
+                .with_weights(Some(vec![1.0, 2., 3., 4., 5.]))
+                .init(&device),
+            CrossEntropyLossConfig::new()
+                .with_smoothing(Some(0.2))
+                .init(&device),
+            CrossEntropyLossConfig::new()
+                .with_pad_tokens(Some(vec![1]))
+                .init(&device),
+        ] {
+            let (l, t) = if loss.pad_tokens.is_some() {
+                (padded_logits.clone(), padded_targets.clone())
+            } else {
+                (logits.clone(), targets.clone())
+            };
+            let full = loss.forward(l.clone(), t.clone());
+            for rows in [1, 2, 3, 5, 10] {
+                loss.forward_chunked(l.clone(), t.clone(), rows)
+                    .into_data()
+                    .assert_approx_eq::<FT>(&full.clone().into_data(), Tolerance::default());
+            }
+        }
+        // A batch of one chunk or smaller forwards unchanged; zero rows panic.
+        let loss = CrossEntropyLossConfig::new().init(&device);
+        loss.forward_chunked(logits.clone(), targets.clone(), 4)
+            .into_data()
+            .assert_approx_eq::<FT>(
+                &loss.forward(logits, targets).into_data(),
+                Tolerance::default(),
+            );
+    }
+
+    #[test]
+    #[should_panic(expected = "a chunk holds at least one row")]
+    fn test_cross_entropy_loss_chunked_rejects_zero_rows() {
+        let (logits, targets, _) = setup!();
+        CrossEntropyLossConfig::new()
+            .init(&targets.device())
+            .forward_chunked(logits, targets, 0);
     }
 
     #[test]
