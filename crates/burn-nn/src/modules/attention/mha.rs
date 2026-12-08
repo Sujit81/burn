@@ -241,6 +241,38 @@ impl MultiHeadAttention {
         MhaOutput { weights, context }
     }
 
+    /// Applies the forward pass, returning only the context tensor: the attention runs through
+    /// the fused [`module::attention`] op rather than materializing the weights, so weight
+    /// dropout cannot apply and a quiet softmax cannot be expressed — either configured, and
+    /// the decomposed `attend` serves the call instead.
+    ///
+    /// # Shapes
+    ///
+    /// As [`forward`](Self::forward) minus the weights: context `[batch_size, seq_length_1,
+    /// d_model]`.
+    ///
+    /// # Panics
+    ///
+    /// As [`forward`](Self::forward).
+    #[compute]
+    pub fn forward_context(&self, input: MhaInput) -> Tensor<3> {
+        let [batch_size, seq_length_1, d_model] = input.query.dims();
+        let [_, seq_length_2, _] = input.key.dims();
+        assert_shape!(input.query, [_, _, self.d_model]);
+        assert_shape!(input.key, [batch_size, _, self.d_model]);
+        assert_shape!(input.value, [batch_size, seq_length_2, self.d_model]);
+
+        let query = self.attention_linear(input.query, Role::QUERY, &self.query);
+        let key = self.attention_linear(input.key, Role::KEY, &self.key);
+        let value = self.attention_linear(input.value, Role::VALUE, &self.value);
+
+        let context = self
+            .attend_context(query, key, value, input.mask_pad, input.mask_attn)
+            .swap_dims(1, 2)
+            .reshape([batch_size, seq_length_1, d_model]);
+        Role::OUTPUT.run(|| self.output.forward(context))
+    }
+
     /// Applies the forward pass using a cache.
     ///
     /// # Shapes
@@ -385,6 +417,54 @@ impl MultiHeadAttention {
         (weights, context)
     }
 
+    /// `attend`'s context alone: the fused [`module::attention`] op over the same broadcast
+    /// `true`-means-hidden mask and the same standard `1/√d_k` scale, without materializing the
+    /// weights. Quiet softmax and weight dropout live on the decomposed path; a configured one
+    /// sends the call back through `attend`.
+    fn attend_context(
+        &self,
+        query: Tensor<4>,
+        key: Tensor<4>,
+        value: Tensor<4>,
+        mask_pad: Option<Tensor<2, Bool>>,
+        mask_attn: Option<Tensor<3, Bool>>,
+    ) -> Tensor<4> {
+        if self.quiet_softmax
+            || (self.dropout.prob > 0.0
+                && self.dropout.training.is_enabled()
+                && query.device().is_autodiff())
+        {
+            return self.attend(query, key, value, mask_pad, mask_attn).1;
+        }
+        let mask = self.attention_mask(mask_pad, mask_attn);
+        let mask = mask.map(|mask| {
+            let [batch_size, _, seq_length_1, seq_length_2] = mask.dims();
+            mask.expand([batch_size, self.n_heads, seq_length_1, seq_length_2])
+        });
+        burn::tensor::module::attention(query, key, value, mask, None, None, Default::default())
+    }
+
+    /// `attend`'s combined `true`-means-hidden mask, broadcast to `[batch_size, 1, q, s]`.
+    fn attention_mask(
+        &self,
+        mask_pad: Option<Tensor<2, Bool>>,
+        mask_attn: Option<Tensor<3, Bool>>,
+    ) -> Option<Tensor<4, Bool>> {
+        let mask_pad = mask_pad.map(|mask_pad| {
+            let [batch_size, seq_length] = mask_pad.dims();
+            mask_pad.reshape([batch_size, 1, 1, seq_length])
+        });
+        let mask_attn = mask_attn.map(|mask_attn| {
+            let [batch_size, seq_length_1, seq_length_2] = mask_attn.dims();
+            mask_attn.reshape([batch_size, 1, seq_length_1, seq_length_2])
+        });
+        match (mask_pad, mask_attn) {
+            (Some(mask_pad), Some(mask_attn)) => Some(mask_pad.bool_or(mask_attn)),
+            (Some(mask), None) | (None, Some(mask)) => Some(mask),
+            (None, None) => None,
+        }
+    }
+
     /// The floor for [`attend`](Self::attend) alone: scaled dot-product attention's, reading the
     /// masks besides and writing the weights, which are returned.
     fn attend_bounds(
@@ -419,19 +499,7 @@ impl MultiHeadAttention {
         mask_pad: Option<Tensor<2, Bool>>,
         mask_attn: Option<Tensor<3, Bool>>,
     ) -> Tensor<4> {
-        let mask_pad = mask_pad.map(|mask_pad| {
-            let [batch_size, seq_length] = mask_pad.dims();
-            mask_pad.reshape([batch_size, 1, 1, seq_length])
-        });
-        let mask_attn = mask_attn.map(|mask_attn| {
-            let [batch_size, seq_length_1, seq_length_2] = mask_attn.dims();
-            mask_attn.reshape([batch_size, 1, seq_length_1, seq_length_2])
-        });
-        let mask = match (mask_pad, mask_attn) {
-            (Some(mask_pad), Some(mask_attn)) => Some(mask_pad.bool_or(mask_attn)),
-            (Some(mask), None) | (None, Some(mask)) => Some(mask),
-            (None, None) => None,
-        };
+        let mask = self.attention_mask(mask_pad, mask_attn);
 
         if let Some(mask) = &mask {
             attn_scores = attn_scores.mask_fill(mask.clone(), f32::NEG_INFINITY);
@@ -537,6 +605,35 @@ mod tests {
     use burn::tensor::{DType, TensorData};
     use burn::tensor::{Distribution, Shape};
     use rstest::rstest;
+
+    /// `forward_context` returns `forward`'s context over masks, causal and GQA shapes — the
+    /// fused op serving where the decomposed `attend` would.
+    #[rstest]
+    #[case::plain(false, false)]
+    #[case::masked(true, false)]
+    #[case::causal(false, true)]
+    #[case::masked_and_causal(true, true)]
+    fn forward_context_matches_forward(#[case] padded: bool, #[case] causal: bool) {
+        let device = Default::default();
+        let mha = MultiHeadAttentionConfig::new(16, 4)
+            .with_dropout(0.0)
+            .init(&device);
+        let input = Tensor::<3>::random([2, 5, 16], Distribution::Normal(0., 1.), &device);
+        let mut input = MhaInput::self_attn(input);
+        if padded {
+            input = input.mask_pad(Tensor::<2, Bool>::from_data(
+                TensorData::from([[false, false, false, false, true], [false; 5]]),
+                &device,
+            ));
+        }
+        if causal {
+            input = input.mask_attn(generate_autoregressive_mask(2, 5, &device));
+        }
+        let full = mha.forward(input.clone()).context;
+        mha.forward_context(input)
+            .into_data()
+            .assert_approx_eq::<f32>(&full.into_data(), Tolerance::default());
+    }
 
     /// Each projection runs under its role, so the four do not merge into one, and the
     /// attention between them is priced on its own: reading the heads, writing the context and

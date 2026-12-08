@@ -82,6 +82,34 @@ jobs:
         if: false
         run: echo
 
+  linux-std-host-checks:
+    needs: [prepare-checks]
+    timeout-minutes: 60
+    # Compile checks and the attention suite that run without an accelerator:
+    # burn-cuda target code compiles host-side, and the cubecl CPU runtime
+    # launches the tile kernels the GPU runtimes share.
+    runs-on: ubuntu-latest
+    env:
+      CARGO_PROFILE_TEST_INCREMENTAL: "false"
+    steps:
+      - name: checkout
+        uses: actions/checkout@v7
+      - name: Install Rust
+        uses: tracel-ai/github-actions/install-rust@v12
+        with:
+          rust-toolchain: stable
+          enable-cache: false
+      - name: Clippy (burn-cubecl cpu/autotune targets)
+        # burn-cuda's own compile needs the CUDA toolkit; the cubecl CPU feature
+        # still covers every kernel source the GPU runtimes share.
+        run: |
+          cargo clippy ${{ env.TEST_RELEASE_FLAG }} -p burn-cubecl \
+            --features cpu,autotune --all-targets --no-deps
+      - name: Tests (burn-cubecl attention, cpu runtime)
+        run: |
+          cargo test ${{ env.TEST_RELEASE_FLAG }} -p burn-cubecl \
+            --features cpu,autotune --lib
+
   linux-std-cuda-tests:
     needs: [prepare-checks]
     timeout-minutes: 120

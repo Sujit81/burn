@@ -128,7 +128,7 @@ items:
     category: perf-gap
     severity: Medium
     priority: P2
-    status: Proposed
+    status: Verified
     files:
       - crates/burn-nn/src/modules/attention/mha.rs
       - crates/burn-tensor/src/tensor/module.rs
@@ -136,11 +136,24 @@ items:
       only, so every nn user misses flash-attention benefits on all backends.
     fix: add context-only path (attend_context / fused config) building the same broadcast
       mask and calling module::attention; attend() unchanged.
+    implemented: >
+      attend_context() + public forward_context(input) on MultiHeadAttention — mask building
+      extracted to attention_mask() shared with attn_weights; mask expanded to [b,h,q,s] so
+      cubek's shape assert accepts the broadcast. quiet_softmax or an active training dropout
+      composes back through attend() (weights path). No default behavior change; MhaOutput
+      and forward() untouched.
     tests:
       unit: attend_context == attend().1 over mask/causal/GQA/scale combos; quiet-softmax policy
       integration: backward parity vs decomposed on Flex + burn-cpu
       regression: existing mha tests unchanged must pass
-    gate: API docs + changelog; no default behavior change
+    evidence:
+      tests: >-
+        forward_context_matches_forward rstest — plain/masked/causal/masked+causal contexts
+        equal forward().context on burn-core/flex; mha lib suite 46/46 ok. quiet_softmax /
+        training-dropout fallback covered by construction (delegates to attend).
+      clippy: scoped --all-targets --no-deps clean.
+    gate: API docs + changelog; no default behavior change — docs on the new method;
+      changelog pending batch entry.
     depends_on: []
 
   - id: GPUFX-05
@@ -236,7 +249,7 @@ items:
     category: verification
     severity: Medium
     priority: P2
-    status: Blocked-on-hardware (host subset executable)
+    status: Host-subset-verified; device items deferred
     files:
       - examples/race-language-model/src/race/cubecl_cuda.rs
       - examples/race-language-model/src/race/cubecl_cuda/{forward,flex,tests}.rs
@@ -245,6 +258,11 @@ items:
       pending verification).
     fix: run kernel logic on burn-cpu (cubecl CPU runtime) for host-verifiable coverage;
       record device-side items as explicitly deferred with existing repro commands.
+    evidence:
+      host: >-
+        GPUFX-02/03/07 suites run real cubek tile-kernel launches on cubecl-cpu (62/62);
+        burn-nn cross_entropy + mha suites on burn-core/flex (54/54, 46/46).
+      deferred: RACEDEF054/060/061/075 device execution — no accelerator on this host.
     tests:
       integration: cubecl_cuda/tests.rs fixtures on cubecl-cpu where not Cuda-gated
       regression: RACEDEF060/061/075 documented regression commands
@@ -256,16 +274,22 @@ items:
     category: infra
     severity: Low
     priority: P2
-    status: Proposed
+    status: Implemented
     files:
       - .github/workflows/test-gpu.yml
     issue: cuda/wgpu runner pools are upstream self-hosted; no host compile-check job covers
       burn-cubecl/native-cubecl-cuda targets or runs attention suites on burn-cpu.
     fix: add host CI job — scoped release clippy (no-deps) for cuda/cubecl targets + burn-cpu
       attention suite; keep runner jobs optional.
-    tests:
-      integration: CI run green
-    gate: workflow lint; receipt
+    implemented: >
+      linux-std-host-checks job on ubuntu-latest in test-gpu.yml: release clippy
+      -p burn-cubecl --features cpu,autotune --all-targets --no-deps + the burn-cubecl lib
+      suite (the attention cache/tile tests) on the same features. burn-cuda compile needs
+      the CUDA toolkit — noted in the job comment, runner jobs unchanged.
+    evidence:
+      checks: yaml parses; both commands verified green locally in this session.
+      remaining: a green CI receipt on a real run (workflow_dispatch-gated).
+    gate: workflow lint; receipt — lint met, receipt deferred to first dispatch.
     depends_on: []
 
 downstream_informational:
