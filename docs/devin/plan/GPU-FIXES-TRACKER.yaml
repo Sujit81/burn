@@ -28,19 +28,26 @@ items:
       #[backend_extension(Cube, Fusion)] fused single-pass kernel.
     implemented: >
       CrossEntropyLoss::forward_chunked(logits, targets, rows) — row-chunks the batch through
-      new forward_parts → (masked+weighted sum, normalizer) per chunk, divides once at the
-      end; forward_default/forward_smoothed refactored onto the same parts so behavior is
-      identical by construction. Bounds loss-state to rows×vocab instead of b×vocab.
-      REMAINING vs plan: the custom Backward that recomputes per chunk (the autodiff tape
-      still records every chunk's [c,v] intermediates, so training-time activation memory is
-      unchanged — forward/eager peak is what this bounds), a backend_extension(Cube) fused
-      kernel (stage 2), and bf16/f16 accum coverage.
+      forward_parts → (masked+weighted sum, normalizer) per chunk, divides once at the end;
+      forward_default/forward_smoothed refactored onto the same parts so behavior is
+      identical by construction. Under autodiff (logits flag + autodiff device) the chunks
+      run on logits.without_autodiff() and the exact per-chunk gradient is injected as
+      (loss − Σ logits·c).detach() + (logits·c).sum() — a single mul+sum step whose backward
+      hands logits c = ∂loss/∂logits: probs·Σ_k w_k t_k − w_j t_j smoothed,
+      w_i·(p_j − δ_j,t_i) otherwise, masked and divided by the normalizer. The tape holds
+      one [b,vocab] gradient instead of every chunk's [c,v] intermediates — the
+      recompute-per-chunk backward, at Tensor level (burn-nn has no burn-autodiff dep; the
+      ops-level Backward trait is not reachable from it). Probs inputs (logits=false) keep
+      the taping chunks. REMAINING vs plan: a backend_extension(Cube) fused kernel
+      (stage 2), bf16/f16 accum coverage.
     evidence:
       tests: >-
         test_cross_entropy_loss_chunked_matches_forward — chunk sizes {1,2,3,5,10} plus
         non-dividing sizes over plain/weights/smoothing/pad configs, all equal to forward();
-        zero-rows panic test. cargo test -p burn-nn --features burn-core/flex --lib
-        cross_entropy: 54/54 ok.
+        zero-rows panic test. test_cross_entropy_loss_chunked_grad_matches_forward —
+        value + full [b,v] gradient parity vs forward()'s own backward over
+        plain/weights/smoothing/weights+smoothing/pad configs at rows {1,2,3,5} on a
+        default().autodiff() device. burn-nn suite 671/671 + 6/6.
       clippy: scoped --all-targets --no-deps on burn-nn — clean.
     gate: clippy clean; backend-tests CE + attention suites pass; changelog entry — clippy met;
       changelog + benchmark pending (needs target hardware to measure the win)

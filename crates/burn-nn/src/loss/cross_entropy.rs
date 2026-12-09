@@ -5,7 +5,7 @@ use alloc::string::ToString;
 use alloc::vec;
 use alloc::vec::Vec;
 use burn::module::{Content, DisplaySettings, ModuleDisplay};
-use burn::tensor::activation::log_softmax;
+use burn::tensor::activation::{log_softmax, softmax};
 use burn::tensor::{Bool, Device, Int, Tensor, assert_shape, s};
 use burn::{config::Config, module::Module};
 
@@ -138,6 +138,12 @@ impl CrossEntropyLoss {
     /// summed, the mean of the sums at the end — equal to [`forward`](Self::forward), with at
     /// most `rows × num_targets` of loss state live at once instead of the batch's.
     ///
+    /// Under autodiff the chunks are computed without autodiff and the exact gradient is
+    /// injected as one `logits · c` step — `backward` propagates `c` instead of walking
+    /// every chunk's taped `log_softmax` and gather, so the only `[b, num_targets]` addition
+    /// to the tape is `c` itself. Probability inputs (`logits` false) keep the taping
+    /// chunks: their gradient is not the softmax's.
+    ///
     /// # Shapes
     ///
     /// As [`forward`](Self::forward). `rows` of zero panics.
@@ -149,6 +155,9 @@ impl CrossEntropyLoss {
     ) -> Tensor<1> {
         Self::assertions(logits.clone(), targets.clone());
         assert!(rows > 0, "a chunk holds at least one row");
+        if self.logits && logits.is_autodiff() {
+            return self.forward_chunked_tracked(logits, targets, rows);
+        }
         let [batch_size] = targets.dims();
         if batch_size <= rows {
             return self.forward(logits, targets);
@@ -165,6 +174,78 @@ impl CrossEntropyLoss {
             normalizer = normalizer + d;
         }
         sum.neg() / normalizer
+    }
+
+    /// `forward_chunked` for logits on an autodiff device: the same forward on
+    /// `logits.without_autodiff()`, plus `(loss − Σ logits·c).detach() + Σ logits·c` —
+    /// the value is `loss` exactly, and `backward` hands `c = ∂loss/∂logits` to `logits`
+    /// through a single `mul`+`sum` step. `c` is computed chunk by chunk ([`grad_chunk`])
+    /// on tensors without autodiff — the recompute-per-chunk backward, bounded at
+    /// `rows × num_targets` of workspace plus the gradient's own `[b, num_targets]`.
+    fn forward_chunked_tracked(
+        &self,
+        logits: Tensor<2>,
+        targets: Tensor<1, Int>,
+        rows: usize,
+    ) -> Tensor<1> {
+        let [batch_size] = targets.dims();
+        let detached = logits.clone().without_autodiff();
+        let mut sum = Tensor::<1>::zeros([1], &detached.device());
+        let mut normalizer = Tensor::<1>::zeros([1], &detached.device());
+        let mut grads = Vec::with_capacity(batch_size.div_ceil(rows));
+        for first in (0..batch_size).step_by(rows) {
+            let last = (first + rows).min(batch_size);
+            let chunk = detached.clone().slice(s![first..last, ..]);
+            let targets_chunk = targets.clone().slice(s![first..last]);
+            let (n, d) = self.forward_parts(chunk.clone(), targets_chunk.clone());
+            sum = sum + n;
+            normalizer = normalizer + d;
+            grads.push(self.grad_chunk(chunk, targets_chunk));
+        }
+        // Masked rows carry no loss and no gradient; the normalizer divides once, after
+        // every chunk's sum.
+        let mut grad = Tensor::cat(grads, 0);
+        if let Some(mask) = self.padding_mask(&targets) {
+            grad = grad * mask.bool_not().float().unsqueeze_dim::<2>(1);
+        }
+        let grad = grad.div(normalizer.clone().reshape([1, 1]));
+        let loss = sum.neg() / normalizer;
+        (loss - (detached * grad.clone()).sum()).detach() + (logits * grad).sum()
+    }
+
+    /// `∂ loss·normalizer/∂ logits` of a chunk before the mask and the division: the
+    /// per-row `softmax − targets` — `p·Σ_k w_k t_k − w_j t_j` smoothed,
+    /// `w_i·(p_j − δ_{j,t_i})` otherwise.
+    fn grad_chunk(&self, logits: Tensor<2>, targets: Tensor<1, Int>) -> Tensor<2> {
+        let [batch_size, nr_classes] = logits.dims();
+        let probs = softmax(logits, 1);
+        match self.smoothing {
+            Some(alpha) => {
+                let targets_matrix =
+                    Self::compute_smoothed_targets([batch_size, nr_classes], targets, alpha);
+                let weights = self.weights.as_ref().map_or_else(
+                    || Tensor::ones([1, nr_classes], &targets_matrix.device()),
+                    |weights| weights.clone().without_autodiff().reshape([1, nr_classes]),
+                );
+                let weighted = targets_matrix * weights;
+                probs * weighted.clone().sum_dim(1) - weighted
+            }
+            None => {
+                let onehot =
+                    Self::compute_smoothed_targets([batch_size, nr_classes], targets.clone(), 0.0);
+                let grad = probs - onehot;
+                match &self.weights {
+                    Some(weights) => {
+                        grad * weights
+                            .clone()
+                            .without_autodiff()
+                            .gather(0, targets)
+                            .unsqueeze_dim::<2>(1)
+                    }
+                    None => grad,
+                }
+            }
+        }
     }
 
     /// The masked and weighted losses of a batch and its normalizer, summed: `forward`'s
@@ -384,6 +465,56 @@ mod tests {
                 &loss.forward(logits, targets).into_data(),
                 Tolerance::default(),
             );
+    }
+
+    /// On an autodiff device `forward_chunked` injects the exact gradient: its `backward`
+    /// hands logits the same `[batch, num_targets]` gradient as `forward`'s full tape, at
+    /// every chunk size and under weights, smoothing and padding — and the loss value is
+    /// unchanged by the injection.
+    #[test]
+    fn test_cross_entropy_loss_chunked_grad_matches_forward() {
+        let (logits_data, targets, _) = setup!();
+        let (padded_logits_data, padded_targets, _) = setup_padded!();
+        let device = Device::default().autodiff();
+        for loss in [
+            CrossEntropyLossConfig::new().init(&device),
+            CrossEntropyLossConfig::new()
+                .with_weights(Some(vec![1.0, 2., 3., 4., 5.]))
+                .init(&device),
+            CrossEntropyLossConfig::new()
+                .with_smoothing(Some(0.2))
+                .init(&device),
+            CrossEntropyLossConfig::new()
+                .with_weights(Some(vec![1.0, 2., 3., 4., 5.]))
+                .with_smoothing(Some(0.2))
+                .init(&device),
+            CrossEntropyLossConfig::new()
+                .with_pad_tokens(Some(vec![1]))
+                .init(&device),
+        ] {
+            let (l, t) = if loss.pad_tokens.is_some() {
+                (padded_logits_data.clone(), padded_targets.clone())
+            } else {
+                (logits_data.clone(), targets.clone())
+            };
+            let logits = l.clone().autodiff().require_grad();
+            let grads = loss.forward(logits.clone(), t.clone()).backward();
+            let expected = logits.grad(&grads).expect("the forward leaf keeps a grad");
+            for rows in [1, 2, 3, 5] {
+                let logits = l.clone().autodiff().require_grad();
+                let chunked = loss.forward_chunked(logits.clone(), t.clone(), rows);
+                chunked.clone().into_data().assert_approx_eq::<FT>(
+                    &loss.forward(l.clone().detach(), t.clone()).into_data(),
+                    Tolerance::default(),
+                );
+                let grads = chunked.backward();
+                logits
+                    .grad(&grads)
+                    .expect("the chunked leaf keeps a grad")
+                    .into_data()
+                    .assert_approx_eq::<FT>(&expected.clone().into_data(), Tolerance::default());
+            }
+        }
     }
 
     #[test]
