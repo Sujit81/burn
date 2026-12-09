@@ -2,16 +2,12 @@
 //! tile-DSL routines: what autodiff records instead of the decomposed attention, for the
 //! attentions [`backward_serves`] admits.
 
+use super::kept_lengths;
 use super::tile::{routines_take, scoring, visibility_serves};
-use crate::{
-    CubeBackend, CubeDevice,
-    ops::{numeric::full_device_dtype, swap_dims},
-    tensor::CubeTensor,
-};
+use crate::{CubeBackend, CubeDevice, ops::swap_dims, tensor::CubeTensor};
+use burn_backend::DType;
 use burn_backend::ops::{AttentionBackward, AttentionModuleOptions};
-use burn_backend::{DType, Shape, cubecl::dtype_to_storage_type};
 use cubecl::client::Client;
-use cubecl::prelude::InputScalar;
 use cubecl::std::tensor::TensorHandle;
 use cubek::attention::kernels::select::problem::QueryPositions;
 use cubek::attention::kernels::tune::{AttentionTuneInputs, launch_tuned};
@@ -55,13 +51,7 @@ pub fn attention_with_logsumexp(
         query.meta.shape()[3],
     ];
     let seq_kv = key.meta.shape()[2];
-    let lengths = full_device_dtype(
-        client.clone(),
-        Shape::new([batch]),
-        device.clone(),
-        InputScalar::new(seq_kv as u32, dtype_to_storage_type(DType::U32)),
-        DType::U32,
-    );
+    let lengths = kept_lengths(&client, &device, batch, seq_kv as u32);
     let inputs = match AttentionTuneInputs::new(
         &client,
         query.plain(),

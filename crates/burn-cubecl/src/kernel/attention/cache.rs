@@ -76,6 +76,60 @@ fn is_zeroed(client: &Client, counters: &CubeTensor) -> bool {
     }
 }
 
+/// The `[batch]` `u32` lengths an uncached attention reports to the routines: a constant the
+/// caller knows, kept per device, stream, service and value rather than filled at every call.
+/// The buffer is read-only to the routines — a launch writes no lengths — so a kept one needs
+/// no check before reuse.
+struct KeptLengths {
+    kept: Vec<(CubeDevice, StreamId, usize, u32, CubeTensor)>,
+}
+
+static LENGTHS: Mutex<KeptLengths> = Mutex::new(KeptLengths { kept: Vec::new() });
+
+/// A `[batch]` `u32` buffer of `count` on `device`, for `client`'s service on the current
+/// stream: the one kept for `(batch, count)`, or a fill launched once for it.
+pub(crate) fn kept_lengths(
+    client: &Client,
+    device: &CubeDevice,
+    batch: usize,
+    count: u32,
+) -> CubeTensor {
+    let mut lengths = LENGTHS.lock();
+    let (service, stream) = (client.service_id(), StreamId::current());
+    let kept =
+        lengths
+            .kept
+            .iter()
+            .position(|(on_device, on_stream, on_batch, on_count, buffer)| {
+                on_device == device
+                    && *on_stream == stream
+                    && buffer.handle.service == service
+                    && *on_batch == batch
+                    && *on_count == count
+            });
+    if let Some(index) = kept {
+        let buffer = lengths.kept.remove(index).4;
+        lengths
+            .kept
+            .push((device.clone(), stream, batch, count, buffer.clone()));
+        return buffer;
+    }
+    let buffer = full_device_dtype(
+        client.clone(),
+        Shape::new([batch]),
+        device.clone(),
+        InputScalar::new(count, dtype_to_storage_type(DType::U32)),
+        DType::U32,
+    );
+    if lengths.kept.len() == MAX_KEPT {
+        lengths.kept.remove(0);
+    }
+    lengths
+        .kept
+        .push((device.clone(), stream, batch, count, buffer.clone()));
+    buffer
+}
+
 #[cfg(all(
     test,
     any(
@@ -197,6 +251,47 @@ mod tests {
             !same_memory(&held[0], &reloaded),
             "an evicted stream's counters are not handed back to it"
         );
+    }
+
+    #[test]
+    fn kept_lengths_serves_its_shape_and_count() {
+        let device = CubeDevice::default();
+        let client = device.client();
+        StreamId::allocate().executes(|| {
+            let first = kept_lengths(&client, &device, 2, 16);
+            let second = kept_lengths(&client, &device, 2, 16);
+            assert!(
+                same_memory(&first, &second),
+                "the same batch, count, device and stream shares the kept lengths"
+            );
+            let bytes = client
+                .read_one(first.handle.clone())
+                .expect("the lengths buffer reads back");
+            assert_eq!(
+                &*bytes,
+                &16u32.to_le_bytes().repeat(2),
+                "the kept buffer holds `count` per row"
+            );
+        });
+    }
+
+    #[test]
+    fn kept_lengths_keeps_counts_apart() {
+        let device = CubeDevice::default();
+        let client = device.client();
+        StreamId::allocate().executes(|| {
+            let short = kept_lengths(&client, &device, 2, 16);
+            let long = kept_lengths(&client, &device, 2, 32);
+            assert!(
+                !same_memory(&short, &long),
+                "a different count is a different buffer, not a refill"
+            );
+            let wide = kept_lengths(&client, &device, 4, 16);
+            assert!(
+                !same_memory(&short, &wide),
+                "a different batch is a different buffer"
+            );
+        });
     }
 
     #[test]

@@ -161,18 +161,32 @@ items:
     category: perf
     severity: Low
     priority: P3
-    status: Proposed
+    status: Implemented
     files:
       - crates/burn-cubecl/src/kernel/attention/tile.rs
       - crates/burn-cubecl/src/kernel/attention/backward.rs
+      - crates/burn-cubecl/src/kernel/attention/cache.rs
     issue: "a [batch] lengths fill kernel is launched every forward (constant seq_kv); cached
       decode adds two U32 casts + arrivals lookup per step; punctures fusion segments."
     fix: cache constant lengths buffer per (client,device,stream,batch,seq_kv); take U32
       lengths/pages natively so casts run only for other dtypes.
+    implemented: >
+      kept_lengths(client, device, batch, seq_kv) in cache.rs — second Mutex LRU (MAX_KEPT=8)
+      keyed on (service_id, device, stream, batch, count); one fill launch per key instead of
+      per call. Uncached forwards (tile.rs) and backward.rs use it; u32s() skips the cast
+      launch when lengths/pages are already U32 — the previous per-call full_device_dtype
+      fill is gone from both paths.
     tests:
-      unit: cache-hit identity; no aliasing across keys
-      integration: unchanged outputs; optional launch-count check
-    gate: no functional change
+      unit: cache-hit identity; no aliasing across keys — kept_lengths_serves_its_shape_and_count
+        (byte-content checked), kept_lengths_keeps_counts_apart
+      integration: unchanged outputs — all tile.rs launch tests + the 13-case parity matrix
+        exercise the cached-lengths path on cubecl-cpu
+    evidence:
+      checks: >-
+        cargo test --release -p burn-cubecl --features cpu,autotune --lib: 64/64 (incl. 8 cache
+        tests); debug-profile kernel::attention 13/13; clippy --release --all-targets --no-deps
+        clean (type_complexity in the matrix test factored to a Spec alias); cargo fmt applied.
+    gate: no functional change — met (parity suite green)
     depends_on: [GPUFX-02]
 
   - id: GPUFX-06

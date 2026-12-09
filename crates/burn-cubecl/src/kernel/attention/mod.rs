@@ -5,5 +5,5 @@ mod tile;
 
 pub use backward::*;
 pub use base::*;
-use cache::kept_arrivals;
+use cache::{kept_arrivals, kept_lengths};
 pub use tile::*;

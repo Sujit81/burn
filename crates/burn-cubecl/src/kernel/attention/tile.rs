@@ -3,17 +3,16 @@
 
 use core::num::NonZeroUsize;
 
-use super::kept_arrivals;
+use super::{kept_arrivals, kept_lengths};
 use crate::{
     CubeBackend,
     kernel::cast,
-    ops::{expand, numeric::full_device_dtype, swap_dims},
+    ops::{expand, swap_dims},
     tensor::CubeTensor,
 };
 use burn_backend::ops::{AttentionCache, AttentionModuleOptions, CausalAlignment};
 use burn_backend::{DType, Shape, cubecl::dtype_to_storage_type};
 use cubecl::features::TypeUsage;
-use cubecl::prelude::InputScalar;
 use cubek::attention::kernels::select::problem::QueryPositions;
 use cubek::attention::kernels::tune::{AttentionTuneInputs, launch_tuned};
 use cubek::attention::kernels::{
@@ -141,8 +140,8 @@ pub fn attention_autotune(
                 query,
                 key,
                 value,
-                pages.map(|pages| cast(pages, DType::U32).plain()),
-                cast(lengths, DType::U32).plain(),
+                pages.map(|pages| u32s(pages).plain()),
+                u32s(lengths).plain(),
                 arrivals.map(CubeTensor::plain),
                 scoring,
             ) {
@@ -151,13 +150,7 @@ pub fn attention_autotune(
             }
         }
         None => {
-            let lengths = full_device_dtype(
-                client.clone(),
-                Shape::new([batch]),
-                device.clone(),
-                InputScalar::new(seq_kv as u32, dtype_to_storage_type(DType::U32)),
-                DType::U32,
-            );
+            let lengths = kept_lengths(&client, &device, batch, seq_kv as u32);
             match AttentionTuneInputs::new(
                 &client,
                 query,
@@ -190,6 +183,15 @@ pub fn attention_autotune(
     Some(swap_dims(out, 1, 2))
 }
 
+/// `tensor` as `u32` for the routines' counters: itself when it already is one — the cast of a
+/// `u32` buffer only launches a copy kernel.
+fn u32s(tensor: CubeTensor) -> CubeTensor {
+    match tensor.dtype {
+        DType::U32 => tensor,
+        _ => cast(tensor, DType::U32),
+    }
+}
+
 /// A `None` for `why`, cubek's refusal of a call [`forward_serves`] admitted — predicate drift,
 /// loud in a debug build, fallen back on in a release one.
 fn declined<T>(why: cubecl::tile::launch::Refusal) -> Option<T> {
@@ -220,6 +222,7 @@ mod tests {
     use crate::{CubeBackend, CubeDevice};
     use burn_backend::ops::attention::{attention_fallback, attention_fallback_over_cache};
     use burn_backend::{BoolStore, DType, Shape, TensorData, Tolerance};
+    use cubecl::prelude::InputScalar;
 
     /// `queries` positions of `heads` over `keys` of `kv_heads`, `dim` wide, f32 noise.
     fn operands(
@@ -338,19 +341,17 @@ mod tests {
         let device = CubeDevice::default();
         let base = AttentionModuleOptions::default();
         // (heads, kv_heads, queries, keys, mask, bias, cache, options) → forward_serves's answer.
-        let cases: [(
-            (
-                usize,
-                usize,
-                usize,
-                usize,
-                bool,
-                bool,
-                bool,
-                AttentionModuleOptions,
-            ),
+        type Spec = (
+            usize,
+            usize,
+            usize,
+            usize,
             bool,
-        ); 13] = [
+            bool,
+            bool,
+            AttentionModuleOptions,
+        );
+        let cases: [(Spec, bool); 13] = [
             ((2, 1, 4, 4, false, false, false, base), true),
             ((2, 2, 4, 4, false, false, false, base), true),
             ((2, 1, 4, 4, true, false, false, base), true), // a mask is read
