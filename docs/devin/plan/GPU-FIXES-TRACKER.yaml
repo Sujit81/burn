@@ -39,7 +39,9 @@ items:
       recompute-per-chunk backward, at Tensor level (burn-nn has no burn-autodiff dep; the
       ops-level Backward trait is not reachable from it). Probs inputs (logits=false) keep
       the taping chunks. REMAINING vs plan: a backend_extension(Cube) fused kernel
-      (stage 2), bf16/f16 accum coverage.
+      (stage 2 — the plan marks it optional; the incremental win over stage 1 is bandwidth,
+      not asymptotic memory, and it cannot be benchmarked without an accelerator — deferred
+      to hardware), bf16/f16 accum coverage.
     evidence:
       tests: >-
         test_cross_entropy_loss_chunked_matches_forward — chunk sizes {1,2,3,5,10} plus
@@ -316,8 +318,12 @@ items:
       the CUDA toolkit — noted in the job comment, runner jobs unchanged.
     evidence:
       checks: yaml parses; both commands verified green locally in this session.
-      remaining: a green CI receipt on a real run (workflow_dispatch-gated).
-    gate: workflow lint; receipt — lint met, receipt deferred to first dispatch.
+      remaining: >-
+        a green CI receipt on a real run — attempted `gh workflow run test-gpu.yml --ref
+        dev/02_devin_gpu_fixes`: HTTP 404, because workflow_dispatch only fires for
+        workflows present on the repo's default branch; this workflow lands on default at
+        merge. Receipt blocked until then.
+    gate: workflow lint; receipt — lint met, receipt blocked on merge to default branch.
     depends_on: []
 
 downstream_informational:

@@ -637,6 +637,10 @@ positions when sequence lengths differ.
 - Add `MultiHeadAttention::forward_cache_context` for faster cached inference when attention weights
   are not needed. ([#6125](https://github.com/tracel-ai/burn/pull/6125))
 
+- Add `MultiHeadAttention::forward_context`: the same forward pass returning only the context
+  tensor, run through the fused `module::attention` op rather than materializing attention
+  weights. A configured quiet softmax or active weight dropout keeps the decomposed path.
+
 - Return zero attention for fully masked rows instead of producing NaNs.
   ([#6039](https://github.com/tracel-ai/burn/pull/6039))
 
@@ -656,6 +660,11 @@ window apply at each query's own position, and a mask or an additive bias spans 
 On CubeCL backends it runs cubek's tile routines, the same ones as an attention without a cache
 (with a softcap, a bias, or a mask over a cache, it composes from tensor operations, as other
 backends do). Autodiff composes it from tensor operations.
+
+The routines' constant lengths buffers and arrival counters are now kept per device, stream and
+service instead of filled at every call, `u32` lengths and pages are taken without a cast launch,
+and a call the routines decline after admission composes from tensor operations rather than
+panicking mid-dispatch.
 
 **Breaking:** `attention` and `ModuleOps::attention` take the cache as a new argument before
 `options`; pass `None` for an attention over the key and value as given. `AttentionOpIr` gains
@@ -822,6 +831,15 @@ loading those checkpoints by filtering to `linear_inner` and `linear_outer`.
   ([#6103](https://github.com/tracel-ai/burn/pull/6103),
   [#6001](https://github.com/tracel-ai/burn/pull/6001),
   [#6029](https://github.com/tracel-ai/burn/pull/6029))
+
+#### Cross-entropy loss
+
+Add `CrossEntropyLoss::forward_chunked(logits, targets, rows)`: the batch's rows in chunks of
+at most `rows`, each chunk's masked and weighted losses summed and the mean of the sums at the
+end — equal to `forward`, with at most `rows × num_targets` of loss state live at once instead
+of the batch's. Under autodiff the chunks run without the tape and the exact gradient is
+injected as one step, so `backward` keeps the same bound rather than every chunk's
+intermediates.
 
 #### Dataloader prefetch
 

@@ -162,8 +162,7 @@ impl CrossEntropyLoss {
         if batch_size <= rows {
             return self.forward(logits, targets);
         }
-        let mut sum = Tensor::<1>::zeros([1], &logits.device());
-        let mut normalizer = Tensor::<1>::zeros([1], &logits.device());
+        let (mut sum, mut normalizer) = self.accumulators(&logits);
         for first in (0..batch_size).step_by(rows) {
             let last = (first + rows).min(batch_size);
             let (n, d) = self.forward_parts(
@@ -188,10 +187,9 @@ impl CrossEntropyLoss {
         targets: Tensor<1, Int>,
         rows: usize,
     ) -> Tensor<1> {
-        let [batch_size] = targets.dims();
+        let [batch_size, nr_classes] = logits.dims();
         let detached = logits.clone().without_autodiff();
-        let mut sum = Tensor::<1>::zeros([1], &detached.device());
-        let mut normalizer = Tensor::<1>::zeros([1], &detached.device());
+        let (mut sum, mut normalizer) = self.accumulators(&detached);
         let mut grads = Vec::with_capacity(batch_size.div_ceil(rows));
         for first in (0..batch_size).step_by(rows) {
             let last = (first + rows).min(batch_size);
@@ -206,7 +204,10 @@ impl CrossEntropyLoss {
         // every chunk's sum.
         let mut grad = Tensor::cat(grads, 0);
         if let Some(mask) = self.padding_mask(&targets) {
-            grad = grad * mask.bool_not().float().unsqueeze_dim::<2>(1);
+            grad = grad.mask_fill(
+                mask.unsqueeze_dim::<2>(1).expand([batch_size, nr_classes]),
+                0,
+            );
         }
         let grad = grad.div(normalizer.clone().reshape([1, 1]));
         let loss = sum.neg() / normalizer;
@@ -246,6 +247,24 @@ impl CrossEntropyLoss {
                 }
             }
         }
+    }
+
+    /// Zero `(sum, normalizer)` accumulators in the dtypes `forward_parts` yields: `logits`'s
+    /// for the sum, `weights`' — the counts are weighted — or `logits`'s for the normalizer.
+    fn accumulators(&self, logits: &Tensor<2>) -> (Tensor<1>, Tensor<1>) {
+        let device = logits.device();
+        let sum = Tensor::<1>::zeros([1], (&device, logits.dtype()));
+        let normalizer = Tensor::<1>::zeros(
+            [1],
+            (
+                &device,
+                self.weights
+                    .as_ref()
+                    .map(|weights| weights.dtype())
+                    .unwrap_or_else(|| logits.dtype()),
+            ),
+        );
+        (sum, normalizer)
     }
 
     /// The masked and weighted losses of a batch and its normalizer, summed: `forward`'s
