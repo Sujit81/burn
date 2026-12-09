@@ -155,12 +155,12 @@ impl CrossEntropyLoss {
     ) -> Tensor<1> {
         Self::assertions(logits.clone(), targets.clone());
         assert!(rows > 0, "a chunk holds at least one row");
-        if self.logits && logits.is_autodiff() {
-            return self.forward_chunked_tracked(logits, targets, rows);
-        }
         let [batch_size] = targets.dims();
         if batch_size <= rows {
             return self.forward(logits, targets);
+        }
+        if self.logits && logits.is_autodiff() {
+            return self.forward_chunked_tracked(logits, targets, rows);
         }
         let (mut sum, mut normalizer) = self.accumulators(&logits);
         for first in (0..batch_size).step_by(rows) {
