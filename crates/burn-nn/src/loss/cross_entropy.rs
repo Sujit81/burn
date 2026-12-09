@@ -394,8 +394,8 @@ impl CrossEntropyLoss {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use burn::tensor::Tolerance;
     use burn::tensor::{Distribution, TensorData, loss::cross_entropy_with_logits};
+    use burn::tensor::{FloatDType, Tolerance};
     type FT = f32;
 
     macro_rules! setup {
@@ -484,6 +484,28 @@ mod tests {
                 &loss.forward(logits, targets).into_data(),
                 Tolerance::default(),
             );
+    }
+
+    /// `forward_chunked` in reduced precision: the accumulators take the logits' dtype, so
+    /// `f16` and `bf16` inputs compare with `forward` at dtype tolerance rather than hitting
+    /// a mixed-dtype add.
+    #[test]
+    fn test_cross_entropy_loss_chunked_half_precision() {
+        let (logits, targets, _) = setup!();
+        let device = Device::default();
+        let loss = CrossEntropyLossConfig::new().init(&device);
+        for dtype in [FloatDType::F16, FloatDType::BF16] {
+            let logits = logits.clone().cast(dtype);
+            let full = loss.forward(logits.clone(), targets.clone());
+            for rows in [1, 3] {
+                loss.forward_chunked(logits.clone(), targets.clone(), rows)
+                    .into_data()
+                    .assert_approx_eq::<FT>(
+                        &full.clone().into_data(),
+                        Tolerance::rel_abs(1e-2, 1e-2),
+                    );
+            }
+        }
     }
 
     /// On an autodiff device `forward_chunked` injects the exact gradient: its `backward`

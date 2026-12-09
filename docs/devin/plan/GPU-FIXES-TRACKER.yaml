@@ -41,7 +41,7 @@ items:
       the taping chunks. REMAINING vs plan: a backend_extension(Cube) fused kernel
       (stage 2 — the plan marks it optional; the incremental win over stage 1 is bandwidth,
       not asymptotic memory, and it cannot be benchmarked without an accelerator — deferred
-      to hardware), bf16/f16 accum coverage.
+      to hardware).
     evidence:
       tests: >-
         test_cross_entropy_loss_chunked_matches_forward — chunk sizes {1,2,3,5,10} plus
@@ -49,7 +49,9 @@ items:
         zero-rows panic test. test_cross_entropy_loss_chunked_grad_matches_forward —
         value + full [b,v] gradient parity vs forward()'s own backward over
         plain/weights/smoothing/weights+smoothing/pad configs at rows {1,2,3,5} on a
-        default().autodiff() device. burn-nn suite 671/671 + 6/6.
+        default().autodiff() device. test_cross_entropy_loss_chunked_half_precision — f16 and
+        bf16 logits equal forward() at dtype tolerance (dtype-matched accumulators). burn-nn
+        suite 672/672 + 6/6.
       clippy: scoped --all-targets --no-deps on burn-nn — clean.
     gate: clippy clean; backend-tests CE + attention suites pass; changelog entry — clippy and
       changelog met (burn-book Cross-entropy loss entry); benchmark pending (needs target
