@@ -51,8 +51,9 @@ items:
         plain/weights/smoothing/weights+smoothing/pad configs at rows {1,2,3,5} on a
         default().autodiff() device. burn-nn suite 671/671 + 6/6.
       clippy: scoped --all-targets --no-deps on burn-nn — clean.
-    gate: clippy clean; backend-tests CE + attention suites pass; changelog entry — clippy met;
-      changelog + benchmark pending (needs target hardware to measure the win)
+    gate: clippy clean; backend-tests CE + attention suites pass; changelog entry — clippy and
+      changelog met (burn-book Cross-entropy loss entry); benchmark pending (needs target
+      hardware to measure the win)
     depends_on: []
 
   - id: GPUFX-02
@@ -162,7 +163,7 @@ items:
         training-dropout fallback covered by construction (delegates to attend).
       clippy: scoped --all-targets --no-deps clean.
     gate: API docs + changelog; no default behavior change — docs on the new method;
-      changelog pending batch entry.
+      changelog entry under Modules/Attention — met.
     depends_on: []
 
   - id: GPUFX-05
