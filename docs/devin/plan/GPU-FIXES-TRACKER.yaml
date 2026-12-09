@@ -274,9 +274,16 @@ items:
       record device-side items as explicitly deferred with existing repro commands.
     evidence:
       host: >-
-        GPUFX-02/03/07 suites run real cubek tile-kernel launches on cubecl-cpu (62/62);
-        burn-nn cross_entropy + mha suites on burn-core/flex (54/54, 46/46).
-      deferred: RACEDEF054/060/061/075 device execution — no accelerator on this host.
+        GPUFX-02/03/05/07 suites run real cubek tile-kernel launches on cubecl-cpu (64/64);
+        burn-nn cross_entropy + mha suites on burn-core/flex (54/54, 46/46);
+        race-language-model --features "native-cubecl-cpu native-cubecl-cuda": 121+5 pass
+        incl. cubecl_cuda fixtures (staging checks, resident-path rejection, raw forward
+        carry on cubecl-cpu, flex upload) — burn-cuda compiles without the toolkit;
+        driverless-host test passes under --ignored (reports no device correctly).
+      deferred: >-
+        RACEDEF054/060/061/075 device execution — the 5 remaining #[ignore]d cubecl_cuda
+        tests fail with ServiceCreationError (no accelerator); repro: cargo test --release
+        -p race-language-model --features "native-cubecl-cpu native-cubecl-cuda" -- --ignored.
     tests:
       integration: cubecl_cuda/tests.rs fixtures on cubecl-cpu where not Cuda-gated
       regression: RACEDEF060/061/075 documented regression commands
